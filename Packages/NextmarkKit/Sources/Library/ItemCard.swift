@@ -85,7 +85,7 @@ extension ItemRecord {
             }
             if let target = targetPrice, let price = product?.price, price <= target { card.isUnderTarget = true }
             card.byline = Self.join([product?.store ?? siteName, product?.brand])
-            card.snippet = Self.distinct(product?.description ?? summary, from: card.title)
+            card.snippet = Self.distinct(product?.description ?? fields?.pageDescription ?? summary, from: card.title)
             return card
         default:
             break
@@ -105,7 +105,8 @@ extension ItemRecord {
         case .link:
             card.style = .web
             card.source = Self.breadcrumb(canonicalURL, siteName: siteName)
-            card.snippet = Self.distinct(summary, from: card.title)
+            // As a search result shows a page: its own description, else the summary.
+            card.snippet = Self.distinct(fields?.pageDescription ?? summary, from: card.title)
             if let recipe = fields?.recipe {
                 card.style = .recipe
                 card.byline = Self.join([

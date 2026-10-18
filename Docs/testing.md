@@ -77,6 +77,23 @@ Reminders: set a show to start in under an hour and pick "30 minutes before" on 
 screen (or use the Settings defaults); the notification arrives even in quiet hours.
 Change the device date to the day after a show to see it move to Done with Undo.
 
+## Scenario checklist (devices)
+
+`ScenarioTests`, `SharedTextTests` and `ProductPriceTests` cover what each save becomes
+from its page or shared text. On devices, check how it arrives and looks:
+
+| Scenario | How to save | Expect |
+|---|---|---|
+| Amazon, Target, Walmart, eBay, Best Buy (US) | Safari › Laterwise; the app's Share | Name, price, picture, description |
+| Amazon.de/.co.uk, Zalando, ASOS, IKEA (Europe) | Same | Price in € or £ |
+| Taobao, JD, Pinduoduo (China) | App › 分享 › 复制链接, then Paste & Save | Name from 「…」, shop (淘宝/京东); price via Open Shop Page in Laterwise (sign in there) or a screenshot |
+| Any web page | Safari › Share › Laterwise | Its own description under the title, like a search result |
+| Xiaohongshu, Douyin, Bilibili, YouTube | Share or Copy Link | The post's title without the app's "复制本条信息…" lines |
+| PDF, Word document | Files › Share | Title, author, summary |
+| Photo of a receipt | Photos › Share | Merchant, total, date; "Is this receipt right?" |
+| Wallet pass, boarding pass screenshot, 12306 ticket | Share | Trip legs, reminders, Upcoming |
+| Apple Maps or Google Maps place | Share | A place, with "Show in Maps" |
+
 ## Things CI can't test
 
 Sync between two devices, Screenshot Rescue with a real photo library, Apple

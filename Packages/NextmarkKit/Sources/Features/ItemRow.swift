@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import ImageIO
 import Model
 import Library
 import DesignSystem
@@ -113,6 +114,8 @@ struct ItemRow: View {
             }
         }
         .padding(.vertical, 4)
+        // The whole row is the link, gaps included.
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
@@ -227,17 +230,90 @@ extension ItemRecord {
 struct ItemThumbnail: View {
     let url: URL?
     let symbolName: String
+    @State private var image: Thumbnail?
 
     var body: some View {
-        AsyncImage(url: url) { image in
-            image.resizable().scaledToFill()
-        } placeholder: {
-            Image(systemName: symbolName)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.quaternary)
+        ZStack {
+            if let image {
+                Image(decorative: image.cgImage, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: symbolName)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.quaternary)
+            }
         }
         .clipShape(.rect(cornerRadius: 10, style: .continuous))
         .accessibilityHidden(true)
+        .task(id: url) {
+            guard let url else { return }
+            image = await ThumbnailCache.shared.thumbnail(for: url)
+        }
+    }
+}
+
+/// A decoded thumbnail. Read-only once made.
+final class Thumbnail: @unchecked Sendable {
+    let cgImage: CGImage
+
+    init(_ cgImage: CGImage) {
+        self.cgImage = cgImage
+    }
+}
+
+/// Thumbnails, small and kept in memory: lists show the same ones again and again, and
+/// a row moved or scrolled away while its picture loaded would otherwise come back empty.
+actor ThumbnailCache {
+    static let shared = ThumbnailCache()
+    static let limit = 300
+    /// Big enough for a 48-point thumbnail on a 3× screen.
+    static let pixels = 192
+
+    private var images: [String: Thumbnail] = [:]
+    private var order: [String] = []
+    private var loading: [String: Task<Thumbnail?, Never>] = [:]
+
+    func thumbnail(for url: URL) async -> Thumbnail? {
+        let key = Self.key(for: url)
+        if let image = images[key] { return image }
+        if let task = loading[key] { return await task.value }
+        let task = Task { await Self.load(url) }
+        loading[key] = task
+        let image = await task.value
+        loading[key] = nil
+        if let image {
+            images[key] = image
+            order.append(key)
+            if order.count > Self.limit {
+                images[order.removeFirst()] = nil
+            }
+        }
+        return image
+    }
+
+    /// A file's thumbnail is written again when its item is read again: its date is part
+    /// of the key.
+    static func key(for url: URL) -> String {
+        guard url.isFileURL else { return url.absoluteString }
+        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        return url.path + "#" + String(modified?.timeIntervalSince1970 ?? 0)
+    }
+
+    static func load(_ url: URL) async -> Thumbnail? {
+        let data: Data?
+        if url.isFileURL {
+            data = try? Data(contentsOf: url)
+        } else {
+            data = try? await URLSession.shared.data(from: url).0
+        }
+        guard let data, let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: pixels,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map(Thumbnail.init)
     }
 }

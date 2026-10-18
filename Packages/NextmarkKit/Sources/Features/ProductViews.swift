@@ -215,6 +215,8 @@ struct ProductPriceSection: View {
         } else {
             result = nil
             pictureMentions = mentions
+            // Not while the photo picker is still going away: one presentation at a time.
+            try? await Task.sleep(for: .milliseconds(450))
             showsMentions = true
         }
     }

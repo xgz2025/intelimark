@@ -57,14 +57,27 @@ public struct SharedContent: Sendable, Equatable {
     }
 
     /// Text that is just a web link (common from apps that share or copy "text")
-    /// becomes the URL.
+    /// becomes the URL. A short text with a link in it (a shopping app's "Copy Link":
+    /// "【京东】https://3.cn/… 「Tyre 225/45R17」") is that link, named by the text when
+    /// it names it plainly; the text stays, for the price it may give.
     public mutating func promoteLinkText() {
-        guard url == nil, let text, let link = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
-              link.scheme == "http" || link.scheme == "https", link.host() != nil
-        else { return }
+        defer {
+            if title?.isEmpty ?? true, let text { title = SharedText.title(in: text) }
+            if sourceApp == nil, let text { sourceApp = SharedText.app(in: text) }
+        }
+        guard url == nil, let text else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let link = URL(string: trimmed), link.scheme == "http" || link.scheme == "https", link.host() != nil {
+            url = link
+            self.text = nil
+            return
+        }
+        guard trimmed.count <= Self.maxLinkTextCharacters, let link = SharedText.firstLink(in: trimmed) else { return }
         url = link
-        self.text = nil
     }
+
+    /// Longer text with a link in it is a note that mentions the link, not a shared link.
+    static let maxLinkTextCharacters = 600
 
     /// A shared file has no title of its own; its name is the best one ("Q3 report").
     public mutating func useFileNameAsTitle() {

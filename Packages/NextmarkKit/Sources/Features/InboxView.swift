@@ -341,8 +341,9 @@ struct DaySection<Element: Identifiable>: Identifiable {
 
 #if os(iOS)
 /// Something copied in another app, ready to save with one tap: shopping apps whose
-/// share panel has no system Share (Taobao, JD, Shein…) all have "Copy Link". The system
-/// Paste button reads the clipboard only when tapped, so iOS asks nothing beforehand.
+/// share panel has no system Share (Taobao, JD, Shein…) all have "Copy Link". Whether
+/// there's something is asked without reading it; it's read only on the tap (iOS asks
+/// "Allow Paste?" unless the person chose Allow for Laterwise in Settings).
 struct CopiedLinkBanner: View {
     let services: LibraryServices
     /// The clipboard's change count when its content was saved or dismissed.
@@ -358,11 +359,14 @@ struct CopiedLinkBanner: View {
                         Label("Copied a link?", systemImage: "doc.on.clipboard")
                             .font(.subheadline.weight(.semibold))
                         Spacer(minLength: 8)
-                        PasteButton(payloadType: String.self) { strings in
-                            Task { @MainActor in save(strings) }
+                        Button {
+                            paste()
+                        } label: {
+                            Label("Paste & Save", systemImage: "doc.on.clipboard")
                         }
+                        .buttonStyle(.borderedProminent)
                         .buttonBorderShape(.capsule)
-                        .labelStyle(.titleAndIcon)
+                        .controlSize(.small)
                         Button {
                             dismissBanner()
                         } label: {
@@ -383,8 +387,10 @@ struct CopiedLinkBanner: View {
         }
     }
 
-    /// Whether there's new text or a link on the clipboard: asking doesn't read it.
+    /// Whether there's new text or a link on the clipboard: asking doesn't read it. Only
+    /// while the app is in front: the clipboard isn't available to it otherwise.
     private func check() {
+        guard scenePhase == .active else { return }
         let board = UIPasteboard.general
         hasSomething = board.changeCount != handled && (board.hasURLs || board.hasStrings)
     }
@@ -392,6 +398,12 @@ struct CopiedLinkBanner: View {
     private func dismissBanner() {
         handled = UIPasteboard.general.changeCount
         hasSomething = false
+    }
+
+    private func paste() {
+        // One read (one "Allow Paste?"): copied links come with their text.
+        let board = UIPasteboard.general
+        save([board.string ?? board.url?.absoluteString].compactMap { $0 })
     }
 
     private func save(_ strings: [String]) {

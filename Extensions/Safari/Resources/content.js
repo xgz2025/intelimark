@@ -138,7 +138,7 @@ function laterwisePrice() {
   // Open Graph and product tags, and a price shown with schema.org microdata: what a
   // shop page says about the product as the person saw it. Same keys as PageCapture.js.
   const metaKeys = [
-    "og:title", "og:description", "og:image", "og:site_name", "og:type",
+    "og:title", "og:description", "og:image", "og:site_name", "og:type", "description", "twitter:description",
     "product:price:amount", "product:price:currency", "og:price:amount", "og:price:currency",
     "product:brand", "product:availability"
   ];

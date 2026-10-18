@@ -21,6 +21,10 @@ public enum ProductPage {
         "jd.com", "3.cn", "yangkeduo.", "pinduoduo.", "etsy.", "walmart.", "target.com", "bestbuy.", "costco.",
         "ikea.", "zara.", "uniqlo.", "hm.com", "nike.", "adidas.", "apple.com", "myshopify.com", "shopify.",
         "rakuten.", "mercari.", "zalando.", "asos.", "vip.com", "dangdang.", "suning.", "xiaohongshu.", "xhslink.",
+        // More shops in China (short links included), Europe and the US.
+        "tb.cn", "jd.hk", "pinduoduo", "goofish.", "1688.com", "dewu.", "otto.de", "bol.com", "cdiscount.", "fnac.",
+        "allegro.", "argos.", "johnlewis.", "currys.", "mediamarkt.", "vinted.", "aboutyou.", "homedepot.", "lowes.",
+        "macys.", "nordstrom.", "wayfair.", "kohls.", "sephora.", "ulta.", "newegg.",
     ]
 
     public static func isShop(_ url: URL?) -> Bool {
@@ -120,15 +124,33 @@ public enum ProductPage {
         return completed
     }
 
-    /// What a shopping app shares ("Wool Coat – $89.99 https://…"): a product named by
-    /// its first line, at the price in the text.
+    /// What a shopping app shares ("Wool Coat – $89.99 https://…", "【京东】https://3.cn/…
+    /// 「Tyre 225/45R17」"): a product named by the text, at the price in it if any. Shops
+    /// in China show their pages only to signed-in people; the text is all there is.
     static func product(sharedText text: String, url: URL?, siteName: String?) -> ProductFields? {
-        guard isShop(url), let (price, currency) = PriceText.find(in: text) else { return nil }
-        let name = text.split(whereSeparator: \.isNewline)
+        guard isShop(url) else { return nil }
+        let found = PriceText.find(in: text)
+        let named = SharedText.title(in: text)
+        guard found != nil || named != nil else { return nil }
+        let firstLine = text.split(whereSeparator: \.isNewline)
             .map { $0.replacingOccurrences(of: #"https?://\S+"#, with: "", options: .regularExpression) }
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .first { $0.count >= 3 }
-        return ProductFields(name: name.map { String($0.prefix(140)) }, price: price, currency: currency, store: siteName, origin: .text)
+        let name = named ?? firstLine
+        return ProductFields(
+            name: name.map { String($0.prefix(140)) }, price: found?.0, currency: found?.1,
+            store: SharedText.app(in: text) ?? siteName, origin: .text
+        )
+    }
+
+    /// A product without a description takes the page's own.
+    static func described(_ structured: StructuredData?, by description: String?) -> StructuredData? {
+        guard var structured, structured.kind == .product, var product = structured.fields.product, product.description == nil,
+              let description = description.flatMap(TypedFields.describing)
+        else { return structured }
+        product.description = description
+        structured.fields.product = product
+        return structured
     }
 }
 

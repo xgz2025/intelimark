@@ -29,6 +29,9 @@ public struct TypedFields: Codable, Sendable, Hashable {
     /// What the person said this isn't ("Not a Receipt"): `SaveType` raw values. Kept
     /// when the item is read again, so the same guess isn't made twice.
     public var rejected: [String]?
+    /// The page's own description of itself (its description tags): what a search
+    /// result shows under the title, and what a card shows before a summary.
+    public var pageDescription: String?
 
     public init(
         product: ProductFields? = nil,
@@ -40,7 +43,8 @@ public struct TypedFields: Codable, Sendable, Hashable {
         photo: PhotoFields? = nil,
         ticket: TicketFields? = nil,
         trip: TripFields? = nil,
-        rejected: [String]? = nil
+        rejected: [String]? = nil,
+        pageDescription: String? = nil
     ) {
         self.product = product
         self.place = place
@@ -52,6 +56,13 @@ public struct TypedFields: Codable, Sendable, Hashable {
         self.ticket = ticket
         self.trip = trip
         self.rejected = rejected
+        self.pageDescription = pageDescription
+    }
+
+    /// A page description worth showing: trimmed, not page furniture, not too short.
+    public static func describing(_ text: String) -> String? {
+        let cleaned = PageText.withoutFurniture(text).trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.count >= 20 ? String(cleaned.prefix(400)) : nil
     }
 
     /// `other`'s fields where these have none: exact sources first, then the rest.
@@ -68,6 +79,7 @@ public struct TypedFields: Codable, Sendable, Hashable {
         merged.ticket = ticket ?? other.ticket
         merged.trip = trip ?? other.trip
         merged.rejected = rejected ?? other.rejected
+        merged.pageDescription = pageDescription ?? other.pageDescription
         return merged
     }
 }
@@ -430,6 +442,8 @@ public struct Extraction: Sendable, Hashable {
     /// Facts about a file that don't say what kind of thing it is: a photo's time and
     /// place, a document's title and author. Kept in `typedFields` alongside `structured`.
     public var fileFields: TypedFields?
+    /// The page's description tags (`description`, `og:description`).
+    public var pageDescription: String?
 
     public init(
         title: String? = nil,
@@ -442,7 +456,8 @@ public struct Extraction: Sendable, Hashable {
         imageLabels: [String] = [],
         barcodes: [String] = [],
         structured: StructuredData? = nil,
-        fileFields: TypedFields? = nil
+        fileFields: TypedFields? = nil,
+        pageDescription: String? = nil
     ) {
         self.title = title
         self.siteName = siteName
@@ -455,11 +470,15 @@ public struct Extraction: Sendable, Hashable {
         self.barcodes = barcodes
         self.structured = structured
         self.fileFields = fileFields
+        self.pageDescription = pageDescription
     }
 
     /// What goes in the item's `typedFields`: the declared fields, with the file's own added.
     public var typedFields: TypedFields? {
-        guard let fields = structured?.fields ?? fileFields else { return nil }
-        return fields.filling(from: fileFields)
+        let description = pageDescription.flatMap(TypedFields.describing)
+        guard var fields = structured?.fields ?? fileFields ?? description.map({ _ in TypedFields() }) else { return nil }
+        fields = fields.filling(from: fileFields)
+        fields.pageDescription = fields.pageDescription ?? description
+        return fields
     }
 }

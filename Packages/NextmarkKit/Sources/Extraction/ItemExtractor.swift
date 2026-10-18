@@ -110,13 +110,17 @@ public struct ItemExtractor: Sendable {
             let tagged = ProductPage.product(
                 tags: tags, title: nil, description: tags["og:description"], imageURL: tags["og:image"], siteName: tags["og:site_name"]
             )
+            let description = tags["description"] ?? tags["og:description"] ?? tags["twitter:description"]
             return Extraction(
                 siteName: tags["og:site_name"],
                 language: page.language,
                 canonicalURL: page.canonicalURL,
                 heroImageURL: tags["og:image"].flatMap { URL(string: $0) },
-                contentText: page.excerpt,
-                structured: ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: page.jsonLD), with: tagged)
+                contentText: page.excerpt.map(PageText.withoutFurniture),
+                structured: ProductPage.described(
+                    ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: page.jsonLD), with: tagged), by: description
+                ),
+                pageDescription: description
             )
         }
         guard let url = input.url, url.scheme == "http" || url.scheme == "https" else { return Extraction() }
@@ -163,6 +167,10 @@ public struct ItemExtractor: Sendable {
             tags["laterwise:pricesource"] = "selector"
             if let currency = embedded.currency { tags["laterwise:currency"] = currency }
         }
+        // A sign-in or robot-check page says nothing about what was saved.
+        if PageText.isGate(title: metadata.title) {
+            return Extraction(siteName: metadata.siteName, canonicalURL: metadata.canonicalURL)
+        }
         let tagged = ProductPage.product(
             tags: tags, title: metadata.title, description: metadata.description,
             imageURL: metadata.imageURL?.absoluteString, siteName: metadata.siteName
@@ -174,7 +182,10 @@ public struct ItemExtractor: Sendable {
             canonicalURL: metadata.canonicalURL,
             heroImageURL: metadata.imageURL,
             contentText: ReadableText.extract(fromHTML: html) ?? metadata.description,
-            structured: ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD), with: tagged)
+            structured: ProductPage.described(
+                ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD), with: tagged), by: metadata.description
+            ),
+            pageDescription: metadata.description
         )
     }
 
@@ -186,13 +197,15 @@ public struct ItemExtractor: Sendable {
         else { return extraction }
         var result = extraction
         if var product = result.structured?.fields.product, result.structured?.kind == .product {
-            product.price = shared.price
+            product.price = product.price ?? shared.price
             product.currency = product.currency ?? shared.currency
             result.structured?.fields.product = product
         } else if result.structured == nil {
             var product = shared
             product.imageURL = extraction.heroImageURL?.absoluteString
-            product.name = extraction.title ?? product.name
+            // A name the app gave plainly ("「…」") beats a page title (Taobao's is "淘宝").
+            product.name = SharedText.title(in: text) ?? extraction.title ?? product.name
+            product.description = product.description ?? extraction.pageDescription
             result.structured = StructuredData(kind: .product, fields: TypedFields(product: product))
         }
         return result

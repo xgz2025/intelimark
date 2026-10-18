@@ -67,7 +67,9 @@ enum WebPagePriceReader {
             if price != nil { break }
             try? await Task.sleep(for: .seconds(1))
         }
-        let text = await pageText(of: view)
+        // A sign-in or robot check in front of the page: its words aren't the item's.
+        var text: String?
+        if !PageText.isGate(title: view.title) { text = await pageText(of: view) }
         if let price {
             logger.info("Read a price on \(host, privacy: .public) (\(price.origin == .page ? "price element" : "layout", privacy: .public))")
         } else {

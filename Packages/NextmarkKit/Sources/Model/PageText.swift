@@ -38,6 +38,21 @@ public enum PageText {
         return lines.joined(separator: "\n")
     }
 
+    /// A page that stands in front of the one saved: a sign-in, a robot check, an
+    /// error. Its title and text aren't the item's.
+    public static func isGate(title: String?) -> Bool {
+        guard let title = title?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), !title.isEmpty else { return false }
+        let gates = [
+            "登录", "安全验证", "验证码", "滑块验证", "访问被拒绝", "sign in", "log in", "login", "robot check",
+            "access denied", "just a moment", "attention required", "are you a robot", "verify you are human",
+            "captcha", "page not found", "404",
+        ]
+        guard title.count <= 40 else { return false }
+        // The gate is the title, or one part of it ("Sign in | Amazon", "安全验证 - 拼多多").
+        let parts = title.split(whereSeparator: { "|-–—·:：_".contains($0) }).map { $0.trimmingCharacters(in: .whitespaces) }
+        return gates.contains { gate in title == gate || parts.contains(gate) || parts.contains { $0.hasPrefix(gate + "…") || $0.hasPrefix(gate + "...") } }
+    }
+
     public static func isFurniture(_ line: String) -> Bool {
         let key = line.lowercased()
             .unicodeScalars.filter { !CharacterSet.punctuationCharacters.contains($0) && !CharacterSet.symbols.contains($0) }

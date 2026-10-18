@@ -21,3 +21,15 @@ struct PageTextTests {
         #expect(PageText.withoutFurniture("Sign in to see member prices on this coat") == "Sign in to see member prices on this coat")
     }
 }
+
+struct GatePageTests {
+    @Test func signInAndRobotPagesAreGates() {
+        #expect(PageText.isGate(title: "登录"))
+        #expect(PageText.isGate(title: "Sign in | Amazon"))
+        #expect(PageText.isGate(title: "Robot Check"))
+        #expect(PageText.isGate(title: "Just a moment..."))
+        #expect(!PageText.isGate(title: "Login Rabbit Plush Toy"))
+        #expect(!PageText.isGate(title: "Ease2o (32oz) – Black"))
+        #expect(!PageText.isGate(title: nil))
+    }
+}

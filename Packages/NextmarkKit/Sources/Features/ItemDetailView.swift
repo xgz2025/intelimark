@@ -49,8 +49,6 @@ struct ItemDetailView: View {
             }
         }
         .task(id: itemID) {
-            // Opening an item keeps it out of the stale pile in the Weekly Review.
-            try? await services.items.markOpened(itemID)
             for await value in services.items.observeItem(id: itemID).ignoringErrors() {
                 item = value
                 // Kept as typed while editing; otherwise follows the item (another device).
@@ -61,6 +59,13 @@ struct ItemDetailView: View {
         }
         .task(id: itemID) {
             original = await originalFile()
+        }
+        .task(id: itemID) {
+            // Opening an item keeps it out of the stale pile in the Weekly Review. After
+            // the screen is up: the write redraws the lists behind it.
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            try? await services.items.markOpened(itemID)
         }
         .quickLookPreview($previewedFile)
         .task(id: itemID) {
@@ -82,7 +87,9 @@ struct ItemDetailView: View {
                 CorrectionBanner(item: item, services: services) { showsFieldsEditor = true }
             }
 
-            if let quote = item.text, !quote.isEmpty {
+            // An app's share text around the link ("【京东】https://… 「…」") is how it
+            // arrived, not something to read: the title already names it.
+            if let quote = item.text, !quote.isEmpty, item.anchor != nil || !(item.kind == .link && quote.contains("http")) {
                 Section {
                     longText(quote)
                         .italic(item.anchor != nil)
