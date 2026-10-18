@@ -118,7 +118,7 @@ struct FieldsEditor: View {
                 case .travel:
                     TripEditor(trip: item.typedFields?.trip ?? TripFields(mode: .flight, legs: [TripLeg()]), save: save)
                 case .show:
-                    TicketEditor(ticket: item.typedFields?.ticket ?? TicketFields(name: item.displayTitle), save: save)
+                    TicketEditor(ticket: item.typedFields?.ticket ?? Self.ticket(from: item), save: save)
                 case .receipt:
                     ReceiptEditor(receipt: item.typedFields?.receipt ?? ReceiptFields(), save: save)
                 case .product:
@@ -141,6 +141,16 @@ struct FieldsEditor: View {
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 520)
         #endif
+    }
+
+    /// A show the page stated as an event: its details, to correct.
+    static func ticket(from item: ItemRecord) -> TicketFields {
+        guard let event = item.typedFields?.event else { return TicketFields(name: item.displayTitle) }
+        return TicketFields(
+            name: event.name ?? item.displayTitle, startDate: event.startDate,
+            startHasTime: event.startDate.map { FactMerge.hasTimeOfDay($0) } ?? true,
+            endDate: event.endDate, venue: event.venue, address: event.address
+        )
     }
 
     private func save(_ correction: FieldCorrection) {

@@ -40,7 +40,14 @@ public struct SettingsView: View {
     @Environment(ProAccess.self) private var pro: ProAccess?
     @Environment(\.openURL) private var openURL
 
-    public init(onChange: @escaping @Sendable () async -> Void = {}, onSyncNow: @escaping @Sendable () async -> Void = {}) {
+    /// False in the Mac Settings window, which has the capture settings in a tab of its own.
+    let linksToMacSettings: Bool
+
+    public init(
+        onChange: @escaping @Sendable () async -> Void = {}, onSyncNow: @escaping @Sendable () async -> Void = {},
+        linksToMacSettings: Bool = true
+    ) {
+        self.linksToMacSettings = linksToMacSettings
         self.onChange = onChange
         self.onSyncNow = onSyncNow
     }
@@ -73,10 +80,14 @@ public struct SettingsView: View {
                 if pro?.isPro != true {
                     ProUpsellRow(text: "Date reminders come with Pro", reason: "Moments bring saves back when they matter.")
                 }
-                NotificationAccessRow(isNeeded: momentsEnabled || reviewEnabled || showAndTripReminders)
-                Toggle("Remind Me About Dates in My Saves", isOn: $momentsEnabled)
-                    .disabled(pro?.isPro != true)
-                if momentsEnabled {
+                NotificationAccessRow(isNeeded: (momentsEnabled && pro?.isPro == true) || reviewEnabled || showAndTripReminders)
+                // Off, not on-but-locked, until it's theirs to turn on.
+                Toggle("Remind Me About Dates in My Saves", isOn: Binding(
+                    get: { momentsEnabled && pro?.isPro == true },
+                    set: { momentsEnabled = $0 }
+                ))
+                .disabled(pro?.isPro != true)
+                if momentsEnabled && pro?.isPro == true {
                     Stepper("At most \(maxPerDay) a day", value: $maxPerDay, in: 1...6)
                     Picker("Quiet from", selection: $quietStart) { hourOptions }
                     Picker("Quiet until", selection: $quietEnd) { hourOptions }
@@ -140,12 +151,14 @@ public struct SettingsView: View {
                 Text(IntelligenceStatus.current.explanation)
             }
             #if os(macOS)
-            Section {
-                SettingsLink {
-                    Label("Quick Capture, Services and Safari…", systemImage: "square.and.arrow.down")
+            if linksToMacSettings {
+                Section {
+                    SettingsLink {
+                        Label("Quick Capture, Services and Safari…", systemImage: "square.and.arrow.down")
+                    }
+                } footer: {
+                    Text("Opens the Settings window, with the Mac's own capture settings.")
                 }
-            } footer: {
-                Text("Opens the Settings window, with the Mac's own capture settings.")
             }
             #endif
             #if DEBUG

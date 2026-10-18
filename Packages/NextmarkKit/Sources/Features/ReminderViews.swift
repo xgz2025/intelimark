@@ -47,7 +47,7 @@ extension ReminderKind {
         switch self {
         case .show: "ticket"
         case .flight: "airplane"
-        case .train: "tram.fill"
+        case .train: "train.side.front.car"
         }
     }
 

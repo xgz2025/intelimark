@@ -42,8 +42,9 @@ final class ServicesProvider: NSObject {
         Task {
             var content = await PasteboardCapture.content(from: snapshot, id: id, store: store)
             content.sourceApp = sourceApp
-            // Text selected on a web page (the browser sends the page URL along) is a highlight.
-            content.quoteTextFromPage()
+            // Text selected on a web page (the browser sends the page URL along) is a highlight;
+            // text with a link in it (a message, a shop's share text) is that link.
+            if snapshot.url != nil { content.quoteTextFromPage() }
             guard !content.isEmpty else {
                 try? store.discard(id)
                 SavedHUD.show(String(localized: "There was nothing to save."), systemImage: "exclamationmark.triangle.fill")

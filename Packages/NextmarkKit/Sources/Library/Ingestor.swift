@@ -9,6 +9,7 @@
 //
 
 import Foundation
+import UniformTypeIdentifiers
 import os
 import GRDB
 import Model
@@ -69,21 +70,45 @@ public struct Ingestor: Sendable {
             try store.discard(envelope.id)
             return refreshed
         }
-        let itemID = envelope.id.rawValue
-        let attachments = try moveAttachments(of: capture, itemID: itemID)
-        let item = ItemRecord(envelope: envelope, now: now)
-
-        try await database.writer.write { db in
-            guard try ItemRecord.fetchOne(db, key: itemID) == nil else { return }
-            try item.insert(db)
-            for attachment in attachments {
-                try attachment.insert(db)
+        var firstID: String?
+        for part in Self.separateFiles(of: envelope) {
+            let itemID = part.id.rawValue
+            let attachments = try moveAttachments(part.payloadFiles, of: capture, itemID: itemID)
+            let item = ItemRecord(envelope: part, now: now)
+            try await database.writer.write { db in
+                guard try ItemRecord.fetchOne(db, key: itemID) == nil else { return }
+                try item.insert(db)
+                for attachment in attachments {
+                    try attachment.insert(db)
+                }
+                var job = JobRecord(itemID: itemID, stage: .extract, notBefore: now)
+                try job.insert(db)
             }
-            var job = JobRecord(itemID: itemID, stage: .extract, notBefore: now)
-            try job.insert(db)
+            firstID = firstID ?? itemID
         }
         try store.discard(envelope.id)
-        return itemID
+        return firstID ?? envelope.id.rawValue
+    }
+
+    /// Several photos or PDFs shared at once are one item each, as + › Photos makes them:
+    /// each is read, previewed and sorted on its own. The first keeps the capture's ID,
+    /// its words and its intent; the rest get IDs of their own.
+    static func separateFiles(of envelope: CaptureEnvelope) -> [CaptureEnvelope] {
+        let files = envelope.payloadFiles
+        guard files.count > 1, envelope.url == nil, envelope.selection == nil,
+              files.allSatisfy({ file in UTType(file.contentType).map { $0.conforms(to: .image) || $0.conforms(to: .pdf) } ?? false })
+        else { return [envelope] }
+        return files.enumerated().map { index, file in
+            var part = envelope
+            if index > 0 {
+                part.id = ULID()
+                part.title = nil
+                part.text = nil
+                part.userNote = nil
+            }
+            part.payloadFiles = [file]
+            return part
+        }
     }
 
     /// A product page saved again (Safari's Laterwise button, or Share) refreshes the
@@ -94,17 +119,23 @@ public struct Ingestor: Sendable {
         guard envelope.selection == nil, envelope.userNote == nil, envelope.payloadFiles.isEmpty,
               envelope.surface != .screenshotImport
         else { return nil }
+        // Only a link that names one product: a shop's home or search page is no match.
         let keys = Set([envelope.url, envelope.pageContext?.canonicalURL].compactMap { ProductURL.key($0) })
+            .filter(ProductURL.namesOneProduct)
         guard !keys.isEmpty else { return nil }
         return try await database.writer.write { db -> String? in
+            // Products, and links not read yet (saved twice before the first was read).
             let products = try ItemRecord
                 .filter(Column("status") != ItemStatus.trashed.rawValue)
                 .filter(Column("canonicalURL") != nil)
-                .filter(Column("typedFields").like("%\"product\"%"))
+                .filter(Column("typedFields").like("%\"product\"%") || Column("extractVersion") == 0)
                 .fetchAll(db)
             guard var item = products.first(where: { product in
-                product.saveType == .product && ProductURL.key(product.canonicalURL.flatMap { URL(string: $0) }).map(keys.contains) == true
+                (product.saveType == .product || product.extractVersion == 0) && product.anchor == nil
+                    && ProductURL.key(product.canonicalURL.flatMap { URL(string: $0) }).map(keys.contains) == true
             }) else { return nil }
+            // Saved again: it's wanted again, so it's back in Later.
+            if item.status != .inbox && item.status != .active { item.status = .inbox }
             // The page as seen now; without one (a shopping app's share), the page is
             // fetched again, with the price in the shared text to fall back on.
             item.pageContext = envelope.pageContext
@@ -121,8 +152,7 @@ public struct Ingestor: Sendable {
         }
     }
 
-    private func moveAttachments(of capture: CommittedCapture, itemID: String) throws -> [AttachmentRecord] {
-        let files = capture.envelope.payloadFiles
+    private func moveAttachments(_ files: [PayloadFile], of capture: CommittedCapture, itemID: String) throws -> [AttachmentRecord] {
         guard !files.isEmpty else { return [] }
         let directory = itemsDirectory.appending(path: itemID, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

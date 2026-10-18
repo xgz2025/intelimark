@@ -118,6 +118,39 @@ struct LibraryTests {
         #expect(FileManager.default.fileExists(atPath: moved.path(percentEncoded: false)))
     }
 
+    @Test func photosSharedTogetherAreOneItemEach() async throws {
+        let id = ULID()
+        let payload = try store.makePayloadDirectory(for: id)
+        for name in ["0-photo.jpg", "1-photo.jpg", "2-receipt.jpg"] {
+            try Data([0xFF, 0xD8]).write(to: payload.appending(path: name))
+        }
+        let envelope = CaptureEnvelope(
+            id: id, device: "d", surface: .shareSheet, text: "Trip photos",
+            payloadFiles: ["0-photo.jpg", "1-photo.jpg", "2-receipt.jpg"].map {
+                PayloadFile(fileName: $0, contentType: "public.jpeg", byteSize: 2)
+            }
+        )
+        try store.commit(envelope)
+        try await ingestor.ingestPending()
+
+        let items = try await database.writer.read { db in try ItemRecord.fetchAll(db) }
+        #expect(items.count == 3)
+        #expect(items.allSatisfy { $0.kind == .image })
+        #expect(items.filter { $0.text == "Trip photos" }.map(\.id) == [id.rawValue])
+        for item in items {
+            let attachments = try await ItemRepository(database: database).attachments(forItem: item.id)
+            #expect(attachments.count == 1)
+        }
+    }
+
+    @Test func aLinkSharedWithAPictureIsTheLink() {
+        let envelope = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://www.amazon.com/dp/B0ABC12345"),
+            payloadFiles: [PayloadFile(fileName: "0-image.jpg", contentType: "public.jpeg")]
+        )
+        #expect(ItemKind.inferred(from: envelope) == .link)
+    }
+
     @Test func fullTextSearchMatchesPrefixes() async throws {
         try store.commit(CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://a.example"), title: "Standing desk review"))
         try store.commit(CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://b.example"), title: "Kyoto ryokan list"))

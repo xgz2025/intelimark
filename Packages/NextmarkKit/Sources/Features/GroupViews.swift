@@ -28,6 +28,8 @@ struct GroupDetailView: View {
     @State private var outcome = ""
     @State private var showsPaywall = false
     @State private var priceSummary: String?
+    @State private var checkingPrices: Set<String> = []
+    @State private var priceResults: [String: String] = [:]
     @Environment(\.dismiss) private var dismiss
     @Environment(ProAccess.self) private var pro: ProAccess?
 
@@ -99,7 +101,7 @@ struct GroupDetailView: View {
             }
 
             if compares {
-                ComparisonSection(members: products, services: services) { id in
+                ComparisonSection(members: products, services: services, checking: $checkingPrices, results: $priceResults) { id in
                     run { try await services.groups.removeItem(id, from: groupID) }
                 }
             }

@@ -66,16 +66,20 @@ public struct HeuristicUnderstander: ItemUnderstander {
     }
 
     static func title(for input: UnderstandingInput) -> String {
+        // The item's own title (the page's, or the one shared) is kept whole: nothing
+        // better to give, and an empty title leaves it in place.
         if let title = input.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
-            return String(title.prefix(80))
+            return ""
         }
         let firstLine = input.text?
             .split(whereSeparator: \.isNewline)
             .first
             .map { $0.trimmingCharacters(in: .whitespaces) }
-        if let firstLine, !firstLine.isEmpty { return String(firstLine.prefix(80)) }
-        if let host = input.url?.host() { return host }
-        // No title to give: leave it empty so the item keeps its captured title.
+        if let firstLine, !firstLine.isEmpty {
+            return firstLine.count > 80 ? String(firstLine.prefix(79)) + "…" : firstLine
+        }
+        // No title to give: leave it empty so the item keeps its captured title (or its
+        // site's name, which its row already shows).
         return ""
     }
 
@@ -93,7 +97,9 @@ public struct HeuristicUnderstander: ItemUnderstander {
             let host = url.host()?.lowercased() ?? ""
             let path = url.path().lowercased()
             if host.contains("youtube.") || host.contains("youtu.be") || host.contains("vimeo.") { return .video }
-            if host.contains("maps.apple") || host.contains("maps.google") || (host.contains("google.") && path.hasPrefix("/maps")) {
+            let mapHosts = ["maps.apple", "maps.google", "maps.app.goo.gl", "amap.com", "map.baidu.com", "map.qq.com"]
+            if mapHosts.contains(where: host.contains) || (host.contains("google.") && path.hasPrefix("/maps"))
+                || (host == "goo.gl" && path.hasPrefix("/maps")) {
                 return .place
             }
             if ["amazon.", "ebay.", "etsy.", "aliexpress."].contains(where: { host.contains($0) }) { return .product }

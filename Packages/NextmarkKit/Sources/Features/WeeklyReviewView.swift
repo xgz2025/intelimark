@@ -92,7 +92,8 @@ struct WeeklyReviewView: View {
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle("Weekly Review")
-        .task { await load() }
+        // Once: coming back from an opened card goes on where the review was.
+        .task { if !isLoaded { await load() } }
     }
 
     private var stack: some View {

@@ -33,6 +33,7 @@ public struct RootView: View {
     @State private var openActionCount = 0
     @State private var trashCount = 0
     @State private var laterCount = 0
+    @State private var rowSheets = RowSheets()
     @State private var showsNewGroup = false
     @State private var showsNewNote = false
     @State private var renamingGroup: GroupRecord?
@@ -60,6 +61,13 @@ public struct RootView: View {
             }
         }
         .environment(\.itemsDirectory, services.itemsDirectory)
+        .environment(\.rowSheets, rowSheets)
+        .sheet(item: Binding(get: { rowSheets.addToGroup }, set: { rowSheets.addToGroup = $0 })) { link in
+            AddToGroupSheet(itemIDs: [link.id], services: services)
+        }
+        .sheet(item: Binding(get: { rowSheets.addAction }, set: { rowSheets.addAction = $0 })) { link in
+            NewActionSheet(itemID: link.id, groupID: nil, services: services)
+        }
         .onChange(of: selection) {
             path = NavigationPath()
         }
@@ -76,7 +84,10 @@ public struct RootView: View {
             switch command {
             case .newNote: showsNewNote = true
             case .newGroup: showsNewGroup = true
-            case .search: selection = .search
+            case .search:
+                // Already on Search with an item open: back to Search itself.
+                path = NavigationPath()
+                selection = .search
             }
         }
         .sheet(isPresented: $showsNewNote) {
@@ -253,10 +264,13 @@ extension RootView {
                 path.append(ItemLink(id: id))
             }
         case .group(let id):
+            path = NavigationPath()
             selection = .group(id)
         case .nextActions:
+            path = NavigationPath()
             selection = .nextActions
         case .weeklyReview:
+            path = NavigationPath()
             selection = .review
         }
     }

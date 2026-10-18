@@ -194,7 +194,7 @@ struct ItemDetailView: View {
                     .submitLabel(.done)
             }
         }
-        .navigationTitle(item.displayTitle)
+        .navigationTitle(item.card.title)
         #if os(iOS)
         // The header shows the title large; the bar only needs it once scrolled away.
         .navigationBarTitleDisplayMode(.inline)
@@ -279,6 +279,18 @@ struct ItemDetailView: View {
     private func header(_ item: ItemRecord) -> some View {
         let card = item.card
         return VStack(alignment: .leading, spacing: 8) {
+            if item.thumbnailURL(in: services.itemsDirectory) == nil, card.style == .product || card.style == .web,
+               let picture = (item.typedFields?.product?.imageURL ?? item.heroImageURL).flatMap({ URL(string: $0) }) {
+                // A product's (or page's) own picture, as its row shows it.
+                AsyncImage(url: picture) { image in
+                    image.resizable().scaledToFit()
+                } placeholder: {
+                    EmptyView()
+                }
+                .frame(maxWidth: .infinity, maxHeight: card.style == .product ? 280 : 180)
+                .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
+            }
             if let preview = item.thumbnailURL(in: services.itemsDirectory) {
                 Button {
                     previewedFile = original
@@ -312,7 +324,7 @@ struct ItemDetailView: View {
                 if let figure = card.figure {
                     Text(figure)
                         .font(.title2.bold().monospacedDigit())
-                        .foregroundStyle(card.style.tint)
+                        .foregroundStyle(.primary)
                 }
             }
             if let byline = card.byline {
@@ -336,9 +348,12 @@ struct ItemDetailView: View {
     static func snippet(for item: ItemRecord, card: ItemCard) -> String? {
         let candidate: String? = switch card.style {
         case .receipt, .travel: nil
-        case .product: item.typedFields?.product?.description ?? item.summary
+        case .product: item.typedFields?.product?.description ?? item.typedFields?.pageDescription ?? item.summary
         case .photo: item.imageDescription ?? item.summary
-        default: item.summary
+        // A summary Apple Intelligence wrote, else the page's own description (as search
+        // results show it), else the first words.
+        default: item.derivedVersion > 0 ? item.summary ?? item.typedFields?.pageDescription
+            : item.typedFields?.pageDescription ?? item.summary
         }
         guard let text = candidate.map(PageText.withoutFurniture)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
               text.caseInsensitiveCompare(card.title) != .orderedSame
@@ -594,7 +609,7 @@ private struct TripLegSection: View {
                 row("Departs", departure.formatted(date: .abbreviated, time: leg.departureHasTime ? .shortened : .omitted))
             }
             if let arrival = leg.arrival {
-                row("Arrives", arrival.formatted(date: .abbreviated, time: .shortened))
+                row("Arrives", arrival.formatted(date: .abbreviated, time: FactMerge.hasTimeOfDay(arrival) ? .shortened : .omitted))
             }
             row("Terminal", leg.terminal)
             row("Gate", leg.gate)
@@ -608,7 +623,7 @@ private struct TripLegSection: View {
     }
 
     private var title: String {
-        let number = [leg.carrier, leg.number].compactMap { $0 }.joined(separator: " ")
+        let number = ItemRecord.legNumber(leg) ?? ""
         let kind: String = switch mode {
         case .flight: String(localized: "Flight")
         case .train: String(localized: "Train")
@@ -616,7 +631,7 @@ private struct TripLegSection: View {
         case .boat: String(localized: "Boat")
         case .other: String(localized: "Trip")
         }
-        let part = count > 1 ? String(localized: "\(index + 1) of \(count)") : nil
+        let part = count > 1 ? String(localized: "Leg \(index + 1) of \(count)") : nil
         return [kind, number.isEmpty ? nil : number, part].compactMap { $0 }.joined(separator: " · ")
     }
 

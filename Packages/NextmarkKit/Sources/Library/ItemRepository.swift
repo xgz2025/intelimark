@@ -227,6 +227,13 @@ public struct ItemRepository: Sendable {
             item.imageLabels = extraction.imageLabels
             item.barcodes = extraction.barcodes
             item.structuredKind = extraction.structured?.kind
+            // A short link (a.co, e.tb.cn, 3.cn, maps.app.goo.gl) becomes the page's own
+            // address, so a later save of the same page is known as the same item.
+            if let resolved = extraction.canonicalURL, resolved.scheme == "https" || resolved.scheme == "http",
+               let current = item.canonicalURL.flatMap({ URL(string: $0) }), let host = current.host()?.lowercased(),
+               ItemRecord.shortLinkHosts.contains(host), resolved.host()?.lowercased() != host {
+                item.canonicalURL = resolved.absoluteString
+            }
             item.typedFields = Self.keepingCorrections(
                 Self.keepingPriceHistory(extraction.typedFields, from: item.typedFields, savedAt: item.createdAt, now: now),
                 from: item.typedFields

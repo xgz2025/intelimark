@@ -152,6 +152,24 @@
             "state" : "translated",
             "value" : "%lld 家商店未显示价格，保留其已保存的价格。"
           }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld shop didn't show a price; its saved price stays."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld shops didn't show a price; their saved prices stay."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2759,6 +2777,24 @@
             "state" : "translated",
             "value" : "Laterwise 找到 %lld 项似乎相关的保存内容。"
           }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Laterwise found %lld save that seems to belong here."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Laterwise found %lld saves that seem to belong together."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2879,6 +2915,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %lld 段"
+          }
+        }
+      }
+    },
+    "Leg %lld of %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 段，共 %2$lld 段"
           }
         }
       }

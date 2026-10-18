@@ -42,10 +42,13 @@ struct AddMenu: View {
             photoItems = []
             let (store, refresh) = (services.captureStore, services.refresh)
             performEdit {
+                // Each photo on its own: one that can't be read doesn't stop the rest.
+                var failure: (any Error)?
                 for item in items {
-                    try await Self.savePhoto(item, store: store)
+                    do { try await Self.savePhoto(item, store: store) } catch { failure = failure ?? error }
                 }
                 await refresh()
+                if let failure { throw failure }
             }
         }
         .fileImporter(isPresented: $importsFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
@@ -58,8 +61,9 @@ struct AddMenu: View {
         }
     }
 
-    /// One item per photo, as if each had been shared.
-    static func savePhoto(_ item: PhotosPickerItem, store: EnvelopeStore) async throws {
+    /// One item per photo, as if each had been shared. Off the main actor: a full-size
+    /// photo takes a moment to write.
+    nonisolated static func savePhoto(_ item: PhotosPickerItem, store: EnvelopeStore) async throws {
         guard let data = try await item.loadTransferable(type: Data.self) else { return }
         let type = item.supportedContentTypes.first { $0.conforms(to: .image) } ?? .jpeg
         let id = ULID()

@@ -78,6 +78,16 @@ struct ProductPriceTests {
         #expect(ProductPage.embeddedPrice(inHTML: shein, host: "example.com") == nil)
     }
 
+    @Test func shopsAreKnownByTheirWholeName() {
+        #expect(ProductPage.isShop(URL(string: "https://www.amazon.co.jp/dp/B0ABC12345")))
+        #expect(ProductPage.isShop(URL(string: "https://a.co/d/abc")))
+        #expect(ProductPage.isShop(URL(string: "https://e.tb.cn/h.abc")))
+        #expect(ProductPage.isShop(URL(string: "https://mobile.yangkeduo.com/goods1.html")))
+        #expect(!ProductPage.isShop(URL(string: "https://www.canva.com/design")))
+        #expect(!ProductPage.isShop(URL(string: "https://www.lotto.de/")))
+        #expect(!ProductPage.isShop(URL(string: "http://xhslink.com/a/AbC123")))
+    }
+
     @Test func readsWhatThePriceScriptReturns() throws {
         let price = try #require(ShownPrice(script: ["price": "US$15.49", "currency": NSNull(), "source": "visible"] as [String: Any]))
         #expect(price == ShownPrice(price: 15.49, currency: "USD", origin: .shown))

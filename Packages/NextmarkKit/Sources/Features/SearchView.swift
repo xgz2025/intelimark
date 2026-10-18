@@ -25,6 +25,7 @@ struct SearchView: View {
     /// Bumped when the library changes, so results don't show an item as it was.
     @State private var revision = ""
     @FocusState private var isSearchFocused: Bool
+    @State private var hasFocusedOnce = false
 
     private struct Request: Equatable {
         var text: String
@@ -50,7 +51,12 @@ struct SearchView: View {
         }
         .searchable(text: $text, prompt: "Words, meanings, text in photos")
         .searchFocused($isSearchFocused)
-        .onAppear { isSearchFocused = true }
+        // The keyboard once, on arrival: not again on coming back from a result.
+        .onAppear {
+            guard !hasFocusedOnce else { return }
+            hasFocusedOnce = true
+            isSearchFocused = true
+        }
         .task {
             for await value in services.items.revisions().ignoringErrors() {
                 revision = value

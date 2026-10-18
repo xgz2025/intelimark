@@ -67,7 +67,8 @@ struct ProductPriceSection: View {
                         .keyboardType(.decimalPad)
                         #endif
                     if let currency = product?.currency {
-                        Text(currency).foregroundStyle(.secondary)
+                        // "$", "¥", "€": the symbol people know, not the ISO code.
+                        Text(Self.symbol(for: currency)).foregroundStyle(.secondary)
                     }
                 }
             } label: {
@@ -94,6 +95,16 @@ struct ProductPriceSection: View {
                         .symbolSize(20)
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
+                .chartYAxis {
+                    AxisMarks { value in
+                        AxisGridLine()
+                        AxisValueLabel {
+                            if let price = value.as(Double.self) {
+                                Text(verbatim: ItemRecord.money(price, currency: product?.currency))
+                            }
+                        }
+                    }
+                }
                 .frame(height: 140)
                 .accessibilityLabel(Text("Price history"))
             }
@@ -236,6 +247,15 @@ struct ProductPriceSection: View {
         return (String(localized: "\(gap) above your target."), false)
     }
 
+    /// "USD" → "$" (or "US$" where the dollar is someone else's), "CNY" → "¥".
+    static func symbol(for currency: String) -> String {
+        var format = FloatingPointFormatStyle<Double>.Currency(code: currency)
+        format = format.precision(.fractionLength(0))
+        let sample = 0.0.formatted(format)
+        let symbol = sample.filter { !$0.isNumber && !$0.isWhitespace && $0 != "\u{00A0}" }
+        return symbol.isEmpty ? currency : symbol
+    }
+
     static func text(for price: Double?) -> String {
         price.map { $0.formatted(.number.precision(.fractionLength(0...2)).grouping(.never)) } ?? ""
     }
@@ -276,10 +296,12 @@ struct ProductPriceSection: View {
 struct ComparisonSection: View {
     let members: [ItemRecord]
     let services: LibraryServices
+    /// Products being checked, and what each check found: kept by the group's screen, as
+    /// this section is built again when a check records its price.
+    @Binding var checking: Set<String>
+    @Binding var results: [String: String]
     /// Takes a product out of the group (it stays in the library).
     let removeFromGroup: (String) -> Void
-    @State private var checking: Set<String> = []
-    @State private var results: [String: String] = [:]
 
     /// Cheapest first; those without a price (or in another currency) after.
     private var ranked: [ItemRecord] {
@@ -417,10 +439,9 @@ private struct ComparisonRow: View {
     var body: some View {
         let card = item.card
         HStack(spacing: 12) {
-            if let image = item.typedFields?.product?.imageURL.flatMap(URL.init(string:)) {
-                ItemThumbnail(url: image, symbolName: "bag")
-                    .frame(width: 44, height: 44)
-            }
+            // Every row has a picture, so the names line up.
+            ItemThumbnail(url: (item.typedFields?.product?.imageURL ?? item.heroImageURL).flatMap(URL.init(string:)), symbolName: "bag")
+                .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title).lineLimit(2)
                 if let byline = card.byline {

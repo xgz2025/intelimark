@@ -20,7 +20,7 @@ public enum ProductPage {
         "amazon.", "a.co", "amzn.", "ebay.", "temu.", "shein.", "aliexpress.", "alibaba.", "taobao.", "tmall.",
         "jd.com", "3.cn", "yangkeduo.", "pinduoduo.", "etsy.", "walmart.", "target.com", "bestbuy.", "costco.",
         "ikea.", "zara.", "uniqlo.", "hm.com", "nike.", "adidas.", "apple.com", "myshopify.com", "shopify.",
-        "rakuten.", "mercari.", "zalando.", "asos.", "vip.com", "dangdang.", "suning.", "xiaohongshu.", "xhslink.",
+        "rakuten.", "mercari.", "zalando.", "asos.", "vip.com", "dangdang.", "suning.",
         // More shops in China (short links included), Europe and the US.
         "tb.cn", "jd.hk", "pinduoduo", "goofish.", "1688.com", "dewu.", "otto.de", "bol.com", "cdiscount.", "fnac.",
         "allegro.", "argos.", "johnlewis.", "currys.", "mediamarkt.", "vinted.", "aboutyou.", "homedepot.", "lowes.",
@@ -29,7 +29,9 @@ public enum ProductPage {
 
     public static func isShop(_ url: URL?) -> Bool {
         guard let host = url?.host()?.lowercased() else { return false }
-        return shopHosts.contains { host.contains($0) }
+        // Whole names only: "a.co" is Amazon, not canva.com; "otto.de" isn't lotto.de.
+        let dotted = "." + host + "."
+        return shopHosts.contains { shop in dotted.contains("." + shop + (shop.hasSuffix(".") ? "" : ".")) }
     }
 
     /// The tags' product, when they state a price.

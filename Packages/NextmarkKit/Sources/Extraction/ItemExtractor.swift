@@ -169,7 +169,7 @@ public struct ItemExtractor: Sendable {
         }
         // A sign-in or robot-check page says nothing about what was saved.
         if PageText.isGate(title: metadata.title) {
-            return Extraction(siteName: metadata.siteName, canonicalURL: metadata.canonicalURL)
+            return Extraction(siteName: metadata.siteName)
         }
         let tagged = ProductPage.product(
             tags: tags, title: metadata.title, description: metadata.description,
@@ -179,7 +179,9 @@ public struct ItemExtractor: Sendable {
             title: metadata.title,
             siteName: metadata.siteName,
             language: metadata.language,
-            canonicalURL: metadata.canonicalURL,
+            // Where the page says it lives, else where the request ended up (a short link's
+            // real address).
+            canonicalURL: metadata.canonicalURL ?? baseURL,
             heroImageURL: metadata.imageURL,
             contentText: ReadableText.extract(fromHTML: html) ?? metadata.description,
             structured: ProductPage.described(

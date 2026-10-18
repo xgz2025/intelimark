@@ -33,7 +33,16 @@ public enum ShareItemLoader {
                     let page = await withCheckedContinuation { continuation in
                         loadPage(from: provider) { continuation.resume(returning: $0) }
                     }
-                    if let page { content.apply(page) }
+                    if let page {
+                        content.apply(page)
+                    } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+                        // Safari's page script gave nothing (a page that blocks scripts): the
+                        // link itself still is.
+                        let url = await withCheckedContinuation { continuation in
+                            loadURL(from: provider) { continuation.resume(returning: $0) }
+                        }
+                        if content.url == nil { content.url = url }
+                    }
                 } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
                           !provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
                     let url = await withCheckedContinuation { continuation in

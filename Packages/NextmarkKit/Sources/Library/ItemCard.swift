@@ -76,15 +76,19 @@ extension ItemRecord {
         case .product:
             card.style = .product
             let product = fields?.product
-            if userTitle == nil, let name = product?.name { card.title = name }
-            card.source = Self.breadcrumb(canonicalURL, siteName: siteName)
+            let host = canonicalURL.flatMap { URL(string: $0) }?.host()
+            if userTitle == nil {
+                card.title = ProductName.cleaned(product?.name ?? card.title, store: product?.store ?? siteName, host: host)
+            }
+            card.byline = Self.join([product?.store ?? siteName ?? host.map(Self.siteHost), product?.brand])
+            // The shop is in the byline; the address line would only repeat it.
+            card.source = card.byline == nil ? Self.breadcrumb(canonicalURL, siteName: siteName) : nil
             card.figure = product?.price.map { Self.money($0, currency: product?.currency) }
             if let change = product?.changeSinceSaved {
                 card.change = (change < 0 ? "↓ " : "↑ ") + Self.money(abs(change), currency: product?.currency)
                 card.isDrop = change < 0
             }
             if let target = targetPrice, let price = product?.price, price <= target { card.isUnderTarget = true }
-            card.byline = Self.join([product?.store ?? siteName, product?.brand])
             card.snippet = Self.distinct(product?.description ?? fields?.pageDescription ?? summary, from: card.title)
             return card
         default:
@@ -116,6 +120,9 @@ extension ItemRecord {
             } else if let place = fields?.place {
                 card.style = .place
                 card.byline = place.address
+            } else if semanticKind == .place {
+                // A maps link: a place, by its own name.
+                card.style = .place
             } else if let article = fields?.article, article.author != nil || article.publishedAt != nil {
                 card.style = .article
                 card.byline = Self.join([article.author, article.publishedAt.map(Self.day)])
@@ -127,7 +134,7 @@ extension ItemRecord {
     }
 
     /// "MU 523" or "China Eastern MU 523".
-    static func legNumber(_ leg: TripLeg) -> String? {
+    public static func legNumber(_ leg: TripLeg) -> String? {
         switch (leg.carrier, leg.number) {
         case let (carrier?, number?) where !number.hasPrefix(carrier): "\(carrier) \(number)"
         case let (_, number?): number
@@ -143,19 +150,58 @@ extension ItemRecord {
             : date.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
     }
 
-    /// "example.com › recipes › ramen-guide": the host without "www.", and the first
-    /// path segments, as a search result shows them.
+    /// "example.com › recipes › ramen guide": the host without "www.", and the first
+    /// path segments that read as words, as a search result shows them. Codes, numbers,
+    /// languages, file names and the shops' routing words ("dp", "itm", "p") are left out,
+    /// and short links show their host alone.
     static func breadcrumb(_ address: String?, siteName: String?) -> String? {
-        guard let address, let url = URL(string: address), var host = url.host() else { return siteName }
-        if host.hasPrefix("www.") { host.removeFirst(4) }
+        guard let address, let url = URL(string: address), let rawHost = url.host() else { return siteName }
+        var host = rawHost.lowercased()
+        for prefix in ["www.", "m.", "mobile."] where host.hasPrefix(prefix) {
+            host.removeFirst(prefix.count)
+        }
+        guard !shortLinkHosts.contains(host) else { return host }
         let segments = url.pathComponents
             .filter { $0 != "/" && !$0.isEmpty }
+            .compactMap(readableSegment)
             .prefix(2)
-            .map { segment in
-                let readable = segment.removingPercentEncoding ?? segment
-                return readable.count > 24 ? String(readable.prefix(23)) + "…" : readable
-            }
         return ([host] + segments).joined(separator: " › ")
+    }
+
+    /// "www.amazon.com" → "amazon.com".
+    static func siteHost(_ host: String) -> String {
+        host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+
+    static let shortLinkHosts: Set<String> = [
+        "3.cn", "e.tb.cn", "m.tb.cn", "tb.cn", "xhslink.com", "v.douyin.com", "b23.tv", "a.co", "amzn.to", "amzn.eu",
+        "bit.ly", "t.co", "youtu.be", "goo.gl", "maps.app.goo.gl", "t.cn", "url.cn", "dwz.cn", "u.jd.com", "s.click.taobao.com",
+    ]
+
+    static let routingWords: Set<String> = [
+        "p", "ip", "dp", "gp", "itm", "site", "a", "s", "h", "product", "products", "item", "items", "goods", "detail",
+        "details", "pd", "pdp", "shop", "store", "en", "us", "uk", "de", "fr", "zh", "cn", "index", "html", "page", "post",
+        "video", "watch", "share", "ref", "aw", "d",
+    ]
+
+    /// A path segment as words ("ramen-guide" → "ramen guide"), or nil when it's a code.
+    static func readableSegment(_ segment: String) -> String? {
+        let decoded = segment.removingPercentEncoding ?? segment
+        var name = decoded
+        if let dot = name.lastIndex(of: "."), name.distance(from: dot, to: name.endIndex) <= 5 {
+            name = String(name[..<dot])
+        }
+        let lowered = name.lowercased()
+        guard !routingWords.contains(lowered), lowered.count >= 2 else { return nil }
+        // Languages and regions ("en-us", "zh_CN").
+        if lowered.wholeMatch(of: #/[a-z]{2}([-_][a-z]{2})?/#) != nil { return nil }
+        // Numbers, IDs and codes: mostly digits, or letters and digits with no word in them.
+        let digits = lowered.filter(\.isNumber).count
+        if digits * 2 >= lowered.count || (digits > 0 && !lowered.contains(where: { "-_ ".contains($0) }) && lowered.count >= 6) {
+            return nil
+        }
+        let words = name.replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " ")
+        return words.count > 24 ? String(words.prefix(23)) + "…" : words
     }
 
     public static func money(_ amount: Double, currency: String?) -> String {
@@ -177,6 +223,12 @@ extension ItemRecord {
         // Summaries written from a page's first words may start with its skip links.
         guard let text = text.map(PageText.withoutFurniture)?.trimmingCharacters(in: .whitespacesAndNewlines),
               !text.isEmpty else { return nil }
-        return text.caseInsensitiveCompare(title) == .orderedSame || title.hasPrefix(text) ? nil : text
+        if text.caseInsensitiveCompare(title) == .orderedSame || title.hasPrefix(text) { return nil }
+        // A summary or note that starts with the title says the rest after it.
+        if let range = text.range(of: title, options: [.anchored, .caseInsensitive]) {
+            let rest = text[range.upperBound...].trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters))
+            return rest.isEmpty ? nil : rest
+        }
+        return text
     }
 }

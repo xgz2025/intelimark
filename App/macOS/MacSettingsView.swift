@@ -21,7 +21,7 @@ struct MacSettingsView: View {
 
     var body: some View {
         TabView {
-            SettingsView(onChange: onChange, onSyncNow: onSyncNow)
+            SettingsView(onChange: onChange, onSyncNow: onSyncNow, linksToMacSettings: false)
                 .tabItem { Label("General", systemImage: "gearshape") }
             CaptureSettingsView()
                 .tabItem { Label("Capture", systemImage: "square.and.arrow.down") }

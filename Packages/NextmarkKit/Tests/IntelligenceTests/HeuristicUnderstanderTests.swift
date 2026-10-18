@@ -28,7 +28,9 @@ struct HeuristicUnderstanderTests {
 
     @Test func fallsBackToFirstLineThenHost() {
         #expect(HeuristicUnderstander.title(for: UnderstandingInput(text: "First line\nSecond")) == "First line")
-        #expect(HeuristicUnderstander.title(for: UnderstandingInput(url: URL(string: "https://example.com/x"))) == "example.com")
+        // A link's title is its page's: the host would only repeat the row's address line.
+        #expect(HeuristicUnderstander.title(for: UnderstandingInput(url: URL(string: "https://example.com/x"))).isEmpty)
+        #expect(HeuristicUnderstander.title(for: UnderstandingInput(title: String(repeating: "Long title ", count: 12))).isEmpty)
         // Nothing to go on (a scanned PDF): no title, so the captured one is kept.
         #expect(HeuristicUnderstander.title(for: UnderstandingInput(kind: .pdf)).isEmpty)
     }

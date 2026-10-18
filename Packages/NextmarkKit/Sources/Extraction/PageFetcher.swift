@@ -81,6 +81,13 @@ public struct URLSessionPageFetcher: PageFetcher {
     }
 
     public func fetch(_ url: URL) async throws -> FetchedResource {
+        // App Transport Security allows only https; sites shared as http:// (Xiaohongshu's
+        // links) serve it too.
+        var url = url
+        if url.scheme == "http", var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            components.scheme = "https"
+            url = components.url ?? url
+        }
         let (bytes, response) = try await session.bytes(from: url)
         let http = response as? HTTPURLResponse
         let mimeType = response.mimeType?.lowercased()

@@ -75,6 +75,11 @@ public struct ItemRecord: Codable, Sendable, Identifiable, Hashable, FetchableRe
         for candidate in [userTitle, aiTitle, sourceTitle] {
             if let candidate, !candidate.isEmpty { return candidate }
         }
+        // A link with no title yet: its site, not its whole address.
+        if let canonicalURL, let url = URL(string: canonicalURL), var host = url.host() {
+            if host.hasPrefix("www.") { host.removeFirst(4) }
+            return host
+        }
         if let canonicalURL { return canonicalURL }
         if let text, !text.isEmpty { return String(text.prefix(120)) }
         if let imageDescription, !imageDescription.isEmpty { return String(imageDescription.prefix(120)) }
@@ -160,6 +165,9 @@ extension ItemKind {
     }
 
     static func inferred(from envelope: CaptureEnvelope) -> ItemKind {
+        // A web link shared with a file (a shop's product photo, Maps' location card) is
+        // the link; the file comes along.
+        if let url = envelope.url, url.scheme == "https" || url.scheme == "http" { return .link }
         if let file = envelope.payloadFiles.first {
             let type = UTType(file.contentType)
             if type?.conforms(to: .image) == true { return .image }

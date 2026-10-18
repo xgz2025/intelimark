@@ -40,7 +40,7 @@ struct ItemCardTests {
         page.summary = "Everything about broth, noodles and toppings."
         let card = page.card
         #expect(card.style == .web)
-        #expect(card.source == "example.com › recipes › ramen-guide")
+        #expect(card.source == "example.com › recipes › ramen guide")
         #expect(card.title == "The Ramen Guide")
         #expect(card.snippet == "Everything about broth, noodles and toppings.")
     }

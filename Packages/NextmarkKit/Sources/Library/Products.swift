@@ -253,6 +253,22 @@ public enum ProductURL {
         "sku_id", "variant", "spuid", "spu_id", "asin",
     ]
 
+    /// Whether a key names one product: Amazon's ASIN, a product parameter, or a path
+    /// with an ID or a product's name in it ("/products/wool-coat", "/itm/3256…").
+    public static func namesOneProduct(_ key: String) -> Bool {
+        if key.contains("/dp/") || key.contains("?") { return true }
+        let segments = key.split(separator: "/").dropFirst().map(String.init)
+        guard !segments.isEmpty else { return false }
+        // "/products/coat" (Shopify), "/p/…", "/itm/…": whatever follows names it.
+        if let marker = segments.firstIndex(where: { ["products", "product", "p", "itm", "item", "goods"].contains($0.lowercased()) }),
+           marker + 1 < segments.count {
+            return true
+        }
+        return segments.contains { segment in
+            segment.contains(where: \.isNumber) && segment.count >= 4 || segment.split(separator: "-").count >= 2
+        }
+    }
+
     public static func key(_ url: URL?) -> String? {
         guard let url, var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               var host = components.host?.lowercased()

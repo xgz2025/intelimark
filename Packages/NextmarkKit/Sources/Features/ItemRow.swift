@@ -39,7 +39,14 @@ extension ItemRecord {
     /// A list's identity for the row: the item and its version. The Mac's lists keep a
     /// row's content and height until its identity changes, so a row whose page was
     /// just read (a price, a summary) is replaced rather than left as it was.
-    var listID: String { "\(id)#\(rowVersion)" }
+    var listID: String {
+        #if os(macOS)
+        "\(id)#\(rowVersion)"
+        #else
+        // iOS lists redraw a row in place: it keeps its identity (and anything open from it).
+        id
+        #endif
+    }
 }
 
 struct ItemRow: View {
@@ -135,6 +142,11 @@ struct ItemRow: View {
         if card.style == .product, let image = item.typedFields?.product?.imageURL.flatMap(URL.init(string:)) ?? item.heroImageURL.flatMap(URL.init(string:)) {
             ItemThumbnail(url: image, symbolName: "bag")
                 .frame(width: 48, height: 48)
+        } else if item.kind == .link, card.style != .travel, card.style != .event,
+                  let hero = item.heroImageURL.flatMap(URL.init(string:)) {
+            // A page's own picture (a video's frame, an article's photo), as a search shows it.
+            ItemThumbnail(url: hero, symbolName: card.style.symbolName(for: item.kind))
+                .frame(width: 48, height: 48)
         } else if let thumbnail = item.thumbnailURL(in: itemsDirectory) {
             ItemThumbnail(url: thumbnail, symbolName: item.kind.symbolName)
                 .frame(width: 48, height: 48)
@@ -152,11 +164,21 @@ struct CardBadge: View {
     let card: ItemCard
     let item: ItemRecord
 
+    /// The site's own initial: its name, else its domain without "www.", "m." or "item.".
+    static func initial(of item: ItemRecord) -> Character? {
+        if let name = item.siteName?.trimmingCharacters(in: .whitespaces), let first = name.first { return first }
+        guard var host = item.canonicalURL.flatMap({ URL(string: $0) })?.host()?.lowercased() else { return nil }
+        for prefix in ["www.", "m.", "mobile.", "item.", "detail.", "en."] where host.hasPrefix(prefix) {
+            host.removeFirst(prefix.count)
+        }
+        return host.first
+    }
+
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(card.style.tint.opacity(0.15))
-            if card.style == .web, let initial = card.source?.first {
+            if card.style == .web, let initial = Self.initial(of: item) {
                 Text(String(initial).uppercased())
                     .font(.headline.weight(.bold))
                     .foregroundStyle(card.style.tint)
@@ -218,7 +240,7 @@ extension ItemRecord {
     /// A plane, train, bus or boat, by how the trip goes.
     var travelSymbol: String {
         switch typedFields?.trip?.mode {
-        case .train: "tram.fill"
+        case .train: "train.side.front.car"
         case .bus: "bus.fill"
         case .boat: "ferry.fill"
         default: "airplane"

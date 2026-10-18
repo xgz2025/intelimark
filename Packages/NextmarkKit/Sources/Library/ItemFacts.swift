@@ -117,14 +117,14 @@ extension ItemRecord {
         }
         if let product = fields?.product {
             let source = Self.source(product.origin)
-            add(.price, product.price.map { Self.money($0, currency: product.currency) }, source)
+            // The price itself is the screen's headline figure, and its Price section says
+            // when it was checked: neither is repeated here.
             if product.changeSinceSaved != nil {
                 add(.priceWhenSaved, product.originalPrice.map { Self.money($0, currency: product.currency) }, source)
             }
             if let lowest = product.lowestPrice, lowest != product.price {
                 add(.lowestPrice, Self.money(lowest, currency: product.currency), source)
             }
-            add(.priceChecked, product.checkedAt, hasTime: true, source)
             add(.store, product.store ?? siteName, source)
             add(.brand, product.brand, source)
             add(.availability, product.availability.map(Self.availability), source)
@@ -207,12 +207,13 @@ extension ItemRecord {
     /// "https://schema.org/InStock" → "In stock".
     static func availability(_ value: String) -> String {
         let name = value.split(separator: "/").last.map(String.init) ?? value
-        switch name.lowercased() {
-        case "instock": return String(localized: "In stock")
-        case "outofstock", "soldout": return String(localized: "Out of stock")
-        case "preorder", "presale": return String(localized: "Pre-order")
-        case "limitedavailability": return String(localized: "Limited")
-        default: return name
+        // "InStock", "in stock", "in_stock", "OutOfStock"…
+        switch name.lowercased().filter(\.isLetter) {
+        case "instock", "onlineonly", "instoreonly": return String(localized: "In stock")
+        case "outofstock", "soldout", "discontinued": return String(localized: "Out of stock")
+        case "preorder", "presale", "backorder", "availablefororder": return String(localized: "Pre-order")
+        case "limitedavailability", "lowstock": return String(localized: "Limited")
+        default: return name.prefix(1).uppercased() + name.dropFirst()
         }
     }
 }

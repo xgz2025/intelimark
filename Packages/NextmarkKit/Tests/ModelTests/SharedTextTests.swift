@@ -41,3 +41,16 @@ struct SharedTextTests {
         #expect(SharedText.firstLink(in: "Check out this deal on Amazon: https://a.co/d/abc123.")?.absoluteString == "https://a.co/d/abc123")
     }
 }
+
+struct ProductNameTests {
+    @Test func shopsLeaveTheirNamesOut() {
+        #expect(ProductName.cleaned("Amazon.com: HydroJug Ease2o 32oz Insulated Water Bottle : Home & Kitchen")
+            == "HydroJug Ease2o 32oz Insulated Water Bottle")
+        #expect(ProductName.cleaned("Wool Coat - Walmart.com") == "Wool Coat")
+        #expect(ProductName.cleaned("HydroJug ease2o 32 oz | eBay") == "HydroJug ease2o 32 oz")
+        #expect(ProductName.cleaned("Hydrojug Sport 32oz Black : Target") == "Hydrojug Sport 32oz Black")
+        #expect(ProductName.cleaned("普利司通防爆轮胎【行情 报价 价格 评测】-京东") == "普利司通防爆轮胎")
+        #expect(ProductName.cleaned("Ease2o (32oz) – Midnight Bats", host: "thehydrojug.com") == "Ease2o (32oz) – Midnight Bats")
+        #expect(ProductName.cleaned("Ease2o (32oz) – Black | HydroJug", host: "thehydrojug.com") == "Ease2o (32oz) – Black")
+    }
+}

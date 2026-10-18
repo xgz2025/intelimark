@@ -15,11 +15,27 @@ import DesignSystem
 
 /// An item in a list: opens the item, drags onto a group (PRD G1), and offers
 /// Add to Group, Add Action and Done from its context menu.
+/// Sheets an item row's menu opens, shown by the screen around the list rather than
+/// the row: a row is rebuilt when its item is read again, which would close them.
+@MainActor
+@Observable
+final class RowSheets {
+    var addToGroup: ItemLink?
+    var addAction: ItemLink?
+}
+
+extension EnvironmentValues {
+    @Entry var rowSheets: RowSheets? = nil
+}
+
+extension ItemLink: Identifiable {}
+
 struct ItemLinkRow: View {
     let item: ItemRecord
     let services: LibraryServices
     /// In a group's list: takes the item out of the group (it stays in the library).
     var removeFromGroup: (() -> Void)?
+    @Environment(\.rowSheets) private var rowSheets
     @State private var showsAddToGroup = false
     @State private var showsAddAction = false
     @State private var showsShare = false
@@ -41,8 +57,12 @@ struct ItemLinkRow: View {
                 Button("Share…", systemImage: "square.and.arrow.up") { showsShare = true }
                 Divider()
             }
-            Button("Add to Group…", systemImage: "square.stack") { showsAddToGroup = true }
-            Button("Add Action…", systemImage: "checklist") { showsAddAction = true }
+            Button("Add to Group…", systemImage: "square.stack") {
+                if let rowSheets { rowSheets.addToGroup = ItemLink(id: item.id) } else { showsAddToGroup = true }
+            }
+            Button("Add Action…", systemImage: "checklist") {
+                if let rowSheets { rowSheets.addAction = ItemLink(id: item.id) } else { showsAddAction = true }
+            }
             if let removeFromGroup {
                 Button("Remove from Group", systemImage: "minus.circle", action: removeFromGroup)
             }
