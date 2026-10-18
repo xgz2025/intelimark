@@ -85,7 +85,9 @@ struct PipelineTests {
         #expect(ran == 3)   // extract → understand → embed (placeholder)
 
         let item = try #require(try await harness.repository.item(id: envelope.id.rawValue))
-        #expect(item.aiTitle == "Knife skills for beginners")
+        // The fallback keeps the captured title whole rather than writing its own.
+        #expect(item.aiTitle == nil)
+        #expect(item.displayTitle == "Knife skills for beginners")
         #expect(item.semanticKind == .video)
         #expect(item.extractVersion == PipelineRunner.extractVersion)
         #expect(item.derivedVersion == 0)   // heuristic results are provisional
@@ -199,7 +201,7 @@ struct PipelineTests {
             await runner.drain(now: now)
         }
         let item = try #require(try await harness.repository.item(id: envelope.id.rawValue))
-        #expect(item.aiTitle == "Saved offline")
+        #expect(item.displayTitle == "Saved offline")
         #expect(item.extractVersion == 0)
         #expect(try await harness.queue.count() == 0)
     }
