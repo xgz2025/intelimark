@@ -26,6 +26,9 @@ struct ScreenshotRescueView: View {
     @State private var items: [ItemRecord] = []
     @State private var confirmsCleanUp = false
     @State private var cleanUpError: String?
+    /// The screenshot opened from the grid. Tapping a list row taps every link in it,
+    /// so the grid's thumbnails are buttons that open one screenshot here.
+    @State private var opened: ItemLink?
 
     /// The kinds screenshots tend to be, in the order people look for them.
     static let order: [SemanticKind] = [
@@ -39,7 +42,7 @@ struct ScreenshotRescueView: View {
                 let members = items.filter { $0.semanticKind == kind }
                 if !members.isEmpty {
                     Section {
-                        ScreenshotSection(title: Text(kind.pluralTitle), items: members, services: services)
+                        ScreenshotSection(title: Text(kind.pluralTitle), items: members, services: services) { opened = $0 }
                     } header: {
                         Label { Text(kind.pluralTitle) } icon: { Image(systemName: kind.symbolName) }
                             .badge(members.count)
@@ -49,7 +52,7 @@ struct ScreenshotRescueView: View {
             let unsorted = items.filter { $0.semanticKind == nil }
             if !unsorted.isEmpty {
                 Section {
-                    ScreenshotSection(title: Text("Still Sorting"), items: unsorted, services: services)
+                    ScreenshotSection(title: Text("Still Sorting"), items: unsorted, services: services) { opened = $0 }
                 } header: {
                     Label("Still Sorting", systemImage: "hourglass")
                         .badge(unsorted.count)
@@ -57,6 +60,9 @@ struct ScreenshotRescueView: View {
             }
         }
         .navigationTitle("Screenshots")
+        .navigationDestination(item: $opened) { link in
+            ItemDetailView(itemID: link.id, services: services)
+        }
         .toolbar {
             if controller.inPhotosCount > 0, !controller.isImporting {
                 ToolbarItem(placement: .primaryAction) {
@@ -192,9 +198,10 @@ private struct ScreenshotSection: View {
     let title: Text
     let items: [ItemRecord]
     let services: LibraryServices
+    let open: (ItemLink) -> Void
 
     var body: some View {
-        ScreenshotGrid(items: Array(items.prefix(Self.previewCount)), services: services)
+        ScreenshotGrid(items: Array(items.prefix(Self.previewCount)), services: services, open: open)
         if items.count > Self.previewCount {
             NavigationLink {
                 ScrollView {
@@ -212,26 +219,38 @@ private struct ScreenshotSection: View {
 private struct ScreenshotGrid: View {
     let items: [ItemRecord]
     let services: LibraryServices
+    /// In a list row: opens the screenshot tapped (a link would fire with every other
+    /// link in the row). Elsewhere, nil: each thumbnail is its own link.
+    var open: ((ItemLink) -> Void)?
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: 8)], spacing: 8) {
             ForEach(items) { item in
-                NavigationLink(value: ItemLink(id: item.id)) {
-                    ItemThumbnail(url: item.thumbnailURL(in: services.itemsDirectory), symbolName: "camera.viewfinder")
-                        .id(item.updatedAt)
-                        .frame(height: 140)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(item.displayTitle))
-                .contextMenu {
-                    Button("Move to Trash", systemImage: "trash", role: .destructive) {
-                        let (repository, id) = (services.items, item.id)
-                        performEdit { try await repository.setStatus(.trashed, forItem: id) }
+                cell(item)
+                    .accessibilityLabel(Text(item.displayTitle))
+                    .contextMenu {
+                        Button("Move to Trash", systemImage: "trash", role: .destructive) {
+                            let (repository, id) = (services.items, item.id)
+                            performEdit { try await repository.setStatus(.trashed, forItem: id) }
+                        }
                     }
-                }
             }
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private func cell(_ item: ItemRecord) -> some View {
+        let thumbnail = ItemThumbnail(url: item.thumbnailURL(in: services.itemsDirectory), symbolName: "camera.viewfinder")
+            .id(item.updatedAt)
+            .frame(height: 140)
+            .frame(maxWidth: .infinity)
+        if let open {
+            Button { open(ItemLink(id: item.id)) } label: { thumbnail }
+                .buttonStyle(.borderless)
+        } else {
+            NavigationLink(value: ItemLink(id: item.id)) { thumbnail }
+                .buttonStyle(.plain)
+        }
     }
 }

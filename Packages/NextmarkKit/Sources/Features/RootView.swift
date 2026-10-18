@@ -32,6 +32,7 @@ public struct RootView: View {
     @State private var suggestionCount = 0
     @State private var openActionCount = 0
     @State private var trashCount = 0
+    @State private var laterCount = 0
     @State private var showsNewGroup = false
     @State private var showsNewNote = false
     @State private var renamingGroup: GroupRecord?
@@ -123,6 +124,11 @@ public struct RootView: View {
                 trashCount = count
             }
         }
+        .task {
+            for await count in services.items.inboxCount().ignoringErrors() {
+                laterCount = count
+            }
+        }
         .recentChangeBanner(items: services.items)
         .editFailureAlert()
         .sheet(isPresented: $showsNewGroup) {
@@ -136,6 +142,7 @@ public struct RootView: View {
         List(selection: $selection) {
             Section {
                 Label("Later", systemImage: "clock")
+                    .badge(laterCount)
                     .tag(SidebarSelection.inbox)
                 Label("Upcoming", systemImage: "calendar")
                     .tag(SidebarSelection.upcoming)

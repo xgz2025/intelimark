@@ -48,6 +48,16 @@ public struct ItemRepository: Sendable {
         }
     }
 
+    /// How many items are in Later (the Inbox list), for the sidebar.
+    public func inboxCount() -> AsyncThrowingStream<Int, any Error> {
+        database.observe { db in
+            try ItemRecord
+                .filter([ItemStatus.inbox.rawValue, ItemStatus.active.rawValue].contains(Column("status")))
+                .filter(!(Column("surface") == CaptureSurface.screenshotImport.rawValue && Column("status") == ItemStatus.active.rawValue))
+                .fetchCount(db)
+        }
+    }
+
     /// The newest items still in play (inbox or active).
     public func recentItems(limit: Int = 30) async throws -> [ItemRecord] {
         try await database.writer.read { db in
