@@ -55,7 +55,7 @@ struct InboxView: View {
                 ContentUnavailableView("Nothing Saved Yet", systemImage: "tray", description: Text(Self.emptyHint))
             }
         }
-        .navigationTitle("Inbox")
+        .navigationTitle("Later")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 AddMenu(services: services)
@@ -94,7 +94,7 @@ struct DoneView: View {
             if items.isEmpty {
                 ContentUnavailableView(
                     "Nothing Done Yet", systemImage: "checkmark.circle",
-                    description: Text("Items you mark as done leave the Inbox and wait here. They stay in their groups and in Search.")
+                    description: Text("Items you mark as done leave Later and wait here. They stay in their groups and in Search.")
                 )
             }
         }
@@ -232,13 +232,13 @@ struct ItemSelectionList<Header: View>: View {
                     Button { apply(.active) } label: {
                         Label("Mark as Not Done", systemImage: "arrow.uturn.backward")
                     }
-                    .help(Text("Move the selected items back to the Inbox"))
+                    .help(Text("Move the selected items back to Later"))
                     .disabled(selection.isEmpty)
                 } else {
                     Button { apply(.done) } label: {
                         Label("Mark as Done", systemImage: "checkmark.circle")
                     }
-                    .help(Text("Mark the selected items as done: they leave the Inbox and wait in Done"))
+                    .help(Text("Mark the selected items as done: they leave Later and wait in Done"))
                     .disabled(selection.isEmpty)
                 }
                 Button { showsAddToGroup = true } label: {

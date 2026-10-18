@@ -152,8 +152,8 @@ private struct RecentChangeBanner: View {
         case (.done, nil): return Text("Marked \(count) items as done. Find them in Done.")
         case (.trashed, let title?): return Text("Moved “\(title)” to the Trash.")
         case (.trashed, nil): return Text("Moved \(count) items to the Trash.")
-        case (_, let title?): return Text("Moved “\(title)” back to the Inbox.")
-        case (_, nil): return Text("Moved \(count) items back to the Inbox.")
+        case (_, let title?): return Text("Moved “\(title)” back to Later.")
+        case (_, nil): return Text("Moved \(count) items back to Later.")
         }
     }
 }

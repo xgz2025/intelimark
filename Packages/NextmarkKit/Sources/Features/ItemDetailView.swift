@@ -220,9 +220,9 @@ struct ItemDetailView: View {
         }
         .alert("All Actions Done", isPresented: $showsDonePrompt) {
             Button("Mark Item as Done") { finish(item, as: .done) }
-            Button("Keep in Inbox", role: .cancel) {}
+            Button("Keep in Later", role: .cancel) {}
         } message: {
-            Text("You've finished every action for “\(item.displayTitle)”. Mark the item as done too? It moves from the Inbox to Done.")
+            Text("You've finished every action for “\(item.displayTitle)”. Mark the item as done too? It moves from Later to Done.")
         }
     }
 
@@ -234,17 +234,17 @@ struct ItemDetailView: View {
                 Button { setStatus(.active) } label: {
                     Label("Mark as Not Done", systemImage: "arrow.uturn.backward.circle")
                 }
-                .help(Text("Not done after all: move it back to the Inbox"))
+                .help(Text("Not done after all: move it back to Later"))
             case .trashed:
                 Button { setStatus(.active) } label: {
                     Label("Restore", systemImage: "arrow.uturn.backward")
                 }
-                .help(Text("Take it out of the Trash and back into the Inbox"))
+                .help(Text("Take it out of the Trash and back into Later"))
             default:
                 Button { finish(item, as: .done) } label: {
                     Label("Mark as Done", systemImage: "checkmark.circle")
                 }
-                .help(Text("Mark as done: it leaves the Inbox and waits in Done. It stays in its groups and in Search."))
+                .help(Text("Mark as done: it leaves Later and waits in Done. It stays in its groups and in Search."))
             }
         }
         ToolbarItem(placement: .secondaryAction) {
@@ -271,7 +271,7 @@ struct ItemDetailView: View {
                 Button(role: .destructive) { finish(item, as: .trashed) } label: {
                     Label("Move to Trash", systemImage: "trash")
                 }
-                .help(Text("Move to the Trash: it leaves the Inbox and its groups. You can restore it for 30 days."))
+                .help(Text("Move to the Trash: it leaves Later and its groups. You can restore it for 30 days."))
             }
         }
     }

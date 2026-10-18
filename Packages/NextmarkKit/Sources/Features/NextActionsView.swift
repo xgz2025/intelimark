@@ -113,9 +113,9 @@ struct NextActionsView: View {
                 performEdit { try await items.setStatus(.done, forItem: id) }
                 answeredFinishedPrompt = true
             }
-            Button("Keep in Inbox", role: .cancel) { answeredFinishedPrompt = true }
+            Button("Keep in Later", role: .cancel) { answeredFinishedPrompt = true }
         } message: { item in
-            Text("You've finished every action for “\(item.title)”. Mark the item as done too? It moves from the Inbox to Done.")
+            Text("You've finished every action for “\(item.title)”. Mark the item as done too? It moves from Later to Done.")
         }
     }
 

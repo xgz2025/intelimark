@@ -681,6 +681,8 @@ Third-party dependencies: **GRDB** only. Everything else is first-party.
 
 - SwiftUI with `@Observable` view models per screen; data flows from GRDB
   `ValueObservation` into `AsyncSequence`s.
+- The list people see as **Later** (with Done) is the Inbox in code: `InboxView`,
+  `ItemStatus.inbox`, and the App Group's `Inbox/` of capture envelopes keep their names.
 - Navigation: `NavigationSplitView` on iPad and Mac (sidebar: Inbox, Next
   Actions, Groups, Plans, Kinds, Faded); `TabView` with a search tab on
   iPhone.

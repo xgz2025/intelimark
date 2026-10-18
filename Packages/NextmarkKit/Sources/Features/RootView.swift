@@ -135,7 +135,7 @@ public struct RootView: View {
     private var sidebar: some View {
         List(selection: $selection) {
             Section {
-                Label("Inbox", systemImage: "tray")
+                Label("Later", systemImage: "clock")
                     .tag(SidebarSelection.inbox)
                 Label("Upcoming", systemImage: "calendar")
                     .tag(SidebarSelection.upcoming)

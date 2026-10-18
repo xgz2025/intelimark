@@ -2366,17 +2366,6 @@
         }
       }
     },
-    "Inbox" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "收件箱"
-          }
-        }
-      }
-    },
     "Includes %@ and %lld more." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2487,13 +2476,13 @@
         }
       }
     },
-    "Items you mark as done leave the Inbox and wait here. They stay in their groups and in Search." : {
+    "Items you mark as done leave Later and wait here. They stay in their groups and in Search." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "标记为已完成的项目会离开收件箱并保留在这里，仍在其分组和搜索中。"
+            "value" : "标记为已完成的项目会离开“稍后”并保留在这里，仍在其分组和搜索中。"
           }
         }
       }
@@ -2564,13 +2553,13 @@
         }
       }
     },
-    "Keep in Inbox" : {
+    "Keep in Later" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保留在收件箱"
+            "value" : "保留在“稍后”"
           }
         }
       }
@@ -2586,13 +2575,13 @@
         }
       }
     },
-    "Keep it in the Inbox (→)" : {
+    "Keep it in Later (→)" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保留在收件箱（→）"
+            "value" : "保留在“稍后”（→）"
           }
         }
       }
@@ -2659,6 +2648,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上次同步"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍后"
           }
         }
       }
@@ -3048,13 +3048,13 @@
         }
       }
     },
-    "Mark as done: it leaves the Inbox and waits in Done. It stays in its groups and in Search." : {
+    "Mark as done: it leaves Later and waits in Done. It stays in its groups and in Search." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "标记为已完成：它会离开收件箱并保留在“已完成”中，仍在其分组和搜索中。"
+            "value" : "标记为已完成：它会离开“稍后”并保留在“已完成”中，仍在其分组和搜索中。"
           }
         }
       }
@@ -3103,13 +3103,13 @@
         }
       }
     },
-    "Mark the selected items as done: they leave the Inbox and wait in Done" : {
+    "Mark the selected items as done: they leave Later and wait in Done" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将所选项目标记为已完成：它们会离开收件箱，保留在“已完成”中"
+            "value" : "将所选项目标记为已完成：它们会离开“稍后”，保留在“已完成”中"
           }
         }
       }
@@ -3202,13 +3202,13 @@
         }
       }
     },
-    "Move the selected items back to the Inbox" : {
+    "Move the selected items back to Later" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将所选项目移回收件箱"
+            "value" : "将所选项目移回“稍后”"
           }
         }
       }
@@ -3224,13 +3224,13 @@
         }
       }
     },
-    "Move to the Trash: it leaves the Inbox and its groups. You can restore it for 30 days." : {
+    "Move to the Trash: it leaves Later and its groups. You can restore it for 30 days." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移到废纸篓：它会离开收件箱和所在分组。30 天内可以恢复。"
+            "value" : "移到废纸篓：它会离开“稍后”和所在分组。30 天内可以恢复。"
           }
         }
       }
@@ -3246,13 +3246,13 @@
         }
       }
     },
-    "Moved %lld items back to the Inbox." : {
+    "Moved %lld items back to Later." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已将 %lld 个项目移回收件箱。"
+            "value" : "已将 %lld 个项目移回“稍后”。"
           }
         }
       }
@@ -3268,13 +3268,13 @@
         }
       }
     },
-    "Moved “%@” back to the Inbox." : {
+    "Moved “%@” back to Later." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已将“%@”移回收件箱。"
+            "value" : "已将“%@”移回“稍后”。"
           }
         }
       }
@@ -3587,13 +3587,13 @@
         }
       }
     },
-    "Not done after all: move it back to the Inbox" : {
+    "Not done after all: move it back to Later" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其实还没完成：移回收件箱"
+            "value" : "其实还没完成：移回“稍后”"
           }
         }
       }
@@ -3686,13 +3686,13 @@
         }
       }
     },
-    "Nothing has been lost: new saves wait in the Inbox until the library opens. Quit and reopen Laterwise, and if this keeps happening, contact support. (%@)" : {
+    "Nothing has been lost: new saves wait safely until the library opens. Quit and reopen Laterwise, and if this keeps happening, contact support. (%@)" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有丢失任何内容：新的保存会在收件箱中等待，直到资料库打开。请退出并重新打开 Laterwise，如果问题持续出现，请联系支持。（%@）"
+            "value" : "没有丢失任何内容：新的保存会安全等待，直到资料库打开。请退出并重新打开 Laterwise，如果问题持续出现，请联系支持。（%@）"
           }
         }
       }
@@ -5083,24 +5083,24 @@
         }
       }
     },
-    "Saves a link or some text to your Laterwise Inbox, as if you had shared it." : {
+    "Saves a link or some text to Laterwise, as if you had shared it." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将链接或文字保存到 Laterwise 收件箱，就像分享过来一样。"
+            "value" : "将链接或文字保存到 Laterwise，就像分享过来一样。"
           }
         }
       }
     },
-    "Saves the link or text you copied to your Laterwise Inbox." : {
+    "Saves the link or text you copied to Laterwise." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将你拷贝的链接或文字保存到 Laterwise 收件箱。"
+            "value" : "将你拷贝的链接或文字保存到 Laterwise。"
           }
         }
       }
@@ -5633,13 +5633,13 @@
         }
       }
     },
-    "Take it out of the Trash and back into the Inbox" : {
+    "Take it out of the Trash and back into Later" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从废纸篓中取出并放回收件箱"
+            "value" : "从废纸篓中取出并放回“稍后”"
           }
         }
       }
@@ -5666,13 +5666,13 @@
         }
       }
     },
-    "Tap Share in any app and choose Laterwise, or tap + in the Inbox. In Safari, turn on Laterwise in the extensions menu (the puzzle piece) to save highlights. Say why: to read, buy, try or go." : {
+    "Tap Share in any app and choose Laterwise, or tap + in Later. In Safari, turn on Laterwise in the extensions menu (the puzzle piece) to save highlights. Say why: to read, buy, try or go." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在任意 App 中轻点“共享”并选择 Laterwise，或在收件箱中轻点 +。在 Safari 浏览器中，从扩展菜单（拼图图标）打开 Laterwise 即可保存高亮。说明原因：阅读、购买、尝试或前往。"
+            "value" : "在任意 App 中轻点“共享”并选择 Laterwise，或在“稍后”中轻点 +。在 Safari 浏览器中，从扩展菜单（拼图图标）打开 Laterwise 即可保存高亮。说明原因：阅读、购买、尝试或前往。"
           }
         }
       }
@@ -6711,13 +6711,13 @@
         }
       }
     },
-    "You've finished every action for “%@”. Mark the item as done too? It moves from the Inbox to Done." : {
+    "You've finished every action for “%@”. Mark the item as done too? It moves from Later to Done." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你已完成“%@”的所有行动。也要将该项目标记为已完成吗？它会从收件箱移到“已完成”。"
+            "value" : "你已完成“%@”的所有行动。也要将该项目标记为已完成吗？它会从“稍后”移到“已完成”。"
           }
         }
       }

@@ -23,7 +23,7 @@ import AppKit
 /// Clipboard", or "Get URLs from Input" in a share-sheet shortcut.
 struct SaveToLaterwiseIntent: AppIntent {
     static let title: LocalizedStringResource = "Save to Laterwise"
-    static let description = IntentDescription("Saves a link or some text to your Laterwise Inbox, as if you had shared it.")
+    static let description = IntentDescription("Saves a link or some text to Laterwise, as if you had shared it.")
 
     @Parameter(title: "Link or Text")
     var text: String
@@ -38,7 +38,7 @@ struct SaveToLaterwiseIntent: AppIntent {
 /// clipboard to Laterwise") after "Copy Link" in a shopping app with no Share menu.
 struct SaveClipboardIntent: AppIntent {
     static let title: LocalizedStringResource = "Save Clipboard to Laterwise"
-    static let description = IntentDescription("Saves the link or text you copied to your Laterwise Inbox.")
+    static let description = IntentDescription("Saves the link or text you copied to Laterwise.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {

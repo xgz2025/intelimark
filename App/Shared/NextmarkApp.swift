@@ -69,7 +69,7 @@ struct NextmarkApp: App {
             ) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Nothing has been lost: new saves wait in the Inbox until the library opens. Quit and reopen Laterwise, and if this keeps happening, contact support. (\(model.startupError ?? ""))")
+                Text("Nothing has been lost: new saves wait safely until the library opens. Quit and reopen Laterwise, and if this keeps happening, contact support. (\(model.startupError ?? ""))")
             }
     }
 }

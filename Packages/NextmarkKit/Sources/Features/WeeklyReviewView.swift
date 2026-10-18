@@ -140,7 +140,7 @@ struct WeeklyReviewView: View {
                 Button { decide(.keep) } label: {
                     Label("Keep", systemImage: "tray.full")
                 }
-                .help(Text("Keep it in the Inbox (→)"))
+                .help(Text("Keep it in Later (→)"))
                 Button { decide(.doIt) } label: {
                     Label("Do", systemImage: "checklist")
                 }
