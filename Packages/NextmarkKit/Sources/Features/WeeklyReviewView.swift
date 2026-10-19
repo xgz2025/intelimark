@@ -29,6 +29,9 @@ public final class AppNavigator {
     /// The window `destination` is for (a scene's persistent identifier), where there are several.
     public var destinationScene: String?
     public var command: Command?
+    /// The window `command` is for (the one in front), or nil for whichever library
+    /// window sees it first.
+    public var commandWindow: UUID?
 
     public init() {}
 
@@ -37,7 +40,8 @@ public final class AppNavigator {
         self.destination = destination
     }
 
-    public func perform(_ command: Command) {
+    public func perform(_ command: Command, in window: UUID? = nil) {
+        commandWindow = window
         self.command = command
     }
 }

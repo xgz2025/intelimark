@@ -11,11 +11,12 @@
 import SwiftUI
 
 /// The File and Edit menu commands (Mac, and an iPad's keyboard): New Note or Link
-/// ⌘N, New Group ⇧⌘N, Find ⌘F, and the sidebar toggle.
+/// ⌘N, New Group ⇧⌘N, Find in Library ⌥⌘F (⌘F stays the system's Find, for text),
+/// and the sidebar toggle.
 public struct LibraryCommands: Commands {
     let navigator: AppNavigator
-    /// The window in front's own handling: with several windows (iPad), only it acts.
-    @FocusedValue(\.libraryActions) private var actions
+    /// The window in front: with several windows (iPad), only it acts.
+    @FocusedValue(\.libraryWindow) private var window
     /// Brings the library window forward first (on the Mac it may be closed).
     let showLibrary: @MainActor () -> Void
 
@@ -34,17 +35,13 @@ public struct LibraryCommands: Commands {
         }
         CommandGroup(after: .textEditing) {
             Button("Find in Library") { run(.search) }
-                .keyboardShortcut("f")
+                .keyboardShortcut("f", modifiers: [.command, .option])
         }
     }
 
     private func run(_ command: AppNavigator.Command) {
-        if let actions {
-            actions.perform(command)
-            return
-        }
         // No library window in front: bring it back; it takes the command when it's there.
-        showLibrary()
-        navigator.perform(command)
+        if window == nil { showLibrary() }
+        navigator.perform(command, in: window)
     }
 }

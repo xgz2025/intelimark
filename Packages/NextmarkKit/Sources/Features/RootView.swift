@@ -45,6 +45,8 @@ public struct RootView: View {
     /// This window's scene (iPad can have several): a notification tap goes to the
     /// window iOS opened for it.
     @State private var sceneID: String?
+    /// Names this window to the menu commands, so only the one in front takes them.
+    @State private var windowID = UUID()
 
     /// - Parameter rescue: Screenshot Rescue, where the device has a photo library to rescue from.
     public init(services: LibraryServices, navigator: AppNavigator = AppNavigator(), rescue: RescueController? = nil) {
@@ -85,10 +87,11 @@ public struct RootView: View {
             }
             .interactiveDismissDisabled()
         }
-        // Menu commands reach the window in front through its focused value; one sent
-        // while no window had focus (the Mac's menu bar, a window just reopened) is
-        // taken here by the window that opens.
-        .focusedSceneValue(\.libraryActions, LibraryActions(perform: perform))
+        // Menu commands name the window in front by this focused value; one sent while
+        // no window had focus (the Mac's menu bar, a window just reopened) is taken by
+        // the window that opens. A plain, unchanging value: the menu is rebuilt
+        // whenever it changes.
+        .focusedSceneValue(\.libraryWindow, windowID)
         .onChange(of: navigator.command, initial: true) { takeCommand() }
         #if os(iOS)
         .background(SceneReader(id: $sceneID))
@@ -268,10 +271,11 @@ extension RootView {
         #endif
     }
 
-    /// Whichever window sees it first; taking it clears it, so it runs once.
+    /// The window it names, else whichever sees it first; taking it clears it, so it runs once.
     private func takeCommand() {
-        guard let command = navigator.command else { return }
+        guard let command = navigator.command, navigator.commandWindow == nil || navigator.commandWindow == windowID else { return }
         navigator.command = nil
+        navigator.commandWindow = nil
         perform(command)
     }
 
@@ -334,13 +338,9 @@ private struct GroupSidebarRow: View {
     }
 }
 
-/// What a window does with the library's menu commands: the window in front gets them.
-struct LibraryActions {
-    let perform: @MainActor (AppNavigator.Command) -> Void
-}
-
 extension FocusedValues {
-    @Entry var libraryActions: LibraryActions? = nil
+    /// The library window in front, which takes the menu commands.
+    @Entry var libraryWindow: UUID? = nil
 }
 
 #if os(iOS)
