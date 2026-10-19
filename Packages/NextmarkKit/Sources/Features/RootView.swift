@@ -41,9 +41,9 @@ public struct RootView: View {
     @State private var showsNewNote = false
     @State private var renamingGroup: GroupRecord?
     @State private var deletingGroup: GroupRecord?
-    /// Whether this is the window the person is using: with several (iPad), a
-    /// notification tap goes to that one only.
-    @State private var isKeyWindow = false
+    /// This window's scene (iPad can have several): a notification tap goes to the
+    /// window iOS opened for it.
+    @State private var sceneID: String?
 
     /// - Parameter rescue: Screenshot Rescue, where the device has a photo library to rescue from.
     public init(services: LibraryServices, navigator: AppNavigator = AppNavigator(), rescue: RescueController? = nil) {
@@ -85,16 +85,13 @@ public struct RootView: View {
             .interactiveDismissDisabled()
         }
         // Menu commands reach the window in front through its focused value; one sent
-        // while no window had focus (the Mac's menu bar, a window just reopened) waits
-        // here for the window that is.
+        // while no window had focus (the Mac's menu bar, a window just reopened) is
+        // taken here by the window that opens.
         .focusedSceneValue(\.libraryActions, LibraryActions(perform: perform))
         .onChange(of: navigator.command, initial: true) { takeCommand() }
-        .onChange(of: isKeyWindow) {
-            takeCommand()
-            takeDestination()
-        }
         #if os(iOS)
-        .background(KeyWindowReader(isKey: $isKeyWindow))
+        .background(SceneReader(id: $sceneID))
+        .onChange(of: sceneID) { takeDestination() }
         #endif
         .sheet(isPresented: $showsNewNote) {
             NewNoteSheet(services: services)
@@ -253,25 +250,29 @@ public struct RootView: View {
 }
 
 extension RootView {
-    /// Whether this window takes what the app as a whole was asked: the key window, or
-    /// the only one. The Mac has one library window.
-    private var takesAppRequests: Bool {
+    /// Whether this window follows a notification tap: the one iOS opened for it, or any
+    /// (the first to see it) when the tap named none or that window has gone. The Mac
+    /// has one library window.
+    private var takesDestination: Bool {
         #if os(iOS)
-        isKeyWindow || UIApplication.shared.connectedScenes.count <= 1
+        guard let target = navigator.destinationScene, target != sceneID else { return true }
+        return !UIApplication.shared.connectedScenes.contains { $0.session.persistentIdentifier == target }
         #else
         true
         #endif
     }
 
+    /// Whichever window sees it first; taking it clears it, so it runs once.
     private func takeCommand() {
-        guard takesAppRequests, let command = navigator.command else { return }
+        guard let command = navigator.command else { return }
         navigator.command = nil
         perform(command)
     }
 
     private func takeDestination() {
-        guard takesAppRequests, let destination = navigator.destination else { return }
+        guard let destination = navigator.destination, takesDestination else { return }
         navigator.destination = nil
+        navigator.destinationScene = nil
         open(destination)
     }
 
@@ -337,43 +338,42 @@ extension FocusedValues {
 }
 
 #if os(iOS)
-/// Tells whether the window this view is in is the key window (the one taking input),
-/// and when that changes.
-private struct KeyWindowReader: UIViewRepresentable {
-    @Binding var isKey: Bool
+/// Tells which scene the window this view is in belongs to, once it's in one.
+private struct SceneReader: UIViewRepresentable {
+    @Binding var id: String?
 
-    func makeUIView(context: Context) -> KeyWindowView {
-        let view = KeyWindowView()
+    func makeUIView(context: Context) -> SceneView {
+        let view = SceneView()
         view.isUserInteractionEnabled = false
-        view.onChange = { isKey = $0 }
+        view.onChange = { id = $0 }
         return view
     }
 
-    func updateUIView(_ view: KeyWindowView, context: Context) {
-        view.onChange = { isKey = $0 }
+    func updateUIView(_ view: SceneView, context: Context) {
+        view.onChange = { id = $0 }
     }
 
-    final class KeyWindowView: UIView {
-        var onChange: ((Bool) -> Void)?
-        private var observers: [any NSObjectProtocol] = []
+    final class SceneView: UIView {
+        var onChange: ((String?) -> Void)?
+        private var reported: String?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            for observer in observers { NotificationCenter.default.removeObserver(observer) }
-            observers = []
-            guard let window else { return }
             report()
-            for name in [UIWindow.didBecomeKeyNotification, UIWindow.didResignKeyNotification] {
-                observers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.report() }
-                })
-            }
         }
 
-        /// After the current update: state can't change during one.
+        /// Again on layout, in case the window had no scene yet when this view moved in.
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            report()
+        }
+
         private func report() {
-            let (isKey, onChange) = (window?.isKeyWindow ?? false, onChange)
-            Task { @MainActor in onChange?(isKey) }
+            guard let id = window?.windowScene?.session.persistentIdentifier, id != reported else { return }
+            reported = id
+            // After the current update: state can't change during one.
+            let handler = onChange
+            Task { @MainActor in handler?(id) }
         }
     }
 }

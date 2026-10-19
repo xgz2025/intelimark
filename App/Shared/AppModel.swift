@@ -121,8 +121,8 @@ final class AppModel {
         #endif
         // Set before launch finishes, so a tap that launched the app is delivered.
         UserNotificationScheduler.registerCategories()
-        let router = NotificationRouter { [weak self] response in
-            await self?.handle(response)
+        let router = NotificationRouter { [weak self] response, scene in
+            await self?.handle(response, scene: scene)
         }
         UNUserNotificationCenter.current().delegate = router
         notificationRouter = router
@@ -134,9 +134,9 @@ final class AppModel {
     }
 
     /// A notification answer: record it, carry it out, and go where Open leads.
-    func handle(_ response: MomentResponse) async {
+    func handle(_ response: MomentResponse, scene: String? = nil) async {
         if let destination = try? await moments.handle(response) {
-            navigator.open(destination)
+            navigator.open(destination, scene: scene)
             showLibrary?()
         }
         await rescheduleMoments()

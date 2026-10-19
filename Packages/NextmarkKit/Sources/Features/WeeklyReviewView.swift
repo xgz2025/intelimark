@@ -26,11 +26,14 @@ public final class AppNavigator {
     }
 
     public var destination: MomentDestination?
+    /// The window `destination` is for (a scene's persistent identifier), where there are several.
+    public var destinationScene: String?
     public var command: Command?
 
     public init() {}
 
-    public func open(_ destination: MomentDestination) {
+    public func open(_ destination: MomentDestination, scene: String? = nil) {
+        destinationScene = scene
         self.destination = destination
     }
 
