@@ -111,8 +111,13 @@ comparing before buying.
   numbers); else two brands that differ, or prices more than 3× apart, are different
   products; else the names need two telling words in common (three character pairs
   in Chinese or Japanese), shop and marketing words not counted.
+- A shop is known by its host (`ProductPage.isShop`), less the hosts in its domain that
+  aren't its shop: a place shared from Apple Maps (maps.apple.com) is a place, not
+  something to buy.
 - Some shops show a product only to signed-in people: Pinduoduo (yangkeduo.com) sends
-  every page to its sign-in, and Taobao's page shows nothing without one. Laterwise
+  every page to its sign-in, and Taobao's page shows nothing without one. A page whose
+  title names only the shop ("拼多多", "商品详情页") gives no title or description
+  (they'd be the shop's), and its link still gets the Price section. Laterwise
   can't use the shop apps' sign-ins (each app's are its own, and iOS keeps them
   apart), so the person signs in once in **Open Shop Page in Laterwise…**; the page
   remembers it, and Check Price reads as them from then on.

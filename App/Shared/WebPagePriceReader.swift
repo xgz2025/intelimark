@@ -60,24 +60,40 @@ enum WebPagePriceReader {
         let host = url.host() ?? "?"
         let deadline = ContinuousClock.now.advanced(by: timeout)
         var price: ShownPrice?
-        // Shops fill the price in after loading: ask every second until it's there.
+        var lastRead: ShownPrice?
+        // Shops fill the price in after loading: ask every second until it's there. The
+        // shop's own price element is the price; one picked out of the layout must read
+        // the same twice, since pages show placeholders while they load.
         try? await Task.sleep(for: .seconds(2))
         while ContinuousClock.now < deadline, !Task.isCancelled, !loader.failed {
-            price = await ShopBrowser.price(in: view)
-            if price != nil { break }
+            let read = await ShopBrowser.price(in: view)
+            if let read, read.origin == .page || read == lastRead {
+                price = read
+                break
+            }
+            lastRead = read
             try? await Task.sleep(for: .seconds(1))
         }
+        price = price ?? lastRead
         // A sign-in or robot check in front of the page: its words aren't the item's.
         var text: String?
         var description: String?
         if !PageText.isGate(title: view.title) {
             text = await pageText(of: view)
-            description = await pageDescription(of: view)
+            description = await ShopBrowser.description(in: view)
         }
         // None shown (Taobao's page needs a sign-in): the one in the shop's own link.
         let linkPrice = price == nil ? ProductPage.linkPrice(in: view.url ?? url) ?? ProductPage.linkPrice(in: url) : nil
         if let price {
             logger.info("Read a price on \(host, privacy: .public) (\(price.origin == .page ? "price element" : "layout", privacy: .public))")
+            #if DEBUG
+            // Picked out of the layout: what else the page showed, should it be wrong.
+            if price.origin != .page, let found = try? await view.callAsyncJavaScript(
+                Self.clues, arguments: [:], in: nil, contentWorld: .defaultClient
+            ) as? String {
+                logger.notice("Price clues on \(host, privacy: .public): \(found, privacy: .public)")
+            }
+            #endif
         } else if linkPrice != nil {
             logger.info("No price shown on \(host, privacy: .public); the link has one")
         } else {
@@ -98,19 +114,6 @@ enum WebPagePriceReader {
         return RenderedPage(price: price, text: text, description: description, linkPrice: linkPrice)
     }
 
-    /// The page's description tags as the browser got them.
-    @MainActor
-    private static func pageDescription(of view: WKWebView) async -> String? {
-        let script = """
-            var tag = document.querySelector("meta[name='description']")
-              || document.querySelector("meta[property='og:description']")
-              || document.querySelector("meta[name='twitter:description']");
-            return tag ? tag.getAttribute("content") : null;
-            """
-        let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
-        return text.flatMap(TypedFields.describing)
-    }
-
     /// The page's words as shown, for a summary when a plain request got none.
     @MainActor
     private static func pageText(of view: WKWebView) async -> String? {
@@ -126,18 +129,26 @@ enum WebPagePriceReader {
     }
 
     #if DEBUG
-    /// What a page that showed no price has: where it ended up, the price elements the
-    /// script looks for, the data it reads, and the amounts in its text.
+    /// What a page that showed no price, or one picked out of its layout, has: where it
+    /// ended up, the price elements the script looks for, the data it reads, and the
+    /// amounts it shows, with their type size.
     private static let clues = """
         var element = document.querySelector("[data-test='product-price'], .productPrice, #productMainPriceId, .a-price .a-offscreen");
         var html = document.documentElement.innerHTML;
         return JSON.stringify({
           url: location.href,
+          title: document.title,
           visibility: document.visibilityState,
           text: document.body ? document.body.innerText.length : 0,
           element: element ? element.outerHTML.slice(0, 300) : null,
           data: ["current_retail", "formatted_current_price", "salePrice", "amountWithSymbol"].filter(function (key) { return html.indexOf(key) >= 0; }),
-          amounts: ((document.body && document.body.innerText.match(/[$€£¥]\\s?\\d[\\d.,]*/g)) || []).slice(0, 10)
+          amounts: Array.prototype.slice.call(document.querySelectorAll("span, div, p, strong, b, em, i"))
+            .filter(function (e) {
+              var text = e.textContent.trim();
+              return e.children.length <= 4 && text.length <= 24 && /[$€£¥￥]\\s?\\d|\\d\\s?元/.test(text);
+            })
+            .slice(0, 12)
+            .map(function (e) { return e.textContent.trim().replace(/\\s+/g, " ") + " @" + getComputedStyle(e).fontSize; })
         });
         """
     #endif

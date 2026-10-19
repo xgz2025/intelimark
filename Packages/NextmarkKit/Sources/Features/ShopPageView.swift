@@ -48,6 +48,27 @@ public enum ShopBrowser {
         )
         return result.flatMap { ShownPrice(script: $0) }
     }
+
+    /// The page's description tags as the browser got them.
+    @MainActor
+    public static func description(in view: WKWebView) async -> String? {
+        let script = """
+            var tag = document.querySelector("meta[name='description']")
+              || document.querySelector("meta[property='og:description']")
+              || document.querySelector("meta[name='twitter:description']");
+            return tag ? tag.getAttribute("content") : null;
+            """
+        let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+        return text.flatMap(TypedFields.describing)
+    }
+}
+
+/// An item's shop page sheet, hosted at the window's root (`RowSheets`): from a section
+/// of the item's list, it was presented again on every redraw of the list.
+struct ShopPageRequest: Identifiable {
+    let item: ItemRecord
+    let url: URL
+    var id: String { item.id }
 }
 
 /// The shop's page inside Laterwise, for when reading it out of sight isn't enough: the
@@ -58,31 +79,40 @@ struct ShopPageSheet: View {
     let url: URL
     let services: LibraryServices
     @Environment(\.dismiss) private var dismiss
-    @State private var page = ShopPage()
+    /// Made once the sheet is up: one page (and one web process) per sheet, not per redraw.
+    @State private var page: ShopPage?
 
-    private var currency: String? { page.price?.currency ?? item.typedFields?.product?.currency }
+    private var currency: String? { page?.price?.currency ?? item.typedFields?.product?.currency }
 
     var body: some View {
         NavigationStack {
-            ShopWebView(view: page.view)
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    status
+            Group {
+                if let page {
+                    ShopWebView(view: page.view)
+                } else {
+                    Color.clear
                 }
-                .navigationTitle(url.host() ?? "")
-                #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                #endif
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(useTitle) { use() }
-                            .disabled(page.price == nil)
-                    }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                status
+            }
+            .navigationTitle(url.host() ?? "")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
                 }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(useTitle) { use() }
+                        .disabled(page?.price == nil)
+                }
+            }
         }
         .task {
+            let page = page ?? ShopPage()
+            self.page = page
             page.load(url)
             await page.watch()
         }
@@ -92,13 +122,13 @@ struct ShopPageSheet: View {
     }
 
     private var useTitle: String {
-        guard let price = page.price else { return String(localized: "Use Price") }
+        guard let price = page?.price else { return String(localized: "Use Price") }
         return String(localized: "Use \(ItemRecord.money(price.price, currency: currency))")
     }
 
     private var status: some View {
         HStack(spacing: 8) {
-            if let price = page.price {
+            if let price = page?.price {
                 Image(systemName: "tag.fill").foregroundStyle(.green)
                 Text("Laterwise sees \(ItemRecord.money(price.price, currency: currency)) on this page. Pick a size or color first if the price depends on it.")
             } else {
@@ -114,10 +144,14 @@ struct ShopPageSheet: View {
     }
 
     private func use() {
-        guard let price = page.price else { return }
-        let (items, id, currency) = (services.items, item.id, currency)
-        // Seen and chosen by the person: theirs.
-        performEdit { _ = try await items.recordPrice(price.price, currency: currency, origin: .user, forItem: id) }
+        guard let page, let price = page.price else { return }
+        let (items, id, currency, description) = (services.items, item.id, currency, page.description)
+        performEdit {
+            // Seen and chosen by the person: theirs.
+            _ = try await items.recordPrice(price.price, currency: currency, origin: .user, forItem: id)
+            // Signed in, the page may describe the product as it didn't before.
+            if let description { try await items.fillPageDescription(description, forItem: id) }
+        }
         dismiss()
     }
 }
@@ -128,6 +162,7 @@ struct ShopPageSheet: View {
 final class ShopPage {
     @ObservationIgnored let view: WKWebView
     private(set) var price: ShownPrice?
+    @ObservationIgnored private(set) var description: String?
 
     init() {
         view = WKWebView(frame: .zero, configuration: ShopBrowser.configuration())
@@ -146,6 +181,7 @@ final class ShopPage {
             guard !Task.isCancelled else { return }
             if let found = await ShopBrowser.price(in: view) {
                 price = found
+                description = await ShopBrowser.description(in: view) ?? description
             }
         }
     }

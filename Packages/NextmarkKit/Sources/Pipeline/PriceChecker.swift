@@ -34,7 +34,7 @@ public struct PriceChecker: Sendable {
     public func check(_ itemID: String, now: Date = Date()) async -> Outcome {
         guard let item = try? await repository.item(id: itemID),
               let url = item.canonicalURL.flatMap({ URL(string: $0) }), url.scheme == "https" || url.scheme == "http",
-              let read = await price(at: url)
+              let read = await price(at: url, forItem: itemID, now: now)
         else {
             try? await repository.markPriceChecked(forItem: itemID, now: now)
             return .unavailable
@@ -55,13 +55,19 @@ public struct PriceChecker: Sendable {
 
     /// The page's price: from the page as fetched when it states one (its tags or
     /// schema.org data), else as a browser shows it (Amazon, Target, Shein…).
-    func price(at url: URL) async -> ShownPrice? {
+    func price(at url: URL, forItem itemID: String? = nil, now: Date = Date()) async -> ShownPrice? {
         if let resource = try? await fetcher.fetch(url), (200..<300).contains(resource.statusCode), let html = resource.text,
            let product = ItemExtractor.extraction(fromHTML: html, baseURL: resource.finalURL).typedFields?.product,
            let price = product.price {
             return ShownPrice(price: price, currency: product.currency, origin: product.origin ?? .page)
         }
-        return await renderer?(url)?.price
+        let page = await renderer?(url)
+        // A page that shows itself only once signed in (in the shop page sheet) may now
+        // describe the product too.
+        if let itemID, let description = page?.description {
+            try? await repository.fillPageDescription(description, forItem: itemID, now: now)
+        }
+        return page?.price
     }
 
     /// Several products, a few at a time.

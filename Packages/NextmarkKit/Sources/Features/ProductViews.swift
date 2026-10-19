@@ -46,6 +46,7 @@ struct ProductPriceSection: View {
     @State private var pictureMentions: [PriceText.Mention] = []
     @State private var showsMentions = false
     @State private var showsShopPage = false
+    @Environment(\.rowSheets) private var rowSheets
     #if os(iOS)
     @State private var picture: PhotosPickerItem?
     #else
@@ -126,7 +127,13 @@ struct ProductPriceSection: View {
             }
             if link != nil {
                 Button {
-                    showsShopPage = true
+                    // From the window's root where there is one: a sheet from this section
+                    // was presented again on every redraw of the list.
+                    if let rowSheets, let link {
+                        rowSheets.shopPage = ShopPageRequest(item: item, url: link)
+                    } else {
+                        showsShopPage = true
+                    }
                 } label: {
                     Label("Open Shop Page in Laterwise…", systemImage: "globe")
                 }

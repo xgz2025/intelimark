@@ -22,6 +22,7 @@ import DesignSystem
 final class RowSheets {
     var addToGroup: ItemLink?
     var addAction: ItemLink?
+    var shopPage: ShopPageRequest?
 }
 
 extension EnvironmentValues {

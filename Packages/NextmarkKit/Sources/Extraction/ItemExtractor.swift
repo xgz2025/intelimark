@@ -175,6 +175,12 @@ public struct ItemExtractor: Sendable {
             tags: tags, title: metadata.title, description: metadata.description,
             imageURL: metadata.imageURL?.absoluteString, siteName: metadata.siteName
         )
+        // A shop's page that shows the product only to signed-in people: its title and
+        // description are the shop's (Pinduoduo's "拼多多"), not the product's.
+        if ProductPage.isShop(baseURL), ProductPage.namesOnlyTheShop(metadata.title), tagged?.price == nil,
+           SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD) == nil {
+            return Extraction(siteName: metadata.siteName ?? metadata.title)
+        }
         return Extraction(
             title: metadata.title,
             siteName: metadata.siteName,

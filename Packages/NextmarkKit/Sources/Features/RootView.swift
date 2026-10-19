@@ -77,6 +77,9 @@ public struct RootView: View {
         .sheet(item: Binding(get: { rowSheets.addAction }, set: { rowSheets.addAction = $0 })) { link in
             NewActionSheet(itemID: link.id, groupID: nil, services: services)
         }
+        .sheet(item: Binding(get: { rowSheets.shopPage }, set: { rowSheets.shopPage = $0 })) { request in
+            ShopPageSheet(item: request.item, url: request.url, services: services)
+        }
         .onChange(of: selection) {
             clearPath()
         }

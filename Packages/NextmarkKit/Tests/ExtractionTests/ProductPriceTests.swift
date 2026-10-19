@@ -104,6 +104,36 @@ struct ProductPriceTests {
         #expect(!ProductPage.isShop(URL(string: "https://www.canva.com/design")))
         #expect(!ProductPage.isShop(URL(string: "https://www.lotto.de/")))
         #expect(!ProductPage.isShop(URL(string: "http://xhslink.com/a/AbC123")))
+        // Apple's store is a shop; its maps, music and app pages aren't.
+        #expect(ProductPage.isShop(URL(string: "https://www.apple.com/shop/buy-mac/macbook-pro")))
+        #expect(!ProductPage.isShop(URL(string: "https://maps.apple.com/place?address=Shanghai&name=IFC%20Mall")))
+        #expect(!ProductPage.isShop(URL(string: "https://music.apple.com/cn/album/1")))
+        #expect(!ProductPage.isShop(URL(string: "https://apps.apple.com/cn/app/id1")))
+    }
+
+    /// Pinduoduo and Taobao show a browser that isn't signed in only their own name:
+    /// that title and description aren't the product's.
+    @Test func aShopPageThatNamesOnlyTheShopSaysNothing() throws {
+        #expect(ProductPage.namesOnlyTheShop("拼多多"))
+        #expect(ProductPage.namesOnlyTheShop("拼多多 - 拼多多商城"))
+        #expect(ProductPage.namesOnlyTheShop("商品详情页"))
+        #expect(ProductPage.namesOnlyTheShop("京东(JD.COM)"))
+        #expect(!ProductPage.namesOnlyTheShop("MacBook Pro M5 1T 深空黑 - 京东"))
+        #expect(!ProductPage.namesOnlyTheShop(nil))
+
+        let html = """
+            <html><head><title>拼多多</title>
+            <meta name="description" content="拼多多是国内主流的手机购物APP，成立于2015年9月，用户通过发起和朋友、家人、邻居等的拼团，以更低的价格拼团购买优质商品。">
+            </head><body><div id="app"></div></body></html>
+            """
+        let page = ItemExtractor.extraction(fromHTML: html, baseURL: URL(string: "https://mobile.yangkeduo.com/goods.html?ps=abc")!)
+        #expect(page.title == nil)
+        #expect(page.pageDescription == nil)
+        #expect(page.siteName == "拼多多")
+
+        // The same title on a page that isn't a shop's is kept.
+        let other = ItemExtractor.extraction(fromHTML: html, baseURL: URL(string: "https://news.example.com/pdd")!)
+        #expect(other.title == "拼多多")
     }
 
     @Test func readsWhatThePriceScriptReturns() throws {
