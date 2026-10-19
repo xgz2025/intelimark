@@ -67,11 +67,16 @@ comparing before buying.
      (`Extensions/Shared/ProductPrice.js`): the shop's own price element (Amazon,
      Target, Shein, eBay, Walmart, Best Buy, AliExpress, Taobao/Tmall, JD, Zara,
      Uniqlo), else the largest currency amount near the product's name, not struck
-     through. It runs in Safari (the Laterwise button and Share) on the page as the
+     through and not a discount or coupon ("Save $5", "领券减¥1"); an amount set in
+     parts (a small ¥ and cents, large yuan) counts at the size of its largest
+     part. It runs in Safari (the Laterwise button and Share) on the page as the
      person sees it, and in the app's own WebKit page for Check Price and for shop
      links shared from apps. The script is copied verbatim into `PageCapture.js`
      and `content.js`; a package test keeps the three the same.
-  3. The price in the text a shopping app shares.
+  3. The price in the text a shopping app shares, or in the link itself: Taobao and
+     Tmall share links lead to an address with `price=` in it, the price when shared
+     (`ProductPage.linkPrice`; used when saving, never by Check Price). The page's
+     description tags as the WebKit page got them fill a missing description.
   4. **Open Shop Page in Laterwise…**: the page in a sheet, for when the shop wants
      to check the person is a person (Shein), or the price needs a size or a sign-in.
      The person deals with the page; Laterwise reads the price it shows and records
@@ -106,6 +111,11 @@ comparing before buying.
   numbers); else two brands that differ, or prices more than 3× apart, are different
   products; else the names need two telling words in common (three character pairs
   in Chinese or Japanese), shop and marketing words not counted.
+- Some shops show a product only to signed-in people: Pinduoduo (yangkeduo.com) sends
+  every page to its sign-in, and Taobao's page shows nothing without one. Laterwise
+  can't use the shop apps' sign-ins (each app's are its own, and iOS keeps them
+  apart), so the person signs in once in **Open Shop Page in Laterwise…**; the page
+  remembers it, and Check Price reads as them from then on.
 - Some prices are shown only after a check, to signed-in people (member prices) or
   only in a shop's app; then Check Price says it couldn't read a newer one, and the
   shop page sheet, a Safari refresh or a screenshot is the way to update it. The

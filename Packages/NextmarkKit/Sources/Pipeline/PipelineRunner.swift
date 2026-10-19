@@ -314,13 +314,16 @@ public actor PipelineRunner {
             let fewWords = (extraction.contentText?.count ?? 0) < Self.fewWords
             if price == nil || fewWords, let url = input.url, ProductPage.isShop(url), let pageRenderer,
                let page = await pageRenderer(url) {
-                if price == nil, let shown = page.price {
+                if price == nil, let shown = page.price ?? page.linkPrice {
                     try await repository.recordPrice(shown.price, currency: shown.currency, origin: shown.origin, forItem: job.itemID, now: now)
                     price = .found(shown.price)
                     isProduct = true
                 }
                 if fewWords, let text = page.text {
                     try await repository.fillContentText(text, forItem: job.itemID, now: now)
+                }
+                if let description = page.description {
+                    try await repository.fillPageDescription(description, forItem: job.itemID, now: now)
                 }
             }
             if let price, let priceObserver { await priceObserver(job.itemID, price) }

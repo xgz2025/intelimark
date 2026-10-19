@@ -69,9 +69,17 @@ enum WebPagePriceReader {
         }
         // A sign-in or robot check in front of the page: its words aren't the item's.
         var text: String?
-        if !PageText.isGate(title: view.title) { text = await pageText(of: view) }
+        var description: String?
+        if !PageText.isGate(title: view.title) {
+            text = await pageText(of: view)
+            description = await pageDescription(of: view)
+        }
+        // None shown (Taobao's page needs a sign-in): the one in the shop's own link.
+        let linkPrice = price == nil ? ProductPage.linkPrice(in: view.url ?? url) ?? ProductPage.linkPrice(in: url) : nil
         if let price {
             logger.info("Read a price on \(host, privacy: .public) (\(price.origin == .page ? "price element" : "layout", privacy: .public))")
+        } else if linkPrice != nil {
+            logger.info("No price shown on \(host, privacy: .public); the link has one")
         } else {
             // Why not, for a bug report: a load failure, or the page it got (a sign-in or
             // robot check shows in its title).
@@ -86,8 +94,21 @@ enum WebPagePriceReader {
             }
             #endif
         }
-        guard price != nil || text != nil else { return nil }
-        return RenderedPage(price: price, text: text)
+        guard price != nil || text != nil || description != nil || linkPrice != nil else { return nil }
+        return RenderedPage(price: price, text: text, description: description, linkPrice: linkPrice)
+    }
+
+    /// The page's description tags as the browser got them.
+    @MainActor
+    private static func pageDescription(of view: WKWebView) async -> String? {
+        let script = """
+            var tag = document.querySelector("meta[name='description']")
+              || document.querySelector("meta[property='og:description']")
+              || document.querySelector("meta[name='twitter:description']");
+            return tag ? tag.getAttribute("content") : null;
+            """
+        let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+        return text.flatMap(TypedFields.describing)
     }
 
     /// The page's words as shown, for a summary when a plain request got none.
@@ -150,7 +171,9 @@ enum WebPagePriceReader {
             .flatMap(\.windows)
             .first(where: \.isKeyWindow)
         guard let window else { return {} }
-        view.frame = CGRect(x: -10_000, y: 0, width: pageWidth, height: 2000)
+        // Inside the window, under everything in it: some pages draw only in view.
+        view.frame = CGRect(x: 0, y: 0, width: pageWidth, height: 2000)
+        view.alpha = 0.01
         view.isUserInteractionEnabled = false
         view.accessibilityElementsHidden = true
         window.insertSubview(view, at: 0)

@@ -78,7 +78,11 @@ function laterwisePrice() {
     }
   }
   // Otherwise the price a person would see: a currency amount near the top of the
-  // page in the largest type, not struck through (that's the old price).
+  // page in the largest type, not struck through (that's the old price). Shops set the
+  // currency sign and the cents small and the rest large, each in its own element
+  // (JD, Taobao): an amount counts at the size of its largest part. A discount or a
+  // coupon ("Save $5", "领券减¥1") isn't the price.
+  var discount = /券|减|返|省|红包|满|补贴|\boff\b|\bsave\b|coupon/i;
   var heading = document.querySelector("h1");
   var headingTop = heading ? heading.getBoundingClientRect().top + window.scrollY : 0;
   var symbol = /(US\$|C\$|A\$|HK\$|S\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d|\d\s?(€|元|円)/;
@@ -89,7 +93,7 @@ function laterwisePrice() {
     var element = candidates[j];
     if (element.children.length > 4) continue;
     var text = clean(element.textContent);
-    if (text.length === 0 || text.length > 24 || !symbol.test(text)) continue;
+    if (text.length === 0 || text.length > 24 || !symbol.test(text) || discount.test(text)) continue;
     var rect = element.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) continue;
     var top = rect.top + window.scrollY;
@@ -98,6 +102,9 @@ function laterwisePrice() {
     if (style.visibility === "hidden" || style.display === "none") continue;
     if ((style.textDecorationLine || style.textDecoration || "").indexOf("line-through") >= 0) continue;
     var size = parseFloat(style.fontSize) || 0;
+    for (var c = 0; c < element.children.length; c++) {
+      size = Math.max(size, parseFloat(window.getComputedStyle(element.children[c]).fontSize) || 0);
+    }
     var score = size * (1 - Math.min(Math.abs(top - headingTop), 1600) / 3200) * (parseInt(style.fontWeight, 10) >= 600 ? 1.15 : 1);
     if (score > bestScore) {
       bestScore = score;

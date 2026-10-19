@@ -59,6 +59,21 @@ extension ItemRepository {
         }
     }
 
+    /// The page's description as a browser got it, when the page read without scripts
+    /// had none (it was a robot check, or the shop sends its tags only to browsers).
+    public func fillPageDescription(_ text: String, forItem id: String, now: Date = Date()) async throws {
+        guard let description = TypedFields.describing(text) else { return }
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
+            var fields = item.typedFields ?? TypedFields()
+            guard fields.pageDescription == nil, fields.product?.description == nil else { return }
+            fields.pageDescription = description
+            item.typedFields = fields
+            item.updatedAt = now
+            try item.update(db)
+        }
+    }
+
     /// Notes a check that found no price, so it isn't tried again at once.
     public func markPriceChecked(forItem id: String, now: Date = Date()) async throws {
         try await database.writer.write { db in

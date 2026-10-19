@@ -47,6 +47,21 @@ struct ProductTests {
         #expect(product.changeSinceSaved == -21)
     }
 
+    @Test func aBrowsersDescriptionFillsOnlyAMissingOne() async throws {
+        let id = try await product("Wool Coat", price: 120, url: "https://shop.example.com/coat")
+        try await items.fillPageDescription("Find many great new & used options for Wool Coat at the best prices.", forItem: id, now: now)
+        #expect(try await items.item(id: id)?.typedFields?.pageDescription?.hasPrefix("Find many great") == true)
+
+        // The page's own, or the product's, stays.
+        try await items.fillPageDescription("Another description that is long enough to keep.", forItem: id, now: now)
+        #expect(try await items.item(id: id)?.typedFields?.pageDescription?.hasPrefix("Find many great") == true)
+
+        // Too short to say anything: not kept.
+        let lamp = try await product("Desk Lamp", price: 40, url: "https://shop.example.com/lamp")
+        try await items.fillPageDescription("Lamp", forItem: lamp, now: now)
+        #expect(try await items.item(id: lamp)?.typedFields?.pageDescription == nil)
+    }
+
     @Test func productsDueForACheckAreTheOldestChecked() async throws {
         let coat = try await product("Wool Coat", price: 120, url: "https://shop.example.com/coat")
         let lamp = try await product("Desk Lamp", price: 40, url: "https://shop.example.com/lamp")

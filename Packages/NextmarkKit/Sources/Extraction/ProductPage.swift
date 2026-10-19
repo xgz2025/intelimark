@@ -298,13 +298,36 @@ public struct ShownPrice: Sendable, Equatable {
 }
 
 /// A page as a browser showed it once its scripts ran (`WebPagePriceReader` in the app):
-/// the price it showed, and its words, for a summary when a plain request got none.
+/// the price it showed, its words, for a summary when a plain request got none, and its
+/// description tags (a shop may send those only to a browser).
 public struct RenderedPage: Sendable, Equatable {
     public var price: ShownPrice?
     public var text: String?
+    public var description: String?
+    /// The price in the address the page ended up at (`ProductPage.linkPrice`), when it
+    /// showed none: the price when the link was shared, so for saving, not for a check.
+    public var linkPrice: ShownPrice?
 
-    public init(price: ShownPrice?, text: String?) {
+    public init(price: ShownPrice?, text: String?, description: String? = nil, linkPrice: ShownPrice? = nil) {
         self.price = price
         self.text = text
+        self.description = description
+        self.linkPrice = linkPrice
+    }
+}
+
+extension ProductPage {
+    /// The price a shop writes into its own link: Taobao and Tmall share links lead to
+    /// an address with `price=` in it (yuan), what the app showed when it was shared.
+    /// Their pages show nothing to a browser that isn't signed in, so it's often the
+    /// only price there is. Picked out, not stated by the page: worth a "Correct?".
+    public static func linkPrice(in url: URL) -> ShownPrice? {
+        guard let host = url.host()?.lowercased(),
+              ["taobao.com", "tmall.com"].contains(where: { host == $0 || host.hasSuffix("." + $0) }),
+              let value = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first(where: { $0.name == "price" })?.value,
+              let price = Double(value), price > 0, price < 10_000_000
+        else { return nil }
+        return ShownPrice(price: price, currency: "CNY", origin: .shown)
     }
 }

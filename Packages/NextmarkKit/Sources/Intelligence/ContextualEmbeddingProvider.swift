@@ -20,6 +20,12 @@ import Model
 public actor ContextualEmbeddingProvider: EmbeddingProvider {
     /// Loaded models by identifier. Loading takes a moment, so models stay loaded.
     private var models: [String: NLContextualEmbedding] = [:]
+    /// Each language's model identifier, and the languages without a model: looking a
+    /// model up asks the system's language assets each time (and logs about it).
+    private var modelIDsByLanguage: [String: String] = [:]
+    private var languagesWithoutModel: Set<String> = []
+    /// What `isCurrent` found, by model ID: the models don't change while the app runs.
+    private var currentModelIDs: [String: Bool] = [:]
     /// Models whose download just failed or timed out, and when to try again. Until
     /// then embedding fails at once instead of waiting for the download every time.
     private var unavailableUntil: [String: Date] = [:]
@@ -47,9 +53,11 @@ public actor ContextualEmbeddingProvider: EmbeddingProvider {
     }
 
     public func isCurrent(_ modelID: String) async -> Bool {
+        if let known = currentModelIDs[modelID] { return known }
         let parts = modelID.split(separator: "#", maxSplits: 1).map(String.init)
-        guard parts.count == 2, let model = NLContextualEmbedding(modelIdentifier: parts[0]) else { return false }
-        return Self.modelID(of: model) == modelID
+        let current = parts.count == 2 && NLContextualEmbedding(modelIdentifier: parts[0]).map(Self.modelID) == modelID
+        currentModelIDs[modelID] = current
+        return current
     }
 
     /// Whether the model for a language is already on this device.
@@ -64,8 +72,14 @@ public actor ContextualEmbeddingProvider: EmbeddingProvider {
     private func loadedModel(for language: NLLanguage?) async throws -> NLContextualEmbedding {
         // English only when no language was detected: a language without a model is
         // skipped (full-text search still finds it), not embedded with the wrong one.
-        let candidate = language.map { NLContextualEmbedding(language: $0) } ?? NLContextualEmbedding(language: .english)
-        guard let candidate else { throw EmbeddingError.unsupportedLanguage }
+        let languageKey = (language ?? .english).rawValue
+        if languagesWithoutModel.contains(languageKey) { throw EmbeddingError.unsupportedLanguage }
+        if let id = modelIDsByLanguage[languageKey], let loaded = models[id] { return loaded }
+        guard let candidate = NLContextualEmbedding(language: language ?? .english) else {
+            languagesWithoutModel.insert(languageKey)
+            throw EmbeddingError.unsupportedLanguage
+        }
+        modelIDsByLanguage[languageKey] = candidate.modelIdentifier
         if let loaded = models[candidate.modelIdentifier] { return loaded }
         if let until = unavailableUntil[candidate.modelIdentifier], until > Date() {
             throw EmbeddingError.assetsUnavailable

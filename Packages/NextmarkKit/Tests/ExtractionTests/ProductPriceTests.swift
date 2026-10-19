@@ -33,6 +33,24 @@ struct ProductPriceTests {
         #expect(try block("Extensions/Safari/Resources/content.js") == canonical)
     }
 
+    /// Taobao's share link ends up at an address that carries the price it was shared at.
+    @Test func taobaoLinksCarryTheirPrice() throws {
+        let shared = try #require(URL(string:
+            "https://h5.m.taobao.com/awp/core/detail.htm?id=1032432050613&sourceType=item&price=9999&suid=B0E3A237&un_site=0"
+        ))
+        let price = try #require(ProductPage.linkPrice(in: shared))
+        #expect(price.price == 9999)
+        #expect(price.currency == "CNY")
+        #expect(price.origin == .shown)
+        #expect(ProductPage.linkPrice(in: URL(string: "https://detail.tmall.com/item.htm?id=1&price=29.9")!)?.price == 29.9)
+
+        // Not a price: a range, none, or another shop's parameter.
+        #expect(ProductPage.linkPrice(in: URL(string: "https://h5.m.taobao.com/awp/core/detail.htm?id=1&price=29.9-39.9")!) == nil)
+        #expect(ProductPage.linkPrice(in: URL(string: "https://h5.m.taobao.com/awp/core/detail.htm?id=1")!) == nil)
+        #expect(ProductPage.linkPrice(in: URL(string: "https://www.example.com/item?price=12")!) == nil)
+        #expect(ProductPage.linkPrice(in: URL(string: "https://nottaobao.com/item?price=12")!) == nil)
+    }
+
     @Test func aShownPriceMakesAProductWhenNoTagStatesOne() throws {
         let fromElement = try #require(ProductPage.product(
             tags: ["laterwise:price": "$1,299.99", "laterwise:priceSource": "selector"],

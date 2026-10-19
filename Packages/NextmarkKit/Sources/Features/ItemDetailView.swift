@@ -13,6 +13,7 @@ import QuickLook
 import Model
 import Library
 import Intelligence
+import Extraction
 import DesignSystem
 
 /// One item: what it is, what it says about itself (and where each fact came
@@ -114,7 +115,7 @@ struct ItemDetailView: View {
                 ItemRemindersSection(item: item, services: services)
             }
 
-            if item.saveType == .product {
+            if item.saveType == .product || isUnreadShopLink(item) {
                 ProductPriceSection(item: item, services: services)
             }
 
@@ -364,6 +365,14 @@ struct ItemDetailView: View {
             return source.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(start)
         }
         return echoed ? nil : text
+    }
+
+    /// A shop's link whose page showed no product without a sign-in (Pinduoduo): its
+    /// price section has the shop page sheet, where the person signs in. Not once
+    /// they've said it isn't a product.
+    private func isUnreadShopLink(_ item: ItemRecord) -> Bool {
+        guard item.typedFields?.product == nil, item.typedFields?.rejected?.contains(SaveType.product.rawValue) != true else { return false }
+        return ProductPage.isShop(item.canonicalURL.flatMap { URL(string: $0) })
     }
 
     /// Dates and places found in the text, each with the words it was read from.
