@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import Combine
 #if os(iOS)
 import UIKit
 #endif
@@ -92,6 +93,11 @@ public struct RootView: View {
         #if os(iOS)
         .background(SceneReader(id: $sceneID))
         .onChange(of: sceneID) { takeDestination() }
+        // The window a tap was for closed before it got there: another one follows it.
+        .onReceive(NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)) { note in
+            guard (note.object as? UIScene)?.session.persistentIdentifier != sceneID else { return }
+            Task { @MainActor in takeDestination() }
+        }
         #endif
         .sheet(isPresented: $showsNewNote) {
             NewNoteSheet(services: services)
