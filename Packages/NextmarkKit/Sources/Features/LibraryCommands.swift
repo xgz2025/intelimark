@@ -11,8 +11,9 @@
 import SwiftUI
 
 /// The File and Edit menu commands (Mac, and an iPad's keyboard): New Note or Link
-/// ⌘N, New Group ⇧⌘N, Find in Library ⌥⌘F (⌘F stays the system's Find, for text),
-/// and the sidebar toggle.
+/// ⌘N, New Group ⇧⌘N, Find in Library ⇧⌘F, and the sidebar toggle. The system's Find
+/// menu keeps ⌘F, ⌥⌘F (Find & Replace), ⌘G and ⌘E for text: a shortcut claimed twice
+/// is undefined on iPadOS.
 public struct LibraryCommands: Commands {
     let navigator: AppNavigator
     /// The window in front: with several windows (iPad), only it acts.
@@ -35,7 +36,7 @@ public struct LibraryCommands: Commands {
         }
         CommandGroup(after: .textEditing) {
             Button("Find in Library") { run(.search) }
-                .keyboardShortcut("f", modifiers: [.command, .option])
+                .keyboardShortcut("f", modifiers: [.command, .shift])
         }
     }
 
