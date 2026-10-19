@@ -78,7 +78,7 @@ public struct RootView: View {
             NewActionSheet(itemID: link.id, groupID: nil, services: services)
         }
         .onChange(of: selection) {
-            path = NavigationPath()
+            clearPath()
         }
         .sheet(isPresented: Binding(get: { !onboarded }, set: { if !$0 { onboarded = true } })) {
             OnboardingView(rescue: rescue) { startedRescue in
@@ -286,6 +286,12 @@ extension RootView {
         open(destination)
     }
 
+    /// Back to the top of the current screen. Only when something is pushed: navigation
+    /// takes one update per frame, and choosing a screen clears it again.
+    private func clearPath() {
+        if !path.isEmpty { path = NavigationPath() }
+    }
+
     /// A menu command, in this window.
     private func perform(_ command: AppNavigator.Command) {
         switch command {
@@ -293,7 +299,7 @@ extension RootView {
         case .newGroup: showsNewGroup = true
         case .search:
             // Already on Search with an item open: back to Search itself.
-            path = NavigationPath()
+            clearPath()
             selection = .search
         }
     }
@@ -311,13 +317,13 @@ extension RootView {
                 path.append(ItemLink(id: id))
             }
         case .group(let id):
-            path = NavigationPath()
+            clearPath()
             selection = .group(id)
         case .nextActions:
-            path = NavigationPath()
+            clearPath()
             selection = .nextActions
         case .weeklyReview:
-            path = NavigationPath()
+            clearPath()
             selection = .review
         }
     }
