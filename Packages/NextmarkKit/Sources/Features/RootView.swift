@@ -9,6 +9,9 @@
 //
 
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 import Model
 import Library
 import Moments
@@ -38,6 +41,9 @@ public struct RootView: View {
     @State private var showsNewNote = false
     @State private var renamingGroup: GroupRecord?
     @State private var deletingGroup: GroupRecord?
+    /// Whether this is the window the person is using: with several (iPad), a
+    /// notification tap goes to that one only.
+    @State private var isKeyWindow = false
 
     /// - Parameter rescue: Screenshot Rescue, where the device has a photo library to rescue from.
     public init(services: LibraryServices, navigator: AppNavigator = AppNavigator(), rescue: RescueController? = nil) {
@@ -78,18 +84,18 @@ public struct RootView: View {
             }
             .interactiveDismissDisabled()
         }
-        .onChange(of: navigator.command, initial: true) {
-            guard let command = navigator.command else { return }
-            navigator.command = nil
-            switch command {
-            case .newNote: showsNewNote = true
-            case .newGroup: showsNewGroup = true
-            case .search:
-                // Already on Search with an item open: back to Search itself.
-                path = NavigationPath()
-                selection = .search
-            }
+        // Menu commands reach the window in front through its focused value; one sent
+        // while no window had focus (the Mac's menu bar, a window just reopened) waits
+        // here for the window that is.
+        .focusedSceneValue(\.libraryActions, LibraryActions(perform: perform))
+        .onChange(of: navigator.command, initial: true) { takeCommand() }
+        .onChange(of: isKeyWindow) {
+            takeCommand()
+            takeDestination()
         }
+        #if os(iOS)
+        .background(KeyWindowReader(isKey: $isKeyWindow))
+        #endif
         .sheet(isPresented: $showsNewNote) {
             NewNoteSheet(services: services)
         }
@@ -109,12 +115,8 @@ public struct RootView: View {
         } message: { _ in
             Text("Its items stay in your library. The group's own actions are deleted with it.")
         }
-        .onChange(of: navigator.destination, initial: true) {
-            // `initial`: a notification tap that launched the app arrives before this view.
-            guard let destination = navigator.destination else { return }
-            navigator.destination = nil
-            open(destination)
-        }
+        // `initial`: a notification tap that launched the app arrives before this view.
+        .onChange(of: navigator.destination, initial: true) { takeDestination() }
         .task {
             for await summaries in services.groups.summaries(states: [.accepted, .suggested]).ignoringErrors() {
                 groups = summaries.filter { $0.group.state == .accepted }
@@ -251,6 +253,40 @@ public struct RootView: View {
 }
 
 extension RootView {
+    /// Whether this window takes what the app as a whole was asked: the key window, or
+    /// the only one. The Mac has one library window.
+    private var takesAppRequests: Bool {
+        #if os(iOS)
+        isKeyWindow || UIApplication.shared.connectedScenes.count <= 1
+        #else
+        true
+        #endif
+    }
+
+    private func takeCommand() {
+        guard takesAppRequests, let command = navigator.command else { return }
+        navigator.command = nil
+        perform(command)
+    }
+
+    private func takeDestination() {
+        guard takesAppRequests, let destination = navigator.destination else { return }
+        navigator.destination = nil
+        open(destination)
+    }
+
+    /// A menu command, in this window.
+    private func perform(_ command: AppNavigator.Command) {
+        switch command {
+        case .newNote: showsNewNote = true
+        case .newGroup: showsNewGroup = true
+        case .search:
+            // Already on Search with an item open: back to Search itself.
+            path = NavigationPath()
+            selection = .search
+        }
+    }
+
     /// Follows a notification tap (PRD M1, M2).
     private func open(_ destination: MomentDestination) {
         switch destination {
@@ -290,3 +326,55 @@ private struct GroupSidebarRow: View {
         .badge(summary.suggestedCount > 0 ? Text("\(summary.suggestedCount) new") : nil)
     }
 }
+
+/// What a window does with the library's menu commands: the window in front gets them.
+struct LibraryActions {
+    let perform: @MainActor (AppNavigator.Command) -> Void
+}
+
+extension FocusedValues {
+    @Entry var libraryActions: LibraryActions? = nil
+}
+
+#if os(iOS)
+/// Tells whether the window this view is in is the key window (the one taking input),
+/// and when that changes.
+private struct KeyWindowReader: UIViewRepresentable {
+    @Binding var isKey: Bool
+
+    func makeUIView(context: Context) -> KeyWindowView {
+        let view = KeyWindowView()
+        view.isUserInteractionEnabled = false
+        view.onChange = { isKey = $0 }
+        return view
+    }
+
+    func updateUIView(_ view: KeyWindowView, context: Context) {
+        view.onChange = { isKey = $0 }
+    }
+
+    final class KeyWindowView: UIView {
+        var onChange: ((Bool) -> Void)?
+        private var observers: [any NSObjectProtocol] = []
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            for observer in observers { NotificationCenter.default.removeObserver(observer) }
+            observers = []
+            guard let window else { return }
+            report()
+            for name in [UIWindow.didBecomeKeyNotification, UIWindow.didResignKeyNotification] {
+                observers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.report() }
+                })
+            }
+        }
+
+        /// After the current update: state can't change during one.
+        private func report() {
+            let (isKey, onChange) = (window?.isKeyWindow ?? false, onChange)
+            Task { @MainActor in onChange?(isKey) }
+        }
+    }
+}
+#endif

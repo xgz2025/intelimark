@@ -14,6 +14,8 @@ import SwiftUI
 /// ⌘N, New Group ⇧⌘N, Find ⌘F, and the sidebar toggle.
 public struct LibraryCommands: Commands {
     let navigator: AppNavigator
+    /// The window in front's own handling: with several windows (iPad), only it acts.
+    @FocusedValue(\.libraryActions) private var actions
     /// Brings the library window forward first (on the Mac it may be closed).
     let showLibrary: @MainActor () -> Void
 
@@ -37,6 +39,11 @@ public struct LibraryCommands: Commands {
     }
 
     private func run(_ command: AppNavigator.Command) {
+        if let actions {
+            actions.perform(command)
+            return
+        }
+        // No library window in front: bring it back; it takes the command when it's there.
         showLibrary()
         navigator.perform(command)
     }
