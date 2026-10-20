@@ -53,6 +53,23 @@ public enum PageText {
         return gates.contains { gate in title == gate || parts.contains(gate) || parts.contains { $0.hasPrefix(gate + "…") || $0.hasPrefix(gate + "...") } }
     }
 
+    /// A shop page title that names only the shop, or says "product page": what its
+    /// page says to a browser that isn't signed in (Pinduoduo, Taobao), or what a
+    /// signed-in Pinduoduo page is titled. Its description is then the shop's, and as a
+    /// name it's no product's.
+    public static func namesOnlyTheShop(_ title: String?) -> Bool {
+        guard let title = title?.lowercased(), !title.isEmpty else { return false }
+        let generic: Set<String> = [
+            "拼多多", "拼多多商城", "淘宝", "淘宝网", "手机淘宝", "手机淘宝网", "天猫", "天猫tmall", "天猫tmallcom", "tmall",
+            "天猫商城", "京东", "京东商城", "京东jd", "jd", "jdcom", "京东jdcom", "商品详情", "商品详情页", "宝贝详情",
+            "pinduoduo", "taobao", "taobaocom", "temu", "shein",
+        ]
+        let parts = title.split(whereSeparator: { "|-–—·:：_".contains($0) })
+            .map { $0.filter { $0.isLetter || $0.isNumber } }
+            .filter { !$0.isEmpty }
+        return !parts.isEmpty && parts.allSatisfy(generic.contains)
+    }
+
     public static func isFurniture(_ line: String) -> Bool {
         let key = line.lowercased()
             .unicodeScalars.filter { !CharacterSet.punctuationCharacters.contains($0) && !CharacterSet.symbols.contains($0) }

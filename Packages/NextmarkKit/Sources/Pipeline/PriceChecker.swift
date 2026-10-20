@@ -59,13 +59,19 @@ public struct PriceChecker: Sendable {
         if let resource = try? await fetcher.fetch(url), (200..<300).contains(resource.statusCode), let html = resource.text,
            let product = ItemExtractor.extraction(fromHTML: html, baseURL: resource.finalURL).typedFields?.product,
            let price = product.price {
+            if let itemID { try? await repository.recordDeal(product.deal, forItem: itemID, now: now) }
             return ShownPrice(price: price, currency: product.currency, origin: product.origin ?? .page)
         }
         let page = await renderer?(url)
-        // A page that shows itself only once signed in (in the shop page sheet) may now
-        // describe the product too.
-        if let itemID, let description = page?.description {
-            try? await repository.fillPageDescription(description, forItem: itemID, now: now)
+        if let itemID, let page {
+            // A page that shows itself only once signed in (in the shop page sheet) may
+            // now name and describe the product too.
+            if let description = page.description {
+                try? await repository.fillPageDescription(description, forItem: itemID, now: now)
+            }
+            if let name = page.name { try? await repository.fillProductName(name, forItem: itemID, now: now) }
+            // The deal as the page shows it now: none when it showed its price without one.
+            if page.price != nil { try? await repository.recordDeal(page.deal, forItem: itemID, now: now) }
         }
         return page?.price
     }

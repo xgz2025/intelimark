@@ -71,7 +71,9 @@ comparing before buying.
      through and not a discount or coupon ("Save $5", "领券减¥1"); an amount set in
      parts (a small ¥ and cents, large yuan) counts at the size of its largest
      part. Digits a shop draws as pictures read as "?" (JD's app pages, "¥2??89"):
-     no price is read from them, and the screenshot or the shop page sheet gives it. It runs in Safari (the Laterwise button and Share) on the page as the
+     no price is read from them; on JD the sale price in the page's data is taken
+     instead (it asks "Correct?"), else the screenshot or the shop page sheet gives it.
+     A promotion's price ("1元福利包…¥1.00") is never the product's. It runs in Safari (the Laterwise button and Share) on the page as the
      person sees it, and in the app's own WebKit page for Check Price and for shop
      links shared from apps. The script is copied verbatim into `PageCapture.js`
      and `content.js`; a package test keeps the three the same.
@@ -89,6 +91,15 @@ comparing before buying.
      and the person picks the real one.
 
   The first price seen is kept, so the card can say "↓ $50 since saved".
+- **Deals**: a lower price the page labels as after a subsidy, a coupon or a trade-in
+  ("到手价", "券后价", "国补后", "国家补贴价", "换新价"…) is kept beside the price
+  (`ProductFields.deal`, found by `PriceText.deal` in the page's words) and shown under
+  it: "¥26,124 · 国补后 ¥24,624". Laterwise reads only the shop's own page; it doesn't
+  search the web for other prices.
+- **Names**: an item a shopping app shared with only its link ("e.tb.cn",
+  "mobile.yangkeduo.com") takes the name its page shows (its title tags, headline or
+  goods-name element), never the shop's own name; a name the app's text or the person
+  gave stays.
 - **Which price**: the one everyone pays now, after the shop's own sale price, but
   before what depends on the person (a coupon to claim, a subsidy, a member or
   new-customer price): prices are compared across shops, so they must be alike. An

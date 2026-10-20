@@ -39,11 +39,13 @@ struct CorrectionBanner: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .help(Text("Keep these details as they are"))
-                    Button("Edit…", action: onEdit)
-                        .buttonStyle(.bordered)
-                        .help(Text("Fix what Laterwise read"))
+                    Button(action: onEdit) {
+                        Label("Edit…", systemImage: "pencil")
+                    }
+                    .buttonStyle(.bordered)
+                    .help(Text("Fix what Laterwise read"))
                     Button(role: .destructive) { correct(.reject(item.saveType)) } label: {
-                        Text(Self.rejectTitle(for: item.saveType))
+                        Label(Self.rejectTitle(for: item.saveType), systemImage: "xmark")
                     }
                     .buttonStyle(.bordered)
                     .help(Text("Laterwise read it wrong: show it as an ordinary save"))

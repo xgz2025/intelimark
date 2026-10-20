@@ -49,9 +49,12 @@ public enum ShopBrowser {
         return result.flatMap { ShownPrice(script: $0) }
     }
 
-    /// The page's description tags as the browser got them.
+    /// The page's description tags as the browser got them. Not on a page titled only by
+    /// the shop's name (a signed-in Pinduoduo page is "拼多多"): its description is the
+    /// shop's.
     @MainActor
     public static func description(in view: WKWebView) async -> String? {
+        guard !PageText.namesOnlyTheShop(view.title) else { return nil }
         let script = """
             var tag = document.querySelector("meta[name='description']")
               || document.querySelector("meta[property='og:description']")
@@ -60,6 +63,48 @@ public enum ShopBrowser {
             """
         let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
         return text.flatMap(TypedFields.describing)
+    }
+
+    /// The product's name as the page shows it: its title tags, its headline, or the
+    /// element shops name their goods with; never the shop's own name.
+    @MainActor
+    public static func productName(in view: WKWebView) async -> String? {
+        let script = """
+            var shopOnly = /^(拼多多|拼多多商城|淘宝|淘宝网|手机淘宝|天猫|京东|商品详情页?|宝贝详情|登录)$/;
+            function name(text) {
+              text = (text || "").replace(/\\s+/g, " ").trim();
+              return text.length >= 6 && text.length <= 160 && !shopOnly.test(text) ? text : null;
+            }
+            var og = document.querySelector("meta[property='og:title']");
+            var found = og && name(og.getAttribute("content"));
+            if (found) return found;
+            var selectors = ["h1", "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
+              "[class*='goods-title']", "[class*='goodsTitle']", "[class*='item-title']", "[class*='itemTitle']",
+              "[class*='ItemTitle']", "[class*='product-name']", "[class*='productName']", "[class*='mainTitle']",
+              "[class*='MainTitle']"];
+            for (var i = 0; i < selectors.length; i++) {
+              var nodes = document.querySelectorAll(selectors[i]);
+              for (var j = 0; j < nodes.length && j < 10; j++) {
+                if (nodes[j].children.length > 6) continue;
+                var rect = nodes[j].getBoundingClientRect();
+                if (rect.width === 0 || rect.height === 0) continue;
+                found = name(nodes[j].textContent);
+                if (found && found.length >= 8) return found;
+              }
+            }
+            return name(document.title);
+            """
+        let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+        return text.flatMap { PageText.namesOnlyTheShop($0) ? nil : ProductName.cleaned($0) }
+    }
+
+    /// The page's words, for a price it labels as after a subsidy or a coupon.
+    @MainActor
+    public static func deal(in view: WKWebView, below regular: Double?) async -> ProductFields.Deal? {
+        let text = try? await view.callAsyncJavaScript(
+            "return document.body ? document.body.innerText.slice(0, 30000) : null;", arguments: [:], in: nil, contentWorld: .defaultClient
+        ) as? String
+        return text.flatMap { PriceText.deal(in: $0, below: regular) }
     }
 }
 
@@ -173,11 +218,16 @@ struct ShopPageSheet: View {
 
     private func save() {
         guard let price else { return }
-        let (items, id, currency, description) = (services.items, item.id, currency, page?.description)
+        let (items, id, currency) = (services.items, item.id, currency)
+        let (description, name) = (page?.description, page?.name)
+        // A deal below the price saved (the person may have typed theirs).
+        let deal = page?.deal.flatMap { $0.price < price - 0.005 ? $0 : nil }
         performEdit {
             // Seen, and saved, by the person: theirs.
             _ = try await items.recordPrice(price, currency: currency, origin: .user, forItem: id)
-            // Signed in, the page may describe the product as it didn't before.
+            try await items.recordDeal(deal, forItem: id)
+            // Signed in, the page may name and describe the product as it didn't before.
+            if let name { try await items.fillProductName(name, forItem: id) }
             if let description { try await items.fillPageDescription(description, forItem: id) }
         }
         dismiss()
@@ -191,6 +241,8 @@ final class ShopPage {
     @ObservationIgnored let view: WKWebView
     private(set) var price: ShownPrice?
     @ObservationIgnored private(set) var description: String?
+    @ObservationIgnored private(set) var name: String?
+    @ObservationIgnored private(set) var deal: ProductFields.Deal?
 
     init() {
         view = WKWebView(frame: .zero, configuration: ShopBrowser.configuration())
@@ -207,10 +259,12 @@ final class ShopPage {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled else { return }
-            if let found = await ShopBrowser.price(in: view) {
-                price = found
-                description = await ShopBrowser.description(in: view) ?? description
-            }
+            if let found = await ShopBrowser.price(in: view) { price = found }
+            // Also where the price is a picture (JD): the page's name and description
+            // once the person has signed in, and a price it labels as after a subsidy.
+            description = await ShopBrowser.description(in: view) ?? description
+            name = await ShopBrowser.productName(in: view) ?? name
+            deal = await ShopBrowser.deal(in: view, below: price?.price)
         }
     }
 }

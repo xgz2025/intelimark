@@ -62,6 +62,36 @@ struct ProductTests {
         #expect(try await items.item(id: lamp)?.typedFields?.pageDescription == nil)
     }
 
+    /// A Pinduoduo or Taobao share names its item only by its link; the page's name replaces
+    /// that, never a name the app or the person gave.
+    @Test func aPagesNameReplacesOnlyAStandIn() async throws {
+        let shared = try await product("e.tb.cn", price: 11999, url: "https://e.tb.cn/h.abc")
+        try await items.fillProductName("Apple MacBook Air 13 M4", forItem: shared, now: now)
+        let named = try #require(try await items.item(id: shared))
+        #expect(named.typedFields?.product?.name == "Apple MacBook Air 13 M4")
+
+        let given = try await product("Apple2026款MacBookAir", price: 11999, url: "https://e.tb.cn/h.def")
+        try await items.fillProductName("Apple MacBook Air 13 M4", forItem: given, now: now)
+        #expect(try await items.item(id: given)?.typedFields?.product?.name == "Apple2026款MacBookAir")
+
+        // The shop's own name isn't a product's.
+        let pdd = try await product("mobile.yangkeduo.com", price: 99, url: "https://mobile.yangkeduo.com/goods.html?ps=x")
+        try await items.fillProductName("拼多多", forItem: pdd, now: now)
+        #expect(try await items.item(id: pdd)?.typedFields?.product?.name == "mobile.yangkeduo.com")
+    }
+
+    @Test func aDealIsKeptBesideThePrice() async throws {
+        let id = try await product("MacBook Pro", price: 26124, url: "https://item.m.jd.com/product/1.html")
+        try await items.recordDeal(ProductFields.Deal(price: 24624, label: "国补后"), forItem: id, now: now)
+        let product = try #require(try await items.item(id: id)?.typedFields?.product)
+        #expect(product.price == 26124)
+        #expect(product.deal?.label == "国补后")
+        let card = try #require(try await items.item(id: id)).card
+        #expect(card.deal?.hasPrefix("国补后 ") == true)
+        try await items.recordDeal(nil, forItem: id, now: now)
+        #expect(try await items.item(id: id)?.typedFields?.product?.deal == nil)
+    }
+
     @Test func productsDueForACheckAreTheOldestChecked() async throws {
         let coat = try await product("Wool Coat", price: 120, url: "https://shop.example.com/coat")
         let lamp = try await product("Desk Lamp", price: 40, url: "https://shop.example.com/lamp")

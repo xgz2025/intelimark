@@ -325,6 +325,13 @@ public actor PipelineRunner {
                 if let description = page.description {
                     try await repository.fillPageDescription(description, forItem: job.itemID, now: now)
                 }
+                // Named only by its link (a shopping app's share): the name its page shows.
+                if let name = page.name {
+                    try await repository.fillProductName(name, forItem: job.itemID, now: now)
+                }
+                if let deal = page.deal {
+                    try await repository.recordDeal(deal, forItem: job.itemID, now: now)
+                }
             }
             if let price, let priceObserver { await priceObserver(job.itemID, price) }
             // A product joins the similar ones already saved, to compare.

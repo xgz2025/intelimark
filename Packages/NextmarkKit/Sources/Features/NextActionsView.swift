@@ -66,7 +66,8 @@ struct NextActionsView: View {
                         ForEach(contexts) { context in
                             actionRow(context)
                                 .swipeActions {
-                                    Button("Delete", systemImage: "trash", role: .destructive) { delete(context) }
+                                    Button("Delete", systemImage: "trash") { delete(context) }
+                                        .tint(.red)
                                 }
                                 .contextMenu {
                                     Button("Delete Action", systemImage: "trash", role: .destructive) { delete(context) }

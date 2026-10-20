@@ -78,12 +78,15 @@ enum WebPagePriceReader {
         // A sign-in or robot check in front of the page: its words aren't the item's.
         var text: String?
         var description: String?
+        var name: String?
         if !PageText.isGate(title: view.title) {
             text = await pageText(of: view)
             description = await ShopBrowser.description(in: view)
+            name = await ShopBrowser.productName(in: view)
         }
         // None shown (Taobao's page needs a sign-in): the one in the shop's own link.
         let linkPrice = price == nil ? ProductPage.linkPrice(in: view.url ?? url) ?? ProductPage.linkPrice(in: url) : nil
+        let deal = await ShopBrowser.deal(in: view, below: (price ?? linkPrice)?.price)
         if let price {
             logger.info("Read a price on \(host, privacy: .public) (\(price.origin == .page ? "price element" : "layout", privacy: .public))")
             #if DEBUG
@@ -110,8 +113,8 @@ enum WebPagePriceReader {
             }
             #endif
         }
-        guard price != nil || text != nil || description != nil || linkPrice != nil else { return nil }
-        return RenderedPage(price: price, text: text, description: description, linkPrice: linkPrice)
+        guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil else { return nil }
+        return RenderedPage(price: price, text: text, description: description, linkPrice: linkPrice, name: name, deal: deal)
     }
 
     /// The page's words as shown, for a summary when a plain request got none.

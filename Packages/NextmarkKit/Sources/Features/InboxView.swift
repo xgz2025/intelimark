@@ -204,9 +204,11 @@ struct ItemSelectionList<Header: View>: View {
                                 }
                             }
                             .swipeActions(edge: .trailing) {
-                                Button("Trash", systemImage: "trash", role: .destructive) {
+                                // Red by tint, not the destructive role: with the role, the icon takes the red of the background.
+                                Button("Trash", systemImage: "trash") {
                                     changeStatus(.trashed, of: [item], using: services.items)
                                 }
+                                .tint(.red)
                             }
                     }
                 }

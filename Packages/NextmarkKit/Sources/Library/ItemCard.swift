@@ -31,6 +31,9 @@ public struct ItemCard: Sendable, Equatable {
     public var change: String?
     /// True when `change` is a drop.
     public var isDrop = false
+    /// A lower price the shop labels as after a subsidy or a coupon ("国补后 ¥24,624"),
+    /// beside the price everyone pays.
+    public var deal: String?
     /// A product at or under the price the person wants it at.
     public var isUnderTarget = false
     /// What it is, in a line or two.
@@ -89,6 +92,7 @@ extension ItemRecord {
                 card.isDrop = change < 0
             }
             if let target = targetPrice, let price = product?.price, price <= target { card.isUnderTarget = true }
+            card.deal = product?.deal.map { "\($0.label) \(Self.money($0.price, currency: product?.currency))" }
             card.snippet = Self.distinct(product?.description ?? fields?.pageDescription ?? summary, from: card.title)
             return card
         default:

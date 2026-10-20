@@ -33,6 +33,18 @@ struct ProductPriceTests {
         #expect(try block("Extensions/Safari/Resources/content.js") == canonical)
     }
 
+    /// Chinese shops label a lower price on a condition: kept beside the price, in their words.
+    @Test func labelledDealsAreFoundBelowThePrice() throws {
+        let jd = "¥26124.00\n领国家补贴减￥1500\n国补后 ¥24,624.00\n到手价 ¥25,999"
+        let deal = try #require(PriceText.deal(in: jd, below: 26124))
+        #expect(deal == ProductFields.Deal(price: 24624, label: "国补后"))
+        #expect(PriceText.deal(in: "券后价：299 原价 359", below: 359) == ProductFields.Deal(price: 299, label: "券后价"))
+        // Not below the price, or absurdly below it (a coupon's own amount): no deal.
+        #expect(PriceText.deal(in: "到手价 ¥26124", below: 26124) == nil)
+        #expect(PriceText.deal(in: "券后 ¥5", below: 26124) == nil)
+        #expect(PriceText.deal(in: "Free shipping on orders over $35", below: 20) == nil)
+    }
+
     /// Taobao's share link ends up at an address that carries the price it was shared at.
     @Test func taobaoLinksCarryTheirPrice() throws {
         let shared = try #require(URL(string:

@@ -176,7 +176,8 @@ struct ItemDetailView: View {
                 ForEach(context.actions) { action in
                     ActionRow(action: action) { toggle(action) }
                         .swipeActions {
-                            Button("Delete", systemImage: "trash", role: .destructive) { deleteAction(action) }
+                            Button("Delete", systemImage: "trash") { deleteAction(action) }
+                                .tint(.red)
                         }
                         .contextMenu {
                             Button("Delete Action", systemImage: "trash", role: .destructive) { deleteAction(action) }
@@ -587,6 +588,7 @@ private struct FactRow: View {
         case .saved: "Saved"
         case .priceWhenSaved: "Price When Saved"
         case .lowestPrice: "Lowest Price"
+        case .deal: "Deal Price"
         case .priceChecked: "Price Checked"
         case .store: "Store"
         case .doors: "Doors Open"

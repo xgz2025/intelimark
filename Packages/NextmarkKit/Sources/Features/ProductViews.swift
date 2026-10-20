@@ -353,7 +353,8 @@ struct ComparisonSection: View {
                     Button("Remove from Group", systemImage: "minus.circle") { removeFromGroup(item.id) }
                 }
                 .swipeActions {
-                    Button("Remove", systemImage: "minus.circle", role: .destructive) { removeFromGroup(item.id) }
+                    Button("Remove", systemImage: "minus.circle") { removeFromGroup(item.id) }
+                        .tint(.red)
                 }
             }
         } header: {

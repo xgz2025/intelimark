@@ -74,6 +74,53 @@ extension ItemRepository {
         }
     }
 
+    /// The product's name as its page showed it, where the item has only a stand-in for
+    /// one: its link's host ("mobile.yangkeduo.com", "e.tb.cn"), its site's name, or a
+    /// shop's own name ("拼多多", "商品详情"). A name the person gave, or the app's
+    /// share gave ("「MacBook Air」"), stays.
+    public func fillProductName(_ name: String, forItem id: String, now: Date = Date()) async throws {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.count >= 4, !PageText.namesOnlyTheShop(name) else { return }
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id), item.userTitle == nil else { return }
+            let host = item.canonicalURL.flatMap { URL(string: $0)?.host() }
+            let standIns = Set([host, host.map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 }, item.siteName].compactMap { $0 })
+            let isStandIn: (String?) -> Bool = { text in
+                guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return true }
+                return standIns.contains(text) || PageText.namesOnlyTheShop(text)
+            }
+            var changed = false
+            if isStandIn(item.sourceTitle) {
+                item.sourceTitle = name
+                changed = true
+            }
+            if var fields = item.typedFields, var product = fields.product, isStandIn(product.name) {
+                product.name = name
+                fields.product = product
+                item.typedFields = fields
+                changed = true
+            }
+            guard changed else { return }
+            item.updatedAt = now
+            try item.update(db)
+        }
+    }
+
+    /// The page's lower, labelled price ("国补后 ¥24,624"), or none: what the page shows
+    /// now. The price itself is recorded apart (`recordPrice`).
+    public func recordDeal(_ deal: ProductFields.Deal?, forItem id: String, now: Date = Date()) async throws {
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id), var fields = item.typedFields,
+                  var product = fields.product, product.deal != deal
+            else { return }
+            product.deal = deal
+            fields.product = product
+            item.typedFields = fields
+            item.updatedAt = now
+            try item.update(db)
+        }
+    }
+
     /// Notes a check that found no price, so it isn't tried again at once.
     public func markPriceChecked(forItem id: String, now: Date = Date()) async throws {
         try await database.writer.write { db in

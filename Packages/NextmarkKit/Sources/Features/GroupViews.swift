@@ -129,9 +129,10 @@ struct GroupDetailView: View {
                 ForEach(detail.actions) { action in
                     ActionRow(action: action) { toggle(action) }
                         .swipeActions {
-                            Button("Delete", systemImage: "trash", role: .destructive) {
+                            Button("Delete", systemImage: "trash") {
                                 run { try await services.actions.delete(action.id) }
                             }
+                            .tint(.red)
                         }
                         .contextMenu {
                             Button("Delete Action", systemImage: "trash", role: .destructive) {
@@ -180,9 +181,10 @@ struct GroupDetailView: View {
                             run { try await services.groups.removeItem(member.item.id, from: groupID) }
                         })
                         .swipeActions {
-                            Button("Remove", systemImage: "minus.circle", role: .destructive) {
+                            Button("Remove", systemImage: "minus.circle") {
                                 run { try await services.groups.removeItem(member.item.id, from: groupID) }
                             }
+                            .tint(.red)
                         }
                     }
                 } header: {
@@ -507,7 +509,8 @@ struct SuggestionsView: View {
                     GroupLabel(group: summary.group, count: summary.suggestedCount)
                 }
                 .swipeActions {
-                    Button("Dismiss", systemImage: "xmark", role: .destructive) { dismissSuggestion(summary.id) }
+                    Button("Dismiss", systemImage: "xmark") { dismissSuggestion(summary.id) }
+                        .tint(.red)
                     Button("Keep", systemImage: "checkmark") { keep(summary.id) }
                         .tint(.green)
                 }

@@ -42,20 +42,20 @@ public enum ProductPage {
         return shopHosts.contains { shop in dotted.contains("." + shop + (shop.hasSuffix(".") ? "" : ".")) }
     }
 
-    /// A shop page title that names only the shop, or says "product page": what its
-    /// page says to a browser that isn't signed in (Pinduoduo, Taobao). Its description
-    /// is then the shop's, not the product's.
+    /// A shop page title that names only the shop (`PageText.namesOnlyTheShop`).
     public static func namesOnlyTheShop(_ title: String?) -> Bool {
-        guard let title = title?.lowercased(), !title.isEmpty else { return false }
-        let generic: Set<String> = [
-            "拼多多", "拼多多商城", "淘宝", "淘宝网", "手机淘宝", "手机淘宝网", "天猫", "天猫tmall", "天猫tmallcom", "tmall",
-            "天猫商城", "京东", "京东商城", "京东jd", "jd", "jdcom", "京东jdcom", "商品详情", "商品详情页", "宝贝详情",
-            "pinduoduo", "taobao", "taobaocom", "temu", "shein",
-        ]
-        let parts = title.split(whereSeparator: { "|-–—·:：_".contains($0) })
-            .map { $0.filter { $0.isLetter || $0.isNumber } }
-            .filter { !$0.isEmpty }
-        return !parts.isEmpty && parts.allSatisfy(generic.contains)
+        PageText.namesOnlyTheShop(title)
+    }
+
+    /// A product with the lower price its page's words label as after a subsidy or a
+    /// coupon (`PriceText.deal`).
+    static func withDeal(_ structured: StructuredData?, in text: String?) -> StructuredData? {
+        guard var structured, structured.kind == .product, var product = structured.fields.product, let text else {
+            return structured
+        }
+        product.deal = PriceText.deal(in: text, below: product.price)
+        structured.fields.product = product
+        return structured
     }
 
     /// The tags' product, when they state a price.
@@ -211,6 +211,22 @@ public enum PriceText {
         return value
     }
 
+    /// The lowest price `text` labels as after a subsidy, a coupon or a trade-in, as
+    /// Chinese shops do: "国补后 ¥24,624", "券后价：299", "到手价 ¥1,299". Only one below
+    /// the price everyone pays (`regular`), and not absurdly below it; the label is kept.
+    public static func deal(in text: String, below regular: Double?) -> ProductFields.Deal? {
+        let labelled = #/(国家补贴价|政府补贴价|国补领后价|补贴领后价|活动券后价|活动券后|券后价|国补后|补贴后|补贴价|到手价|换新价|券后)\s*[:：]?\s*约?\s*(?:¥|￥|RMB)?\s*(\d[\d,]*(?:\.\d{1,2})?)/#
+        var best: ProductFields.Deal?
+        for match in text.prefix(30_000).matches(of: labelled) {
+            guard let price = amount(String(match.output.2)) else { continue }
+            if let regular, price >= regular - 0.005 || price < regular * 0.3 { continue }
+            if best.map({ price < $0.price }) ?? true {
+                best = ProductFields.Deal(price: price, label: String(match.output.1))
+            }
+        }
+        return best
+    }
+
     /// The first price in `text` with its currency.
     public static func find(in text: String) -> (Double, String?)? {
         let before = #/(US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB|CNY|USD|EUR|GBP|JPY|HKD|AUD|CAD)\s?(\d[\d.,]*\d|\d)/#
@@ -333,12 +349,21 @@ public struct RenderedPage: Sendable, Equatable {
     /// The price in the address the page ended up at (`ProductPage.linkPrice`), when it
     /// showed none: the price when the link was shared, so for saving, not for a check.
     public var linkPrice: ShownPrice?
+    /// The product's name as the page shows it, for an item named only by its link.
+    public var name: String?
+    /// A lower price the page labels as after a subsidy or a coupon (`PriceText.deal`).
+    public var deal: ProductFields.Deal?
 
-    public init(price: ShownPrice?, text: String?, description: String? = nil, linkPrice: ShownPrice? = nil) {
+    public init(
+        price: ShownPrice?, text: String?, description: String? = nil, linkPrice: ShownPrice? = nil,
+        name: String? = nil, deal: ProductFields.Deal? = nil
+    ) {
         self.price = price
         self.text = text
         self.description = description
         self.linkPrice = linkPrice
+        self.name = name
+        self.deal = deal
     }
 }
 

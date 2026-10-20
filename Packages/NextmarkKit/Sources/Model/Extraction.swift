@@ -296,13 +296,29 @@ public struct ProductFields: Codable, Sendable, Hashable {
     /// When the price was last checked.
     public var checkedAt: Date?
     public var origin: FieldOrigin?
+    /// A lower price the page offers on a condition, as it labels it ("国补后", after
+    /// the national subsidy; "券后", after a coupon). Kept beside `price`, which stays
+    /// the one everyone pays, so shops compare alike.
+    public var deal: Deal?
 
     public static let maxHistory = 60
+
+    public struct Deal: Codable, Sendable, Hashable {
+        public var price: Double
+        /// The page's own words for it: "到手价", "券后价", "国补后".
+        public var label: String
+
+        public init(price: Double, label: String) {
+            self.price = price
+            self.label = label
+        }
+    }
 
     public init(
         name: String? = nil, brand: String? = nil, price: Double? = nil, currency: String? = nil,
         availability: String? = nil, description: String? = nil, imageURL: String? = nil, store: String? = nil,
-        originalPrice: Double? = nil, priceHistory: [PricePoint]? = nil, checkedAt: Date? = nil, origin: FieldOrigin? = nil
+        originalPrice: Double? = nil, priceHistory: [PricePoint]? = nil, checkedAt: Date? = nil, origin: FieldOrigin? = nil,
+        deal: Deal? = nil
     ) {
         self.name = name
         self.brand = brand
@@ -316,6 +332,7 @@ public struct ProductFields: Codable, Sendable, Hashable {
         self.priceHistory = priceHistory
         self.checkedAt = checkedAt
         self.origin = origin
+        self.deal = deal
     }
 
     /// The price change since it was saved, when there is one.

@@ -117,9 +117,9 @@ public struct ItemExtractor: Sendable {
                 canonicalURL: page.canonicalURL,
                 heroImageURL: tags["og:image"].flatMap { URL(string: $0) },
                 contentText: page.excerpt.map(PageText.withoutFurniture),
-                structured: ProductPage.described(
+                structured: ProductPage.withDeal(ProductPage.described(
                     ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: page.jsonLD), with: tagged), by: description
-                ),
+                ), in: page.excerpt),
                 pageDescription: description
             )
         }
@@ -181,6 +181,7 @@ public struct ItemExtractor: Sendable {
            SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD) == nil {
             return Extraction(siteName: metadata.siteName ?? metadata.title)
         }
+        let words = ReadableText.extract(fromHTML: html)
         return Extraction(
             title: metadata.title,
             siteName: metadata.siteName,
@@ -189,10 +190,10 @@ public struct ItemExtractor: Sendable {
             // real address).
             canonicalURL: metadata.canonicalURL ?? baseURL,
             heroImageURL: metadata.imageURL,
-            contentText: ReadableText.extract(fromHTML: html) ?? metadata.description,
-            structured: ProductPage.described(
+            contentText: words ?? metadata.description,
+            structured: ProductPage.withDeal(ProductPage.described(
                 ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD), with: tagged), by: metadata.description
-            ),
+            ), in: words),
             pageDescription: metadata.description
         )
     }

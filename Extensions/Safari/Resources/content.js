@@ -90,6 +90,7 @@ function laterwisePrice() {
   // after a subsidy or a coupon, or for members or new customers, counts for less, so a
   // plain price on the same page wins (and is still taken when it's the only one).
   var conditional = /补贴后|券后|会员价|plus价|新人价|首单|预估|member price|with coupon|subscribe/i;
+  var promotion = /福利包|抽奖|抽PLUS|年卡|赠品/i;
   var heading = document.querySelector("h1");
   var headingTop = heading ? heading.getBoundingClientRect().top + window.scrollY : 0;
   var symbol = /(US\$|C\$|A\$|HK\$|S\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d|\d\s?(€|元|円)/;
@@ -130,13 +131,25 @@ function laterwisePrice() {
       var score = size * (1 - Math.min(Math.abs(top - headingTop), 1600) / 3200) * (parseInt(style.fontWeight, 10) >= 600 ? 1.15 : 1);
       var label = element.parentElement ? clean(element.parentElement.textContent) : "";
       if (conditional.test(text) || (label.length <= 60 && conditional.test(label))) score *= 0.5;
+      // A promotion's price isn't the product's ("1元福利包抽PLUS年卡！¥1.00").
+      if (promotion.test(text) || (label.length <= 60 && promotion.test(label))) continue;
       if (score > bestScore) {
         bestScore = score;
         best = text;
       }
     }
   }
-  return best ? { price: best, currency: currency(), source: "visible" } : null;
+  if (best) return { price: best, currency: currency(), source: "visible" };
+  // JD draws some prices as pictures ("¥2??89"); its page's data still has the sale
+  // price. Picked out, not shown: worth a "Correct?".
+  if (/(^|\.)jd\.(com|hk)$/.test(location.hostname)) {
+    var sale = /\\?"salePrice\\?"\s*:\s*\\?"?(\d[\d.]{0,11})/;
+    for (var q = 0; q < scripts.length && q < 400; q++) {
+      var sold = sale.exec(scripts[q].textContent || "");
+      if (sold && parseFloat(sold[1]) > 0) return { price: "¥" + sold[1], currency: "CNY", source: "visible" };
+    }
+  }
+  return null;
 }
 // END laterwisePrice
 

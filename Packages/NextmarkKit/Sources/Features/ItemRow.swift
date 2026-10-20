@@ -86,6 +86,12 @@ struct ItemRow: View {
                                     .font(.caption.weight(.semibold).monospacedDigit())
                                     .foregroundStyle(card.isDrop ? .green : .red)
                             }
+                            if let deal = card.deal {
+                                Text(deal)
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.orange)
+                                    .lineLimit(1)
+                            }
                         }
                     }
                 }

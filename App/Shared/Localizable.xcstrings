@@ -1350,6 +1350,17 @@
         }
       }
     },
+    "Deal Price" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优惠价"
+          }
+        }
+      }
+    },
     "Decide" : {
       "extractionState" : "manual",
       "localizations" : {
