@@ -10,6 +10,7 @@
 
 import SwiftUI
 import QuickLook
+import UniformTypeIdentifiers
 import Model
 import Library
 import Intelligence
@@ -307,8 +308,8 @@ struct ItemDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(original == nil)
-                .accessibilityLabel(Text(Self.openTitle(for: item.kind)))
-                .help(Text(Self.openTitle(for: item.kind)))
+                .accessibilityLabel(Text(Self.openTitle(for: item.kind, file: original)))
+                .help(Text(Self.openTitle(for: item.kind, file: original)))
             }
             if let source = card.source {
                 Text(source)
@@ -431,10 +432,13 @@ struct ItemDetailView: View {
         let link = item.anchorURL ?? item.canonicalURL.flatMap { URL(string: $0) }
         let shared = [original ?? link].compactMap { $0 }
         if link != nil || original != nil {
-            HStack(spacing: 10) {
+            // One row while the labels fit, else stacked: never squeezed or cut, in any
+            // language. The first is the one to tap.
+            ButtonRow(spacing: 10) {
                 if let link {
                     Link(destination: link) {
                         Label(item.anchor == nil ? LocalizedStringKey("Open Page") : "Open at Highlight", systemImage: "safari")
+                            .lineLimit(1)
                     }
                     .buttonStyle(.borderedProminent)
                     .help(Text(link.absoluteString))
@@ -443,15 +447,17 @@ struct ItemDetailView: View {
                     Button {
                         previewedFile = original
                     } label: {
-                        Label(Self.openTitle(for: item.kind), systemImage: "eye")
+                        Label(Self.openTitle(for: item.kind, file: original), systemImage: "eye")
+                            .lineLimit(1)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .borderedButton(prominent: link == nil)
                     .help(Text("Quick Look"))
                 }
                 Button {
                     showsShare = true
                 } label: {
                     Label("Share", systemImage: "square.and.arrow.up")
+                        .lineLimit(1)
                 }
                 .buttonStyle(.bordered)
                 .sharePicker(isPresented: $showsShare, items: shared)
@@ -461,19 +467,25 @@ struct ItemDetailView: View {
         }
     }
 
-    static func openTitle(for kind: ItemKind) -> LocalizedStringKey {
-        switch kind {
-        case .image: "View Photo"
-        case .pdf: "View PDF"
-        default: "View File"
-        }
+    static func openTitle(for kind: ItemKind, file: URL? = nil) -> LocalizedStringKey {
+        // A link's file says what it is by its own kind: the product's picture.
+        let type = file.flatMap { UTType(filenameExtension: $0.pathExtension) }
+        if kind == .image || type?.conforms(to: .image) == true { return "View Photo" }
+        if kind == .pdf || type?.conforms(to: .pdf) == true { return "View PDF" }
+        return "View File"
     }
 
-    /// The original file, if it's on this device (originals may not sync).
+    /// The original file, if it's on this device (originals may not sync). Not a link's
+    /// file of no known kind: a shopping app (Taobao) sends its link with data of its own,
+    /// which nothing can show.
     private func originalFile() async -> URL? {
         guard let directory = services.itemsDirectory,
               let attachment = try? await services.items.attachments(forItem: itemID).first(where: { $0.role == .original })
         else { return nil }
+        if let type = UTType(attachment.contentType), type.isDynamic || [UTType.data, .item, .content].contains(type),
+           (try? await services.items.item(id: itemID))?.canonicalURL != nil {
+            return nil
+        }
         let url = directory.appending(path: itemID).appending(path: attachment.fileName)
         return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
     }

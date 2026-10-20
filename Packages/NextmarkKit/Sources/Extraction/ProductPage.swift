@@ -125,6 +125,8 @@ public enum ProductPage {
 
     /// "$1,299.00", "US$25", "29.99": a shown price and its currency.
     static func shownPrice(_ text: String, currency: String?) -> (price: Double, currency: String?)? {
+        // Digits a shop draws as pictures or in its own font read as "?" (JD's "¥2??89").
+        guard !text.contains(where: { "?？\u{FFFD}".contains($0) }) else { return nil }
         let code = currency.flatMap { $0.count == 3 ? $0.uppercased() : nil }
         if let (price, found) = PriceText.find(in: text) { return (price, code ?? found) }
         return PriceText.amount(text).map { ($0, code) }

@@ -140,7 +140,7 @@ struct WeeklyReviewView: View {
 
     private var controls: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 16) {
+            ButtonRow(spacing: 16, alignment: .center) {
                 Button(role: .destructive) { decide(.toss) } label: {
                     Label("Toss", systemImage: "trash")
                 }

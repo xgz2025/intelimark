@@ -151,6 +151,25 @@ struct LibraryTests {
         #expect(ItemKind.inferred(from: envelope) == .link)
     }
 
+    /// Taobao's share sends its link with data of no known kind: not a file to keep.
+    @Test func aLinksCompanionDataIsDroppedButNotItsPicture() {
+        let envelope = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://e.tb.cn/h.abc"),
+            payloadFiles: [
+                PayloadFile(fileName: "0-data", contentType: "public.data"),
+                PayloadFile(fileName: "1-image.jpg", contentType: "public.jpeg"),
+                PayloadFile(fileName: "2-pass.pkpass", contentType: "com.apple.pkpass"),
+            ]
+        )
+        let kept = Ingestor.droppingCompanionData(of: envelope)
+        #expect(kept.payloadFiles.map(\.fileName) == ["1-image.jpg", "2-pass.pkpass"])
+
+        // Without a link, a file is what was shared.
+        var file = envelope
+        file.url = nil
+        #expect(Ingestor.droppingCompanionData(of: file).payloadFiles.count == 3)
+    }
+
     @Test func fullTextSearchMatchesPrefixes() async throws {
         try store.commit(CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://a.example"), title: "Standing desk review"))
         try store.commit(CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://b.example"), title: "Kyoto ryokan list"))

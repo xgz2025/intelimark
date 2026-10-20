@@ -88,7 +88,7 @@ struct GroupDetailView: View {
                 Section {
                     Text("Laterwise found \(suggested.count) saves that seem to belong together.")
                         .foregroundStyle(.secondary)
-                    HStack {
+                    ButtonRow {
                         Button("Keep Group", systemImage: "checkmark") { keep() }
                             .buttonStyle(.borderedProminent)
                         Button("Dismiss", systemImage: "xmark") {

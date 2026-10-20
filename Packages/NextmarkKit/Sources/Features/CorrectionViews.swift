@@ -33,7 +33,7 @@ struct CorrectionBanner: View {
                     Image(systemName: "questionmark.circle.fill")
                         .foregroundStyle(.orange)
                 }
-                HStack(spacing: 8) {
+                ButtonRow(spacing: 8) {
                     Button { correct(.confirm) } label: {
                         Label("Correct", systemImage: "checkmark")
                     }

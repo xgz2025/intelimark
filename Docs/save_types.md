@@ -45,7 +45,8 @@ The model's dates and places are kept only when the text supports them
    the "Copied a link?" Paste & Save button in Later (iPhone and iPad), or the **Save Clipboard
    to Laterwise** shortcut (Back Tap, the Action Button, Siri). Shortcuts also has
    **Save to Laterwise** for a link or text. A screenshot of the product works too
-   (Screenshot Rescue reads its price).
+   (Screenshot Rescue reads its price). A file of no known kind shared with a link
+  (Taobao's share sends one) isn't kept: only pictures, PDFs, passes and the like are.
 2. **Recognize** the type and **extract** its fields (above).
 3. **Remind** (shows and travel): defaults per kind in Settings, changeable on each
    item. Reminders ignore quiet hours and the daily limit: they were asked for.
@@ -69,7 +70,8 @@ comparing before buying.
      Uniqlo), else the largest currency amount near the product's name, not struck
      through and not a discount or coupon ("Save $5", "领券减¥1"); an amount set in
      parts (a small ¥ and cents, large yuan) counts at the size of its largest
-     part. It runs in Safari (the Laterwise button and Share) on the page as the
+     part. Digits a shop draws as pictures read as "?" (JD's app pages, "¥2??89"):
+     no price is read from them, and the screenshot or the shop page sheet gives it. It runs in Safari (the Laterwise button and Share) on the page as the
      person sees it, and in the app's own WebKit page for Check Price and for shop
      links shared from apps. The script is copied verbatim into `PageCapture.js`
      and `content.js`; a package test keeps the three the same.

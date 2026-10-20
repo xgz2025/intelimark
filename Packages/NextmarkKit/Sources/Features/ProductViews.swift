@@ -411,9 +411,12 @@ struct GroupPriceCheckButton: View {
                     if isPro { check() } else { showsPaywall = true }
                 } label: {
                     Label(isPro ? LocalizedStringKey("Check Prices") : "Check All with Pro", systemImage: isPro ? "arrow.clockwise" : "lock")
+                        .lineLimit(1)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                // Its words whole; the group's name beside it wraps instead.
+                .fixedSize()
                 .help(Text("Read each shop's page again for its current price"))
             }
         }

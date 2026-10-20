@@ -33,11 +33,10 @@ public enum ShareItemLoader {
                     let page = await withCheckedContinuation { continuation in
                         loadPage(from: provider) { continuation.resume(returning: $0) }
                     }
-                    if let page {
-                        content.apply(page)
-                    } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-                        // Safari's page script gave nothing (a page that blocks scripts): the
-                        // link itself still is.
+                    if let page { content.apply(page) }
+                    if content.url == nil, provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+                        // Safari's page script gave nothing, or no link (a page that blocks
+                        // scripts, or one too big to read in time): the link itself still is.
                         let url = await withCheckedContinuation { continuation in
                             loadURL(from: provider) { continuation.resume(returning: $0) }
                         }
@@ -65,6 +64,15 @@ public enum ShareItemLoader {
                         content.files.append(file)
                         fileIndex += 1
                     }
+                }
+            }
+        }
+        // Still no link, text or file: the link in the item's own words, as Safari gives them.
+        if content.isEmpty {
+            for case let item as NSExtensionItem in inputItems {
+                if let text = item.attributedContentText?.string, let link = SharedText.firstLink(in: text) {
+                    content.url = link
+                    break
                 }
             }
         }

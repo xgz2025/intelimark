@@ -356,17 +356,22 @@ struct CopiedLinkBanner: View {
             if hasSomething {
                 Section {
                     HStack(spacing: 10) {
+                        // The question wraps in a longer language; the button keeps its words.
                         Label("Copied a link?", systemImage: "doc.on.clipboard")
                             .font(.subheadline.weight(.semibold))
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
                         Button {
                             paste()
                         } label: {
                             Label("Paste & Save", systemImage: "doc.on.clipboard")
+                                .lineLimit(1)
                         }
                         .buttonStyle(.borderedProminent)
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
+                        .fixedSize()
                         Button {
                             dismissBanner()
                         } label: {

@@ -143,6 +143,8 @@ struct ProductPriceTests {
         #expect(coded == ShownPrice(price: 299, currency: "CNY", origin: .page))
         #expect(ShownPrice(script: nil) == nil)
         #expect(ShownPrice(script: ["price": "Free"]) == nil)
+        // JD draws some digits as pictures: what's left isn't the price.
+        #expect(ShownPrice(script: ["price": "¥2??89", "source": "visible"]) == nil)
     }
 
     @Test func listsEveryPriceInAScreenshotOnce() {

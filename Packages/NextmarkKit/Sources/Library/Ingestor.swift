@@ -65,7 +65,7 @@ public struct Ingestor: Sendable {
     /// Returns the ID of the item the capture became, or refreshed.
     @discardableResult
     func ingest(_ capture: CommittedCapture, now: Date) async throws -> String {
-        let envelope = capture.envelope
+        let envelope = Self.droppingCompanionData(of: capture.envelope)
         if let refreshed = try await refreshProduct(with: envelope, now: now) {
             try store.discard(envelope.id)
             return refreshed
@@ -88,6 +88,19 @@ public struct Ingestor: Sendable {
         }
         try store.discard(envelope.id)
         return firstID ?? envelope.id.rawValue
+    }
+
+    /// A link shared with a file of no known kind: a shopping app's share (Taobao's)
+    /// sends its link with data of its own, which nothing can open or preview. A file of
+    /// a kind (the product's picture, a PDF, a Wallet pass, a calendar event) stays.
+    static func droppingCompanionData(of envelope: CaptureEnvelope) -> CaptureEnvelope {
+        guard envelope.url != nil, !envelope.payloadFiles.isEmpty else { return envelope }
+        var kept = envelope
+        kept.payloadFiles = envelope.payloadFiles.filter { file in
+            guard let type = UTType(file.contentType) else { return true }
+            return !type.isDynamic && ![UTType.data, .item, .content].contains(type)
+        }
+        return kept
     }
 
     /// Several photos or PDFs shared at once are one item each, as + › Photos makes them:

@@ -44,10 +44,13 @@ function laterwisePrice() {
   function clean(text) {
     return (text || "").replace(/\s+/g, " ").trim();
   }
+  // Digits a shop draws as pictures or in its own font read as "?" (JD's "¥2??89"):
+  // not a price that can be read.
+  var masked = /[?？\uFFFD]/;
   function priced(element) {
     if (!element) return null;
     var text = clean(element.getAttribute("content") || element.textContent);
-    return text.length <= 40 && /\d/.test(text) && money.test(text) ? text : null;
+    return text.length <= 40 && /\d/.test(text) && money.test(text) && !masked.test(text) ? text : null;
   }
   function currency() {
     var tag = document.querySelector("meta[property='product:price:currency'], meta[property='og:price:currency'], [itemprop='priceCurrency']");
@@ -88,29 +91,45 @@ function laterwisePrice() {
   var heading = document.querySelector("h1");
   var headingTop = heading ? heading.getBoundingClientRect().top + window.scrollY : 0;
   var symbol = /(US\$|C\$|A\$|HK\$|S\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d|\d\s?(€|元|円)/;
-  var candidates = document.querySelectorAll("span, div, p, strong, b, ins, bdi, em, h2, h3");
+  // The page's text is walked once, from each currency sign up to the few small elements
+  // around it: reading every element's text is slow on a page as big as a shop's.
+  var sign = /[$€£¥￥₩₹]|RMB|元|円/;
+  // One amount, not nothing: a block with the old and new prices, or "￥0.00" shipping.
+  var amounts = /(US\$|C\$|A\$|HK\$|S\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d|\d\s?(€|元|円)/g;
+  var tags = /^(SPAN|DIV|P|STRONG|B|INS|BDI|EM|I|H2|H3)$/;
+  var seen = typeof WeakSet === "function" ? new WeakSet() : null;
+  var walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null);
   var best = null;
   var bestScore = 0;
-  for (var j = 0; j < candidates.length && j < 6000; j++) {
-    var element = candidates[j];
-    if (element.children.length > 4) continue;
-    var text = clean(element.textContent);
-    if (text.length === 0 || text.length > 24 || !symbol.test(text) || discount.test(text)) continue;
-    var rect = element.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) continue;
-    var top = rect.top + window.scrollY;
-    if (top > 2400) continue;
-    var style = window.getComputedStyle(element);
-    if (style.visibility === "hidden" || style.display === "none") continue;
-    if ((style.textDecorationLine || style.textDecoration || "").indexOf("line-through") >= 0) continue;
-    var size = parseFloat(style.fontSize) || 0;
-    for (var c = 0; c < element.children.length; c++) {
-      size = Math.max(size, parseFloat(window.getComputedStyle(element.children[c]).fontSize) || 0);
-    }
-    var score = size * (1 - Math.min(Math.abs(top - headingTop), 1600) / 3200) * (parseInt(style.fontWeight, 10) >= 600 ? 1.15 : 1);
-    if (score > bestScore) {
-      bestScore = score;
-      best = text;
+  for (var n = 0, node = walker.nextNode(); node && n < 20000; n++, node = walker.nextNode()) {
+    if (!sign.test(node.nodeValue || "")) continue;
+    var element = node.parentElement;
+    for (var depth = 0; element && depth < 3; depth++, element = element.parentElement) {
+      if (seen) {
+        if (seen.has(element)) break;
+        seen.add(element);
+      }
+      if (element.children.length > 4) break;
+      var text = clean(element.textContent);
+      if (text.length > 24) break;
+      if (!tags.test(element.tagName) || !symbol.test(text) || discount.test(text) || masked.test(text)) continue;
+      if (!/[1-9]/.test(text) || (text.match(amounts) || []).length > 1) continue;
+      var rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      var top = rect.top + window.scrollY;
+      if (top > 2400) continue;
+      var style = window.getComputedStyle(element);
+      if (style.visibility === "hidden" || style.display === "none") continue;
+      if ((style.textDecorationLine || style.textDecoration || "").indexOf("line-through") >= 0) continue;
+      var size = parseFloat(style.fontSize) || 0;
+      for (var c = 0; c < element.children.length; c++) {
+        size = Math.max(size, parseFloat(window.getComputedStyle(element.children[c]).fontSize) || 0);
+      }
+      var score = size * (1 - Math.min(Math.abs(top - headingTop), 1600) / 3200) * (parseInt(style.fontWeight, 10) >= 600 ? 1.15 : 1);
+      if (score > bestScore) {
+        bestScore = score;
+        best = text;
+      }
     }
   }
   return best ? { price: best, currency: currency(), source: "visible" } : null;
