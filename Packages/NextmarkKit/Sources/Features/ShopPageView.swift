@@ -73,7 +73,9 @@ struct ShopPageRequest: Identifiable {
 
 /// The shop's page inside Laterwise, for when reading it out of sight isn't enough: the
 /// shop wants to check you're a person, or shows the price only once you pick a size or
-/// sign in. The person deals with the page; Laterwise reads the price it shows.
+/// sign in. The person deals with the page; Laterwise fills in the price it shows, and
+/// the person saves it as it is or as they'd pay it (their coupon, or a price the page
+/// draws as a picture, as JD does). Nothing is saved without Save.
 struct ShopPageSheet: View {
     let item: ItemRecord
     let url: URL
@@ -81,8 +83,13 @@ struct ShopPageSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// Made once the sheet is up: one page (and one web process) per sheet, not per redraw.
     @State private var page: ShopPage?
+    @State private var priceText = ""
+    /// Typed by the person: what the page shows later no longer replaces it.
+    @State private var typedByPerson = false
+    @FocusState private var isEditingPrice: Bool
 
     private var currency: String? { page?.price?.currency ?? item.typedFields?.product?.currency }
+    private var price: Double? { ProductPriceSection.parse(priceText).flatMap { $0 > 0 ? $0 : nil } }
 
     var body: some View {
         NavigationStack {
@@ -105,10 +112,16 @@ struct ShopPageSheet: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(useTitle) { use() }
-                        .disabled(page?.price == nil)
+                    Button("Save") { save() }
+                        .disabled(price == nil)
                 }
             }
+        }
+        .onChange(of: page?.price) { _, shown in
+            if let shown, !typedByPerson { priceText = ProductPriceSection.text(for: shown.price) }
+        }
+        .onChange(of: isEditingPrice) { _, editing in
+            if editing { typedByPerson = true }
         }
         .task {
             let page = page ?? ShopPage()
@@ -121,34 +134,49 @@ struct ShopPageSheet: View {
         #endif
     }
 
-    private var useTitle: String {
-        guard let price = page?.price else { return String(localized: "Use Price") }
-        return String(localized: "Use \(ItemRecord.money(price.price, currency: currency))")
-    }
-
     private var status: some View {
-        HStack(spacing: 8) {
-            if let price = page?.price {
-                Image(systemName: "tag.fill").foregroundStyle(.green)
-                Text("Laterwise sees \(ItemRecord.money(price.price, currency: currency)) on this page. Pick a size or color first if the price depends on it.")
-            } else {
-                ProgressView().controlSize(.small)
-                Text("Looking for the price… If the shop asks whether you're a person, answer it here.")
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if page?.price != nil {
+                    Image(systemName: "tag.fill").foregroundStyle(.green)
+                    Text("Read on this page. Pick a size or color first if the price depends on it; change it to what you'd pay.")
+                } else {
+                    ProgressView().controlSize(.small)
+                    Text("Looking for the price… If the shop asks whether you're a person, answer it here. You can also type the price you see.")
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            LabeledContent {
+                HStack(spacing: 4) {
+                    TextField("None", text: $priceText)
+                        .multilineTextAlignment(.trailing)
+                        .focused($isEditingPrice)
+                        .onSubmit { if price != nil { save() } }
+                        #if os(iOS)
+                        .keyboardType(.decimalPad)
+                        #endif
+                    if let currency {
+                        Text(ProductPriceSection.symbol(for: currency)).foregroundStyle(.secondary)
+                    }
+                }
+                .font(.title3.weight(.semibold))
+            } label: {
+                Text("Price")
+            }
         }
-        .font(.callout)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(.bar)
     }
 
-    private func use() {
-        guard let page, let price = page.price else { return }
-        let (items, id, currency, description) = (services.items, item.id, currency, page.description)
+    private func save() {
+        guard let price else { return }
+        let (items, id, currency, description) = (services.items, item.id, currency, page?.description)
         performEdit {
-            // Seen and chosen by the person: theirs.
-            _ = try await items.recordPrice(price.price, currency: currency, origin: .user, forItem: id)
+            // Seen, and saved, by the person: theirs.
+            _ = try await items.recordPrice(price, currency: currency, origin: .user, forItem: id)
             // Signed in, the page may describe the product as it didn't before.
             if let description { try await items.fillPageDescription(description, forItem: id) }
         }

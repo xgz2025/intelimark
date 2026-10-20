@@ -88,6 +88,10 @@ function laterwisePrice() {
   // (JD, Taobao): an amount counts at the size of its largest part. A discount or a
   // coupon ("Save $5", "领券减¥1") isn't the price.
   var discount = /券|减|返|省|红包|满|补贴|\boff\b|\bsave\b|coupon/i;
+  // The price everyone pays now, before what depends on the person: an amount labelled
+  // after a subsidy or a coupon, or for members or new customers, counts for less, so a
+  // plain price on the same page wins (and is still taken when it's the only one).
+  var conditional = /补贴后|券后|会员价|plus价|新人价|首单|预估|member price|with coupon|subscribe/i;
   var heading = document.querySelector("h1");
   var headingTop = heading ? heading.getBoundingClientRect().top + window.scrollY : 0;
   var symbol = /(US\$|C\$|A\$|HK\$|S\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d|\d\s?(€|元|円)/;
@@ -126,6 +130,8 @@ function laterwisePrice() {
         size = Math.max(size, parseFloat(window.getComputedStyle(element.children[c]).fontSize) || 0);
       }
       var score = size * (1 - Math.min(Math.abs(top - headingTop), 1600) / 3200) * (parseInt(style.fontWeight, 10) >= 600 ? 1.15 : 1);
+      var label = element.parentElement ? clean(element.parentElement.textContent) : "";
+      if (conditional.test(text) || (label.length <= 60 && conditional.test(label))) score *= 0.5;
       if (score > bestScore) {
         bestScore = score;
         best = text;

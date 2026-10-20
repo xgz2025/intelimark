@@ -2864,17 +2864,6 @@
         }
       }
     },
-    "Laterwise sees %@ on this page. Pick a size or color first if the price depends on it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laterwise 在此页面上看到的价格是 %@。如果价格取决于尺码或颜色，请先选择。"
-          }
-        }
-      }
-    },
     "Laterwise's built-in rules write titles, summaries and Briefs on this device. Saving, search, groups, reminders and sync work the same." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2996,13 +2985,13 @@
         }
       }
     },
-    "Looking for the price… If the shop asks whether you're a person, answer it here." : {
+    "Looking for the price… If the shop asks whether you're a person, answer it here. You can also type the price you see." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在查找价格… 如果商店要求验证你是真人，请在这里完成验证。"
+            "value" : "正在查找价格… 如果商店要求验证你是真人，请在这里完成验证。你也可以直接输入看到的价格。"
           }
         }
       }
@@ -4631,6 +4620,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这些信息读取自此项目的文字，使用前请核对。"
+          }
+        }
+      }
+    },
+    "Read on this page. Pick a size or color first if the price depends on it; change it to what you'd pay." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从此页面读取。如果价格取决于尺码或颜色，请先选择；也可以改成你实际要付的价格。"
           }
         }
       }
@@ -6428,17 +6428,6 @@
         }
       }
     },
-    "Use %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 %@"
-          }
-        }
-      }
-    },
     "Use My Usual Reminders" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6446,17 +6435,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用我的默认提醒"
-          }
-        }
-      }
-    },
-    "Use Price" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用价格"
           }
         }
       }

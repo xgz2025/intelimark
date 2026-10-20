@@ -460,10 +460,10 @@ struct ItemDetailView: View {
                         .lineLimit(1)
                 }
                 .buttonStyle(.bordered)
-                .sharePicker(isPresented: $showsShare, items: shared)
                 .help(Text("Share"))
             }
             .controlSize(.small)
+            .sharePicker(isPresented: $showsShare, items: shared)
         }
     }
 

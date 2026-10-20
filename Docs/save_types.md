@@ -81,12 +81,20 @@ comparing before buying.
      description tags as the WebKit page got them fill a missing description.
   4. **Open Shop Page in Laterwise…**: the page in a sheet, for when the shop wants
      to check the person is a person (Shein), or the price needs a size or a sign-in.
-     The person deals with the page; Laterwise reads the price it shows and records
-     it as theirs with **Use $…**.
+     The person deals with the page; Laterwise fills the sheet's Price field with the
+     price the page shows, and the person can change it (their own coupon, or a price
+     the page draws as a picture) before **Save**, which records it as theirs. Cancel
+     records nothing.
   5. A screenshot: **Read Price from Screenshot…** reads its prices on the device
      and the person picks the real one.
 
   The first price seen is kept, so the card can say "↓ $50 since saved".
+- **Which price**: the one everyone pays now, after the shop's own sale price, but
+  before what depends on the person (a coupon to claim, a subsidy, a member or
+  new-customer price): prices are compared across shops, so they must be alike. An
+  amount labelled that way ("补贴后", "券后", "会员价") counts for less than a plain
+  price on the same page and is taken only when it's the only one; the person's own
+  price goes in the shop page sheet or Edit Details.
 - **Check Price** on a product (its screen, or its row in a group's Compare list)
   reads the page again and records the price. Up to 60 checks are kept as its price
   history. First a plain request (the page's tags, schema.org data, or the price Target,
