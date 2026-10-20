@@ -71,9 +71,12 @@ comparing before buying.
      through and not a discount or coupon ("Save $5", "领券减¥1"); an amount set in
      parts (a small ¥ and cents, large yuan) counts at the size of its largest
      part. Digits a shop draws as pictures read as "?" (JD's app pages, "¥2??89"):
-     no price is read from them; on JD the sale price in the page's data is taken
-     instead (it asks "Correct?"), else the screenshot or the shop page sheet gives it.
-     A promotion's price ("1元福利包…¥1.00") is never the product's. It runs in Safari (the Laterwise button and Share) on the page as the
+     no price is read from them, and a promotion's price ("1元福利包…¥1.00") is never
+     the product's. Then a picture of the page's top, taken in memory and read on the
+     device (`PagePictureReader`), gives the price a person sees: the amount in the
+     largest type, by the same rules (it asks "Correct?"). Nothing of it is kept. A PDF
+     of the page wouldn't do: its text is the page's text, pictures and odd fonts
+     included. It runs in Safari (the Laterwise button and Share) on the page as the
      person sees it, and in the app's own WebKit page for Check Price and for shop
      links shared from apps. The script is copied verbatim into `PageCapture.js`
      and `content.js`; a package test keeps the three the same.
@@ -135,6 +138,9 @@ comparing before buying.
 - A shop is known by its host (`ProductPage.isShop`), less the hosts in its domain that
   aren't its shop: a place shared from Apple Maps (maps.apple.com) is a place, not
   something to buy.
+- A shop link whose page was the shop's sign-in is marked (`TypedFields.needsSignIn`):
+  its row says **Sign In** and its Price section offers **Sign In on the Shop's
+  Page…**, until a price is recorded.
 - Some shops show a product only to signed-in people: Pinduoduo (yangkeduo.com) sends
   every page to its sign-in, and Taobao's page shows nothing without one. A page whose
   title names only the shop ("拼多多", "商品详情页") gives no title or description

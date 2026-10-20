@@ -33,6 +33,22 @@ struct ProductPriceTests {
         #expect(try block("Extensions/Safari/Resources/content.js") == canonical)
     }
 
+    /// JD draws its price as a picture: a picture of the page, read on the device, shows it.
+    @Test func aPictureOfThePageGivesItsPrice() throws {
+        let lines = [
+            PagePictureReader.Line(text: "普利司通汽车轮胎2条245/45R18", height: 0.02, top: 0.1),
+            PagePictureReader.Line(text: "¥1820.5", height: 0.035, top: 0.18),
+            PagePictureReader.Line(text: "到手价 ¥1638.45", height: 0.04, top: 0.2),
+            PagePictureReader.Line(text: "1元福利包抽PLUS年卡！¥1.00", height: 0.05, top: 0.25),
+            PagePictureReader.Line(text: "领券满2000减200", height: 0.02, top: 0.26),
+            PagePictureReader.Line(text: "免运费 ¥0.00", height: 0.015, top: 0.3),
+        ]
+        let reading = PagePictureReader.reading(of: lines)
+        #expect(reading.price == ShownPrice(price: 1820.5, currency: "CNY", origin: .shown))
+        #expect(reading.deal == ProductFields.Deal(price: 1638.45, label: "到手价"))
+        #expect(PagePictureReader.reading(of: [PagePictureReader.Line(text: "¥2??89", height: 0.04, top: 0.2)]).price == nil)
+    }
+
     /// Chinese shops label a lower price on a condition: kept beside the price, in their words.
     @Test func labelledDealsAreFoundBelowThePrice() throws {
         let jd = "¥26124.00\n领国家补贴减￥1500\n国补后 ¥24,624.00\n到手价 ¥25,999"

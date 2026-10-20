@@ -80,6 +80,22 @@ struct ProductTests {
         #expect(try await items.item(id: pdd)?.typedFields?.product?.name == "mobile.yangkeduo.com")
     }
 
+    @Test func aShopsSignInIsAskedForUntilThePriceIsRead() async throws {
+        var item = ItemRecord(
+            envelope: CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://mobile.yangkeduo.com/goods.html?ps=x")),
+            now: now
+        )
+        item.typedFields = nil
+        let record = item
+        try await database.writer.write { db in try record.insert(db) }
+        try await items.markNeedsSignIn(forItem: item.id, now: now)
+        #expect(try #require(try await items.item(id: item.id)).card.needsSignIn)
+        try await items.recordPrice(11299, currency: "CNY", origin: .user, forItem: item.id, now: now)
+        let read = try #require(try await items.item(id: item.id))
+        #expect(read.typedFields?.needsSignIn == nil)
+        #expect(!read.card.needsSignIn)
+    }
+
     @Test func aDealIsKeptBesideThePrice() async throws {
         let id = try await product("MacBook Pro", price: 26124, url: "https://item.m.jd.com/product/1.html")
         try await items.recordDeal(ProductFields.Deal(price: 24624, label: "国补后"), forItem: id, now: now)

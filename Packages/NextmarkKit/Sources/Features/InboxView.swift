@@ -368,6 +368,7 @@ struct CopiedLinkBanner: View {
                             paste()
                         } label: {
                             Label("Paste & Save", systemImage: "doc.on.clipboard")
+                                .labelStyle(.titleAndIcon)
                                 .lineLimit(1)
                         }
                         .buttonStyle(.borderedProminent)

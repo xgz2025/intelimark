@@ -1,0 +1,93 @@
+//
+//  Copyright © 2026 Gaoliang Luo. All rights reserved.
+//
+//  This software and associated documentation are proprietary
+//  and confidential. Unauthorized copying, modification,
+//  distribution, or use of this software is strictly prohibited.
+//
+//  Created by Gaoliang Luo.
+//
+
+import Foundation
+import Model
+
+/// The price a shop's page shows, read from a picture of the page with on-device text
+/// recognition: what a person sees, where a page's own text can't say it. JD draws some
+/// prices as pictures or in a font of its own ("¥2??89" to a script); a picture of the
+/// page still shows "¥1820.5". Used when the page's text gave no price. A PDF of the
+/// page wouldn't do: its text is the page's text, pictures and odd fonts included.
+public enum PagePictureReader {
+    /// A line of text in the picture: its words, its height (the type's size) and where
+    /// its top is, both as fractions of the picture's height.
+    public struct Line: Sendable, Equatable {
+        public var text: String
+        public var height: Double
+        public var top: Double
+
+        public init(text: String, height: Double, top: Double) {
+            self.text = text
+            self.height = height
+            self.top = top
+        }
+    }
+
+    public struct Reading: Sendable, Equatable {
+        public var price: ShownPrice?
+        public var deal: ProductFields.Deal?
+    }
+
+    /// The price as the page's picture shows it: the amount in the largest type near the
+    /// top, as `laterwisePrice()` picks one from a page's layout, with its rules: not a
+    /// discount or a coupon, not a promotion's, not zero; one labelled as after a
+    /// subsidy or for members counts for less. Picked out: worth a "Correct?".
+    public static func reading(of lines: [Line]) -> Reading {
+        let discount = #/券|减|返|省|红包|满|补贴|(?i:\boff\b|\bsave\b|coupon)/#
+        let promotion = #/福利包|抽奖|(?i:抽plus)|年卡|赠品/#
+        let conditional = #/补贴后|补贴价|国补|券后|到手价|换新价|会员价|新人价|首单|预估|(?i:plus价|member price|with coupon)/#
+        let words = lines.map(\.text).joined(separator: "\n")
+        var best: (price: ShownPrice, score: Double)?
+        for line in lines {
+            let text = line.text
+            guard text.count <= 40, !text.contains(where: { "?？\u{FFFD}".contains($0) }),
+                  text.firstMatch(of: promotion) == nil, text.firstMatch(of: discount) == nil,
+                  let (price, currency) = PriceText.find(in: text)
+            else { continue }
+            var score = line.height * (1 - min(max(line.top, 0), 0.8) / 1.6)
+            if text.firstMatch(of: conditional) != nil { score *= 0.5 }
+            if best.map({ score > $0.score }) ?? true {
+                best = (ShownPrice(price: price, currency: Self.currency(currency, words: words), origin: .shown), score)
+            }
+        }
+        return Reading(price: best?.price, deal: PriceText.deal(in: words, below: best?.price.price))
+    }
+
+    /// "¥" is yuan or yen, and a price on its own line doesn't say which: the page's
+    /// words do. Chinese without Japanese kana is a Chinese shop's page.
+    static func currency(_ found: String?, words: String) -> String? {
+        guard found == nil || found == "JPY" else { return found }
+        let scalars = words.unicodeScalars
+        let kana = scalars.contains { (0x3040...0x30FF).contains($0.value) }
+        let han = scalars.contains { (0x4E00...0x9FFF).contains($0.value) }
+        if han, !kana { return "CNY" }
+        return found ?? ReceiptParser.currencyCode(in: words)
+    }
+}
+
+#if canImport(Vision)
+import Vision
+
+extension PagePictureReader {
+    /// Reads a picture of a page (PNG or JPEG data) on this device.
+    public static func read(picture data: Data) async -> Reading? {
+        let request = VisionImageAnalyzer.textRequest()
+        guard let observations = try? await request.perform(on: data) else { return nil }
+        let lines = observations.compactMap { observation -> Line? in
+            guard let text = observation.topCandidates(1).first?.string else { return nil }
+            // Vision measures from the bottom: the top is one less the box's far edge.
+            let box = observation.boundingBox.cgRect
+            return Line(text: text, height: Double(box.height), top: Double(1 - box.maxY))
+        }
+        return lines.isEmpty ? nil : reading(of: lines)
+    }
+}
+#endif

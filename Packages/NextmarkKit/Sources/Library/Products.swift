@@ -41,6 +41,8 @@ extension ItemRepository {
             product.record(price: price, currency: currency, at: now)
             if let origin, product.origin != .user || origin == .user { product.origin = origin }
             fields.product = product
+            // Read at last: the sign-in, if one was needed, is done.
+            fields.needsSignIn = nil
             item.typedFields = fields
             item.updatedAt = now
             try item.update(db)
@@ -101,6 +103,20 @@ extension ItemRepository {
                 changed = true
             }
             guard changed else { return }
+            item.updatedAt = now
+            try item.update(db)
+        }
+    }
+
+    /// The shop's page sent Laterwise to its sign-in: the item says so until it's read.
+    public func markNeedsSignIn(forItem id: String, now: Date = Date()) async throws {
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id), item.typedFields?.product?.price == nil,
+                  item.typedFields?.needsSignIn != true
+            else { return }
+            var fields = item.typedFields ?? TypedFields()
+            fields.needsSignIn = true
+            item.typedFields = fields
             item.updatedAt = now
             try item.update(db)
         }

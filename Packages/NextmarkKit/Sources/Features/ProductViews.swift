@@ -56,8 +56,18 @@ struct ProductPriceSection: View {
     private var product: ProductFields? { item.typedFields?.product }
     private var link: URL? { item.canonicalURL.flatMap { URL(string: $0) } }
 
+    private var needsSignIn: Bool { item.typedFields?.needsSignIn == true && product?.price == nil }
+
     var body: some View {
         Section {
+            if needsSignIn {
+                Label(
+                    "The shop shows this item only to people signed in. Sign in once on its page here: Laterwise remembers it and reads the price.",
+                    systemImage: "person.crop.circle.badge.exclamationmark"
+                )
+                .font(.callout)
+                .foregroundStyle(.orange)
+            }
             LabeledContent {
                 HStack(spacing: 4) {
                     TextField("None", text: $targetText)
@@ -135,7 +145,11 @@ struct ProductPriceSection: View {
                         showsShopPage = true
                     }
                 } label: {
-                    Label("Open Shop Page in Laterwise…", systemImage: "globe")
+                    if needsSignIn {
+                        Label("Sign In on the Shop's Page…", systemImage: "person.crop.circle")
+                    } else {
+                        Label("Open Shop Page in Laterwise…", systemImage: "globe")
+                    }
                 }
                 .help(Text("See the page here: answer the shop's checks or pick a size, then use the price it shows"))
             }
@@ -412,6 +426,7 @@ struct GroupPriceCheckButton: View {
                     if isPro { check() } else { showsPaywall = true }
                 } label: {
                     Label(isPro ? LocalizedStringKey("Check Prices") : "Check All with Pro", systemImage: isPro ? "arrow.clockwise" : "lock")
+                        .labelStyle(.titleAndIcon)
                         .lineLimit(1)
                 }
                 .buttonStyle(.bordered)

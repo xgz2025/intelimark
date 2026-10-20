@@ -10,6 +10,11 @@
 
 import SwiftUI
 import WebKit
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 import Model
 import Library
 import Extraction
@@ -78,7 +83,8 @@ public enum ShopBrowser {
             var og = document.querySelector("meta[property='og:title']");
             var found = og && name(og.getAttribute("content"));
             if (found) return found;
-            var selectors = ["h1", "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
+            // Pinduoduo's class names change with each build; its name is the text one may select.
+            var selectors = ["h1", "span.enable-select", "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
               "[class*='goods-title']", "[class*='goodsTitle']", "[class*='item-title']", "[class*='itemTitle']",
               "[class*='ItemTitle']", "[class*='product-name']", "[class*='productName']", "[class*='mainTitle']",
               "[class*='MainTitle']"];
@@ -96,6 +102,23 @@ public enum ShopBrowser {
             """
         let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
         return text.flatMap { PageText.namesOnlyTheShop($0) ? nil : ProductName.cleaned($0) }
+    }
+
+    /// The price as a picture of the page's top shows it (`PagePictureReader`): for a page
+    /// whose text gave none, where the shop draws its digits as pictures (JD).
+    @MainActor
+    public static func pictureReading(of view: WKWebView) async -> PagePictureReader.Reading? {
+        guard view.bounds.width > 0, view.bounds.height > 0 else { return nil }
+        let configuration = WKSnapshotConfiguration()
+        configuration.rect = CGRect(x: 0, y: 0, width: view.bounds.width, height: min(view.bounds.height, 1400))
+        guard let image = try? await view.takeSnapshot(configuration: configuration) else { return nil }
+        #if os(iOS)
+        guard let data = image.pngData() else { return nil }
+        #else
+        guard let tiff = image.tiffRepresentation, let data = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+        else { return nil }
+        #endif
+        return await PagePictureReader.read(picture: data)
     }
 
     /// The page's words, for a price it labels as after a subsidy or a coupon.
@@ -256,10 +279,18 @@ final class ShopPage {
     }
 
     func watch() async {
+        var tick = 0
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled else { return }
-            if let found = await ShopBrowser.price(in: view) { price = found }
+            tick += 1
+            if let found = await ShopBrowser.price(in: view) {
+                price = found
+            } else if tick % 3 == 0, let reading = await ShopBrowser.pictureReading(of: view), let found = reading.price {
+                // None in the page's text (JD draws some prices as pictures): what the
+                // person sees, read from a picture of it every few seconds.
+                price = found
+            }
             // Also where the price is a picture (JD): the page's name and description
             // once the person has signed in, and a price it labels as after a subsidy.
             description = await ShopBrowser.description(in: view) ?? description

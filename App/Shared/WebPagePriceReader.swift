@@ -75,6 +75,16 @@ enum WebPagePriceReader {
             try? await Task.sleep(for: .seconds(1))
         }
         price = price ?? lastRead
+        // None in the page's text (JD draws some prices as pictures): what a picture of
+        // the page shows, read on this device.
+        var fromPicture = false
+        var pictureDeal: ProductFields.Deal?
+        if price == nil, !loader.failed, !Task.isCancelled, !PageText.isGate(title: view.title),
+           let reading = await ShopBrowser.pictureReading(of: view) {
+            price = reading.price
+            pictureDeal = reading.deal
+            fromPicture = price != nil
+        }
         // A sign-in or robot check in front of the page: its words aren't the item's.
         var text: String?
         var description: String?
@@ -86,9 +96,10 @@ enum WebPagePriceReader {
         }
         // None shown (Taobao's page needs a sign-in): the one in the shop's own link.
         let linkPrice = price == nil ? ProductPage.linkPrice(in: view.url ?? url) ?? ProductPage.linkPrice(in: url) : nil
-        let deal = await ShopBrowser.deal(in: view, below: (price ?? linkPrice)?.price)
+        let deal = await ShopBrowser.deal(in: view, below: (price ?? linkPrice)?.price) ?? pictureDeal
         if let price {
-            logger.info("Read a price on \(host, privacy: .public) (\(price.origin == .page ? "price element" : "layout", privacy: .public))")
+            let way = price.origin == .page ? "price element" : fromPicture ? "picture" : "layout"
+            logger.info("Read a price on \(host, privacy: .public) (\(way, privacy: .public))")
             #if DEBUG
             // Picked out of the layout: what else the page showed, should it be wrong.
             if price.origin != .page, let found = try? await view.callAsyncJavaScript(
@@ -113,8 +124,12 @@ enum WebPagePriceReader {
             }
             #endif
         }
-        guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil else { return nil }
-        return RenderedPage(price: price, text: text, description: description, linkPrice: linkPrice, name: name, deal: deal)
+        let signInRequired = price == nil && PageText.isGate(title: view.title)
+        guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil || signInRequired else { return nil }
+        return RenderedPage(
+            price: price, text: text, description: description, linkPrice: linkPrice, name: name, deal: deal,
+            signInRequired: signInRequired
+        )
     }
 
     /// The page's words as shown, for a summary when a plain request got none.

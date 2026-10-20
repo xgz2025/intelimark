@@ -26,6 +26,8 @@ struct ButtonRow<Content: View>: View {
             HStack(spacing: spacing) { content }
             VStack(alignment: alignment, spacing: spacing) { content }
         }
+        // Icon and title both: left to itself, a button's label may drop its icon.
+        .labelStyle(.titleAndIcon)
     }
 }
 

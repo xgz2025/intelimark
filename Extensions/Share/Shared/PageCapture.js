@@ -190,17 +190,7 @@ function laterwisePrice() {
       }
     }
   }
-  if (best) return { price: best, currency: currency(), source: "visible" };
-  // JD draws some prices as pictures ("¥2??89"); its page's data still has the sale
-  // price. Picked out, not shown: worth a "Correct?".
-  if (/(^|\.)jd\.(com|hk)$/.test(location.hostname)) {
-    var sale = /\\?"salePrice\\?"\s*:\s*\\?"?(\d[\d.]{0,11})/;
-    for (var q = 0; q < scripts.length && q < 400; q++) {
-      var sold = sale.exec(scripts[q].textContent || "");
-      if (sold && parseFloat(sold[1]) > 0) return { price: "¥" + sold[1], currency: "CNY", source: "visible" };
-    }
-  }
-  return null;
+  return best ? { price: best, currency: currency(), source: "visible" } : null;
 }
 // END laterwisePrice
 

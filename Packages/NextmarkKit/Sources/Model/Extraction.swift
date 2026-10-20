@@ -32,6 +32,9 @@ public struct TypedFields: Codable, Sendable, Hashable {
     /// The page's own description of itself (its description tags): what a search
     /// result shows under the title, and what a card shows before a summary.
     public var pageDescription: String?
+    /// The shop's page sent Laterwise to its sign-in (Pinduoduo, Taobao): the person
+    /// signs in once in the shop page sheet. Cleared when a price is recorded.
+    public var needsSignIn: Bool?
 
     public init(
         product: ProductFields? = nil,

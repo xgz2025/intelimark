@@ -353,11 +353,14 @@ public struct RenderedPage: Sendable, Equatable {
     public var name: String?
     /// A lower price the page labels as after a subsidy or a coupon (`PriceText.deal`).
     public var deal: ProductFields.Deal?
+    /// The page was the shop's sign-in: it shows the product only to signed-in people.
+    public var signInRequired = false
 
     public init(
         price: ShownPrice?, text: String?, description: String? = nil, linkPrice: ShownPrice? = nil,
-        name: String? = nil, deal: ProductFields.Deal? = nil
+        name: String? = nil, deal: ProductFields.Deal? = nil, signInRequired: Bool = false
     ) {
+        self.signInRequired = signInRequired
         self.price = price
         self.text = text
         self.description = description

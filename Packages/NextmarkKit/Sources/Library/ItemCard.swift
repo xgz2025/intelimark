@@ -34,6 +34,8 @@ public struct ItemCard: Sendable, Equatable {
     /// A lower price the shop labels as after a subsidy or a coupon ("国补后 ¥24,624"),
     /// beside the price everyone pays.
     public var deal: String?
+    /// The shop shows it only to signed-in people, and the person hasn't signed in yet.
+    public var needsSignIn = false
     /// A product at or under the price the person wants it at.
     public var isUnderTarget = false
     /// What it is, in a line or two.
@@ -44,6 +46,7 @@ extension ItemRecord {
     public var card: ItemCard {
         let fields = typedFields
         var card = ItemCard(style: .note, title: displayTitle)
+        card.needsSignIn = fields?.needsSignIn == true && fields?.product?.price == nil
 
         switch saveType {
         case .travel:

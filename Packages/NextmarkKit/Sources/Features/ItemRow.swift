@@ -71,6 +71,13 @@ struct ItemRow: View {
                         .foregroundStyle(card.style == .web ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                         .lineLimit(2)
                     Spacer(minLength: 0)
+                    if card.figure == nil, card.needsSignIn {
+                        Label("Sign In", systemImage: "person.crop.circle.badge.exclamationmark")
+                            .labelStyle(.titleAndIcon)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.orange)
+                            .help(Text("The shop shows this only to people signed in"))
+                    }
                     if let figure = card.figure {
                         VStack(alignment: .trailing, spacing: 1) {
                             Text(figure)

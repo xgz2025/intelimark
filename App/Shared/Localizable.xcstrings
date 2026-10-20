@@ -5460,6 +5460,28 @@
         }
       }
     },
+    "Sign In" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录"
+          }
+        }
+      }
+    },
+    "Sign In on the Shop's Page…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在商店页面登录…"
+          }
+        }
+      }
+    },
     "Sign in to iCloud to sync your library." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5885,6 +5907,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法保存截屏。"
+          }
+        }
+      }
+    },
+    "The shop shows this item only to people signed in. Sign in once on its page here: Laterwise remembers it and reads the price." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商店只向已登录的用户显示此商品。请在这里的商店页面登录一次：Laterwise 会记住登录状态并读取价格。"
+          }
+        }
+      }
+    },
+    "The shop shows this only to people signed in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商店只向已登录的用户显示此商品"
           }
         }
       }
