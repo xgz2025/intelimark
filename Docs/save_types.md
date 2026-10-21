@@ -78,6 +78,9 @@ comparing before buying.
      JD sets its price's digits in a font of its own (JDZH-Regular-Price), so on JD
      the page's text is never read for the price: a picture of its price element
      (`#main_price` on the phone, `.product-price-panel` on the Mac), enlarged, is.
+     On the Mac the panel's prices are plain text, so they're read first: the full
+     price (`.product-price--gray`) is the price, the large one
+     (`.product-price--value`) a deal labelled in the panel's words ("国补领后").
      JD shows its prices only to signed-in people, so a JD link with none asks for
      the sign-in. A PDF
      of the page wouldn't do: its text is the page's text, pictures and odd fonts
