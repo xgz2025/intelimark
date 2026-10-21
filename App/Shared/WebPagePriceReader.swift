@@ -65,7 +65,15 @@ enum WebPagePriceReader {
         // shop's own price element is the price; one picked out of the layout must read
         // the same twice, since pages show placeholders while they load.
         try? await Task.sleep(for: .seconds(2))
+        var followed = false
         while ContinuousClock.now < deadline, !Task.isCancelled, !loader.failed {
+            // Sent to a page urging the shop's app (JD's): the product's own page instead.
+            if !followed, let product = ProductPage.productLink(behind: view.url) {
+                followed = true
+                view.load(URLRequest(url: product, timeoutInterval: 15))
+                try? await Task.sleep(for: .seconds(2))
+                continue
+            }
             let read = await ShopBrowser.price(in: view)
             if let read, read.origin == .page || read == lastRead {
                 price = read
@@ -205,7 +213,6 @@ enum WebPagePriceReader {
         guard let window else { return {} }
         // Inside the window, under everything in it: some pages draw only in view.
         view.frame = CGRect(x: 0, y: 0, width: pageWidth, height: 2000)
-        view.alpha = 0.01
         view.isUserInteractionEnabled = false
         view.accessibilityElementsHidden = true
         window.insertSubview(view, at: 0)

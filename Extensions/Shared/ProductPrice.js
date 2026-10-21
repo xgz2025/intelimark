@@ -93,6 +93,7 @@ function laterwisePrice() {
   // plain price on the same page wins (and is still taken when it's the only one).
   var conditional = /补贴后|券后|会员价|plus价|新人价|首单|预估|member price|with coupon|subscribe/i;
   var promotion = /福利包|抽奖|抽PLUS|年卡|赠品/i;
+  var priceFont = /JDZH/i;
   var heading = document.querySelector("h1");
   var headingTop = heading ? heading.getBoundingClientRect().top + window.scrollY : 0;
   var symbol = /(US\$|C\$|A\$|HK\$|S\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d|\d\s?(€|元|円)/;
@@ -126,10 +127,17 @@ function laterwisePrice() {
       var style = window.getComputedStyle(element);
       if (style.visibility === "hidden" || style.display === "none") continue;
       if ((style.textDecorationLine || style.textDecoration || "").indexOf("line-through") >= 0) continue;
+      // A shop's own price font draws other digits than its text holds (JD's JDZH):
+      // its text isn't the price.
+      if (priceFont.test(style.fontFamily || "") || element.querySelector("[style*='JDZH']")) continue;
       var size = parseFloat(style.fontSize) || 0;
+      var scrambled = false;
       for (var c = 0; c < element.children.length; c++) {
-        size = Math.max(size, parseFloat(window.getComputedStyle(element.children[c]).fontSize) || 0);
+        var childStyle = window.getComputedStyle(element.children[c]);
+        if (priceFont.test(childStyle.fontFamily || "")) scrambled = true;
+        size = Math.max(size, parseFloat(childStyle.fontSize) || 0);
       }
+      if (scrambled) continue;
       var score = size * (1 - Math.min(Math.abs(top - headingTop), 1600) / 3200) * (parseInt(style.fontWeight, 10) >= 600 ? 1.15 : 1);
       var label = element.parentElement ? clean(element.parentElement.textContent) : "";
       if (conditional.test(text) || (label.length <= 60 && conditional.test(label))) score *= 0.5;

@@ -10,6 +10,7 @@
 
 import SwiftUI
 import WebKit
+import OSLog
 #if os(macOS)
 import AppKit
 #else
@@ -23,6 +24,8 @@ import Extraction
 /// (Extensions/Shared/ProductPrice.js, bundled with the app). Pages share the app's own
 /// web data (not Safari's), so a "are you a person?" check passed once stays passed.
 public enum ShopBrowser {
+    private static let logger = Logger(subsystem: "com.veloworkspaces.nextmark", category: "prices")
+
     public static let script: String? = Bundle.main.url(forResource: "ProductPrice", withExtension: "js")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
 
@@ -52,7 +55,7 @@ public enum ShopBrowser {
         }
         // JD sets its price's digits in a font of its own (JDZH-Regular-Price): the
         // characters in the page aren't the digits it shows. A picture of its price is.
-        if ProductPage.isJD(view.url) { return await pictureOfPriceElement(in: view) }
+        if ProductPage.isJD(view.url), let found = await pictureOfPriceElement(in: view) { return found }
         guard let script else { return nil }
         // In Laterwise's own script world: the page's scripts can't see or change it.
         let result = try? await view.callAsyncJavaScript(
@@ -131,9 +134,16 @@ public enum ShopBrowser {
             var box = element.getBoundingClientRect();
             return box.width > 0 && box.height > 0 ? [box.left, box.top, box.width, box.height] : null;
             """
-        guard let box = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [Double]
-        else { return nil }
-        return await picturePrice(of: box, in: view)
+        let box = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [Double]
+        var found: ShownPrice?
+        if let box { found = await picturePrice(of: box, in: view) }
+        #if DEBUG
+        logger.notice("""
+            JD price element: \(box.map { $0.map { String(Int($0)) }.joined(separator: ",") } ?? "none", privacy: .public); \
+            read \(found.map { String($0.price) } ?? "nothing", privacy: .public)
+            """)
+        #endif
+        return found
     }
 
     /// The price in a picture of the page's box `[left, top, width, height]` (its
@@ -150,9 +160,16 @@ public enum ShopBrowser {
         let element = CGRect(x: box[0], y: box[1] + offset, width: box[2], height: box[3]).insetBy(dx: -8, dy: -24)
         let rect = element.intersection(view.bounds)
         guard !rect.isNull, rect.width > 0, rect.height > 0, let data = await picture(of: view, rect: rect, scale: 3) else {
+            #if DEBUG
+            logger.notice("Price picture: no picture of \(String(describing: rect), privacy: .public) in \(String(describing: view.bounds), privacy: .public)")
+            #endif
             return nil
         }
-        return await PagePictureReader.readPrice(picture: data)
+        let read = await PagePictureReader.readPrice(picture: data)
+        #if DEBUG
+        if read == nil { logger.notice("Price picture: \(data.count, privacy: .public) bytes, no price read in it") }
+        #endif
+        return read
     }
 
     /// The price where the person showed Laterwise a shop's price (`PriceSpots`): its
@@ -512,10 +529,17 @@ final class ShopPage {
 
     func watch() async {
         var tick = 0
+        var followed: URL?
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled else { return }
             tick += 1
+            // Sent to a page urging the shop's app (JD's): the product's own page instead.
+            if let product = ProductPage.productLink(behind: view.url), product != followed {
+                followed = product
+                view.load(URLRequest(url: product))
+                continue
+            }
             if let found = await ShopBrowser.price(in: view) {
                 price = found
             } else if tick % 3 == 0, !ProductPage.isJD(view.url), let reading = await ShopBrowser.pictureReading(of: view),

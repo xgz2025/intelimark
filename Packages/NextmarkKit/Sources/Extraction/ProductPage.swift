@@ -42,6 +42,17 @@ public enum ProductPage {
         return shopHosts.contains { shop in dotted.contains("." + shop + (shop.hasSuffix(".") ? "" : ".")) }
     }
 
+    /// The product's own link, where a shop sent the browser to a page urging its app
+    /// instead: JD's "下载页" (wqs.jd.com/downloadApp) keeps it in `yinliuhuanqi`.
+    public static func productLink(behind url: URL?) -> URL? {
+        guard let url, let host = url.host()?.lowercased(), host == "wqs.jd.com", url.path().contains("downloadApp"),
+              let value = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first(where: { $0.name == "yinliuhuanqi" })?.value,
+              let link = URL(string: value), link.scheme == "https", isJD(link)
+        else { return nil }
+        return link
+    }
+
     /// JD's pages, its short links (3.cn) included.
     public static func isJD(_ url: URL?) -> Bool {
         guard let host = url?.host()?.lowercased() else { return false }

@@ -53,6 +53,13 @@ struct ProductPriceTests {
         #expect(ProductPage.isJD(URL(string: "https://item.m.jd.com/product/5542832.html")))
         #expect(ProductPage.isJD(URL(string: "https://3.cn/381xL-iJ")))
         #expect(!ProductPage.isJD(URL(string: "https://www.jdsports.com/p/1")))
+
+        // JD's page urging its app keeps the product's own link.
+        let download = try #require(URL(string:
+            "https://wqs.jd.com/downloadApp/download.html?union=800004087&yinliuhuanqi=https%3A%2F%2Fitem.m.jd.com%2Fproduct%2F10191681525018.html%3FstoreId%3D1000049115&channel=7174043"
+        ))
+        #expect(ProductPage.productLink(behind: download)?.absoluteString == "https://item.m.jd.com/product/10191681525018.html?storeId=1000049115")
+        #expect(ProductPage.productLink(behind: URL(string: "https://item.m.jd.com/product/1.html")) == nil)
     }
 
     /// Where the person tapped a shop's price is kept by the page's host, for this device.
