@@ -50,6 +50,9 @@ struct ProductPriceTests {
 
         // JD's price element, its parts set apart: read together, in yuan.
         #expect(PagePictureReader.price(inElementText: ["¥ 1820", ".50"]) == ShownPrice(price: 1820.5, currency: "CNY", origin: .shown))
+        // Its small sign misread: the amount with cents on its first line still is the price.
+        #expect(PagePictureReader.price(inElementText: ["·6989.00", "OK 5200", "400"]) == ShownPrice(price: 6989, currency: "CNY", origin: .shown))
+        #expect(PagePictureReader.price(inElementText: ["OK 5200"]) == nil)
         #expect(ProductPage.isJD(URL(string: "https://item.m.jd.com/product/5542832.html")))
         #expect(ProductPage.isJD(URL(string: "https://3.cn/381xL-iJ")))
         #expect(!ProductPage.isJD(URL(string: "https://www.jdsports.com/p/1")))

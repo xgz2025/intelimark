@@ -107,12 +107,18 @@ extension PagePictureReader {
 
 extension PagePictureReader {
     /// The price in a price element's recognized lines, read together without spaces. A
-    /// "¥" there is yuan: it's read on Chinese shops' pages (JD's).
+    /// "¥" there is yuan: it's read on Chinese shops' pages (JD's). The sign is small and
+    /// sometimes read as something else ("·6989.00"): then the first amount with cents in
+    /// the first line is the price, the element being the shop's price.
     public static func price(inElementText lines: [String]) -> ShownPrice? {
         let joined = lines.joined().filter { !$0.isWhitespace }
-        guard !joined.isEmpty, !joined.contains(where: { "?？\u{FFFD}".contains($0) }),
-              let (price, currency) = PriceText.find(in: joined)
+        guard !joined.isEmpty, !joined.contains(where: { "?？\u{FFFD}".contains($0) }) else { return nil }
+        if let (price, currency) = PriceText.find(in: joined) {
+            return ShownPrice(price: price, currency: currency == nil || currency == "JPY" ? "CNY" : currency, origin: .shown)
+        }
+        let first = (lines.first ?? "").filter { !$0.isWhitespace }
+        guard let match = first.firstMatch(of: #/^\D{0,2}(\d[\d,]*\.\d{2})/#), let price = PriceText.amount(String(match.output.1))
         else { return nil }
-        return ShownPrice(price: price, currency: currency == nil || currency == "JPY" ? "CNY" : currency, origin: .shown)
+        return ShownPrice(price: price, currency: "CNY", origin: .shown)
     }
 }
