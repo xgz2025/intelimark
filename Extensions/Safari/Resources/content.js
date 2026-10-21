@@ -59,7 +59,17 @@ function laterwisePrice() {
   // type, not struck through (the old price, though the line may be drawn by a box
   // around it).
   var boxes = ["#goods_price"];
-  var oneAmount = /(US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d|\d\s?(€|元|円)/g;
+  // The one amount a text holds, said once or twice (Temu adds a copy for screen
+  // readers: "$29.96$29.96"); null for none, or for two different ones.
+  var eachAmount = /(?:US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d(?:[\d.,]*\d)?|\d(?:[\d.,]*\d)?\s?(?:€|元|円)/g;
+  function soleAmount(text) {
+    var found = text.match(eachAmount);
+    if (!found) return null;
+    for (var a = 1; a < found.length; a++) {
+      if (found[a].replace(/\s/g, "") !== found[0].replace(/\s/g, "")) return null;
+    }
+    return found[0];
+  }
   function struck(element, box) {
     for (var node = element; node && node !== box.parentElement; node = node.parentElement) {
       var line = window.getComputedStyle(node);
@@ -75,7 +85,8 @@ function laterwisePrice() {
     var parts = box.querySelectorAll("*");
     for (var p = 0; p < parts.length && p < 300; p++) {
       var amount = priced(parts[p]);
-      if (!amount || (amount.match(oneAmount) || []).length !== 1 || struck(parts[p], box)) continue;
+      amount = amount && soleAmount(amount);
+      if (!amount || struck(parts[p], box)) continue;
       var partSize = parseFloat(window.getComputedStyle(parts[p]).fontSize) || 0;
       for (var q = 0; q < parts[p].children.length; q++) {
         partSize = Math.max(partSize, parseFloat(window.getComputedStyle(parts[p].children[q]).fontSize) || 0);
@@ -131,8 +142,6 @@ function laterwisePrice() {
   // The page's text is walked once, from each currency sign up to the few small elements
   // around it: reading every element's text is slow on a page as big as a shop's.
   var sign = /[$€£¥￥₩₹]|RMB|元|円/;
-  // One amount, not nothing: a block with the old and new prices, or "￥0.00" shipping.
-  var amounts = /(US\$|C\$|A\$|HK\$|S\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d|\d\s?(€|元|円)/g;
   var tags = /^(SPAN|DIV|P|STRONG|B|INS|BDI|EM|I|H2|H3)$/;
   var seen = typeof WeakSet === "function" ? new WeakSet() : null;
   var walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null);
@@ -150,7 +159,9 @@ function laterwisePrice() {
       var text = clean(element.textContent);
       if (text.length > 24) break;
       if (!tags.test(element.tagName) || !symbol.test(text) || discount.test(text) || masked.test(text)) continue;
-      if (!/[1-9]/.test(text) || (text.match(amounts) || []).length > 1) continue;
+      // One amount, not nothing: not a block with the old and new prices, or "￥0.00"
+      // shipping.
+      if (!/[1-9]/.test(text) || !soleAmount(text)) continue;
       var rect = element.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) continue;
       var top = rect.top + window.scrollY;

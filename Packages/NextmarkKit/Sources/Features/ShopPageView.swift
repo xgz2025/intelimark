@@ -459,12 +459,16 @@ public enum ShopBrowser {
         let script = """
             var box = document.querySelector("#goods_price");
             if (!box) return [];
-            var one = /(US\\$|C\\$|A\\$|HK\\$|S\\$|NT\\$|R\\$|\\$|€|£|¥|￥|₩|₹|RMB)\\s?\\d|\\d\\s?(€|元|円)/g;
+            // An amount said once or twice (a copy for screen readers: "$29.96$29.96").
+            var each = /(?:US\\$|C\\$|A\\$|HK\\$|S\\$|NT\\$|R\\$|\\$|€|£|¥|￥|₩|₹|RMB)\\s?\\d(?:[\\d.,]*\\d)?|\\d(?:[\\d.,]*\\d)?\\s?(?:€|元|円)/g;
             var amounts = [];
             var parts = box.querySelectorAll("*");
             for (var i = 0; i < parts.length && i < 300; i++) {
               var text = (parts[i].textContent || "").replace(/\\s+/g, " ").trim();
-              if (text.length <= 40 && (text.match(one) || []).length === 1) amounts.push(text);
+              var found = text.length <= 40 ? text.match(each) : null;
+              if (!found) continue;
+              var same = found.every(function (amount) { return amount.replace(/\\s/g, "") === found[0].replace(/\\s/g, ""); });
+              if (same) amounts.push(found[0]);
             }
             return amounts;
             """
