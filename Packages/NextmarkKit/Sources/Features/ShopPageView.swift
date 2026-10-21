@@ -46,6 +46,10 @@ public enum ShopBrowser {
     /// The price the page shows now, if any.
     @MainActor
     public static func price(in view: WKWebView) async -> ShownPrice? {
+        // Where the person showed Laterwise this shop's price: there first.
+        if let path = PriceSpots().spot(forHost: view.url?.host()), let found = await price(atSpot: path, in: view) {
+            return found
+        }
         // JD sets its price's digits in a font of its own (JDZH-Regular-Price): the
         // characters in the page aren't the digits it shows. A picture of its price is.
         if ProductPage.isJD(view.url) { return await pictureOfPriceElement(in: view) }
@@ -127,9 +131,16 @@ public enum ShopBrowser {
             var box = element.getBoundingClientRect();
             return box.width > 0 && box.height > 0 ? [box.left, box.top, box.width, box.height] : null;
             """
-        guard let box = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [Double],
-              box.count == 4
+        guard let box = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [Double]
         else { return nil }
+        return await picturePrice(of: box, in: view)
+    }
+
+    /// The price in a picture of the page's box `[left, top, width, height]` (its
+    /// coordinates), enlarged so small digits read well.
+    @MainActor
+    private static func picturePrice(of box: [Double], in view: WKWebView) async -> ShownPrice? {
+        guard box.count == 4, box[2] > 0, box[3] > 0 else { return nil }
         // The page's coordinates start below what covers the view's top (a bar); a margin
         // around the element keeps the digits in, should they be a little off.
         var offset = 0.0
@@ -142,6 +153,127 @@ public enum ShopBrowser {
             return nil
         }
         return await PagePictureReader.readPrice(picture: data)
+    }
+
+    /// The price where the person showed Laterwise a shop's price (`PriceSpots`): its
+    /// text where that says it, else a picture of it (JD's own font, digits as pictures).
+    /// Nil where the page has no such element (another kind of page, or a changed one).
+    @MainActor
+    static func price(atSpot path: String, in view: WKWebView) async -> ShownPrice? {
+        let script = """
+            var element = null;
+            try { element = document.querySelector(path); } catch (error) { return null; }
+            if (!element) return null;
+            var box = element.getBoundingClientRect();
+            if (box.width === 0 || box.height === 0) return null;
+            return { text: (element.textContent || "").replace(/\\s+/g, " ").trim(), box: [box.left, box.top, box.width, box.height] };
+            """
+        guard let found = try? await view.callAsyncJavaScript(script, arguments: ["path": path], in: nil, contentWorld: .defaultClient)
+            as? [String: Any]
+        else { return nil }
+        return await price(text: found["text"] as? String, box: found["box"] as? [Double], in: view)
+    }
+
+    /// An element's price: its text, unless the page's text can't be trusted for digits
+    /// (JD's font, "?" for a digit drawn as a picture); then a picture of the element.
+    @MainActor
+    private static func price(text: String?, box: [Double]?, in view: WKWebView) async -> ShownPrice? {
+        if let text, !ProductPage.isJD(view.url), !text.contains(where: { "?？\u{FFFD}".contains($0) }),
+           let read = ShownPrice(script: ["price": text, "source": "selector"]) {
+            return read
+        }
+        guard let box else { return nil }
+        return await picturePrice(of: box, in: view)
+    }
+
+    /// A price the person tapped on the page, and where it is, to look there first next
+    /// time (`PriceSpots`).
+    struct PickedPrice {
+        var price: ShownPrice?
+        var host: String?
+        var path: String?
+    }
+
+    /// Waits for the person to tap the price on the page, and reads it. The tap is the
+    /// page's no more: it doesn't follow a link or open a menu. The element tapped grows
+    /// to the smallest one holding a whole amount ("1820" → "¥1820.50"), is outlined for
+    /// a moment, and its path is kept when it finds that element alone on the page.
+    @MainActor
+    static func pickPrice(in view: WKWebView) async -> PickedPrice? {
+        let script = """
+            return await new Promise(function (resolve) {
+              if (window.__laterwisePick) window.__laterwisePick(null);
+              var money = /(US\\$|C\\$|A\\$|HK\\$|S\\$|\\$|€|£|¥|￥|₩|₹|RMB)\\s?\\d|\\d\\s?(€|元|円)/;
+              function clean(text) { return (text || "").replace(/\\s+/g, " ").trim(); }
+              // Class names a shop writes, not ones its build tools make up ("tLYIg_Ju").
+              function lasting(name) { return /^[a-z][a-z0-9]*([-_][a-z0-9]+)*$/.test(name); }
+              function pathTo(element) {
+                var parts = [];
+                for (var node = element; node && node.nodeType === 1 && parts.length < 6; node = node.parentElement) {
+                  if (node.id && /^[A-Za-z][\\w-]*$/.test(node.id) && document.querySelectorAll("#" + node.id).length === 1) {
+                    parts.unshift("#" + node.id);
+                    break;
+                  }
+                  var part = node.tagName.toLowerCase();
+                  var classes = Array.prototype.filter.call(node.classList, lasting).slice(0, 3);
+                  if (classes.length) part += "." + classes.join(".");
+                  parts.unshift(part);
+                  if (node === document.body) break;
+                }
+                var path = parts.join(" > ");
+                try { return document.querySelector(path) === element ? path : null; } catch (error) { return null; }
+              }
+              // Where a touch began: one that moved was a scroll, not a tap.
+              var start = null;
+              function onStart(event) {
+                var touch = event.touches && event.touches[0];
+                start = touch ? [touch.clientX, touch.clientY] : null;
+              }
+              function finish(result) {
+                window.removeEventListener("touchstart", onStart, true);
+                window.removeEventListener("touchend", onTap, true);
+                window.removeEventListener("click", onTap, true);
+                window.__laterwisePick = null;
+                resolve(result);
+              }
+              function onTap(event) {
+                var touch = event.changedTouches && event.changedTouches[0];
+                if (touch && start && Math.abs(touch.clientX - start[0]) + Math.abs(touch.clientY - start[1]) > 12) return;
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+                var target = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : event.target;
+                var chosen = null;
+                for (var node = target, depth = 0; node && node.nodeType === 1 && depth < 5; node = node.parentElement, depth++) {
+                  var text = clean(node.textContent);
+                  if (text.length > 40) break;
+                  if (!/\\d/.test(text)) continue;
+                  if (money.test(text)) { chosen = node; break; }
+                  if (!chosen) chosen = node;
+                }
+                if (!chosen) { finish({ text: null }); return; }
+                var box = chosen.getBoundingClientRect();
+                var outline = chosen.style.outline;
+                chosen.style.outline = "3px solid rgba(250, 107, 97, 0.9)";
+                setTimeout(function () { chosen.style.outline = outline; }, 1200);
+                finish({ text: clean(chosen.textContent), box: [box.left, box.top, box.width, box.height], path: pathTo(chosen) });
+              }
+              window.__laterwisePick = finish;
+              window.addEventListener("touchstart", onStart, { capture: true, passive: true });
+              window.addEventListener("touchend", onTap, true);
+              window.addEventListener("click", onTap, true);
+            });
+            """
+        let result = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
+        guard let found = result as? [String: Any] else { return nil }
+        let read = await price(text: found["text"] as? String, box: found["box"] as? [Double], in: view)
+        return PickedPrice(price: read, host: view.url?.host(), path: found["path"] as? String)
+    }
+
+    /// Stops waiting for a tap on the page.
+    @MainActor
+    static func cancelPick(in view: WKWebView) {
+        view.evaluateJavaScript("if (window.__laterwisePick) window.__laterwisePick(null);", in: nil, in: .defaultClient) { _ in }
     }
 
     /// A picture of part of the page as it shows it, `scale` times its size: PNG data.
@@ -191,9 +323,16 @@ struct ShopPageSheet: View {
     /// Made once the sheet is up: one page (and one web process) per sheet, not per redraw.
     @State private var page: ShopPage?
     @State private var priceText = ""
-    /// Typed by the person: what the page shows later no longer replaces it.
+    /// Typed or picked by the person: what the page shows later no longer replaces it.
     @State private var typedByPerson = false
     @FocusState private var isEditingPrice: Bool
+    /// Waiting for the person to tap the price on the page.
+    @State private var isPicking = false
+    @State private var picked: PickOutcome?
+    /// Where the tapped price was: remembered for the shop on Save (`PriceSpots`).
+    @State private var pickedSpot: (host: String, path: String)?
+
+    private enum PickOutcome { case read, missed }
 
     private var currency: String? { page?.price?.currency ?? item.typedFields?.product?.currency }
     private var price: Double? { ProductPriceSection.parse(priceText).flatMap { $0 > 0 ? $0 : nil } }
@@ -230,6 +369,9 @@ struct ShopPageSheet: View {
         .onChange(of: isEditingPrice) { _, editing in
             if editing { typedByPerson = true }
         }
+        .onDisappear {
+            if isPicking, let page { ShopBrowser.cancelPick(in: page.view) }
+        }
         .task {
             let page = page ?? ShopPage()
             self.page = page
@@ -244,7 +386,16 @@ struct ShopPageSheet: View {
     private var status: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if page?.price != nil {
+                if isPicking {
+                    Image(systemName: "hand.tap.fill").foregroundStyle(.tint)
+                    Text("Tap the price on the page.")
+                } else if picked == .read {
+                    Image(systemName: "hand.tap.fill").foregroundStyle(.green)
+                    Text("Picked from the page. Save, and Laterwise looks there first on this shop's pages.")
+                } else if picked == .missed {
+                    Image(systemName: "exclamationmark.circle").foregroundStyle(.orange)
+                    Text("Couldn't read a price there. Tap the price itself, or type it.")
+                } else if page?.price != nil {
                     Image(systemName: "tag.fill").foregroundStyle(.green)
                     Text("Read on this page. Pick a size or color first if the price depends on it; change it to what you'd pay.")
                 } else {
@@ -255,22 +406,36 @@ struct ShopPageSheet: View {
             }
             .font(.footnote)
             .foregroundStyle(.secondary)
-            LabeledContent {
-                HStack(spacing: 4) {
-                    TextField("None", text: $priceText)
-                        .multilineTextAlignment(.trailing)
-                        .focused($isEditingPrice)
-                        .onSubmit { if price != nil { save() } }
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                    if let currency {
-                        Text(ProductPriceSection.symbol(for: currency)).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                LabeledContent {
+                    HStack(spacing: 4) {
+                        TextField("None", text: $priceText)
+                            .multilineTextAlignment(.trailing)
+                            .focused($isEditingPrice)
+                            .onSubmit { if price != nil { save() } }
+                            #if os(iOS)
+                            .keyboardType(.decimalPad)
+                            #endif
+                        if let currency {
+                            Text(ProductPriceSection.symbol(for: currency)).foregroundStyle(.secondary)
+                        }
                     }
+                    .font(.title3.weight(.semibold))
+                } label: {
+                    Text("Price")
                 }
-                .font(.title3.weight(.semibold))
-            } label: {
-                Text("Price")
+                Button {
+                    togglePicking()
+                } label: {
+                    Label(isPicking ? "Stop Picking" : "Pick on Page", systemImage: "hand.tap")
+                        .labelStyle(.titleAndIcon)
+                        .lineLimit(1)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize()
+                .disabled(page == nil)
+                .help(Text("Tap the price on the page to use it"))
             }
         }
         .padding(.horizontal, 16)
@@ -278,8 +443,36 @@ struct ShopPageSheet: View {
         .background(.bar)
     }
 
+    /// Waits for a tap on the price on the page, or stops waiting.
+    private func togglePicking() {
+        guard let page else { return }
+        if isPicking {
+            ShopBrowser.cancelPick(in: page.view)
+            return
+        }
+        isPicking = true
+        picked = nil
+        isEditingPrice = false
+        Task {
+            let found = await ShopBrowser.pickPrice(in: page.view)
+            isPicking = false
+            // Stopped before a tap: nothing to say.
+            guard let found else { return }
+            guard let price = found.price else {
+                picked = .missed
+                return
+            }
+            priceText = ProductPriceSection.text(for: price.price)
+            typedByPerson = true
+            picked = .read
+            if let host = found.host, let path = found.path { pickedSpot = (host, path) }
+        }
+    }
+
     private func save() {
         guard let price else { return }
+        // Where the person tapped the price: looked at first on this shop's pages.
+        if let pickedSpot { PriceSpots().remember(pickedSpot.path, forHost: pickedSpot.host) }
         let (items, id, currency) = (services.items, item.id, currency)
         let (description, name) = (page?.description, page?.name)
         // A deal below the price saved (the person may have typed theirs).

@@ -55,6 +55,23 @@ struct ProductPriceTests {
         #expect(!ProductPage.isJD(URL(string: "https://www.jdsports.com/p/1")))
     }
 
+    /// Where the person tapped a shop's price is kept by the page's host, for this device.
+    @Test func aPickedPriceSpotIsKeptByShop() throws {
+        let suite = "PriceSpotsTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let spots = PriceSpots(defaults: defaults)
+        #expect(spots.spot(forHost: "item.m.jd.com") == nil)
+        spots.remember("#priceWrap > span.price", forHost: "item.m.JD.com")
+        spots.remember("span.enable-select", forHost: "mobile.yangkeduo.com")
+        #expect(spots.spot(forHost: "item.m.jd.com") == "#priceWrap > span.price")
+        #expect(spots.spot(forHost: "mobile.yangkeduo.com") == "span.enable-select")
+        #expect(spots.spot(forHost: "item.jd.com") == nil)
+        // Nothing to keep: the old spot stays.
+        spots.remember("  ", forHost: "item.m.jd.com")
+        #expect(spots.spot(forHost: "item.m.jd.com") == "#priceWrap > span.price")
+    }
+
     /// Chinese shops label a lower price on a condition: kept beside the price, in their words.
     @Test func labelledDealsAreFoundBelowThePrice() throws {
         let jd = "¥26124.00\n领国家补贴减￥1500\n国补后 ¥24,624.00\n到手价 ¥25,999"

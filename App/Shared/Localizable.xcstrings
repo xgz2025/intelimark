@@ -1207,6 +1207,17 @@
         }
       }
     },
+    "Couldn't read a price there. Tap the price itself, or type it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "那里没有读到价格。请点按价格本身，或直接输入。"
+          }
+        }
+      }
+    },
     "Couldn't Restore Purchases" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4228,6 +4239,28 @@
         }
       }
     },
+    "Pick on Page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在页面上点选"
+          }
+        }
+      }
+    },
+    "Picked from the page. Save, and Laterwise looks there first on this shop's pages." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已从页面点选。保存后，Laterwise 会先在这家商店页面的这个位置读取价格。"
+          }
+        }
+      }
+    },
     "Place" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5592,6 +5625,17 @@
         }
       }
     },
+    "Stop Picking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止点选"
+          }
+        }
+      }
+    },
     "Store" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5753,6 +5797,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在任意 App 中轻点“共享”并选择 Laterwise，或在“稍后”中轻点 +。在 Safari 浏览器中，从扩展菜单（拼图图标）打开 Laterwise 即可保存高亮。说明原因：阅读、购买、尝试或前往。"
+          }
+        }
+      }
+    },
+    "Tap the price on the page to use it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在页面上点按价格即可使用"
+          }
+        }
+      }
+    },
+    "Tap the price on the page." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在页面上点按价格。"
           }
         }
       }

@@ -94,7 +94,12 @@ comparing before buying.
      The person deals with the page; Laterwise fills the sheet's Price field with the
      price the page shows, and the person can change it (their own coupon, or a price
      the page draws as a picture) before **Save**, which records it as theirs. Cancel
-     records nothing.
+     records nothing. **Pick on Page** waits for a tap on the price: the element tapped
+     grows to the smallest one holding a whole amount, is read (its text, or a picture
+     of it where the text can't be trusted, as on JD) and fills the field. On Save, its
+     element path is remembered for the shop's host (`PriceSpots`, on this device:
+     a shop's phone and Mac pages differ), and every later read on that shop looks
+     there first, back to the usual ways where a page has no such element.
   5. A screenshot: **Read Price from Screenshot…** reads its prices on the device
      and the person picks the real one.
 
