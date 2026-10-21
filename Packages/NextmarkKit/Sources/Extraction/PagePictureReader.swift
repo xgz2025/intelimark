@@ -108,8 +108,9 @@ extension PagePictureReader {
 extension PagePictureReader {
     /// The price in a price element's recognized lines, read together without spaces. A
     /// "¥" there is yuan: it's read on Chinese shops' pages (JD's). The sign is small and
-    /// sometimes read as something else ("·6989.00"): then the first amount with cents in
-    /// the first line is the price, the element being the shop's price.
+    /// sometimes read as something else ("·6989.00", "·28239"): then the first line that's
+    /// only such a sign and an amount, or an amount with cents, is the price, the element
+    /// being the shop's price.
     public static func price(inElementText lines: [String]) -> ShownPrice? {
         // Not a coupon's or a promotion's amount ("立减40元"), as everywhere prices are read.
         let skipped = #/券|减|返|红包|满|福利包|抽奖|年卡|赠品/#
@@ -119,9 +120,14 @@ extension PagePictureReader {
         if let (price, currency) = PriceText.find(in: joined) {
             return ShownPrice(price: price, currency: currency == nil || currency == "JPY" ? "CNY" : currency, origin: .shown)
         }
-        let first = (lines.first ?? "").filter { !$0.isWhitespace }
-        guard let match = first.firstMatch(of: #/^\D{0,2}(\d[\d,]*\.\d{2})/#), let price = PriceText.amount(String(match.output.1))
-        else { return nil }
-        return ShownPrice(price: price, currency: "CNY", origin: .shown)
+        let signed = #/^\W{1,2}(\d[\d,]*(?:\.\d{1,2})?)$/#
+        let cents = #/^(\d[\d,]*\.\d{2})$/#
+        for line in lines.map({ $0.filter { !$0.isWhitespace } }) {
+            let amount = line.wholeMatch(of: signed).map { String($0.output.1) } ?? line.wholeMatch(of: cents).map { String($0.output.1) }
+            if let amount, let price = PriceText.amount(amount) {
+                return ShownPrice(price: price, currency: "CNY", origin: .shown)
+            }
+        }
+        return nil
     }
 }

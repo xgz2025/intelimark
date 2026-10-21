@@ -43,7 +43,7 @@ public enum PageText {
     public static func isGate(title: String?) -> Bool {
         guard let title = title?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), !title.isEmpty else { return false }
         let gates = [
-            "登录", "安全验证", "验证码", "滑块验证", "访问被拒绝", "sign in", "log in", "login", "robot check",
+            "登录", "欢迎登录", "安全验证", "验证码", "滑块验证", "访问被拒绝", "sign in", "log in", "login", "robot check",
             "access denied", "just a moment", "attention required", "are you a robot", "verify you are human",
             "captcha", "page not found", "404",
         ]

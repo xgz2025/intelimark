@@ -232,7 +232,7 @@ public enum PriceText {
     /// Chinese shops do: "国补后 ¥24,624", "券后价：299", "到手价 ¥1,299". Only one below
     /// the price everyone pays (`regular`), and not absurdly below it; the label is kept.
     public static func deal(in text: String, below regular: Double?) -> ProductFields.Deal? {
-        let labelled = #/(国家补贴价|政府补贴价|国补领后价|补贴领后价|活动券后价|活动券后|券后价|国补后|补贴后|补贴价|到手价|换新价|券后)\s*[:：]?\s*约?\s*(?:¥|￥|RMB)?\s*(\d[\d,]*(?:\.\d{1,2})?)/#
+        let labelled = #/(国家补贴价|政府补贴价|国补领后价|补贴领后价|国补领后|补贴领后|活动券后价|活动券后|券后价|国补后|补贴后|补贴价|到手价|换新价|券后)\s*[:：]?\s*约?\s*(?:¥|￥|RMB)?\s*(\d[\d,]*(?:\.\d{1,2})?)/#
         var best: ProductFields.Deal?
         for match in text.prefix(30_000).matches(of: labelled) {
             guard let price = amount(String(match.output.2)) else { continue }

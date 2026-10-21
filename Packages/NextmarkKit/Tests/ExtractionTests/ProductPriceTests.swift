@@ -50,9 +50,12 @@ struct ProductPriceTests {
 
         // JD's price element, its parts set apart: read together, in yuan.
         #expect(PagePictureReader.price(inElementText: ["¥ 1820", ".50"]) == ShownPrice(price: 1820.5, currency: "CNY", origin: .shown))
-        // Its small sign misread: the amount with cents on its first line still is the price.
+        // Its small sign misread: a line of only that and an amount, or one with cents, is the price.
         #expect(PagePictureReader.price(inElementText: ["·6989.00", "OK 5200", "400"]) == ShownPrice(price: 6989, currency: "CNY", origin: .shown))
         #expect(PagePictureReader.price(inElementText: ["OK 5200"]) == nil)
+        // On the Mac, under the product's name, without cents (JD's desktop panel).
+        #expect(PagePictureReader.price(inElementText: ["c Studio M5 Max", "", "·28239", "国补领后", "1000"])
+            == ShownPrice(price: 28239, currency: "CNY", origin: .shown))
         // A coupon in the picture isn't the price (JD's wallet: "立减40元").
         #expect(PagePictureReader.price(inElementText: ["30", "优惠券", "立减40元", "白条"]) == nil)
 

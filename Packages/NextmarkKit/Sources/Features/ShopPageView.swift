@@ -57,7 +57,10 @@ public enum ShopBrowser {
         }
         // JD sets its price's digits in a font of its own (JDZH-Regular-Price): the
         // characters in the page aren't the digits it shows. A picture of its price is.
-        if ProductPage.isJD(view.url), let found = await pictureOfPriceElement(in: view) { return found }
+        if ProductPage.isJD(view.url) {
+            if let panel = await jdPricePanel(in: view), let price = panel.price { return price }
+            if let found = await pictureOfPriceElement(in: view) { return found }
+        }
         guard let script else { return nil }
         // In Laterwise's own script world: the page's scripts can't see or change it.
         let result = try? await view.callAsyncJavaScript(
@@ -347,9 +350,48 @@ public enum ShopBrowser {
         #endif
     }
 
+    /// JD's desktop price panel (the Mac's JD page), in plain text there: the full price
+    /// (`.product-price--gray`) is the price, the one shown large
+    /// (`.product-price--value`) a deal below it, labelled in the panel's words
+    /// ("国补领后"). Text set in JD's own price font isn't read.
+    @MainActor
+    static func jdPricePanel(in view: WKWebView) async -> (price: ShownPrice?, deal: ProductFields.Deal?)? {
+        let script = """
+            function clean(text) { return (text || "").replace(/\\s+/g, " ").trim(); }
+            function scrambled(element) {
+              return /JDZH/i.test(getComputedStyle(element).fontFamily || "") || element.querySelector("[style*='JDZH']");
+            }
+            var panel = document.querySelector(".product-price-panel");
+            if (!panel) return null;
+            var value = panel.querySelector("[class*='product-price--value']");
+            var gray = panel.querySelector("[class*='product-price--gray']") || document.querySelector("[class*='product-price--gray']");
+            if (value && scrambled(value)) value = null;
+            if (gray && scrambled(gray)) gray = null;
+            return { value: value ? clean(value.textContent) : null, gray: gray ? clean(gray.textContent) : null, panel: clean(panel.textContent).slice(0, 200) };
+            """
+        guard let found = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
+            as? [String: Any]
+        else { return nil }
+        func price(_ key: String) -> ShownPrice? {
+            guard let text = found[key] as? String, var read = ShownPrice(script: ["price": text, "source": "selector"]) else { return nil }
+            if read.currency == nil || read.currency == "JPY" { read.currency = "CNY" }
+            return read
+        }
+        let (full, shown) = (price("gray"), price("value"))
+        guard let regular = full ?? shown else { return (nil, nil) }
+        var deal: ProductFields.Deal?
+        if let full, let shown, shown.price < full.price - 0.005 {
+            let words = found["panel"] as? String ?? ""
+            let label = words.firstMatch(of: #/国补领后价|国补领后|国家补贴价|政府补贴价|补贴领后价|补贴领后|国补后|补贴后|补贴价|券后价|券后|到手价|换新价/#)
+            deal = ProductFields.Deal(price: shown.price, label: label.map { String($0.output) } ?? "到手价")
+        }
+        return (regular, deal)
+    }
+
     /// The page's words, for a price it labels as after a subsidy or a coupon.
     @MainActor
     public static func deal(in view: WKWebView, below regular: Double?) async -> ProductFields.Deal? {
+        if ProductPage.isJD(view.url), let panel = await jdPricePanel(in: view), let deal = panel.deal { return deal }
         let text = try? await view.callAsyncJavaScript(
             "return document.body ? document.body.innerText.slice(0, 30000) : null;", arguments: [:], in: nil, contentWorld: .defaultClient
         ) as? String
