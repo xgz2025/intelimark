@@ -85,6 +85,11 @@ jobs:
         shell: bash
         run: scripts/check-warnings.sh build.log
 
+      - name: Check the Share extension's icon
+        if: matrix.scheme == 'Nextmark-macOS'
+        shell: bash
+        run: scripts/check-extension-icon.sh
+
       - name: Summarize failures
         if: failure()
         shell: bash
