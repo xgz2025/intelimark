@@ -56,6 +56,13 @@ struct ProductPriceTests {
         // On the Mac, under the product's name, without cents (JD's desktop panel).
         #expect(PagePictureReader.price(inElementText: ["c Studio M5 Max", "", "·28239", "国补领后", "1000"])
             == ShownPrice(price: 28239, currency: "CNY", origin: .shown))
+        // The large price (after the subsidy) before the full one set small: the large one.
+        #expect(PagePictureReader.price(inElementText: ["c Studio M5 Max 64G 1T(18+40", "·28239", "国补领后价", "¥29739", "收藏"])
+            == ShownPrice(price: 28239, currency: "CNY", origin: .shown))
+        #expect(PagePictureReader.price(inElementText: ["c Studio M5 Max 64G", "·28239", "1마침", "国补领后价", "¥2", "领户 V15"])
+            == ShownPrice(price: 28239, currency: "CNY", origin: .shown))
+        // Cents on a line of their own aren't a price with a misread sign.
+        #expect(PagePictureReader.price(inElementText: ["¥", "1820", ".50"]) == ShownPrice(price: 1820.5, currency: "CNY", origin: .shown))
         // A coupon in the picture isn't the price (JD's wallet: "立减40元").
         #expect(PagePictureReader.price(inElementText: ["30", "优惠券", "立减40元", "白条"]) == nil)
 

@@ -217,23 +217,45 @@ public enum ShopBrowser {
             if (!element) return null;
             var box = element.getBoundingClientRect();
             if (box.width === 0 || box.height === 0) return null;
-            return { text: (element.textContent || "").replace(/\\s+/g, " ").trim(), box: [box.left, box.top, box.width, box.height] };
+            return {
+              text: (element.textContent || "").replace(/\\s+/g, " ").trim(), scrambled: laterwiseScrambled(element),
+              box: [box.left, box.top, box.width, box.height]
+            };
             """
-        guard let found = try? await view.callAsyncJavaScript(script, arguments: ["path": path], in: nil, contentWorld: .defaultClient)
-            as? [String: Any]
+        guard let found = try? await view.callAsyncJavaScript(
+            scrambledScript + script, arguments: ["path": path], in: nil, contentWorld: .defaultClient
+        ) as? [String: Any]
         else { return nil }
-        return await price(text: found["text"] as? String, box: found["box"] as? [Double], in: view)
+        return await price(of: found, in: view)
     }
 
-    /// An element's price: its text, unless the page's text can't be trusted for digits
-    /// (JD's font, "?" for a digit drawn as a picture); then a picture of the element.
+    /// Whether an element's digits are set in JD's own price font (JDZH-Regular-Price),
+    /// the element's or one inside it: then its characters aren't the digits it shows.
+    static let scrambledScript = """
+        function laterwiseScrambled(element) {
+          var font = /JDZH/i;
+          if (font.test(getComputedStyle(element).fontFamily || "")) return true;
+          var inner = element.querySelectorAll("*");
+          for (var i = 0; i < inner.length && i < 60; i++) {
+            if (font.test(getComputedStyle(inner[i]).fontFamily || "")) return true;
+          }
+          return false;
+        }
+
+        """
+
+    /// An element's price, from what a script found of it (`{text, scrambled, box}`): its
+    /// text, unless that can't be trusted for digits (JD's price font, "?" for a digit
+    /// drawn as a picture); then a picture of the element. "¥" on JD is yuan.
     @MainActor
-    private static func price(text: String?, box: [Double]?, in view: WKWebView) async -> ShownPrice? {
-        if let text, !ProductPage.isJD(view.url), !text.contains(where: { "?？\u{FFFD}".contains($0) }),
-           let read = ShownPrice(script: ["price": text, "source": "selector"]) {
+    private static func price(of found: [String: Any], in view: WKWebView) async -> ShownPrice? {
+        if let text = found["text"] as? String, found["scrambled"] as? Bool != true,
+           !text.contains(where: { "?？\u{FFFD}".contains($0) }),
+           var read = ShownPrice(script: ["price": text, "source": "selector"]) {
+            if ProductPage.isJD(view.url), read.currency == nil || read.currency == "JPY" { read.currency = "CNY" }
             return read
         }
-        guard let box else { return nil }
+        guard let box = found["box"] as? [Double] else { return nil }
         return await picturePrice(of: box, in: view)
     }
 
@@ -307,7 +329,10 @@ public enum ShopBrowser {
                 var outline = chosen.style.outline;
                 chosen.style.outline = "3px solid rgba(250, 107, 97, 0.9)";
                 setTimeout(function () { chosen.style.outline = outline; }, 1200);
-                finish({ text: clean(chosen.textContent), box: [box.left, box.top, box.width, box.height], path: pathTo(chosen) });
+                finish({
+                  text: clean(chosen.textContent), scrambled: laterwiseScrambled(chosen),
+                  box: [box.left, box.top, box.width, box.height], path: pathTo(chosen)
+                });
               }
               window.__laterwisePick = finish;
               window.addEventListener("touchstart", onStart, { capture: true, passive: true });
@@ -315,9 +340,9 @@ public enum ShopBrowser {
               window.addEventListener("click", onTap, true);
             });
             """
-        let result = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
+        let result = try? await view.callAsyncJavaScript(scrambledScript + script, arguments: [:], in: nil, contentWorld: .defaultClient)
         guard let found = result as? [String: Any] else { return nil }
-        let read = await price(text: found["text"] as? String, box: found["box"] as? [Double], in: view)
+        let read = await price(of: found, in: view)
         #if DEBUG
         logger.notice("""
             Picked “\(found["text"] as? String ?? "", privacy: .public)” at \
@@ -350,48 +375,46 @@ public enum ShopBrowser {
         #endif
     }
 
-    /// JD's desktop price panel (the Mac's JD page), in plain text there: the full price
-    /// (`.product-price--gray`) is the price, the one shown large
-    /// (`.product-price--value`) a deal below it, labelled in the panel's words
-    /// ("国补领后"). Text set in JD's own price font isn't read.
+    /// JD's desktop price panel (the Mac's JD page).
+    struct JDPricePanel {
+        var price: ShownPrice?
+    }
+
+    /// JD's desktop price panel, nil on a page without one: the price shown large
+    /// (`.product-price--value`) is the price, as on the phone: after the national
+    /// subsidy where the panel says so ("国补领后"), the full price set small and gray
+    /// beside it. Its text, or a picture of it where the text is in JD's price font.
     @MainActor
-    static func jdPricePanel(in view: WKWebView) async -> (price: ShownPrice?, deal: ProductFields.Deal?)? {
+    static func jdPricePanel(in view: WKWebView) async -> JDPricePanel? {
         let script = """
-            function clean(text) { return (text || "").replace(/\\s+/g, " ").trim(); }
-            function scrambled(element) {
-              return /JDZH/i.test(getComputedStyle(element).fontFamily || "") || element.querySelector("[style*='JDZH']");
-            }
             var panel = document.querySelector(".product-price-panel");
             if (!panel) return null;
-            var value = panel.querySelector("[class*='product-price--value']");
-            var gray = panel.querySelector("[class*='product-price--gray']") || document.querySelector("[class*='product-price--gray']");
-            if (value && scrambled(value)) value = null;
-            if (gray && scrambled(gray)) gray = null;
-            return { value: value ? clean(value.textContent) : null, gray: gray ? clean(gray.textContent) : null, panel: clean(panel.textContent).slice(0, 200) };
+            var element = panel.querySelector("[class*='product-price--value']") || panel.querySelector("[class*='product-price--gray']");
+            var box = element && element.getBoundingClientRect();
+            if (!box || box.width === 0 || box.height === 0) return {};
+            return {
+              text: (element.textContent || "").replace(/\\s+/g, " ").trim(), scrambled: laterwiseScrambled(element),
+              box: [box.left, box.top, box.width, box.height]
+            };
             """
-        guard let found = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
+        guard let found = try? await view.callAsyncJavaScript(scrambledScript + script, arguments: [:], in: nil, contentWorld: .defaultClient)
             as? [String: Any]
         else { return nil }
-        func price(_ key: String) -> ShownPrice? {
-            guard let text = found[key] as? String, var read = ShownPrice(script: ["price": text, "source": "selector"]) else { return nil }
-            if read.currency == nil || read.currency == "JPY" { read.currency = "CNY" }
-            return read
-        }
-        let (full, shown) = (price("gray"), price("value"))
-        guard let regular = full ?? shown else { return (nil, nil) }
-        var deal: ProductFields.Deal?
-        if let full, let shown, shown.price < full.price - 0.005 {
-            let words = found["panel"] as? String ?? ""
-            let label = words.firstMatch(of: #/国补领后价|国补领后|国家补贴价|政府补贴价|补贴领后价|补贴领后|国补后|补贴后|补贴价|券后价|券后|到手价|换新价/#)
-            deal = ProductFields.Deal(price: shown.price, label: label.map { String($0.output) } ?? "到手价")
-        }
-        return (regular, deal)
+        guard !found.isEmpty else { return JDPricePanel(price: nil) }
+        return JDPricePanel(price: await price(of: found, in: view))
     }
 
     /// The page's words, for a price it labels as after a subsidy or a coupon.
     @MainActor
     public static func deal(in view: WKWebView, below regular: Double?) async -> ProductFields.Deal? {
-        if ProductPage.isJD(view.url), let panel = await jdPricePanel(in: view), let deal = panel.deal { return deal }
+        // JD's Mac page: its panel's price is already the one after the subsidy, and the
+        // page's other labelled prices are other products' ("¥22949.00国补领后价").
+        if ProductPage.isJD(view.url) {
+            let hasPanel = try? await view.callAsyncJavaScript(
+                "return !!document.querySelector('.product-price-panel');", arguments: [:], in: nil, contentWorld: .defaultClient
+            ) as? Bool
+            if hasPanel == true { return nil }
+        }
         let text = try? await view.callAsyncJavaScript(
             "return document.body ? document.body.innerText.slice(0, 30000) : null;", arguments: [:], in: nil, contentWorld: .defaultClient
         ) as? String

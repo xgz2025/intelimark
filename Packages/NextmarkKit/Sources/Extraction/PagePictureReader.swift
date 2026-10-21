@@ -106,27 +106,31 @@ extension PagePictureReader {
 #endif
 
 extension PagePictureReader {
-    /// The price in a price element's recognized lines, read together without spaces. A
-    /// "¥" there is yuan: it's read on Chinese shops' pages (JD's). The sign is small and
-    /// sometimes read as something else ("·6989.00", "·28239"): then the first line that's
-    /// only such a sign and an amount, or an amount with cents, is the price, the element
-    /// being the shop's price.
+    /// The price in a price element's recognized lines, read together without spaces
+    /// ("¥ 1820 .50", parts set apart). A "¥" there is yuan: it's read on Chinese shops'
+    /// pages (JD's). The sign is small and sometimes read as something else: a line
+    /// that's only such a sign and an amount ("·28239") is the price when it comes before
+    /// any other (JD's Mac panel: "·28239 | 国补领后价 | ¥29739", the full price small
+    /// after it); failing all else, a line that's an amount with cents ("6989.00").
     public static func price(inElementText lines: [String]) -> ShownPrice? {
         // Not a coupon's or a promotion's amount ("立减40元"), as everywhere prices are read.
         let skipped = #/券|减|返|红包|满|福利包|抽奖|年卡|赠品/#
-        let lines = lines.filter { $0.firstMatch(of: skipped) == nil }
-        let joined = lines.joined().filter { !$0.isWhitespace }
+        let lines = lines.filter { $0.firstMatch(of: skipped) == nil }.map { $0.filter { !$0.isWhitespace } }
+        let joined = lines.joined()
         guard !joined.isEmpty, !joined.contains(where: { "?？\u{FFFD}".contains($0) }) else { return nil }
+        let signed = #/^[^\w.,+\-]{1,2}(\d[\d,]*(?:\.\d{1,2})?)$/#
+        for line in lines {
+            if PriceText.find(in: line) != nil { break }
+            if let match = line.wholeMatch(of: signed), let price = PriceText.amount(String(match.output.1)) {
+                return ShownPrice(price: price, currency: "CNY", origin: .shown)
+            }
+        }
         if let (price, currency) = PriceText.find(in: joined) {
             return ShownPrice(price: price, currency: currency == nil || currency == "JPY" ? "CNY" : currency, origin: .shown)
         }
-        let signed = #/^\W{1,2}(\d[\d,]*(?:\.\d{1,2})?)$/#
-        let cents = #/^(\d[\d,]*\.\d{2})$/#
-        for line in lines.map({ $0.filter { !$0.isWhitespace } }) {
-            let amount = line.wholeMatch(of: signed).map { String($0.output.1) } ?? line.wholeMatch(of: cents).map { String($0.output.1) }
-            if let amount, let price = PriceText.amount(amount) {
-                return ShownPrice(price: price, currency: "CNY", origin: .shown)
-            }
+        let cents = #/^\d[\d,]*\.\d{2}$/#
+        for line in lines where line.wholeMatch(of: cents) != nil {
+            if let price = PriceText.amount(line) { return ShownPrice(price: price, currency: "CNY", origin: .shown) }
         }
         return nil
     }
