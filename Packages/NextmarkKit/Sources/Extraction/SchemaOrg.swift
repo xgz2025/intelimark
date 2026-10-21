@@ -263,12 +263,18 @@ public enum SchemaOrg {
 
     // MARK: Value helpers
 
-    /// `"https://…"`, `["https://…"]` or `{"url": "https://…"}`.
+    /// `"https://…"`, `["https://…"]` or `{"url": "https://…"}`; `"//…"` (the page's own
+    /// scheme, as Shein writes them) is https.
     static func imageURL(_ value: Any?) -> String? {
-        if let text = string(value), text.hasPrefix("http") { return text }
+        if let text = string(value), text.hasPrefix("http") || text.hasPrefix("//") { return withScheme(text) }
         if let array = value as? [Any] { return array.lazy.compactMap { imageURL($0) }.first }
         if let object = value as? [String: Any] { return imageURL(object["url"] ?? object["contentUrl"]) }
         return nil
+    }
+
+    /// A picture's address with its scheme: "//img.example.com/a.jpg" is https.
+    static func withScheme(_ address: String) -> String {
+        address.hasPrefix("//") ? "https:" + address : address
     }
 
     /// The first object of a value that may be an object or an array of objects.

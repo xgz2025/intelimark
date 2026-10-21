@@ -229,6 +229,13 @@ struct ProductPriceTests {
         #expect(other.title == "拼多多")
     }
 
+    /// Shein writes its pictures' addresses without a scheme ("//img.ltwebstatic.com/…").
+    @Test func aPictureWithoutASchemeIsHTTPS() {
+        #expect(SchemaOrg.imageURL("//img.ltwebstatic.com/a.jpg") == "https://img.ltwebstatic.com/a.jpg")
+        #expect(SchemaOrg.imageURL(["https://img.example.com/b.jpg"]) == "https://img.example.com/b.jpg")
+        #expect(SchemaOrg.imageURL("/relative.jpg") == nil)
+    }
+
     @Test func readsWhatThePriceScriptReturns() throws {
         let price = try #require(ShownPrice(script: ["price": "US$15.49", "currency": NSNull(), "source": "visible"] as [String: Any]))
         #expect(price == ShownPrice(price: 15.49, currency: "USD", origin: .shown))

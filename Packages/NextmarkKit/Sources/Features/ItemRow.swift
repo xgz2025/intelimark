@@ -276,26 +276,31 @@ extension ItemRecord {
     }
 }
 
-/// A rounded preview; the kind's symbol until the thumbnail exists.
+/// A rounded preview; the kind's symbol until the thumbnail exists. Exactly the size
+/// it's given, whatever the picture's shape: a picture fills it and is cut to it, so
+/// a list's previews line up.
 struct ItemThumbnail: View {
     let url: URL?
     let symbolName: String
     @State private var image: Thumbnail?
 
     var body: some View {
-        ZStack {
-            if let image {
-                Image(decorative: image.cgImage, scale: 1)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Image(systemName: symbolName)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(.quaternary)
+        // The clear square takes the size given; the picture, filling it, may be wider
+        // or taller, and is cut to the square (not to its own, larger, size).
+        Color.clear
+            .overlay {
+                if let image {
+                    Image(decorative: image.cgImage, scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Image(systemName: symbolName)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.quaternary)
+                }
             }
-        }
-        .clipShape(.rect(cornerRadius: 10, style: .continuous))
+            .clipShape(.rect(cornerRadius: 10, style: .continuous))
         .accessibilityHidden(true)
         .task(id: url) {
             guard let url else { return }
@@ -352,6 +357,11 @@ actor ThumbnailCache {
     }
 
     static func load(_ url: URL) async -> Thumbnail? {
+        // Saved before such addresses were completed: "//img.example.com/a.jpg" is https.
+        var url = url
+        if url.scheme == nil, url.absoluteString.hasPrefix("//"), let secure = URL(string: "https:" + url.absoluteString) {
+            url = secure
+        }
         let data: Data?
         if url.isFileURL {
             data = try? Data(contentsOf: url)

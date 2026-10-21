@@ -80,8 +80,12 @@ comparing before buying.
      (`#main_price` on the phone, `.product-price-panel` on the Mac), enlarged, is.
      On the Mac the panel's large price (`.product-price--value`, after the national
      subsidy where it says "国补领后") is the price, as `#main_price` is on the phone;
-     the full price set small and gray beside it isn't. It's read from its text, as is
-     a price the person taps, unless that text is in JD's price font (then a picture).
+     the full price set small and gray beside it is kept as the product's full price,
+     shown struck through beside the price. Both are read from their text, as is a
+     price the person taps, unless that text is in JD's price font (then a picture).
+     A plain request for a JD item lands on JD's home page: its slogan title
+     ("京东(JD.COM)-正品低价…") and its own description are no item's, and give way to
+     the product page's name and description.
      JD shows its prices only to signed-in people, so a JD link with none asks for
      the sign-in. A PDF
      of the page wouldn't do: its text is the page's text, pictures and odd fonts
