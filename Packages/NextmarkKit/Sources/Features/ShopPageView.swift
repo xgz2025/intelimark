@@ -31,9 +31,11 @@ public enum ShopBrowser {
 
     public static var userAgent: String {
         #if os(iOS)
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1"
+        // As Safari 26 says it (its system version stays 18_6): shops send an older
+        // Safari other pages.
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"
         #else
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
         #endif
     }
 
@@ -129,10 +131,35 @@ public enum ShopBrowser {
     @MainActor
     static func pictureOfPriceElement(in view: WKWebView) async -> ShownPrice? {
         let script = """
-            var element = document.querySelector("#main_price, #priceWrap, .product-price-panel");
-            if (!element) return null;
-            var box = element.getBoundingClientRect();
-            return box.width > 0 && box.height > 0 ? [box.left, box.top, box.width, box.height] : null;
+            function visible(element) {
+              var box = element && element.getBoundingClientRect();
+              return box && box.width > 0 && box.height > 0 ? box : null;
+            }
+            var element = document.querySelector("#main_price") || document.querySelector("#priceWrap .price")
+              || document.querySelector(".product-price-panel");
+            if (!visible(element)) {
+              // JD's price is what it sets in its own price font: the first such text near
+              // the top, grown to the amount with its currency sign.
+              element = null;
+              var fonted = document.querySelectorAll("[style*='JDZH']");
+              for (var i = 0; i < fonted.length && !element; i++) {
+                if (visible(fonted[i]) && fonted[i].getBoundingClientRect().top < 1600) element = fonted[i];
+              }
+              if (!element) {
+                var all = document.querySelectorAll("span, em, i, b, strong, div");
+                for (var j = 0; j < all.length && j < 4000 && !element; j++) {
+                  if (/JDZH/i.test(getComputedStyle(all[j]).fontFamily || "") && visible(all[j])) element = all[j];
+                }
+              }
+              for (var depth = 0; element && depth < 4; depth++) {
+                var text = (element.textContent || "").replace(/\\s+/g, "");
+                if (/[¥￥]/.test(text) || !element.parentElement) break;
+                if ((element.parentElement.textContent || "").replace(/\\s+/g, "").length > 30) break;
+                element = element.parentElement;
+              }
+            }
+            var box = visible(element);
+            return box ? [box.left, box.top, box.width, box.height] : null;
             """
         let box = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [Double]
         var found: ShownPrice?
@@ -165,9 +192,13 @@ public enum ShopBrowser {
             #endif
             return nil
         }
-        let read = await PagePictureReader.readPrice(picture: data)
+        let lines = await PagePictureReader.recognizedLines(picture: data)
+        let read = PagePictureReader.price(inElementText: lines)
         #if DEBUG
-        if read == nil { logger.notice("Price picture: \(data.count, privacy: .public) bytes, no price read in it") }
+        logger.notice("""
+            Price picture of \(String(describing: rect.integral), privacy: .public): \
+            \(lines.joined(separator: " | "), privacy: .public) → \(read.map { String($0.price) } ?? "no price", privacy: .public)
+            """)
         #endif
         return read
     }
@@ -284,6 +315,13 @@ public enum ShopBrowser {
         let result = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
         guard let found = result as? [String: Any] else { return nil }
         let read = await price(text: found["text"] as? String, box: found["box"] as? [Double], in: view)
+        #if DEBUG
+        logger.notice("""
+            Picked “\(found["text"] as? String ?? "", privacy: .public)” at \
+            \(String(describing: found["box"] ?? "none"), privacy: .public), path \(found["path"] as? String ?? "none", privacy: .public) \
+            → \(read.map { String($0.price) } ?? "no price", privacy: .public)
+            """)
+        #endif
         return PickedPrice(price: read, host: view.url?.host(), path: found["path"] as? String)
     }
 
@@ -519,6 +557,10 @@ final class ShopPage {
     init() {
         view = WKWebView(frame: .zero, configuration: ShopBrowser.configuration())
         view.customUserAgent = ShopBrowser.userAgent
+        #if DEBUG
+        // Safari's Web Inspector (Develop menu) can show the shop's page as Laterwise got it.
+        view.isInspectable = true
+        #endif
         view.allowsBackForwardNavigationGestures = true
     }
 

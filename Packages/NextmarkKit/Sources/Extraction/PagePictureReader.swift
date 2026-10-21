@@ -93,9 +93,14 @@ extension PagePictureReader {
     /// The price in a picture of a shop's price element: its parts may be set apart
     /// ("¥ 1820 .50", a small currency sign and cents), so they're read together.
     public static func readPrice(picture data: Data) async -> ShownPrice? {
+        price(inElementText: await recognizedLines(picture: data))
+    }
+
+    /// The lines of text in a picture, as recognized on this device.
+    public static func recognizedLines(picture data: Data) async -> [String] {
         let request = VisionImageAnalyzer.textRequest()
-        guard let observations = try? await request.perform(on: data) else { return nil }
-        return price(inElementText: observations.compactMap { $0.topCandidates(1).first?.string })
+        guard let observations = try? await request.perform(on: data) else { return [] }
+        return observations.compactMap { $0.topCandidates(1).first?.string }
     }
 }
 #endif
@@ -103,7 +108,7 @@ extension PagePictureReader {
 extension PagePictureReader {
     /// The price in a price element's recognized lines, read together without spaces. A
     /// "¥" there is yuan: it's read on Chinese shops' pages (JD's).
-    static func price(inElementText lines: [String]) -> ShownPrice? {
+    public static func price(inElementText lines: [String]) -> ShownPrice? {
         let joined = lines.joined().filter { !$0.isWhitespace }
         guard !joined.isEmpty, !joined.contains(where: { "?？\u{FFFD}".contains($0) }),
               let (price, currency) = PriceText.find(in: joined)

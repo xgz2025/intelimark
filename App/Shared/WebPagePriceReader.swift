@@ -48,6 +48,9 @@ enum WebPagePriceReader {
         configuration.preferences.inactiveSchedulingPolicy = .none
         let view = WKWebView(frame: CGRect(x: 0, y: 0, width: pageWidth, height: 2000), configuration: configuration)
         view.customUserAgent = ShopBrowser.userAgent
+        #if DEBUG
+        view.isInspectable = true
+        #endif
         let loader = Loader()
         view.navigationDelegate = loader
         let unhost = host(view)
