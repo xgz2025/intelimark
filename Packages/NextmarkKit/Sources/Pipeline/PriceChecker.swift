@@ -64,6 +64,11 @@ public struct PriceChecker: Sendable {
         }
         let page = await renderer?(url)
         if let itemID, let page {
+            // What was kept of a page standing in for this one (the shop's home page)
+            // gives way to this one's words, understood again.
+            if let text = page.text {
+                try? await repository.replaceStandInPage(text, name: page.name, forItem: itemID, now: now)
+            }
             // A page that shows itself only once signed in (in the shop page sheet) may
             // now name and describe the product too.
             if let description = page.description {

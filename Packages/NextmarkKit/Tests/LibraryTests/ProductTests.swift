@@ -99,6 +99,38 @@ struct ProductTests {
         #expect(try await items.item(id: pdd)?.typedFields?.product?.name == "mobile.yangkeduo.com")
     }
 
+    /// A JD link read without a sign-in landed on JD's home page: its words, and the
+    /// title and summary made from them, give way to the product page's, understood again.
+    @Test func aStandInPagesWordsGiveWayToTheProductPage() async throws {
+        let id = try await product("Mac Studio M5 Max", price: 28239, url: "https://item.jd.com/100312409573.html")
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
+            item.contentText = "家用电器 手机 运营商 数码 电脑 办公 家居 家具 家装 厨具 男装 女装 童装 内衣"
+            item.aiTitle = "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物"
+            item.summary = "京东是综合网上购物商城。"
+            try item.update(db)
+        }
+        let page = String(repeating: "Apple Mac Studio M5 Max 64G 1T 台式机，M5 Max 芯片。", count: 8)
+        #expect(try await items.replaceStandInPage(page, name: "Apple Mac Studio M5 Max", forItem: id, now: now))
+        let item = try #require(try await items.item(id: id))
+        #expect(item.contentText == page)
+        #expect(item.aiTitle == nil)
+        #expect(item.summary == nil)
+        let jobs = try await database.writer.read { db in try JobRecord.filter(Column("itemID") == id).fetchAll(db) }
+        #expect(jobs.map(\.stage) == [.understand])
+
+        // Its own page's words stay, and nothing is understood again.
+        #expect(try await items.replaceStandInPage(page, name: "Apple Mac Studio M5 Max", forItem: id, now: now) == false)
+        let lamp = try await product("Desk Lamp", price: 40, url: "https://shop.example.com/lamp")
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: lamp) else { return }
+            item.contentText = "Desk Lamp with a warm light and a weighted base."
+            try item.update(db)
+        }
+        let lampPage = String(repeating: "Desk Lamp, warm light, weighted base. ", count: 8)
+        #expect(try await items.replaceStandInPage(lampPage, name: "Desk Lamp", forItem: lamp, now: now) == false)
+    }
+
     /// JD's "国补领后 ¥28,239" with ¥29,739 beside it: the full price is kept, and shown,
     /// only above the price.
     @Test func aFullPriceIsKeptOnlyAboveThePrice() async throws {

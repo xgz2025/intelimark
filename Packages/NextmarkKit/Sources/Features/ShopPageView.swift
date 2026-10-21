@@ -85,6 +85,20 @@ public enum ShopBrowser {
         return text.flatMap { PageText.isShopBlurb($0) ? nil : TypedFields.describing($0) }
     }
 
+    /// The page's words as shown, for a summary: its main part when it marks one (menus
+    /// and footers aren't what it's about). Nil when there's little.
+    @MainActor
+    public static func pageText(in view: WKWebView) async -> String? {
+        let script = """
+            var main = document.querySelector("main, [role='main'], #dp-container, #ppd");
+            var node = main && main.innerText.length > 200 ? main : document.body;
+            return node ? node.innerText.slice(0, 8000) : null;
+            """
+        let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+        let cleaned = text.map(PageText.withoutFurniture)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return cleaned.count >= 200 ? cleaned : nil
+    }
+
     /// The product's name as the page shows it: its title tags, its headline, or the
     /// element shops name their goods with; never the shop's own name.
     @MainActor
@@ -167,6 +181,8 @@ public enum ShopBrowser {
         let box = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [Double]
         var found: ShownPrice?
         if let box { found = await picturePrice(of: box, in: view) }
+        // In yuan, whatever its small "¥" was read as ("$969").
+        if found != nil { found?.currency = "CNY" }
         #if DEBUG
         logger.notice("""
             JD price element: \(box.map { $0.map { String(Int($0)) }.joined(separator: ",") } ?? "none", privacy: .public); \
@@ -246,17 +262,20 @@ public enum ShopBrowser {
 
     /// An element's price, from what a script found of it (`{text, scrambled, box}`): its
     /// text, unless that can't be trusted for digits (JD's price font, "?" for a digit
-    /// drawn as a picture); then a picture of the element. "¥" on JD is yuan.
+    /// drawn as a picture); then a picture of the element. JD's prices are in yuan,
+    /// whatever its small "¥" was read as in a picture ("$969").
     @MainActor
     private static func price(of found: [String: Any], in view: WKWebView) async -> ShownPrice? {
+        var read: ShownPrice?
         if let text = found["text"] as? String, found["scrambled"] as? Bool != true,
-           !text.contains(where: { "?？\u{FFFD}".contains($0) }),
-           var read = ShownPrice(script: ["price": text, "source": "selector"]) {
-            if ProductPage.isJD(view.url), read.currency == nil || read.currency == "JPY" { read.currency = "CNY" }
-            return read
+           !text.contains(where: { "?？\u{FFFD}".contains($0) }) {
+            read = ShownPrice(script: ["price": text, "source": "selector"])
         }
-        guard let box = found["box"] as? [Double] else { return nil }
-        return await picturePrice(of: box, in: view)
+        if read == nil, let box = found["box"] as? [Double] {
+            read = await picturePrice(of: box, in: view)
+        }
+        if read != nil, ProductPage.isJD(view.url) { read?.currency = "CNY" }
+        return read
     }
 
     /// A price the person tapped on the page, and where it is, to look there first next
@@ -617,7 +636,8 @@ struct ShopPageSheet: View {
         // Where the person tapped the price: looked at first on this shop's pages.
         if let pickedSpot { PriceSpots().remember(pickedSpot.path, forHost: pickedSpot.host) }
         let (items, id, currency) = (services.items, item.id, currency)
-        let (description, name) = (page?.description, page?.name)
+        let (description, name, text) = (page?.description, page?.name, page?.text)
+        let refresh = services.refresh
         // A deal below the price saved (the person may have typed theirs).
         let deal = page?.deal.flatMap { $0.price < price - 0.005 ? $0 : nil }
         let full = page?.fullPrice.flatMap { $0 > price + 0.005 ? $0 : nil }
@@ -626,9 +646,14 @@ struct ShopPageSheet: View {
             _ = try await items.recordPrice(price, currency: currency, origin: .user, forItem: id)
             try await items.recordDeal(deal, forItem: id)
             try await items.recordFullPrice(full, forItem: id)
+            // What was kept of a page standing in for this one (the shop's home page)
+            // gives way to this one's words, understood again once named.
+            var replaced = false
+            if let text { replaced = try await items.replaceStandInPage(text, name: name, forItem: id) }
             // Signed in, the page may name and describe the product as it didn't before.
             if let name { try await items.fillProductName(name, forItem: id) }
             if let description { try await items.fillPageDescription(description, forItem: id) }
+            if replaced { await refresh() }
         }
         dismiss()
     }
@@ -644,6 +669,8 @@ final class ShopPage {
     @ObservationIgnored private(set) var name: String?
     @ObservationIgnored private(set) var deal: ProductFields.Deal?
     @ObservationIgnored private(set) var fullPrice: Double?
+    /// The page's words, for an item whose words were another page's (`replaceStandInPage`).
+    @ObservationIgnored private(set) var text: String?
 
     init() {
         view = WKWebView(frame: .zero, configuration: ShopBrowser.configuration())
@@ -687,6 +714,7 @@ final class ShopPage {
             name = await ShopBrowser.productName(in: view) ?? name
             deal = await ShopBrowser.deal(in: view, below: price?.price)
             fullPrice = await ShopBrowser.fullPrice(in: view, above: price?.price)
+            if tick % 4 == 1 || text == nil { text = await ShopBrowser.pageText(in: view) ?? text }
         }
     }
 }

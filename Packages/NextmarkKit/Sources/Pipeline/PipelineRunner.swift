@@ -320,8 +320,14 @@ public actor PipelineRunner {
                     price = .found(shown.price)
                     isProduct = true
                 }
-                if fewWords, let text = page.text {
-                    try await repository.fillContentText(text, forItem: job.itemID, now: now)
+                if let text = page.text {
+                    // Understood below, from these words.
+                    let replaced = try await repository.replaceStandInPage(
+                        text, name: page.name, forItem: job.itemID, understandAgain: false, now: now
+                    )
+                    if !replaced, fewWords {
+                        try await repository.fillContentText(text, forItem: job.itemID, now: now)
+                    }
                 }
                 if let description = page.description {
                     try await repository.fillPageDescription(description, forItem: job.itemID, now: now)

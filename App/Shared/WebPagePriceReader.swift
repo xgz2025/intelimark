@@ -102,10 +102,17 @@ enum WebPagePriceReader {
         var description: String?
         var name: String?
         if !PageText.isGate(title: view.title) {
-            text = await pageText(of: view)
+            text = await ShopBrowser.pageText(in: view)
             description = await ShopBrowser.description(in: view)
             name = await ShopBrowser.productName(in: view)
         }
+        #if DEBUG
+        logger.notice("""
+            Page on \(host, privacy: .public): name “\(name ?? "none", privacy: .public)”; \
+            description “\(description.map { String($0.prefix(60)) } ?? "none", privacy: .public)”; \
+            \(text?.count ?? 0, privacy: .public) characters
+            """)
+        #endif
         // None shown (Taobao's page needs a sign-in): the one in the shop's own link.
         let linkPrice = price == nil ? ProductPage.linkPrice(in: view.url ?? url) ?? ProductPage.linkPrice(in: url) : nil
         let deal = await ShopBrowser.deal(in: view, below: (price ?? linkPrice)?.price) ?? pictureDeal
@@ -145,20 +152,6 @@ enum WebPagePriceReader {
             price: price, text: text, description: description, linkPrice: linkPrice, name: name, deal: deal,
             fullPrice: fullPrice, signInRequired: signInRequired
         )
-    }
-
-    /// The page's words as shown, for a summary when a plain request got none.
-    @MainActor
-    private static func pageText(of view: WKWebView) async -> String? {
-        // The page's main part when it marks one; menus and footers aren't what it's about.
-        let script = """
-            var main = document.querySelector("main, [role='main'], #dp-container, #ppd");
-            var node = main && main.innerText.length > 200 ? main : document.body;
-            return node ? node.innerText.slice(0, 8000) : null;
-            """
-        let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
-        let cleaned = text.map(PageText.withoutFurniture)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return cleaned.count >= 200 ? cleaned : nil
     }
 
     #if DEBUG

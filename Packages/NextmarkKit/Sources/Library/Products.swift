@@ -61,6 +61,60 @@ extension ItemRepository {
         }
     }
 
+    /// The words of the item's own page as a browser showed it (`name`: the product's
+    /// name there), where the words kept, and the title and summary made from them,
+    /// were another page's: the shop's home page or its sign-in, where a request that
+    /// wasn't signed in was sent (JD's "京东(JD.COM)-正品低价…"), or a page that
+    /// doesn't name the product the page now names. Those give way, and the item is
+    /// understood again from these: at once when `understandAgain`, else by the caller.
+    /// Call before filling in the page's name and description. Returns whether it did.
+    @discardableResult
+    public func replaceStandInPage(
+        _ text: String, name: String?, forItem id: String, understandAgain: Bool = true, now: Date = Date()
+    ) async throws -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= 200 else { return false }
+        return try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id), Self.keptAnotherPage(item, comparedWith: text, name: name)
+            else { return false }
+            item.contentText = text
+            // Made from the other page's words: made again from these. The version stays:
+            // a lower one would lose to another device's copy of the old ones.
+            item.aiTitle = nil
+            item.summary = nil
+            if PageText.isShopBlurb(item.typedFields?.pageDescription) { item.typedFields?.pageDescription = nil }
+            if PageText.isShopBlurb(item.typedFields?.product?.description) { item.typedFields?.product?.description = nil }
+            item.updatedAt = now
+            try item.update(db)
+            let pending = try JobRecord
+                .filter(Column("itemID") == id && Column("stage") == PipelineStage.understand.rawValue)
+                .fetchCount(db)
+            if understandAgain, pending == 0 {
+                var job = JobRecord(itemID: id, stage: .understand, notBefore: now)
+                try job.insert(db)
+            }
+            return true
+        }
+    }
+
+    /// Whether what the item keeps of its page came from another page: one only the
+    /// shop's (its name, slogan or own description) or a sign-in, by its title or the
+    /// words made from it; or words that don't name the product that `text`, its own
+    /// page's, does.
+    static func keptAnotherPage(_ item: ItemRecord, comparedWith text: String, name: String?) -> Bool {
+        let shops: (String?) -> Bool = { PageText.namesOnlyTheShop($0) || PageText.isGate(title: $0) || PageText.isShopBlurb($0) }
+        if shops(item.sourceTitle) || shops(item.aiTitle) { return true }
+        if [item.summary, item.typedFields?.pageDescription, item.typedFields?.product?.description].contains(where: PageText.isShopBlurb) {
+            return true
+        }
+        // The name's start, as both pages would write it ("普利司通（Bridgestone）…").
+        guard let kept = item.contentText, let name else { return false }
+        let squeezed: (String) -> String = { $0.lowercased().filter { !$0.isWhitespace } }
+        let key = String(squeezed(name).prefix(8))
+        guard key.count >= 4 else { return false }
+        return squeezed(text).contains(key) && !squeezed(String(kept.prefix(20_000))).contains(key)
+    }
+
     /// The page's description as a browser got it, when the page read without scripts
     /// had none (it was a robot check, or the shop sends its tags only to browsers), or
     /// had only the shop's description of itself (its home page's, where it sent a

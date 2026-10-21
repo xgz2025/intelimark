@@ -85,7 +85,12 @@ comparing before buying.
      price the person taps, unless that text is in JD's price font (then a picture).
      A plain request for a JD item lands on JD's home page: its slogan title
      ("京东(JD.COM)-正品低价…") and its own description are no item's, and give way to
-     the product page's name and description.
+     the product page's name and description. An item that kept such a page's words
+     (or words that don't name the product its page names) gets its page's words when
+     Check Price, the pipeline or the shop page sheet reads the page
+     (`replaceStandInPage`): the AI title and summary made from the old ones are
+     dropped and the item is understood again. Its derived version stays, so another
+     device's copy of the old ones doesn't win the sync.
      JD shows its prices only to signed-in people, so a JD link with none asks for
      the sign-in. A PDF
      of the page wouldn't do: its text is the page's text, pictures and odd fonts

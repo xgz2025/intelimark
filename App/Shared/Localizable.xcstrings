@@ -954,13 +954,13 @@
         }
       }
     },
-    "Check Price opens the shop's page on this device, as a browser shows it, without your sign-in. For a price only you see (a member price, a shop's app), open the page in Safari and tap Laterwise, or read it from a screenshot." : {
+    "Check Price reads the shop's page on this device, as a browser shows it. If the shop shows its price only to signed-in people, or the price read isn't the one you'd pay, open the shop's page in Laterwise: sign in there, or pick the price on the page. A price only the shop's app shows can be read from a screenshot." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“查看价格”会在此设备上像浏览器一样打开商店网页，但不使用你的登录信息。对于只有你能看到的价格（会员价、商店 App 中的价格），请在 Safari 中打开网页并轻点 Laterwise，或从截屏读取。"
+            "value" : "“查看价格”会在此设备上像浏览器一样读取商店网页。如果商店只向已登录的用户显示价格，或读到的不是你要付的价格，请在 Laterwise 中打开商店网页：在那里登录，或在页面上点选价格。只在商店 App 中显示的价格可以从截屏读取。"
           }
         }
       }
@@ -4063,17 +4063,6 @@
         }
       }
     },
-    "Open the page, then tap Laterwise in Safari's toolbar or Share menu" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开网页，然后轻点 Safari 浏览器工具栏或“共享”菜单中的 Laterwise"
-          }
-        }
-      }
-    },
     "Open this save before you decide" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6578,17 +6567,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "即将到来"
-          }
-        }
-      }
-    },
-    "Update from the Page in Safari" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Safari 浏览器中从网页更新"
           }
         }
       }

@@ -105,6 +105,10 @@ final class AppModel {
                 for (id, outcome) in outcomes {
                     await self?.announcePrice(of: id, outcome)
                 }
+                // A page read in place of one standing in for it (a shop's home page) is
+                // understood again: not kept waiting for the check's result.
+                let model = self
+                Task { await model?.processInbox() }
                 return outcomes
             }
         )
@@ -271,6 +275,8 @@ final class AppModel {
         for (id, outcome) in await priceChecker.check(ids) {
             await announcePrice(of: id, outcome)
         }
+        // Items whose pages were read again in place of others' are understood again.
+        await processInbox()
     }
 
     /// A price that reached its target is announced to everyone; a drop, to Pro.

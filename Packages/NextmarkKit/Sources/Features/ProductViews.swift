@@ -162,12 +162,6 @@ struct ProductPriceSection: View {
                 }
                 .help(Text("See the page here: answer the shop's checks or pick a size, then use the price it shows"))
             }
-            if let link, !opensOnlyInApp {
-                Link(destination: link) {
-                    Label("Update from the Page in Safari", systemImage: "safari")
-                }
-                .help(Text("Open the page, then tap Laterwise in Safari's toolbar or Share menu"))
-            }
             readFromPicture
         } header: {
             Text("Price")
@@ -176,7 +170,7 @@ struct ProductPriceSection: View {
                 if let checked = product?.checkedAt {
                     Text("Checked \(checked.formatted(.relative(presentation: .named))).")
                 }
-                Text("Check Price opens the shop's page on this device, as a browser shows it, without your sign-in. For a price only you see (a member price, a shop's app), open the page in Safari and tap Laterwise, or read it from a screenshot.")
+                Text("Check Price reads the shop's page on this device, as a browser shows it. If the shop shows its price only to signed-in people, or the price read isn't the one you'd pay, open the shop's page in Laterwise: sign in there, or pick the price on the page. A price only the shop's app shows can be read from a screenshot.")
             }
         }
         .confirmationDialog("Which Is the Price?", isPresented: $showsMentions, titleVisibility: .visible) {
