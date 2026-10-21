@@ -159,16 +159,21 @@ public enum ShopBrowser {
               || document.querySelector(".product-price-panel");
             if (!visible(element)) {
               // JD's price is what it sets in its own price font: the first such text near
-              // the top, grown to the amount with its currency sign.
+              // the top, grown to the amount with its currency sign. Digits, in a box no
+              // wider than a price's: not a row the font is set on for its title.
               element = null;
+              function amountLike(node) {
+                var box = visible(node);
+                return box && box.top < 1600 && box.width < 400 && /\d/.test(node.textContent || "");
+              }
               var fonted = document.querySelectorAll("[style*='JDZH']");
               for (var i = 0; i < fonted.length && !element; i++) {
-                if (visible(fonted[i]) && fonted[i].getBoundingClientRect().top < 1600) element = fonted[i];
+                if (amountLike(fonted[i])) element = fonted[i];
               }
               if (!element) {
                 var all = document.querySelectorAll("span, em, i, b, strong, div");
                 for (var j = 0; j < all.length && j < 4000 && !element; j++) {
-                  if (/JDZH/i.test(getComputedStyle(all[j]).fontFamily || "") && visible(all[j])) element = all[j];
+                  if (/JDZH/i.test(getComputedStyle(all[j]).fontFamily || "") && amountLike(all[j])) element = all[j];
                 }
               }
               for (var depth = 0; element && depth < 4; depth++) {
@@ -427,26 +432,47 @@ public enum ShopBrowser {
     }
 
     /// The price before the subsidy or discount `price` is after, as the page shows it
-    /// beside, small and gray: JD's Mac panel (`.product-price--gray`). Only one above
+    /// beside, small and gray or struck through: JD's Mac panel (`.product-price--gray`),
+    /// or the other amount in a shop's price box (Temu's `#goods_price`). Only one above
     /// the price, and not absurdly so.
     @MainActor
     public static func fullPrice(in view: WKWebView, above price: Double?) async -> Double? {
-        guard let price, ProductPage.isJD(view.url) else { return nil }
+        guard let price else { return nil }
+        if ProductPage.isJD(view.url) {
+            let script = """
+                var panel = document.querySelector(".product-price-panel");
+                var element = panel && panel.querySelector("[class*='product-price--gray']");
+                var box = element && element.getBoundingClientRect();
+                if (!box || box.width === 0 || box.height === 0) return null;
+                return {
+                  text: (element.textContent || "").replace(/\\s+/g, " ").trim(), scrambled: laterwiseScrambled(element),
+                  box: [box.left, box.top, box.width, box.height]
+                };
+                """
+            guard let found = try? await view.callAsyncJavaScript(scrambledScript + script, arguments: [:], in: nil, contentWorld: .defaultClient)
+                as? [String: Any],
+                let full = await self.price(of: found, in: view)?.price, full > price + 0.005, full < price * 3
+            else { return nil }
+            return full
+        }
+        // Each amount alone in the box, the one paid now among them.
         let script = """
-            var panel = document.querySelector(".product-price-panel");
-            var element = panel && panel.querySelector("[class*='product-price--gray']");
-            var box = element && element.getBoundingClientRect();
-            if (!box || box.width === 0 || box.height === 0) return null;
-            return {
-              text: (element.textContent || "").replace(/\\s+/g, " ").trim(), scrambled: laterwiseScrambled(element),
-              box: [box.left, box.top, box.width, box.height]
-            };
+            var box = document.querySelector("#goods_price");
+            if (!box) return [];
+            var one = /(US\\$|C\\$|A\\$|HK\\$|S\\$|NT\\$|R\\$|\\$|€|£|¥|￥|₩|₹|RMB)\\s?\\d|\\d\\s?(€|元|円)/g;
+            var amounts = [];
+            var parts = box.querySelectorAll("*");
+            for (var i = 0; i < parts.length && i < 300; i++) {
+              var text = (parts[i].textContent || "").replace(/\\s+/g, " ").trim();
+              if (text.length <= 40 && (text.match(one) || []).length === 1) amounts.push(text);
+            }
+            return amounts;
             """
-        guard let found = try? await view.callAsyncJavaScript(scrambledScript + script, arguments: [:], in: nil, contentWorld: .defaultClient)
-            as? [String: Any],
-            let full = await self.price(of: found, in: view)?.price, full > price + 0.005, full < price * 3
-        else { return nil }
-        return full
+        let amounts = (try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [String]) ?? []
+        return amounts
+            .compactMap { ShownPrice(script: ["price": $0, "source": "selector"])?.price }
+            .filter { $0 > price + 0.005 && $0 < price * 3 }
+            .max()
     }
 
     /// The page's words, for a price it labels as after a subsidy or a coupon.

@@ -65,7 +65,10 @@ comparing before buying.
 - **Where the price comes from**, most exact first:
   1. The page's data (schema.org, `product:price` and `og:price` tags, microdata).
   2. The price the page shows, read by `laterwisePrice()`
-     (`Extensions/Shared/ProductPrice.js`): the shop's own price element (Amazon,
+     (`Extensions/Shared/ProductPrice.js`): a price box with the old price and the
+     one paid now (Temu's `#goods_price`, its class names made anew each build: the
+     amount in the largest type, not struck through, the other one kept as the full
+     price), the shop's own price element (Amazon,
      Target, Shein, eBay, Walmart, Best Buy, AliExpress, Taobao/Tmall, JD, Zara,
      Uniqlo), else the largest currency amount near the product's name, not struck
      through and not a discount or coupon ("Save $5", "领券减¥1"); an amount set in

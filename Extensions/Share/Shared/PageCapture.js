@@ -105,6 +105,39 @@ function laterwisePrice() {
     var tag = document.querySelector("meta[property='product:price:currency'], meta[property='og:price:currency'], [itemprop='priceCurrency']");
     return tag ? clean(tag.getAttribute("content") || tag.textContent) || null : null;
   }
+  // A shop's price box holding the old price and the one paid now (Temu's #goods_price,
+  // whose class names are made up anew with each build): the amount in the largest
+  // type, not struck through (the old price, though the line may be drawn by a box
+  // around it).
+  var boxes = ["#goods_price"];
+  var oneAmount = /(US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d|\d\s?(€|元|円)/g;
+  function struck(element, box) {
+    for (var node = element; node && node !== box.parentElement; node = node.parentElement) {
+      var line = window.getComputedStyle(node);
+      if ((line.textDecorationLine || line.textDecoration || "").indexOf("line-through") >= 0) return true;
+    }
+    return false;
+  }
+  for (var b = 0; b < boxes.length; b++) {
+    var box = document.querySelector(boxes[b]);
+    if (!box) continue;
+    var shown = null;
+    var shownSize = 0;
+    var parts = box.querySelectorAll("*");
+    for (var p = 0; p < parts.length && p < 300; p++) {
+      var amount = priced(parts[p]);
+      if (!amount || (amount.match(oneAmount) || []).length !== 1 || struck(parts[p], box)) continue;
+      var partSize = parseFloat(window.getComputedStyle(parts[p]).fontSize) || 0;
+      for (var q = 0; q < parts[p].children.length; q++) {
+        partSize = Math.max(partSize, parseFloat(window.getComputedStyle(parts[p].children[q]).fontSize) || 0);
+      }
+      if (partSize > shownSize) {
+        shownSize = partSize;
+        shown = amount;
+      }
+    }
+    if (shown) return { price: shown, currency: currency(), source: "selector" };
+  }
   for (var i = 0; i < selectors.length; i++) {
     var found = priced(document.querySelector(selectors[i]));
     if (found) return { price: found, currency: currency(), source: "selector" };
