@@ -303,6 +303,9 @@ public struct ProductFields: Codable, Sendable, Hashable {
     /// the national subsidy; "券后", after a coupon). Kept beside `price`, which stays
     /// the one everyone pays, so shops compare alike.
     public var deal: Deal?
+    /// The price before the subsidy or discount `price` is after, as the page shows it
+    /// beside, small and gray (JD's "国补领后 ¥28,239", with ¥29,739 beside it).
+    public var fullPrice: Double?
 
     public static let maxHistory = 60
 
@@ -321,7 +324,7 @@ public struct ProductFields: Codable, Sendable, Hashable {
         name: String? = nil, brand: String? = nil, price: Double? = nil, currency: String? = nil,
         availability: String? = nil, description: String? = nil, imageURL: String? = nil, store: String? = nil,
         originalPrice: Double? = nil, priceHistory: [PricePoint]? = nil, checkedAt: Date? = nil, origin: FieldOrigin? = nil,
-        deal: Deal? = nil
+        deal: Deal? = nil, fullPrice: Double? = nil
     ) {
         self.name = name
         self.brand = brand
@@ -336,6 +339,7 @@ public struct ProductFields: Codable, Sendable, Hashable {
         self.checkedAt = checkedAt
         self.origin = origin
         self.deal = deal
+        self.fullPrice = fullPrice
     }
 
     /// The price change since it was saved, when there is one.

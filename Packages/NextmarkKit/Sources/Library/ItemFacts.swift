@@ -17,7 +17,7 @@ public struct ItemFact: Sendable, Equatable, Identifiable {
     public enum Label: String, Sendable, Equatable {
         case merchant, total, purchased, taken, location
         case author, publisher, published, created
-        case price, deal, priceWhenSaved, lowestPrice, priceChecked, store, brand, availability
+        case price, fullPrice, deal, priceWhenSaved, lowestPrice, priceChecked, store, brand, availability
         case starts, doors, ends, venue, address, phone, seat, bookingCode
         case cookTime, servings
         case saved
@@ -121,6 +121,10 @@ extension ItemRecord {
             // when it was checked: neither is repeated here.
             if product.changeSinceSaved != nil {
                 add(.priceWhenSaved, product.originalPrice.map { Self.money($0, currency: product.currency) }, source)
+            }
+            // What the price is before the subsidy or discount it's after.
+            if let full = product.fullPrice, let price = product.price, full > price + 0.005 {
+                add(.fullPrice, Self.money(full, currency: product.currency), .shownOnPage)
             }
             // A lower price on a condition, in the page's words ("国补后 ¥24,624").
             add(.deal, product.deal.map { "\($0.label) \(Self.money($0.price, currency: product.currency))" }, .shownOnPage)

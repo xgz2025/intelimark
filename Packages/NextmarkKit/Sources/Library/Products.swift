@@ -62,14 +62,18 @@ extension ItemRepository {
     }
 
     /// The page's description as a browser got it, when the page read without scripts
-    /// had none (it was a robot check, or the shop sends its tags only to browsers).
+    /// had none (it was a robot check, or the shop sends its tags only to browsers), or
+    /// had only the shop's description of itself (its home page's, where it sent a
+    /// request that wasn't signed in).
     public func fillPageDescription(_ text: String, forItem id: String, now: Date = Date()) async throws {
-        guard let description = TypedFields.describing(text) else { return }
+        guard !PageText.isShopBlurb(text), let description = TypedFields.describing(text) else { return }
         try await database.writer.write { db in
             guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
             var fields = item.typedFields ?? TypedFields()
-            guard fields.pageDescription == nil, fields.product?.description == nil else { return }
+            let replaceable = { (text: String?) in text.map(PageText.isShopBlurb) ?? true }
+            guard replaceable(fields.pageDescription), replaceable(fields.product?.description) else { return }
             fields.pageDescription = description
+            if fields.product?.description != nil { fields.product?.description = nil }
             item.typedFields = fields
             item.updatedAt = now
             try item.update(db)
@@ -77,9 +81,10 @@ extension ItemRepository {
     }
 
     /// The product's name as its page showed it, where the item has only a stand-in for
-    /// one: its link's host ("mobile.yangkeduo.com", "e.tb.cn"), its site's name, or a
-    /// shop's own name ("拼多多", "商品详情"). A name the person gave, or the app's
-    /// share gave ("「MacBook Air」"), stays.
+    /// one: its link's host ("mobile.yangkeduo.com", "e.tb.cn"), its site's name, a
+    /// shop's own name or slogan ("拼多多", "商品详情", "京东(JD.COM)-正品低价…"), or a
+    /// sign-in page's title ("京东-欢迎登录"). A name the person gave, or the app's share
+    /// gave ("「MacBook Air」"), stays.
     public func fillProductName(_ name: String, forItem id: String, now: Date = Date()) async throws {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard name.count >= 4, !PageText.namesOnlyTheShop(name) else { return }
@@ -89,11 +94,14 @@ extension ItemRepository {
             let standIns = Set([host, host.map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 }, item.siteName].compactMap { $0 })
             let isStandIn: (String?) -> Bool = { text in
                 guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return true }
-                return standIns.contains(text) || PageText.namesOnlyTheShop(text)
+                return standIns.contains(text) || PageText.namesOnlyTheShop(text) || PageText.isGate(title: text)
             }
             var changed = false
             if isStandIn(item.sourceTitle) {
                 item.sourceTitle = name
+                // A title made from what stood in for the page (the shop's home page, where
+                // the item's link led) isn't the product's either.
+                item.aiTitle = nil
                 changed = true
             }
             if var fields = item.typedFields, var product = fields.product, isStandIn(product.name) {
@@ -130,6 +138,24 @@ extension ItemRepository {
                   var product = fields.product, product.deal != deal
             else { return }
             product.deal = deal
+            fields.product = product
+            item.typedFields = fields
+            item.updatedAt = now
+            try item.update(db)
+        }
+    }
+
+    /// The price before the subsidy or discount the item's price is after, as the page
+    /// shows it beside, or none: what the page shows now. Only one above the price.
+    public func recordFullPrice(_ full: Double?, forItem id: String, now: Date = Date()) async throws {
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id), var fields = item.typedFields,
+                  var product = fields.product
+            else { return }
+            var full = full
+            if let value = full, value <= (product.price ?? .infinity) + 0.005 { full = nil }
+            guard product.fullPrice != full else { return }
+            product.fullPrice = full
             fields.product = product
             item.typedFields = fields
             item.updatedAt = now

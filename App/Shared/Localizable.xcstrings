@@ -2208,6 +2208,28 @@
         }
       }
     },
+    "Full Price" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原价"
+          }
+        }
+      }
+    },
+    "Full price %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原价 %@"
+          }
+        }
+      }
+    },
     "Gate" : {
       "extractionState" : "manual",
       "localizations" : {

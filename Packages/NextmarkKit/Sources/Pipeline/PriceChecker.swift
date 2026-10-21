@@ -71,7 +71,10 @@ public struct PriceChecker: Sendable {
             }
             if let name = page.name { try? await repository.fillProductName(name, forItem: itemID, now: now) }
             // The deal as the page shows it now: none when it showed its price without one.
-            if page.price != nil { try? await repository.recordDeal(page.deal, forItem: itemID, now: now) }
+            if page.price != nil {
+                try? await repository.recordDeal(page.deal, forItem: itemID, now: now)
+                try? await repository.recordFullPrice(page.fullPrice, forItem: itemID, now: now)
+            }
         }
         return page?.price
     }

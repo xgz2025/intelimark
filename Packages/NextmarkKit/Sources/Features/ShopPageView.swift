@@ -82,7 +82,7 @@ public enum ShopBrowser {
             return tag ? tag.getAttribute("content") : null;
             """
         let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
-        return text.flatMap(TypedFields.describing)
+        return text.flatMap { PageText.isShopBlurb($0) ? nil : TypedFields.describing($0) }
     }
 
     /// The product's name as the page shows it: its title tags, its headline, or the
@@ -404,6 +404,29 @@ public enum ShopBrowser {
         return JDPricePanel(price: await price(of: found, in: view))
     }
 
+    /// The price before the subsidy or discount `price` is after, as the page shows it
+    /// beside, small and gray: JD's Mac panel (`.product-price--gray`). Only one above
+    /// the price, and not absurdly so.
+    @MainActor
+    public static func fullPrice(in view: WKWebView, above price: Double?) async -> Double? {
+        guard let price, ProductPage.isJD(view.url) else { return nil }
+        let script = """
+            var panel = document.querySelector(".product-price-panel");
+            var element = panel && panel.querySelector("[class*='product-price--gray']");
+            var box = element && element.getBoundingClientRect();
+            if (!box || box.width === 0 || box.height === 0) return null;
+            return {
+              text: (element.textContent || "").replace(/\\s+/g, " ").trim(), scrambled: laterwiseScrambled(element),
+              box: [box.left, box.top, box.width, box.height]
+            };
+            """
+        guard let found = try? await view.callAsyncJavaScript(scrambledScript + script, arguments: [:], in: nil, contentWorld: .defaultClient)
+            as? [String: Any],
+            let full = await self.price(of: found, in: view)?.price, full > price + 0.005, full < price * 3
+        else { return nil }
+        return full
+    }
+
     /// The page's words, for a price it labels as after a subsidy or a coupon.
     @MainActor
     public static func deal(in view: WKWebView, below regular: Double?) async -> ProductFields.Deal? {
@@ -597,10 +620,12 @@ struct ShopPageSheet: View {
         let (description, name) = (page?.description, page?.name)
         // A deal below the price saved (the person may have typed theirs).
         let deal = page?.deal.flatMap { $0.price < price - 0.005 ? $0 : nil }
+        let full = page?.fullPrice.flatMap { $0 > price + 0.005 ? $0 : nil }
         performEdit {
             // Seen, and saved, by the person: theirs.
             _ = try await items.recordPrice(price, currency: currency, origin: .user, forItem: id)
             try await items.recordDeal(deal, forItem: id)
+            try await items.recordFullPrice(full, forItem: id)
             // Signed in, the page may name and describe the product as it didn't before.
             if let name { try await items.fillProductName(name, forItem: id) }
             if let description { try await items.fillPageDescription(description, forItem: id) }
@@ -618,6 +643,7 @@ final class ShopPage {
     @ObservationIgnored private(set) var description: String?
     @ObservationIgnored private(set) var name: String?
     @ObservationIgnored private(set) var deal: ProductFields.Deal?
+    @ObservationIgnored private(set) var fullPrice: Double?
 
     init() {
         view = WKWebView(frame: .zero, configuration: ShopBrowser.configuration())
@@ -660,6 +686,7 @@ final class ShopPage {
             description = await ShopBrowser.description(in: view) ?? description
             name = await ShopBrowser.productName(in: view) ?? name
             deal = await ShopBrowser.deal(in: view, below: price?.price)
+            fullPrice = await ShopBrowser.fullPrice(in: view, above: price?.price)
         }
     }
 }

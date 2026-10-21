@@ -56,6 +56,18 @@ struct ProductTests {
         try await items.fillPageDescription("Another description that is long enough to keep.", forItem: id, now: now)
         #expect(try await items.item(id: id)?.typedFields?.pageDescription?.hasPrefix("Find many great") == true)
 
+        // The shop's description of itself (its home page's) is replaced, and never kept.
+        let jd = try await product("Mac Studio M5 Max", price: 28239, url: "https://item.jd.com/100312409573.html")
+        try await items.fillPageDescription("京东JD.COM-专业的综合网上购物商城，为您提供正品低价的购物选择。", forItem: jd, now: now)
+        #expect(try await items.item(id: jd)?.typedFields?.pageDescription == nil)
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: jd) else { return }
+            item.typedFields?.pageDescription = "京东JD.COM-专业的综合网上购物商城，为您提供正品低价的购物选择。"
+            try item.update(db)
+        }
+        try await items.fillPageDescription("Apple Mac Studio 台式机，M5 Max 芯片，64GB 统一内存，1TB 固态硬盘。", forItem: jd, now: now)
+        #expect(try await items.item(id: jd)?.typedFields?.pageDescription?.hasPrefix("Apple Mac Studio") == true)
+
         // Too short to say anything: not kept.
         let lamp = try await product("Desk Lamp", price: 40, url: "https://shop.example.com/lamp")
         try await items.fillPageDescription("Lamp", forItem: lamp, now: now)
@@ -74,10 +86,31 @@ struct ProductTests {
         try await items.fillProductName("Apple MacBook Air 13 M4", forItem: given, now: now)
         #expect(try await items.item(id: given)?.typedFields?.product?.name == "Apple2026款MacBookAir")
 
+        // JD's home page's title, where the link led a request that wasn't signed in.
+        let slogan = try await product("京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！", price: 999, url: "https://item.jd.com/1.html")
+        try await items.fillProductName("Apple Mac Studio M5 Max 64G 1T 台式机", forItem: slogan, now: now)
+        let renamed = try #require(try await items.item(id: slogan))
+        #expect(renamed.typedFields?.product?.name == "Apple Mac Studio M5 Max 64G 1T 台式机")
+        #expect(renamed.sourceTitle == "Apple Mac Studio M5 Max 64G 1T 台式机")
+
         // The shop's own name isn't a product's.
         let pdd = try await product("mobile.yangkeduo.com", price: 99, url: "https://mobile.yangkeduo.com/goods.html?ps=x")
         try await items.fillProductName("拼多多", forItem: pdd, now: now)
         #expect(try await items.item(id: pdd)?.typedFields?.product?.name == "mobile.yangkeduo.com")
+    }
+
+    /// JD's "国补领后 ¥28,239" with ¥29,739 beside it: the full price is kept, and shown,
+    /// only above the price.
+    @Test func aFullPriceIsKeptOnlyAboveThePrice() async throws {
+        let id = try await product("Mac Studio M5 Max", price: 28239, url: "https://item.jd.com/100312409573.html")
+        try await items.recordFullPrice(29739, forItem: id, now: now)
+        let item = try #require(try await items.item(id: id))
+        #expect(item.typedFields?.product?.fullPrice == 29739)
+        #expect(item.card.fullPrice != nil)
+        try await items.recordFullPrice(28000, forItem: id, now: now)
+        let cleared = try #require(try await items.item(id: id))
+        #expect(cleared.typedFields?.product?.fullPrice == nil)
+        #expect(cleared.card.fullPrice == nil)
     }
 
     @Test func aShopsSignInIsAskedForUntilThePriceIsRead() async throws {

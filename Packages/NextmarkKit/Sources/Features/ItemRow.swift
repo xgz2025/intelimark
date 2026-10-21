@@ -89,6 +89,15 @@ struct ItemRow: View {
                             Text(figure)
                                 .font(.body.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(.primary)
+                            // Before the subsidy or discount, as shops show it: struck through.
+                            if let full = card.fullPrice {
+                                Text(full)
+                                    .font(.caption.monospacedDigit())
+                                    .strikethrough()
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .accessibilityLabel(Text("Full price \(full)"))
+                            }
                             if card.isUnderTarget {
                                 Label("Under target", systemImage: "checkmark.circle.fill")
                                     .labelStyle(BylineLabelStyle())

@@ -325,9 +325,18 @@ struct ItemDetailView: View {
                     .textSelection(.enabled)
                 Spacer(minLength: 0)
                 if let figure = card.figure {
-                    Text(figure)
-                        .font(.title2.bold().monospacedDigit())
-                        .foregroundStyle(.primary)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(figure)
+                            .font(.title2.bold().monospacedDigit())
+                            .foregroundStyle(.primary)
+                        if let full = card.fullPrice {
+                            Text(full)
+                                .font(.subheadline.monospacedDigit())
+                                .strikethrough()
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel(Text("Full price \(full)"))
+                        }
+                    }
                 }
             }
             if let byline = card.byline {
@@ -589,6 +598,7 @@ private struct FactRow: View {
         case .priceWhenSaved: "Price When Saved"
         case .lowestPrice: "Lowest Price"
         case .deal: "Deal Price"
+        case .fullPrice: "Full Price"
         case .priceChecked: "Price Checked"
         case .store: "Store"
         case .doors: "Doors Open"

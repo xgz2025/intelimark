@@ -171,15 +171,20 @@ public struct ItemExtractor: Sendable {
         if PageText.isGate(title: metadata.title) {
             return Extraction(siteName: metadata.siteName)
         }
+        // The shop's description of itself (its home page's) says nothing of the item.
+        let description = metadata.description.flatMap { PageText.isShopBlurb($0) ? nil : $0 }
         let tagged = ProductPage.product(
-            tags: tags, title: metadata.title, description: metadata.description,
+            tags: tags, title: metadata.title, description: description,
             imageURL: metadata.imageURL?.absoluteString, siteName: metadata.siteName
         )
         // A shop's page that shows the product only to signed-in people: its title and
         // description are the shop's (Pinduoduo's "拼多多"), not the product's.
         if ProductPage.isShop(baseURL), ProductPage.namesOnlyTheShop(metadata.title), tagged?.price == nil,
            SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD) == nil {
-            return Extraction(siteName: metadata.siteName ?? metadata.title)
+            // The shop's name, not its slogan ("京东(JD.COM)-正品低价…").
+            let shop = metadata.title?.split(whereSeparator: { "|-–—·:：_".contains($0) }).first
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            return Extraction(siteName: metadata.siteName ?? shop)
         }
         let words = ReadableText.extract(fromHTML: html)
         return Extraction(
@@ -190,11 +195,11 @@ public struct ItemExtractor: Sendable {
             // real address).
             canonicalURL: metadata.canonicalURL ?? baseURL,
             heroImageURL: metadata.imageURL,
-            contentText: words ?? metadata.description,
+            contentText: words ?? description,
             structured: ProductPage.withDeal(ProductPage.described(
-                ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD), with: tagged), by: metadata.description
+                ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD), with: tagged), by: description
             ), in: words),
-            pageDescription: metadata.description
+            pageDescription: description
         )
     }
 

@@ -197,6 +197,7 @@ struct ProductPriceTests {
         #expect(ProductPage.namesOnlyTheShop("拼多多 - 拼多多商城"))
         #expect(ProductPage.namesOnlyTheShop("商品详情页"))
         #expect(ProductPage.namesOnlyTheShop("京东(JD.COM)"))
+        #expect(ProductPage.namesOnlyTheShop("京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！"))
         #expect(!ProductPage.namesOnlyTheShop("MacBook Pro M5 1T 深空黑 - 京东"))
         #expect(!ProductPage.namesOnlyTheShop(nil))
 
@@ -209,6 +210,19 @@ struct ProductPriceTests {
         #expect(page.title == nil)
         #expect(page.pageDescription == nil)
         #expect(page.siteName == "拼多多")
+
+        // JD's home page, where it sends a request that isn't signed in: its name, not its slogan.
+        let home = """
+            <html><head><title>京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！</title>
+            <meta name="description" content="京东JD.COM-专业的综合网上购物商城，为您提供正品低价的购物选择、优质便捷的服务体验。">
+            </head><body><p>家用电器 手机 运营商 数码 电脑 办公</p></body></html>
+            """
+        let jd = ItemExtractor.extraction(fromHTML: home, baseURL: URL(string: "https://www.jd.com/")!)
+        #expect(jd.title == nil)
+        #expect(jd.pageDescription == nil)
+        #expect(jd.siteName == "京东(JD.COM)")
+        #expect(PageText.isShopBlurb("京东JD.COM-专业的综合网上购物商城，为您提供正品低价的购物选择。"))
+        #expect(!PageText.isShopBlurb("Apple Mac Studio M5 Max 64G 1T 台式机"))
 
         // The same title on a page that isn't a shop's is kept.
         let other = ItemExtractor.extraction(fromHTML: html, baseURL: URL(string: "https://news.example.com/pdd")!)

@@ -34,6 +34,8 @@ public struct ItemCard: Sendable, Equatable {
     /// A lower price the shop labels as after a subsidy or a coupon ("国补后 ¥24,624"),
     /// beside the price everyone pays.
     public var deal: String?
+    /// The price before the subsidy or discount the price is after ("¥29,739").
+    public var fullPrice: String?
     /// The shop shows it only to signed-in people, and the person hasn't signed in yet.
     public var needsSignIn = false
     /// Only the shop's app shows it (Pinduoduo's 多多买菜): no web page to read.
@@ -99,6 +101,9 @@ extension ItemRecord {
             }
             if let target = targetPrice, let price = product?.price, price <= target { card.isUnderTarget = true }
             card.deal = product?.deal.map { "\($0.label) \(Self.money($0.price, currency: product?.currency))" }
+            if let full = product?.fullPrice, let price = product?.price, full > price + 0.005 {
+                card.fullPrice = Self.money(full, currency: product?.currency)
+            }
             card.snippet = Self.distinct(product?.description ?? fields?.pageDescription ?? summary, from: card.title)
             return card
         default:

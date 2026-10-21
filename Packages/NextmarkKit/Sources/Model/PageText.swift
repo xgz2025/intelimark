@@ -63,11 +63,20 @@ public enum PageText {
             "拼多多", "拼多多商城", "淘宝", "淘宝网", "手机淘宝", "手机淘宝网", "天猫", "天猫tmall", "天猫tmallcom", "tmall",
             "天猫商城", "京东", "京东商城", "京东jd", "jd", "jdcom", "京东jdcom", "商品详情", "商品详情页", "宝贝详情",
             "pinduoduo", "taobao", "taobaocom", "temu", "shein",
+            // Its slogan, as JD's home page has it: "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！".
+            "正品低价品质保障配送及时轻松购物", "多快好省", "理想生活上天猫",
         ]
         let parts = title.split(whereSeparator: { "|-–—·:：_".contains($0) })
             .map { $0.filter { $0.isLetter || $0.isNumber } }
             .filter { !$0.isEmpty }
         return !parts.isEmpty && parts.allSatisfy(generic.contains)
+    }
+
+    /// A shop's description of itself, not of a product: what its home page says, where
+    /// it sends a browser that isn't signed in ("京东JD.COM-专业的综合网上购物商城…").
+    public static func isShopBlurb(_ text: String?) -> Bool {
+        guard let text, !text.isEmpty else { return false }
+        return text.firstMatch(of: #/综合网上购物商城|正品低价、品质保障|拼多多是国内|亚洲较大的网上交易平台|理想生活上天猫/#) != nil
     }
 
     public static func isFurniture(_ line: String) -> Bool {

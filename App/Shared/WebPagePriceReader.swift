@@ -109,6 +109,7 @@ enum WebPagePriceReader {
         // None shown (Taobao's page needs a sign-in): the one in the shop's own link.
         let linkPrice = price == nil ? ProductPage.linkPrice(in: view.url ?? url) ?? ProductPage.linkPrice(in: url) : nil
         let deal = await ShopBrowser.deal(in: view, below: (price ?? linkPrice)?.price) ?? pictureDeal
+        let fullPrice = await ShopBrowser.fullPrice(in: view, above: price?.price)
         if let price {
             let way = price.origin == .page ? "price element" : fromPicture ? "picture" : "layout"
             logger.info("Read a price on \(host, privacy: .public) (\(way, privacy: .public))")
@@ -142,7 +143,7 @@ enum WebPagePriceReader {
         guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil || signInRequired else { return nil }
         return RenderedPage(
             price: price, text: text, description: description, linkPrice: linkPrice, name: name, deal: deal,
-            signInRequired: signInRequired
+            fullPrice: fullPrice, signInRequired: signInRequired
         )
     }
 

@@ -333,6 +333,9 @@ public actor PipelineRunner {
                 if let deal = page.deal {
                     try await repository.recordDeal(deal, forItem: job.itemID, now: now)
                 }
+                if let full = page.fullPrice {
+                    try await repository.recordFullPrice(full, forItem: job.itemID, now: now)
+                }
                 // The shop shows it only to signed-in people: the item asks for the sign-in.
                 if price == nil, page.signInRequired {
                     try await repository.markNeedsSignIn(forItem: job.itemID, now: now)
