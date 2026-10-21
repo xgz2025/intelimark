@@ -111,6 +111,9 @@ extension PagePictureReader {
     /// sometimes read as something else ("·6989.00"): then the first amount with cents in
     /// the first line is the price, the element being the shop's price.
     public static func price(inElementText lines: [String]) -> ShownPrice? {
+        // Not a coupon's or a promotion's amount ("立减40元"), as everywhere prices are read.
+        let skipped = #/券|减|返|红包|满|福利包|抽奖|年卡|赠品/#
+        let lines = lines.filter { $0.firstMatch(of: skipped) == nil }
         let joined = lines.joined().filter { !$0.isWhitespace }
         guard !joined.isEmpty, !joined.contains(where: { "?？\u{FFFD}".contains($0) }) else { return nil }
         if let (price, currency) = PriceText.find(in: joined) {

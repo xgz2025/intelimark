@@ -53,6 +53,14 @@ struct ProductPriceTests {
         // Its small sign misread: the amount with cents on its first line still is the price.
         #expect(PagePictureReader.price(inElementText: ["·6989.00", "OK 5200", "400"]) == ShownPrice(price: 6989, currency: "CNY", origin: .shown))
         #expect(PagePictureReader.price(inElementText: ["OK 5200"]) == nil)
+        // A coupon in the picture isn't the price (JD's wallet: "立减40元").
+        #expect(PagePictureReader.price(inElementText: ["30", "优惠券", "立减40元", "白条"]) == nil)
+
+        // 多多买菜 links lead only to a page urging Pinduoduo's mini program.
+        #expect(ShopLink.opensOnlyInApp(URL(string:
+            "https://mobile.yangkeduo.com/ywgnpxpt.html?should_forward_type=1&goods_sn=EALTcA&_p_page=vgt_downgrade_share_landing"
+        )))
+        #expect(!ShopLink.opensOnlyInApp(URL(string: "https://mobile.yangkeduo.com/goods.html?ps=70qpoiXfER")))
         #expect(ProductPage.isJD(URL(string: "https://item.m.jd.com/product/5542832.html")))
         #expect(ProductPage.isJD(URL(string: "https://3.cn/381xL-iJ")))
         #expect(!ProductPage.isJD(URL(string: "https://www.jdsports.com/p/1")))

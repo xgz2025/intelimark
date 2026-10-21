@@ -148,6 +148,9 @@ comparing before buying.
 - A shop is known by its host (`ProductPage.isShop`), less the hosts in its domain that
   aren't its shop: a place shared from Apple Maps (maps.apple.com) is a place, not
   something to buy.
+- Some items only a shop's app shows: Pinduoduo's 多多买菜 shares lead to a page urging
+  its mini program (`ShopLink.opensOnlyInApp`). They aren't read from the web; the row
+  says **In App Only** and the Price section points to a screenshot.
 - A shop link whose page was the shop's sign-in is marked (`TypedFields.needsSignIn`):
   its row says **Sign In** and its Price section offers **Sign In on the Shop's
   Page…**, until a price is recorded.

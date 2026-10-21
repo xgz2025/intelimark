@@ -36,6 +36,8 @@ public struct ItemCard: Sendable, Equatable {
     public var deal: String?
     /// The shop shows it only to signed-in people, and the person hasn't signed in yet.
     public var needsSignIn = false
+    /// Only the shop's app shows it (Pinduoduo's 多多买菜): no web page to read.
+    public var opensOnlyInApp = false
     /// A product at or under the price the person wants it at.
     public var isUnderTarget = false
     /// What it is, in a line or two.
@@ -47,6 +49,7 @@ extension ItemRecord {
         let fields = typedFields
         var card = ItemCard(style: .note, title: displayTitle)
         card.needsSignIn = fields?.needsSignIn == true && fields?.product?.price == nil
+        card.opensOnlyInApp = fields?.product?.price == nil && ShopLink.opensOnlyInApp(canonicalURL.flatMap { URL(string: $0) })
 
         switch saveType {
         case .travel:

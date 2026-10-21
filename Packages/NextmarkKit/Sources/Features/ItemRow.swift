@@ -71,7 +71,13 @@ struct ItemRow: View {
                         .foregroundStyle(card.style == .web ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                         .lineLimit(2)
                     Spacer(minLength: 0)
-                    if card.figure == nil, card.needsSignIn {
+                    if card.figure == nil, card.opensOnlyInApp {
+                        Label("In App Only", systemImage: "iphone")
+                            .labelStyle(.titleAndIcon)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.orange)
+                            .help(Text("Only the shop's app shows this item"))
+                    } else if card.figure == nil, card.needsSignIn {
                         Label("Sign In", systemImage: "person.crop.circle.badge.exclamationmark")
                             .labelStyle(.titleAndIcon)
                             .font(.caption.weight(.semibold))

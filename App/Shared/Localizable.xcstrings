@@ -2384,6 +2384,17 @@
         }
       }
     },
+    "In App Only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅限 App"
+          }
+        }
+      }
+    },
     "In Laterwise" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3894,6 +3905,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开"
+          }
+        }
+      }
+    },
+    "Only the shop's app shows this item" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有商店的 App 显示此商品"
+          }
+        }
+      }
+    },
+    "Only the shop's app shows this item (多多买菜), so Laterwise can't read it from the web. Take a screenshot of it in the app and read the price from that." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有商店的 App 显示此商品（多多买菜），Laterwise 无法从网页读取。请在 App 中截图，再从截图读取价格。"
           }
         }
       }

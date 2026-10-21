@@ -57,10 +57,19 @@ struct ProductPriceSection: View {
     private var link: URL? { item.canonicalURL.flatMap { URL(string: $0) } }
 
     private var needsSignIn: Bool { item.typedFields?.needsSignIn == true && product?.price == nil }
+    /// Only the shop's app shows it (多多买菜): no page to open here, only a screenshot to read.
+    private var opensOnlyInApp: Bool { ShopLink.opensOnlyInApp(link) }
 
     var body: some View {
         Section {
-            if needsSignIn {
+            if opensOnlyInApp, product?.price == nil {
+                Label(
+                    "Only the shop's app shows this item (多多买菜), so Laterwise can't read it from the web. Take a screenshot of it in the app and read the price from that.",
+                    systemImage: "iphone"
+                )
+                .font(.callout)
+                .foregroundStyle(.orange)
+            } else if needsSignIn {
                 Label(
                     "The shop shows this item only to people signed in. Sign in once on its page here: Laterwise remembers it and reads the price.",
                     systemImage: "person.crop.circle.badge.exclamationmark"
@@ -135,7 +144,7 @@ struct ProductPriceSection: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            if link != nil {
+            if link != nil, !opensOnlyInApp {
                 Button {
                     // From the window's root where there is one: a sheet from this section
                     // was presented again on every redraw of the list.
@@ -153,7 +162,7 @@ struct ProductPriceSection: View {
                 }
                 .help(Text("See the page here: answer the shop's checks or pick a size, then use the price it shows"))
             }
-            if let link {
+            if let link, !opensOnlyInApp {
                 Link(destination: link) {
                     Label("Update from the Page in Safari", systemImage: "safari")
                 }
