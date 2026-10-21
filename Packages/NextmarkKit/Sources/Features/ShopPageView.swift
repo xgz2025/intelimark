@@ -164,7 +164,7 @@ public enum ShopBrowser {
               element = null;
               function amountLike(node) {
                 var box = visible(node);
-                return box && box.top < 1600 && box.width < 400 && /\d/.test(node.textContent || "");
+                return box && box.top < 1600 && box.width < 400 && /\\d/.test(node.textContent || "");
               }
               var fonted = document.querySelectorAll("[style*='JDZH']");
               for (var i = 0; i < fonted.length && !element; i++) {
