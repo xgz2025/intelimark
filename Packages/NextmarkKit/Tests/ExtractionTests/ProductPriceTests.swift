@@ -47,6 +47,12 @@ struct ProductPriceTests {
         #expect(reading.price == ShownPrice(price: 1820.5, currency: "CNY", origin: .shown))
         #expect(reading.deal == ProductFields.Deal(price: 1638.45, label: "到手价"))
         #expect(PagePictureReader.reading(of: [PagePictureReader.Line(text: "¥2??89", height: 0.04, top: 0.2)]).price == nil)
+
+        // JD's price element, its parts set apart: read together, in yuan.
+        #expect(PagePictureReader.price(inElementText: ["¥ 1820", ".50"]) == ShownPrice(price: 1820.5, currency: "CNY", origin: .shown))
+        #expect(ProductPage.isJD(URL(string: "https://item.m.jd.com/product/5542832.html")))
+        #expect(ProductPage.isJD(URL(string: "https://3.cn/381xL-iJ")))
+        #expect(!ProductPage.isJD(URL(string: "https://www.jdsports.com/p/1")))
     }
 
     /// Chinese shops label a lower price on a condition: kept beside the price, in their words.

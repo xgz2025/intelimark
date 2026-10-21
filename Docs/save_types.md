@@ -74,7 +74,12 @@ comparing before buying.
      no price is read from them, and a promotion's price ("1元福利包…¥1.00") is never
      the product's. Then a picture of the page's top, taken in memory and read on the
      device (`PagePictureReader`), gives the price a person sees: the amount in the
-     largest type, by the same rules (it asks "Correct?"). Nothing of it is kept. A PDF
+     largest type, by the same rules (it asks "Correct?"). Nothing of it is kept.
+     JD sets its price's digits in a font of its own (JDZH-Regular-Price), so on JD
+     the page's text is never read for the price: a picture of its price element
+     (`#main_price` on the phone, `.product-price-panel` on the Mac), enlarged, is.
+     JD shows its prices only to signed-in people, so a JD link with none asks for
+     the sign-in. A PDF
      of the page wouldn't do: its text is the page's text, pictures and odd fonts
      included. It runs in Safari (the Laterwise button and Share) on the page as the
      person sees it, and in the app's own WebKit page for Check Price and for shop

@@ -79,7 +79,8 @@ enum WebPagePriceReader {
         // the page shows, read on this device.
         var fromPicture = false
         var pictureDeal: ProductFields.Deal?
-        if price == nil, !loader.failed, !Task.isCancelled, !PageText.isGate(title: view.title),
+        // Not JD's: signed out, its page shows promotions where the price would be.
+        if price == nil, !loader.failed, !Task.isCancelled, !PageText.isGate(title: view.title), !ProductPage.isJD(view.url ?? url),
            let reading = await ShopBrowser.pictureReading(of: view) {
             price = reading.price
             pictureDeal = reading.deal
@@ -124,7 +125,9 @@ enum WebPagePriceReader {
             }
             #endif
         }
-        let signInRequired = price == nil && PageText.isGate(title: view.title)
+        // JD shows its prices only to signed-in people; Pinduoduo and Taobao send others
+        // to their sign-in.
+        let signInRequired = price == nil && (PageText.isGate(title: view.title) || ProductPage.isJD(view.url ?? url))
         guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil || signInRequired else { return nil }
         return RenderedPage(
             price: price, text: text, description: description, linkPrice: linkPrice, name: name, deal: deal,

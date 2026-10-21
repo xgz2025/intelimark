@@ -42,6 +42,12 @@ public enum ProductPage {
         return shopHosts.contains { shop in dotted.contains("." + shop + (shop.hasSuffix(".") ? "" : ".")) }
     }
 
+    /// JD's pages, its short links (3.cn) included.
+    public static func isJD(_ url: URL?) -> Bool {
+        guard let host = url?.host()?.lowercased() else { return false }
+        return ["jd.com", "jd.hk", "3.cn"].contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
     /// A shop page title that names only the shop (`PageText.namesOnlyTheShop`).
     public static func namesOnlyTheShop(_ title: String?) -> Bool {
         PageText.namesOnlyTheShop(title)

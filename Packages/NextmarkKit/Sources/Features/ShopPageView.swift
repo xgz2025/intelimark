@@ -46,6 +46,9 @@ public enum ShopBrowser {
     /// The price the page shows now, if any.
     @MainActor
     public static func price(in view: WKWebView) async -> ShownPrice? {
+        // JD sets its price's digits in a font of its own (JDZH-Regular-Price): the
+        // characters in the page aren't the digits it shows. A picture of its price is.
+        if ProductPage.isJD(view.url) { return await pictureOfPriceElement(in: view) }
         guard let script else { return nil }
         // In Laterwise's own script world: the page's scripts can't see or change it.
         let result = try? await view.callAsyncJavaScript(
@@ -108,17 +111,53 @@ public enum ShopBrowser {
     /// whose text gave none, where the shop draws its digits as pictures (JD).
     @MainActor
     public static func pictureReading(of view: WKWebView) async -> PagePictureReader.Reading? {
-        guard view.bounds.width > 0, view.bounds.height > 0 else { return nil }
+        let top = CGRect(x: 0, y: 0, width: view.bounds.width, height: min(view.bounds.height, 1400))
+        guard let data = await picture(of: view, rect: top, scale: 1) else { return nil }
+        return await PagePictureReader.read(picture: data)
+    }
+
+    /// The price in the shop's own price element, read from a picture of it (enlarged, so
+    /// small digits read well): JD's on the phone (`#main_price`, in `#priceWrap`) and on
+    /// the Mac (`.product-price-panel`).
+    @MainActor
+    static func pictureOfPriceElement(in view: WKWebView) async -> ShownPrice? {
+        let script = """
+            var element = document.querySelector("#main_price, #priceWrap, .product-price-panel");
+            if (!element) return null;
+            var box = element.getBoundingClientRect();
+            return box.width > 0 && box.height > 0 ? [box.left, box.top, box.width, box.height] : null;
+            """
+        guard let box = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [Double],
+              box.count == 4
+        else { return nil }
+        // The page's coordinates start below what covers the view's top (a bar); a margin
+        // around the element keeps the digits in, should they be a little off.
+        var offset = 0.0
+        #if os(iOS)
+        offset = view.scrollView.adjustedContentInset.top
+        #endif
+        let element = CGRect(x: box[0], y: box[1] + offset, width: box[2], height: box[3]).insetBy(dx: -8, dy: -24)
+        let rect = element.intersection(view.bounds)
+        guard !rect.isNull, rect.width > 0, rect.height > 0, let data = await picture(of: view, rect: rect, scale: 3) else {
+            return nil
+        }
+        return await PagePictureReader.readPrice(picture: data)
+    }
+
+    /// A picture of part of the page as it shows it, `scale` times its size: PNG data.
+    @MainActor
+    private static func picture(of view: WKWebView, rect: CGRect, scale: CGFloat) async -> Data? {
+        guard rect.width > 0, rect.height > 0 else { return nil }
         let configuration = WKSnapshotConfiguration()
-        configuration.rect = CGRect(x: 0, y: 0, width: view.bounds.width, height: min(view.bounds.height, 1400))
+        configuration.rect = rect
+        configuration.snapshotWidth = NSNumber(value: Double(rect.width * scale))
         guard let image = try? await view.takeSnapshot(configuration: configuration) else { return nil }
         #if os(iOS)
-        guard let data = image.pngData() else { return nil }
+        return image.pngData()
         #else
-        guard let tiff = image.tiffRepresentation, let data = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
-        else { return nil }
+        guard let tiff = image.tiffRepresentation else { return nil }
+        return NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
         #endif
-        return await PagePictureReader.read(picture: data)
     }
 
     /// The page's words, for a price it labels as after a subsidy or a coupon.
@@ -286,7 +325,8 @@ final class ShopPage {
             tick += 1
             if let found = await ShopBrowser.price(in: view) {
                 price = found
-            } else if tick % 3 == 0, let reading = await ShopBrowser.pictureReading(of: view), let found = reading.price {
+            } else if tick % 3 == 0, !ProductPage.isJD(view.url), let reading = await ShopBrowser.pictureReading(of: view),
+                      let found = reading.price {
                 // None in the page's text (JD draws some prices as pictures): what the
                 // person sees, read from a picture of it every few seconds.
                 price = found
