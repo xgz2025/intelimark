@@ -32,4 +32,14 @@ struct GatePageTests {
         #expect(!PageText.isGate(title: "Ease2o (32oz) – Black"))
         #expect(!PageText.isGate(title: nil))
     }
+
+    /// JD's instalment plan, "￥10.80 x 3期", isn't a product's name.
+    @Test func aPriceIsNoName() {
+        #expect(PageText.isPriceLike("￥10.80 x 3期"))
+        #expect(PageText.isPriceLike("¥ 299"))
+        #expect(PageText.isPriceLike("12 × 3期"))
+        #expect(!PageText.isPriceLike("光明优倍牛奶280ml 3.6g蛋白质 低温鲜奶组合装"))
+        #expect(!PageText.isPriceLike("Apple Mac Studio M5 Max 64G 1T"))
+        #expect(!PageText.isPriceLike(nil))
+    }
 }

@@ -72,6 +72,13 @@ public enum PageText {
         return !parts.isEmpty && parts.allSatisfy(generic.contains)
     }
 
+    /// Text that's a price or a payment plan, not a name: "￥10.80 x 3期" (JD's
+    /// instalments), "¥ 299".
+    public static func isPriceLike(_ text: String?) -> Bool {
+        guard let text, !text.isEmpty else { return false }
+        return text.firstMatch(of: #/[¥￥$€£]\s*\d|[x×*]\s*\d+\s*期|^[^\p{L}]*$/#) != nil
+    }
+
     /// A shop's description of itself, not of a product: what its home page says, where
     /// it sends a browser that isn't signed in ("京东JD.COM-专业的综合网上购物商城…").
     public static func isShopBlurb(_ text: String?) -> Bool {

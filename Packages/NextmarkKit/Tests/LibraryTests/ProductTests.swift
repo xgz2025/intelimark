@@ -93,6 +93,13 @@ struct ProductTests {
         #expect(renamed.typedFields?.product?.name == "Apple Mac Studio M5 Max 64G 1T 台式机")
         #expect(renamed.sourceTitle == "Apple Mac Studio M5 Max 64G 1T 台式机")
 
+        // A price taken for a name gives way, and is never taken for one.
+        let plan = try await product("￥10.80 x 3期", price: 31.9, url: "https://item.jd.com/10235704280310.html")
+        try await items.fillProductName("光明优倍牛奶280ml 低温鲜奶组合装", forItem: plan, now: now)
+        #expect(try await items.item(id: plan)?.typedFields?.product?.name == "光明优倍牛奶280ml 低温鲜奶组合装")
+        try await items.fillProductName("￥10.80 x 3期", forItem: plan, now: now)
+        #expect(try await items.item(id: plan)?.typedFields?.product?.name == "光明优倍牛奶280ml 低温鲜奶组合装")
+
         // The shop's own name isn't a product's.
         let pdd = try await product("mobile.yangkeduo.com", price: 99, url: "https://mobile.yangkeduo.com/goods.html?ps=x")
         try await items.fillProductName("拼多多", forItem: pdd, now: now)

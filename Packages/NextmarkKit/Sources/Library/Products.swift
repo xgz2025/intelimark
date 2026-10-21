@@ -137,18 +137,20 @@ extension ItemRepository {
     /// The product's name as its page showed it, where the item has only a stand-in for
     /// one: its link's host ("mobile.yangkeduo.com", "e.tb.cn"), its site's name, a
     /// shop's own name or slogan ("拼多多", "商品详情", "京东(JD.COM)-正品低价…"), or a
-    /// sign-in page's title ("京东-欢迎登录"). A name the person gave, or the app's share
-    /// gave ("「MacBook Air」"), stays.
+    /// sign-in page's title ("京东-欢迎登录"), or a price ("￥10.80 x 3期"). A name the
+    /// person gave, or the app's share gave ("「MacBook Air」"), stays.
     public func fillProductName(_ name: String, forItem id: String, now: Date = Date()) async throws {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard name.count >= 4, !PageText.namesOnlyTheShop(name) else { return }
+        guard name.count >= 4, !PageText.namesOnlyTheShop(name), !PageText.isPriceLike(name) else { return }
         try await database.writer.write { db in
             guard var item = try ItemRecord.fetchOne(db, key: id), item.userTitle == nil else { return }
             let host = item.canonicalURL.flatMap { URL(string: $0)?.host() }
             let standIns = Set([host, host.map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 }, item.siteName].compactMap { $0 })
             let isStandIn: (String?) -> Bool = { text in
                 guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return true }
+                // A price taken for a name ("￥10.80 x 3期") is one too.
                 return standIns.contains(text) || PageText.namesOnlyTheShop(text) || PageText.isGate(title: text)
+                    || PageText.isPriceLike(text)
             }
             var changed = false
             if isStandIn(item.sourceTitle) {

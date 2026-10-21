@@ -61,6 +61,9 @@ struct ProductPriceTests {
             == ShownPrice(price: 28239, currency: "CNY", origin: .shown))
         #expect(PagePictureReader.price(inElementText: ["c Studio M5 Max 64G", "·28239", "1마침", "国补领后价", "¥2", "领户 V15"])
             == ShownPrice(price: 28239, currency: "CNY", origin: .shown))
+        // The next line's digits aren't the price's; its cents are.
+        #expect(PagePictureReader.price(inElementText: ["$31.9", "1마격•"])?.price == 31.9)
+        #expect(PagePictureReader.price(inElementText: ["¥1110 日常价"]) == ShownPrice(price: 1110, currency: "CNY", origin: .shown))
         // Cents on a line of their own aren't a price with a misread sign.
         #expect(PagePictureReader.price(inElementText: ["¥", "1820", ".50"]) == ShownPrice(price: 1820.5, currency: "CNY", origin: .shown))
         // A coupon in the picture isn't the price (JD's wallet: "立减40元").

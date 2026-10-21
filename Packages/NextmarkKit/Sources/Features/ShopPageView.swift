@@ -105,15 +105,18 @@ public enum ShopBrowser {
     public static func productName(in view: WKWebView) async -> String? {
         let script = """
             var shopOnly = /^(拼多多|拼多多商城|淘宝|淘宝网|手机淘宝|天猫|京东|商品详情页?|宝贝详情|登录)$/;
+            // A price or a payment plan isn't a name ("￥10.80 x 3期").
+            var priceLike = /[¥￥$€£]\\s*\\d|[x×*]\\s*\\d+\\s*期/;
             function name(text) {
               text = (text || "").replace(/\\s+/g, " ").trim();
-              return text.length >= 6 && text.length <= 160 && !shopOnly.test(text) ? text : null;
+              return text.length >= 6 && text.length <= 160 && !shopOnly.test(text) && !priceLike.test(text) ? text : null;
             }
             var og = document.querySelector("meta[property='og:title']");
             var found = og && name(og.getAttribute("content"));
             if (found) return found;
             // Pinduoduo's class names change with each build; its name is the text one may select.
-            var selectors = ["h1", "span.enable-select", "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
+            // JD's Mac page names its product in .sku-title-name (in .sku-title).
+            var selectors = [".sku-title-name", ".sku-title", "h1", "span.enable-select", "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
               "[class*='goods-title']", "[class*='goodsTitle']", "[class*='item-title']", "[class*='itemTitle']",
               "[class*='ItemTitle']", "[class*='product-name']", "[class*='productName']", "[class*='mainTitle']",
               "[class*='MainTitle']"];
@@ -130,7 +133,7 @@ public enum ShopBrowser {
             return name(document.title);
             """
         let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
-        return text.flatMap { PageText.namesOnlyTheShop($0) ? nil : ProductName.cleaned($0) }
+        return text.flatMap { PageText.namesOnlyTheShop($0) || PageText.isPriceLike($0) ? nil : ProductName.cleaned($0) }
     }
 
     /// The price as a picture of the page's top shows it (`PagePictureReader`): for a page

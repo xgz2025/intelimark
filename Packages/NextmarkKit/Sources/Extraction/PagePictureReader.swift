@@ -106,8 +106,10 @@ extension PagePictureReader {
 #endif
 
 extension PagePictureReader {
-    /// The price in a price element's recognized lines, read together without spaces
-    /// ("¥ 1820 .50", parts set apart). A "¥" there is yuan: it's read on Chinese shops'
+    /// The price in a price element's recognized lines: the first line with one ("¥1110
+    /// 日常价"), and not the next line's digits ("$31.9 | 1마격" is 31.9), unless the
+    /// next line is its cents ("¥ 1820 | .50"); else the lines read together without
+    /// spaces ("¥ | 1820 | .50"). A "¥" there is yuan: it's read on Chinese shops'
     /// pages (JD's). The sign is small and sometimes read as something else: a line
     /// that's only such a sign and an amount ("·28239") is the price when it comes before
     /// any other (JD's Mac panel: "·28239 | 国补领后价 | ¥29739", the full price small
@@ -119,8 +121,11 @@ extension PagePictureReader {
         let joined = lines.joined()
         guard !joined.isEmpty, !joined.contains(where: { "?？\u{FFFD}".contains($0) }) else { return nil }
         let signed = #/^[^\w.,+\-]{1,2}(\d[\d,]*(?:\.\d{1,2})?)$/#
-        for line in lines {
-            if PriceText.find(in: line) != nil { break }
+        for (index, line) in lines.enumerated() {
+            if let (price, currency) = PriceText.find(in: line) {
+                if lines.indices.contains(index + 1), lines[index + 1].hasPrefix(".") { break }
+                return ShownPrice(price: price, currency: currency == nil || currency == "JPY" ? "CNY" : currency, origin: .shown)
+            }
             if let match = line.wholeMatch(of: signed), let price = PriceText.amount(String(match.output.1)) {
                 return ShownPrice(price: price, currency: "CNY", origin: .shown)
             }

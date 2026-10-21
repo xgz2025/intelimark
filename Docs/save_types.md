@@ -90,7 +90,9 @@ comparing before buying.
      Check Price, the pipeline or the shop page sheet reads the page
      (`replaceStandInPage`): the AI title and summary made from the old ones are
      dropped and the item is understood again. Its derived version stays, so another
-     device's copy of the old ones doesn't win the sync.
+     device's copy of the old ones doesn't win the sync. JD's Mac page names the
+     product in `.sku-title-name`; a price or a payment plan ("￥10.80 x 3期") is never
+     taken for a name, and one taken earlier gives way.
      JD shows its prices only to signed-in people, so a JD link with none asks for
      the sign-in. A PDF
      of the page wouldn't do: its text is the page's text, pictures and odd fonts
