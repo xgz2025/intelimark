@@ -214,6 +214,10 @@ struct ProductTests {
         let home = try await groups.createGroup(title: "Home", itemIDs: [sofa, rug], now: now)
         try await groups.setPriceWatch(.weekly, forGroup: home, now: now)
         try await items.setPriceWatch(.off, forItem: rug, now: now)
+        // Saved now: a product never checked counts from when it was saved.
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE item SET createdAt = ?", arguments: [now])
+        }
 
         let watched = try await items.watchedProducts()
         #expect(Set(watched.map(\.id)) == [lamp, chair, sofa])
@@ -236,6 +240,9 @@ struct ProductTests {
     @Test func productsLaterwiseCantReadAreRemindedOf() async throws {
         let bag = try await product("Bag", price: 299, url: "https://detail.tmall.com/item.htm?id=1")
         try await items.setPriceWatch(.daily, forItem: bag, now: now)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE item SET createdAt = ?", arguments: [now])
+        }
         #expect(try await items.priceCheckReminders(now: now).isEmpty)
         try await database.writer.write { db in
             guard var item = try ItemRecord.fetchOne(db, key: bag) else { return }
