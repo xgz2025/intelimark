@@ -249,11 +249,11 @@ struct GroupDetailView: View {
                                 Text("Daily").tag(PriceWatch.daily)
                                 Text("Weekly").tag(PriceWatch.weekly)
                             } label: {
-                                Label("Price Watch", systemImage: "clock.arrow.circlepath")
+                                Label("Auto Price Watch", systemImage: "clock.arrow.circlepath")
                             }
                             .pickerStyle(.menu)
                         } else {
-                            Button("Price Watch…", systemImage: "clock.arrow.circlepath") { showsWatchPaywall = true }
+                            Button("Auto Price Watch…", systemImage: "clock.arrow.circlepath") { showsWatchPaywall = true }
                         }
                     }
                     if pro?.isPro == true {
@@ -280,13 +280,13 @@ struct GroupDetailView: View {
             }
         }
         .sheet(isPresented: $showsPaywall) {
-            ProPaywallView(reason: "Free keeps \(FreeTier.smartGroups) smart groups. Pro keeps as many as you like.")
+            ProPaywallView(feature: .smartGroups)
         }
         .sheet(isPresented: $showsWatchPaywall) {
-            ProPaywallView(reason: "Price Watch checks your saved products' prices daily or weekly and tells you when they drop. It's part of Pro.")
+            ProPaywallView(feature: .priceWatch)
         }
         .sheet(isPresented: $showsAddItemsPaywall) {
-            ProPaywallView(reason: "Adding saves from Later right in a group is part of Pro. On Free, choose Select in Later, then Add to Group.")
+            ProPaywallView(feature: .addFromLater)
         }
         .sheet(isPresented: $showsAddItems) {
             AddItemsSheet(groupID: groupID, memberIDs: Set(detail.members.map(\.item.id)), services: services)
@@ -411,7 +411,7 @@ private struct BriefSection: View {
             if !isPro {
                 Text("An overview of this group, its key points, open questions and next steps.")
                     .foregroundStyle(.secondary)
-                ProUpsellRow(text: "Get Briefs with Pro", reason: "Briefs sum up each group for you.")
+                ProUpsellRow(text: "Get Briefs with Pro", feature: .briefs)
             } else if let brief = group.brief {
                 Text(brief.overview)
                 if !brief.keyPoints.isEmpty {
@@ -578,7 +578,7 @@ struct SuggestionsView: View {
         }
         .navigationTitle("Suggested Groups")
         .sheet(isPresented: $showsPaywall) {
-            ProPaywallView(reason: "Free keeps \(FreeTier.smartGroups) smart groups. Pro keeps as many as you like.")
+            ProPaywallView(feature: .smartGroups)
         }
         .task {
             for await summaries in services.groups.summaries(states: [.suggested]).ignoringErrors() {

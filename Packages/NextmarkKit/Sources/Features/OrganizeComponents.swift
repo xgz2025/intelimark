@@ -23,6 +23,14 @@ final class RowSheets {
     var addToGroup: ItemLink?
     var addAction: ItemLink?
     var shopPage: ShopPageRequest?
+    var paywall: PaywallRequest?
+}
+
+/// The paywall, from the window's root: from a list's row or section it was presented
+/// again on every redraw of the list, and flickered as it closed.
+struct PaywallRequest: Identifiable {
+    let id = UUID()
+    let feature: ProFeature
 }
 
 extension EnvironmentValues {

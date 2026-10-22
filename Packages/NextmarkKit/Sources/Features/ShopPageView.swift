@@ -137,6 +137,30 @@ public enum ShopBrowser {
         return try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
     }
 
+    /// The seller's shop on a marketplace's page: JD's (`.top-name` on the Mac,
+    /// `.shopNameInfo .name` on the phone), Taobao's and Tmall's (a `.shopName--…` span
+    /// whose title holds it, in `.shopNameWrap--…`), or a Tmall brand store's logo
+    /// (`li.logo` in `.banner-box`), by its picture's or link's name.
+    @MainActor
+    public static func shopName(in view: WKWebView) async -> String? {
+        guard ShopLink.isChineseMarketplace(view.url) else { return nil }
+        let script = """
+            function said(node) {
+              if (!node) return null;
+              var text = (node.getAttribute("title") || node.getAttribute("alt") || node.textContent || "").replace(/\\s+/g, " ").trim();
+              return text.length >= 2 && text.length <= 40 ? text : null;
+            }
+            var places = ["[class*='shopNameWrap'] [class*='shopName--']", "[class*='shopName--']", ".top-name",
+              ".shopNameInfo .name", ".banner-box li.logo img", ".banner-box li.logo a", "li.logo.first img", "li.logo.first a"];
+            for (var i = 0; i < places.length; i++) {
+              var name = said(document.querySelector(places[i]));
+              if (name) return name;
+            }
+            return null;
+            """
+        return try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+    }
+
     /// The product's name as the page shows it: its title tags, its headline, or the
     /// element shops name their goods with; never the shop's own name.
     @MainActor
@@ -716,7 +740,7 @@ struct ShopPageSheet: View {
         // Where the person tapped the price: looked at first on this shop's pages.
         if let pickedSpot { PriceSpots().remember(pickedSpot.path, forHost: pickedSpot.host) }
         let (items, id, currency) = (services.items, item.id, currency)
-        let (description, name, text, image) = (page?.description, page?.name, page?.text, page?.image)
+        let (description, name, text, image, store) = (page?.description, page?.name, page?.text, page?.image, page?.store)
         let refresh = services.refresh
         // A deal below the price saved (the person may have typed theirs).
         let deal = page?.deal.flatMap { $0.price < price - 0.005 ? $0 : nil }
@@ -734,6 +758,7 @@ struct ShopPageSheet: View {
             if let name { try await items.fillProductName(name, forItem: id) }
             if let description { try await items.fillPageDescription(description, forItem: id) }
             if let image { try await items.fillImage(image, forItem: id) }
+            if let store { try await items.fillStore(store, forItem: id) }
             if replaced { await refresh() }
         }
         dismiss()
@@ -752,6 +777,8 @@ final class ShopPage {
     @ObservationIgnored private(set) var fullPrice: Double?
     /// The product's picture, for an item saved without one (`fillImage`).
     @ObservationIgnored private(set) var image: String?
+    /// The seller's shop on a marketplace (`fillStore`).
+    @ObservationIgnored private(set) var store: String?
     /// The page's words, for an item whose words were another page's (`replaceStandInPage`).
     @ObservationIgnored private(set) var text: String?
 
@@ -799,6 +826,7 @@ final class ShopPage {
             fullPrice = await ShopBrowser.fullPrice(in: view, above: price?.price)
             if tick % 4 == 1 || text == nil { text = await ShopBrowser.pageText(in: view) ?? text }
             if image == nil, !PageText.isGate(title: view.title) { image = await ShopBrowser.productImage(in: view) }
+            if store == nil, !PageText.isGate(title: view.title) { store = await ShopBrowser.shopName(in: view) }
         }
     }
 }

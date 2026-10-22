@@ -381,15 +381,18 @@ public struct RenderedPage: Sendable, Equatable {
     public var fullPrice: Double?
     /// The product's picture as the page showed it (an absolute web address).
     public var imageURL: String?
+    /// The seller's shop on a marketplace's page ("光明京东自营旗舰店").
+    public var store: String?
     /// The page was the shop's sign-in: it shows the product only to signed-in people.
     public var signInRequired = false
 
     public init(
         price: ShownPrice?, text: String?, description: String? = nil, linkPrice: ShownPrice? = nil,
         name: String? = nil, deal: ProductFields.Deal? = nil, fullPrice: Double? = nil, imageURL: String? = nil,
-        signInRequired: Bool = false
+        store: String? = nil, signInRequired: Bool = false
     ) {
         self.signInRequired = signInRequired
+        self.store = store
         self.imageURL = imageURL
         self.fullPrice = fullPrice
         self.price = price

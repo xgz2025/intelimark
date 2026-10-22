@@ -342,6 +342,9 @@ public actor PipelineRunner {
                 if let image = page.imageURL {
                     try await repository.fillImage(image, forItem: job.itemID, now: now)
                 }
+                if let store = page.store {
+                    try await repository.fillStore(store, forItem: job.itemID, now: now)
+                }
                 if let full = page.fullPrice {
                     try await repository.recordFullPrice(full, forItem: job.itemID, now: now)
                 }

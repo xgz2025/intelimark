@@ -250,6 +250,17 @@
         }
       }
     },
+    "A group's products checked at once, and the same product from several shops put together to compare." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次查看分组中所有商品的价格，并将不同商店的同一商品放在一起比较。"
+          }
+        }
+      }
+    },
     "A link is saved as its page. Anything else is kept as a note." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -470,6 +481,17 @@
         }
       }
     },
+    "Add from Later in a group" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在分组中从“稍后”添加"
+          }
+        }
+      }
+    },
     "Add Items" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -532,17 +554,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加到分组…"
-          }
-        }
-      }
-    },
-    "Adding saves from Later right in a group is part of Pro. On Free, choose Select in Later, then Add to Group." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "直接在分组中从“稍后”添加项目是 Pro 功能。免费版可在“稍后”中轻点“选择”，然后选择“添加到分组”。"
           }
         }
       }
@@ -800,6 +811,28 @@
         }
       }
     },
+    "Auto Price Watch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动价格追踪"
+          }
+        }
+      }
+    },
+    "Auto Price Watch…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动价格追踪…"
+          }
+        }
+      }
+    },
     "Availability" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -884,17 +917,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "简报"
-          }
-        }
-      }
-    },
-    "Briefs sum up each group for you." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "简报会为你总结每个分组。"
           }
         }
       }
@@ -1020,13 +1042,13 @@
         }
       }
     },
-    "Check Price reads the shop's page on this device, as a browser shows it. If the shop shows its price only to signed-in people, or the price read isn't the one you'd pay, open the shop's page in Laterwise: sign in there, or pick the price on the page. A price only the shop's app shows can be read from a screenshot." : {
+    "Check Price reads the shop's page on this device, as a browser shows it. If the shop shows its price only to signed-in people, or the price read isn't the one you'd pay, open the shop's page: sign in there, or pick the price on the page. A price only the shop's app shows can be read from a screenshot." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“查看价格”会在此设备上像浏览器一样读取商店网页。如果商店只向已登录的用户显示价格，或读到的不是你要付的价格，请在 Laterwise 中打开商店网页：在那里登录，或在页面上点选价格。只在商店 App 中显示的价格可以从截屏读取。"
+            "value" : "“查看价格”会在此设备上像浏览器一样读取商店网页。如果商店只向已登录的用户显示价格，或读到的不是你要付的价格，请打开商店网页：在那里登录，或在页面上点选价格。只在商店 App 中显示的价格可以从截屏读取。"
           }
         }
       }
@@ -1075,6 +1097,17 @@
         }
       }
     },
+    "Checks it daily or weekly, and tells you when it drops" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天或每周查看价格，降价时通知你"
+          }
+        }
+      }
+    },
     "Choose a screenshot of the product's page; Laterwise reads its prices on this Mac" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1082,6 +1115,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择商品页面的截屏；Laterwise 会在这台 Mac 上读取其中的价格"
+          }
+        }
+      }
+    },
+    "Choose saves from Later right in your own groups. On Free, add them from Later with Select." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接在你自己的分组中选择“稍后”里的项目。免费版可在“稍后”中通过“选择”添加。"
           }
         }
       }
@@ -1192,6 +1236,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "比较并做决定"
+          }
+        }
+      }
+    },
+    "Compare prices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比较价格"
           }
         }
       }
@@ -2160,17 +2215,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你保存的每张门票和每个行程均可免费提醒，也可以单独更改。即使在免打扰时段，提醒也会按时送达。"
-          }
-        }
-      }
-    },
-    "Free keeps %lld smart groups. Pro keeps as many as you like." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "免费版保留 %lld 个智能分组，Pro 不限数量。"
           }
         }
       }
@@ -3260,6 +3304,17 @@
         }
       }
     },
+    "Manual Price Check" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手动查看价格"
+          }
+        }
+      }
+    },
     "Mark as Done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3399,17 +3454,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "适时提醒"
-          }
-        }
-      }
-    },
-    "Moments bring saves back when they matter." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "适时提醒会在需要时把保存的内容带回你眼前。"
           }
         }
       }
@@ -4206,13 +4250,13 @@
         }
       }
     },
-    "Open Shop Page in Laterwise…" : {
+    "Open Shop Page…" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Laterwise 中打开商店网页…"
+            "value" : "打开商店网页…"
           }
         }
       }
@@ -4580,50 +4624,6 @@
         }
       }
     },
-    "Price Watch" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "价格追踪"
-          }
-        }
-      }
-    },
-    "Price Watch checks the price daily or weekly while Laterwise is open, and tells you when it drops. Where the shop needs you to look (a sign-in, its app), Laterwise reminds you instead." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“价格追踪”会在 Laterwise 打开时每天或每周查看价格，并在降价时通知你。如果商店需要你亲自查看（需要登录或只在其 App 中显示），Laterwise 会改为提醒你。"
-          }
-        }
-      }
-    },
-    "Price Watch checks your saved products' prices daily or weekly and tells you when they drop. It's part of Pro." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“价格追踪”会每天或每周查看你存储的商品价格，并在降价时通知你。这是 Pro 功能。"
-          }
-        }
-      }
-    },
-    "Price Watch…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "价格追踪…"
-          }
-        }
-      }
-    },
     "Price When Saved" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4657,17 +4657,6 @@
         }
       }
     },
-    "Pro" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro"
-          }
-        }
-      }
-    },
     "Pro adds Moments, Briefs and unlimited smart groups. Saving, search, sync and the Weekly Review are always free." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4675,17 +4664,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pro 增加适时提醒、简报和无限智能分组。保存、搜索、同步和每周回顾始终免费。"
-          }
-        }
-      }
-    },
-    "Pro checks a whole group's prices at once, and every day on its own." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro 可以一次查看整个分组的价格，并且每天自动查看。"
           }
         }
       }
@@ -6747,6 +6725,17 @@
         }
       }
     },
+    "Unlock with Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升级 Pro 解锁"
+          }
+        }
+      }
+    },
     "Untitled" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7172,6 +7161,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "来自保存内容和计划的下一步行动。"
+          }
+        }
+      }
+    },
+    "Your saved products' prices checked daily or weekly, with a note when one drops, and a reminder where the shop wants you to look yourself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天或每周查看你存储的商品价格，降价时通知你；如果商店需要你亲自查看，则会提醒你。"
           }
         }
       }

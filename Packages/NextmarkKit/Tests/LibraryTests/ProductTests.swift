@@ -159,6 +159,26 @@ struct ProductTests {
         #expect(try await items.item(id: lamp)?.heroImageURL == nil)
     }
 
+    /// A marketplace's seller ("光明京东自营旗舰店") replaces the marketplace's own name,
+    /// and its page's words aren't shown with the product.
+    @Test func aMarketplacesSellerIsItsShop() async throws {
+        let milk = try await product("光明优倍有机鲜牛奶", price: 36.9, url: "https://item.jd.com/100269213062.html")
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: milk) else { return }
+            item.typedFields?.product?.store = "京东(JD.COM)"
+            item.summary = "你好，jd_user 已买到的宝贝 同款最低价"
+            try item.update(db)
+        }
+        try await items.fillStore("光明京东自营旗舰店", forItem: milk, now: now)
+        let item = try #require(try await items.item(id: milk))
+        #expect(item.typedFields?.product?.store == "光明京东自营旗舰店")
+        #expect(item.card.byline == "光明京东自营旗舰店")
+        #expect(item.card.snippet == nil)
+        // A shop the item names already stays.
+        try await items.fillStore("另一家店", forItem: milk, now: now)
+        #expect(try await items.item(id: milk)?.typedFields?.product?.store == "光明京东自营旗舰店")
+    }
+
     /// JD's "国补领后 ¥28,239" with ¥29,739 beside it: the full price is kept, and shown,
     /// only above the price.
     @Test func aFullPriceIsKeptOnlyAboveThePrice() async throws {

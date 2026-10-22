@@ -104,7 +104,10 @@ extension ItemRecord {
             if let full = product?.fullPrice, let price = product?.price, full > price + 0.005 {
                 card.fullPrice = Self.money(full, currency: product?.currency)
             }
-            card.snippet = Self.distinct(product?.description ?? fields?.pageDescription ?? summary, from: card.title)
+            // A Chinese marketplace's page says nothing more of the product than its name.
+            if !ShopLink.isChineseMarketplace(canonicalURL.flatMap { URL(string: $0) }) {
+                card.snippet = Self.distinct(product?.description ?? fields?.pageDescription ?? summary, from: card.title)
+            }
             return card
         default:
             break

@@ -64,6 +64,38 @@ struct ProductPriceSection: View {
     private var opensOnlyInApp: Bool { ShopLink.opensOnlyInApp(link) }
 
     var body: some View {
+        Group {
+            priceSection
+            manualCheckSection
+        }
+        .confirmationDialog("Which Is the Price?", isPresented: $showsMentions, titleVisibility: .visible) {
+            ForEach(pictureMentions, id: \.self) { mention in
+                Button {
+                    record(mention)
+                } label: {
+                    Text(verbatim: "\(ItemRecord.money(mention.price, currency: mention.currency ?? product?.currency)) · \(mention.line)")
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Prices read from the picture. Pick the one you'd pay now.")
+        }
+        .sheet(isPresented: $showsShopPage) {
+            if let link {
+                ShopPageSheet(item: item, url: link, services: services)
+            }
+        }
+        .sheet(isPresented: $showsWatchPaywall) {
+            ProPaywallView(feature: .priceWatch)
+        }
+        .onAppear { targetText = Self.text(for: item.targetPrice) }
+        .onChange(of: item.targetPrice) { _, price in
+            if !isEditingTarget { targetText = Self.text(for: price) }
+        }
+    }
+
+    /// The price now, the one wanted, Auto Price Watch and the price's history.
+    private var priceSection: some View {
         Section {
             if opensOnlyInApp, product?.price == nil {
                 Label(
@@ -110,7 +142,7 @@ struct ProductPriceSection: View {
                     .foregroundStyle(status.reached ? .green : .secondary)
                     .font(.callout)
             }
-            priceWatch
+            autoPriceWatch
             if let history = product?.priceHistory, history.count >= 2 {
                 Chart(history, id: \.at) { point in
                     LineMark(x: .value("Date", point.at), y: .value("Price", point.price))
@@ -132,82 +164,84 @@ struct ProductPriceSection: View {
                 .frame(height: 140)
                 .accessibilityLabel(Text("Price history"))
             }
-            Button {
-                check()
-            } label: {
-                HStack {
-                    Label("Check Price", systemImage: "arrow.clockwise")
-                    Spacer()
-                    if isChecking { ProgressView().controlSize(.small) }
-                }
+        } header: {
+            Text("Price")
+        } footer: {
+            if let checked = product?.checkedAt {
+                Text("Checked \(checked.formatted(.relative(presentation: .named))).")
             }
-            .disabled(isChecking || item.canonicalURL == nil)
-            .help(Text("Read the shop's page again for its current price"))
+        }
+    }
+
+    /// Checking the price by hand: Laterwise reads the page now, the person looks at it
+    /// in Laterwise, or a screenshot is read. One width for all three.
+    private var manualCheckSection: some View {
+        Section {
+            VStack(spacing: 8) {
+                Button {
+                    check()
+                } label: {
+                    HStack {
+                        Label("Check Price", systemImage: "arrow.clockwise")
+                        Spacer()
+                        if isChecking { ProgressView().controlSize(.small) }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .disabled(isChecking || item.canonicalURL == nil)
+                .help(Text("Read the shop's page again for its current price"))
+                if link != nil, !opensOnlyInApp {
+                    Button {
+                        // From the window's root where there is one: a sheet from this section
+                        // was presented again on every redraw of the list.
+                        if let rowSheets, let link {
+                            rowSheets.shopPage = ShopPageRequest(item: item, url: link)
+                        } else {
+                            showsShopPage = true
+                        }
+                    } label: {
+                        HStack {
+                            if needsSignIn {
+                                Label("Sign In on the Shop's Page…", systemImage: "person.crop.circle")
+                            } else {
+                                Label("Open Shop Page…", systemImage: "globe")
+                            }
+                            Spacer()
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .help(Text("See the page here: answer the shop's checks or pick a size, then use the price it shows"))
+                }
+                readFromPicture
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
             if let result {
                 Text(result)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            if link != nil, !opensOnlyInApp {
-                Button {
-                    // From the window's root where there is one: a sheet from this section
-                    // was presented again on every redraw of the list.
-                    if let rowSheets, let link {
-                        rowSheets.shopPage = ShopPageRequest(item: item, url: link)
-                    } else {
-                        showsShopPage = true
-                    }
-                } label: {
-                    if needsSignIn {
-                        Label("Sign In on the Shop's Page…", systemImage: "person.crop.circle")
-                    } else {
-                        Label("Open Shop Page in Laterwise…", systemImage: "globe")
-                    }
-                }
-                .help(Text("See the page here: answer the shop's checks or pick a size, then use the price it shows"))
-            }
-            readFromPicture
         } header: {
-            Text("Price")
+            Text("Manual Price Check")
         } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                if let checked = product?.checkedAt {
-                    Text("Checked \(checked.formatted(.relative(presentation: .named))).")
-                }
-                Text("Check Price reads the shop's page on this device, as a browser shows it. If the shop shows its price only to signed-in people, or the price read isn't the one you'd pay, open the shop's page in Laterwise: sign in there, or pick the price on the page. A price only the shop's app shows can be read from a screenshot.")
-                Text("Price Watch checks the price daily or weekly while Laterwise is open, and tells you when it drops. Where the shop needs you to look (a sign-in, its app), Laterwise reminds you instead.")
-            }
-        }
-        .confirmationDialog("Which Is the Price?", isPresented: $showsMentions, titleVisibility: .visible) {
-            ForEach(pictureMentions, id: \.self) { mention in
-                Button {
-                    record(mention)
-                } label: {
-                    Text(verbatim: "\(ItemRecord.money(mention.price, currency: mention.currency ?? product?.currency)) · \(mention.line)")
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Prices read from the picture. Pick the one you'd pay now.")
-        }
-        .sheet(isPresented: $showsShopPage) {
-            if let link {
-                ShopPageSheet(item: item, url: link, services: services)
-            }
-        }
-        .sheet(isPresented: $showsWatchPaywall) {
-            ProPaywallView(reason: "Price Watch checks your saved products' prices daily or weekly and tells you when they drop. It's part of Pro.")
-        }
-        .onAppear { targetText = Self.text(for: item.targetPrice) }
-        .onChange(of: item.targetPrice) { _, price in
-            if !isEditingTarget { targetText = Self.text(for: price) }
+            Text("Check Price reads the shop's page on this device, as a browser shows it. If the shop shows its price only to signed-in people, or the price read isn't the one you'd pay, open the shop's page: sign in there, or pick the price on the page. A price only the shop's app shows can be read from a screenshot.")
         }
     }
 
-    /// How often the price is checked (Pro): the product's own setting, or Default
-    /// (its group's, else Daily with a target price, else Off).
+    /// Opens the paywall from the window's root, where there is one.
+    private func showPaywall(_ feature: ProFeature) {
+        if let rowSheets {
+            rowSheets.paywall = PaywallRequest(feature: feature)
+        } else {
+            showsWatchPaywall = true
+        }
+    }
+
+    /// Auto Price Watch, how often the price is checked (Pro): the product's own setting,
+    /// or Default (its group's, else Daily with a target price, else Off). Without Pro,
+    /// a button that says what it does and opens the paywall.
     @ViewBuilder
-    private var priceWatch: some View {
+    private var autoPriceWatch: some View {
         if pro?.isPro == true {
             let (items, id) = (services.items, item.id)
             Picker(selection: Binding(
@@ -220,7 +254,7 @@ struct ProductPriceSection: View {
                 Text("Weekly").tag(PriceWatch?.some(.weekly))
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Price Watch")
+                    Text("Auto Price Watch")
                     if item.priceWatch == nil {
                         Text(item.targetPrice == nil ? LocalizedStringKey("Its group's setting, else off") : "Daily: it has a target price")
                             .font(.caption)
@@ -229,15 +263,24 @@ struct ProductPriceSection: View {
                 }
             }
         } else {
-            Button {
-                showsWatchPaywall = true
+            LabeledContent {
+                Button {
+                    showPaywall(.priceWatch)
+                } label: {
+                    Label("Unlock with Pro", systemImage: "sparkles")
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .help(Text("Check this price daily or weekly with Pro"))
             } label: {
-                LabeledContent("Price Watch") {
-                    Text("Pro").foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Auto Price Watch")
+                    Text("Checks it daily or weekly, and tells you when it drops")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
-            .buttonStyle(.plain)
-            .help(Text("Check this price daily or weekly with Pro"))
         }
     }
 
@@ -281,6 +324,7 @@ struct ProductPriceSection: View {
             Spacer()
             if isReading { ProgressView().controlSize(.small) }
         }
+        .frame(maxWidth: .infinity)
     }
 
     private func readPrices(in data: Data?) async {
@@ -485,7 +529,7 @@ struct GroupPriceCheckButton: View {
             }
         }
         .sheet(isPresented: $showsPaywall) {
-            ProPaywallView(reason: "Pro checks a whole group's prices at once, and every day on its own.")
+            ProPaywallView(feature: .groupPrices)
         }
     }
 

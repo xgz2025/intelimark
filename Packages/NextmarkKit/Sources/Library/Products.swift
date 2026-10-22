@@ -196,6 +196,29 @@ extension ItemRepository {
         }
     }
 
+    /// The seller's shop on a marketplace's page ("光明京东自营旗舰店"), in place of the
+    /// marketplace's own name or none.
+    public func fillStore(_ name: String, forItem id: String, now: Date = Date()) async throws {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.count >= 2, !PageText.isTabLabel(name), !PageText.isPriceLike(name) else { return }
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id), var fields = item.typedFields, var product = fields.product,
+                  product.store != name
+            else { return }
+            let (host, siteName) = (item.canonicalURL.flatMap { URL(string: $0)?.host() }, item.siteName)
+            let isStandIn = { (text: String?) -> Bool in
+                guard let text, !text.isEmpty else { return true }
+                return text == host || text == siteName || PageText.namesOnlyTheShop(text)
+            }
+            guard isStandIn(product.store) else { return }
+            product.store = name
+            fields.product = product
+            item.typedFields = fields
+            item.updatedAt = now
+            try item.update(db)
+        }
+    }
+
     /// The shop's page sent Laterwise to its sign-in: the item says so until it's read.
     public func markNeedsSignIn(forItem id: String, now: Date = Date()) async throws {
         try await database.writer.write { db in

@@ -360,7 +360,9 @@ struct ItemDetailView: View {
     static func snippet(for item: ItemRecord, card: ItemCard) -> String? {
         let candidate: String? = switch card.style {
         case .receipt, .travel: nil
-        case .product: item.typedFields?.product?.description ?? item.typedFields?.pageDescription ?? item.summary
+        // A Chinese marketplace's page says nothing more of the product than its name.
+        case .product: ShopLink.isChineseMarketplace(item.canonicalURL.flatMap { URL(string: $0) }) ? nil
+            : item.typedFields?.product?.description ?? item.typedFields?.pageDescription ?? item.summary
         case .photo: item.imageDescription ?? item.summary
         // A summary Apple Intelligence wrote, else the page's own description (as search
         // results show it), else the first words.

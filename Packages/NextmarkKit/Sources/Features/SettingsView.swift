@@ -78,7 +78,7 @@ public struct SettingsView: View {
             ReminderDefaultsSection(onChange: onChange)
             Section {
                 if pro?.isPro != true {
-                    ProUpsellRow(text: "Date reminders come with Pro", reason: "Moments bring saves back when they matter.")
+                    ProUpsellRow(text: "Date reminders come with Pro", feature: .moments)
                 }
                 NotificationAccessRow(isNeeded: (momentsEnabled && pro?.isPro == true) || reviewEnabled || showAndTripReminders)
                 // Off, not on-but-locked, until it's theirs to turn on.

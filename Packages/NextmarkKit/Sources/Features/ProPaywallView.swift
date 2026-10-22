@@ -13,18 +13,29 @@ import StoreKit
 import Store
 import Intelligence
 
+/// What Pro adds, one line each on the paywall.
+public enum ProFeature: CaseIterable, Sendable {
+    case priceWatch, moments, briefs, smartGroups, groupPrices, addFromLater
+}
+
 /// Laterwise Pro (PRD P4): what it adds, the three ways to get it, and Restore.
 /// Capture, search and the library are never behind it.
 public struct ProPaywallView: View {
-    /// What the person was trying to do, shown first.
-    let reason: LocalizedStringKey?
+    /// What the person was trying to do: listed first among Pro's features, marked.
+    let feature: ProFeature?
     @Environment(ProAccess.self) private var pro: ProAccess?
     @Environment(\.dismiss) private var dismiss
     @State private var isAwaitingApproval = false
     @State private var purchaseError: String?
 
-    public init(reason: LocalizedStringKey? = nil) {
-        self.reason = reason
+    public init(feature: ProFeature? = nil) {
+        self.feature = feature
+    }
+
+    /// The feature asked about first, then the rest in their order.
+    private var features: [ProFeature] {
+        guard let feature else { return ProFeature.allCases }
+        return [feature] + ProFeature.allCases.filter { $0 != feature }
     }
 
     public var body: some View {
@@ -34,19 +45,19 @@ public struct ProPaywallView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Laterwise Pro")
                             .font(.largeTitle.bold())
-                        Text(reason ?? "From saved to done.")
+                        Text("From saved to done.")
                             .font(.title3)
                             .foregroundStyle(.secondary)
                     }
-                    VStack(alignment: .leading, spacing: 14) {
-                        ProFeatureRow(symbol: "bell.badge", title: "Moments") {
-                            Text("Reminders the evening before an event, the day before a sale ends, before a trip, and on the day an action is due.")
-                        }
-                        ProFeatureRow(symbol: "doc.text.magnifyingglass", title: "Briefs") {
-                            Text("Each group summed up: an overview, key points, open questions and next steps.")
-                        }
-                        ProFeatureRow(symbol: "square.stack.3d.up", title: "Unlimited smart groups") {
-                            Text("Free keeps \(FreeTier.smartGroups). Your own groups are always unlimited.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(features, id: \.self) { item in
+                            Self.row(for: item)
+                                .padding(.vertical, 8)
+                                .padding(.horizontal, 10)
+                                .background(
+                                    item == feature ? AnyShapeStyle(.tint.opacity(0.12)) : AnyShapeStyle(.clear),
+                                    in: .rect(cornerRadius: 12)
+                                )
                         }
                     }
                     VStack(spacing: 10) {
@@ -125,6 +136,38 @@ public struct ProPaywallView: View {
 
 }
 
+extension ProPaywallView {
+    @ViewBuilder
+    static func row(for feature: ProFeature) -> some View {
+        switch feature {
+        case .priceWatch:
+            ProFeatureRow(symbol: "clock.arrow.circlepath", title: "Auto Price Watch") {
+                Text("Your saved products' prices checked daily or weekly, with a note when one drops, and a reminder where the shop wants you to look yourself.")
+            }
+        case .moments:
+            ProFeatureRow(symbol: "bell.badge", title: "Moments") {
+                Text("Reminders the evening before an event, the day before a sale ends, before a trip, and on the day an action is due.")
+            }
+        case .briefs:
+            ProFeatureRow(symbol: "doc.text.magnifyingglass", title: "Briefs") {
+                Text("Each group summed up: an overview, key points, open questions and next steps.")
+            }
+        case .smartGroups:
+            ProFeatureRow(symbol: "square.stack.3d.up", title: "Unlimited smart groups") {
+                Text("Free keeps \(FreeTier.smartGroups). Your own groups are always unlimited.")
+            }
+        case .groupPrices:
+            ProFeatureRow(symbol: "chart.bar.xaxis", title: "Compare prices") {
+                Text("A group's products checked at once, and the same product from several shops put together to compare.")
+            }
+        case .addFromLater:
+            ProFeatureRow(symbol: "plus.rectangle.on.folder", title: "Add from Later in a group") {
+                Text("Choose saves from Later right in your own groups. On Free, add them from Later with Select.")
+            }
+        }
+    }
+}
+
 private struct ProFeatureRow<Detail: View>: View {
     let symbol: String
     let title: LocalizedStringKey
@@ -148,7 +191,7 @@ private struct ProFeatureRow<Detail: View>: View {
 /// A row that says a feature comes with Pro, and opens the paywall.
 struct ProUpsellRow: View {
     let text: LocalizedStringKey
-    let reason: LocalizedStringKey
+    let feature: ProFeature
     @State private var showsPaywall = false
 
     var body: some View {
@@ -162,7 +205,7 @@ struct ProUpsellRow: View {
             }
         }
         .sheet(isPresented: $showsPaywall) {
-            ProPaywallView(reason: reason)
+            ProPaywallView(feature: feature)
         }
     }
 }

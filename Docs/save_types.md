@@ -172,6 +172,18 @@ comparing before buying.
   its app opens the link) gets a reminder instead, when it's due, in the day
   (`priceCheckReminders`), opening the item. Checks stay on the device, at the pace
   set, and never get past a shop's sign-in or robot check for the person.
+- **The item's screen**: Price (the price, the target, **Auto Price Watch**, the
+  history), then **Manual Price Check**: Check Price, Open Shop Page… and Read Price
+  from Screenshot…, one width. Without Pro, Auto Price Watch is an "Unlock with Pro"
+  button; the paywall lists Pro's features with the one asked about first, marked,
+  and opens from the window's root (from a list's section it was presented again on
+  every redraw, and flickered as it closed).
+- **Chinese marketplaces** (JD, Taobao and Tmall, Pinduoduo: `ShopLink.isChineseMarketplace`):
+  their pages' words around the product are the shop's (the person's nickname,
+  "已买到的宝贝", "同款最低价"), so no summary or description is shown for their
+  products; the seller is, as the shop (JD's `.top-name` or `.shopNameInfo .name`,
+  Taobao's and Tmall's `.shopName--…` title, a Tmall brand store's logo by its name),
+  in place of the marketplace's own name (`fillStore`).
 - **Pro**: a notification says
   when a price drops, and the same product saved from several shops is put in a
   **comparison group** on its own (free users get it as a suggestion). A group's
