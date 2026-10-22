@@ -15,6 +15,7 @@ import UniformTypeIdentifiers
 import Model
 import Library
 import Extraction
+import Store
 
 /// What a Check Price found, in a sentence.
 extension PriceCheckOutcome {
@@ -46,7 +47,9 @@ struct ProductPriceSection: View {
     @State private var pictureMentions: [PriceText.Mention] = []
     @State private var showsMentions = false
     @State private var showsShopPage = false
+    @State private var showsWatchPaywall = false
     @Environment(\.rowSheets) private var rowSheets
+    @Environment(ProAccess.self) private var pro: ProAccess?
     #if os(iOS)
     @State private var picture: PhotosPickerItem?
     #else
@@ -107,6 +110,7 @@ struct ProductPriceSection: View {
                     .foregroundStyle(status.reached ? .green : .secondary)
                     .font(.callout)
             }
+            priceWatch
             if let history = product?.priceHistory, history.count >= 2 {
                 Chart(history, id: \.at) { point in
                     LineMark(x: .value("Date", point.at), y: .value("Price", point.price))
@@ -171,6 +175,7 @@ struct ProductPriceSection: View {
                     Text("Checked \(checked.formatted(.relative(presentation: .named))).")
                 }
                 Text("Check Price reads the shop's page on this device, as a browser shows it. If the shop shows its price only to signed-in people, or the price read isn't the one you'd pay, open the shop's page in Laterwise: sign in there, or pick the price on the page. A price only the shop's app shows can be read from a screenshot.")
+                Text("Price Watch checks the price daily or weekly while Laterwise is open, and tells you when it drops. Where the shop needs you to look (a sign-in, its app), Laterwise reminds you instead.")
             }
         }
         .confirmationDialog("Which Is the Price?", isPresented: $showsMentions, titleVisibility: .visible) {
@@ -190,9 +195,49 @@ struct ProductPriceSection: View {
                 ShopPageSheet(item: item, url: link, services: services)
             }
         }
+        .sheet(isPresented: $showsWatchPaywall) {
+            ProPaywallView(reason: "Price Watch checks your saved products' prices daily or weekly and tells you when they drop. It's part of Pro.")
+        }
         .onAppear { targetText = Self.text(for: item.targetPrice) }
         .onChange(of: item.targetPrice) { _, price in
             if !isEditingTarget { targetText = Self.text(for: price) }
+        }
+    }
+
+    /// How often the price is checked (Pro): the product's own setting, or Default
+    /// (its group's, else Daily with a target price, else Off).
+    @ViewBuilder
+    private var priceWatch: some View {
+        if pro?.isPro == true {
+            let (items, id) = (services.items, item.id)
+            Picker(selection: Binding(
+                get: { item.priceWatch },
+                set: { watch in performEdit { try await items.setPriceWatch(watch, forItem: id) } }
+            )) {
+                Text("Default").tag(PriceWatch?.none)
+                Text("Off").tag(PriceWatch?.some(.off))
+                Text("Daily").tag(PriceWatch?.some(.daily))
+                Text("Weekly").tag(PriceWatch?.some(.weekly))
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Price Watch")
+                    if item.priceWatch == nil {
+                        Text(item.targetPrice == nil ? LocalizedStringKey("Its group's setting, else off") : "Daily: it has a target price")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        } else {
+            Button {
+                showsWatchPaywall = true
+            } label: {
+                LabeledContent("Price Watch") {
+                    Text("Pro").foregroundStyle(.secondary)
+                }
+            }
+            .buttonStyle(.plain)
+            .help(Text("Check this price daily or weekly with Pro"))
         }
     }
 

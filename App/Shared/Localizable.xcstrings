@@ -34,6 +34,28 @@
         }
       }
     },
+    "%@: its price shows only in the shop's app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：价格只在商店 App 中显示。"
+          }
+        }
+      }
+    },
+    "%@: the shop shows its price once you sign in. Open its page in Laterwise." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：商店在你登录后才显示价格。请在 Laterwise 中打开其网页。"
+          }
+        }
+      }
+    },
     "%lld days before" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1020,6 +1042,17 @@
         }
       }
     },
+    "Check this price daily or weekly with Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Pro 每天或每周查看此价格"
+          }
+        }
+      }
+    },
     "Check your connection and that you're signed in to the App Store, then try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1350,6 +1383,28 @@
         }
       }
     },
+    "Daily" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天"
+          }
+        }
+      }
+    },
+    "Daily: it has a target price" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天：已设置目标价格"
+          }
+        }
+      }
+    },
     "Date" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1445,6 +1500,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "决定%@"
+          }
+        }
+      }
+    },
+    "Default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
           }
         }
       }
@@ -2633,6 +2699,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移到废纸篓的项目会在这里保留 30 天，之后会从你的所有设备上删除。"
+          }
+        }
+      }
+    },
+    "Its group's setting, else off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随所在分组的设置，否则关闭"
           }
         }
       }
@@ -4503,6 +4580,50 @@
         }
       }
     },
+    "Price Watch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "价格追踪"
+          }
+        }
+      }
+    },
+    "Price Watch checks the price daily or weekly while Laterwise is open, and tells you when it drops. Where the shop needs you to look (a sign-in, its app), Laterwise reminds you instead." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“价格追踪”会在 Laterwise 打开时每天或每周查看价格，并在降价时通知你。如果商店需要你亲自查看（需要登录或只在其 App 中显示），Laterwise 会改为提醒你。"
+          }
+        }
+      }
+    },
+    "Price Watch checks your saved products' prices daily or weekly and tells you when they drop. It's part of Pro." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“价格追踪”会每天或每周查看你存储的商品价格，并在降价时通知你。这是 Pro 功能。"
+          }
+        }
+      }
+    },
+    "Price Watch…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "价格追踪…"
+          }
+        }
+      }
+    },
     "Price When Saved" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4532,6 +4653,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐私政策"
+          }
+        }
+      }
+    },
+    "Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro"
           }
         }
       }
@@ -6296,6 +6428,17 @@
         }
       }
     },
+    "Time to Check the Price" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该看看价格了"
+          }
+        }
+      }
+    },
     "Title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6765,6 +6908,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等待批准"
+          }
+        }
+      }
+    },
+    "Weekly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周"
           }
         }
       }

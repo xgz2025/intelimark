@@ -254,19 +254,90 @@ extension ItemRepository {
         }
     }
 
-    /// Products in play whose price was last checked before `checkedBefore`, oldest first.
-    public func productIDsToCheck(checkedBefore cutoff: Date, limit: Int) async throws -> [String] {
+    /// A product's Price Watch as it applies, with what it needs now.
+    public struct WatchedProduct: Sendable, Equatable {
+        public var id: String
+        public var title: String
+        public var watch: PriceWatch
+        /// When it was last checked, or saved if never.
+        public var checkedAt: Date
+        /// The last read found the shop's sign-in: it shows the price only to
+        /// signed-in people. It's still tried (the person may have signed in in the
+        /// shop page sheet since), and the person is reminded to look.
+        public var needsSignIn: Bool
+        /// Only the shop's app opens its link (多多买菜): never read, only reminded of.
+        public var opensOnlyInApp: Bool
+
+        /// Laterwise can't read its price itself: the person is reminded to look.
+        public var needsPerson: Bool { needsSignIn || opensOnlyInApp }
+
+        /// When it's next due: the last check, a day or a week on.
+        public var dueAt: Date {
+            checkedAt.addingTimeInterval(watch.interval ?? .infinity)
+        }
+    }
+
+    /// Products in play with a Price Watch (`PriceWatch.effective`): their own setting,
+    /// their kept groups', or Daily for a product with a target price.
+    public func watchedProducts() async throws -> [WatchedProduct] {
         try await database.writer.read { db in
-            try ItemRecord
+            var groupWatches: [String: [PriceWatch?]] = [:]
+            for row in try Row.fetchAll(db, sql: """
+                SELECT membership.itemID, itemGroup.priceWatch FROM membership
+                JOIN itemGroup ON itemGroup.id = membership.groupID
+                WHERE membership.excluded = 0 AND itemGroup.state = 'accepted' AND itemGroup.status = 'active'
+                  AND itemGroup.priceWatch IS NOT NULL
+                """) {
+                let itemID: String = row["itemID"]
+                let watch: String = row["priceWatch"]
+                groupWatches[itemID, default: []].append(PriceWatch(rawValue: watch))
+            }
+            return try ItemRecord
                 .filter([ItemStatus.inbox.rawValue, ItemStatus.active.rawValue].contains(Column("status")))
                 .filter(Column("canonicalURL") != nil)
                 .filter(Column("typedFields").like("%\"product\"%"))
                 .fetchAll(db)
-                .filter { $0.saveType == .product && ($0.typedFields?.product?.checkedAt ?? .distantPast) < cutoff }
-                .sorted { ($0.typedFields?.product?.checkedAt ?? .distantPast) < ($1.typedFields?.product?.checkedAt ?? .distantPast) }
-                .prefix(limit)
-                .map(\.id)
+                .filter { $0.saveType == .product }
+                .compactMap { item -> WatchedProduct? in
+                    let watch = PriceWatch.effective(
+                        own: item.priceWatch, groups: groupWatches[item.id] ?? [], hasTargetPrice: item.targetPrice != nil
+                    )
+                    guard watch != .off else { return nil }
+                    return WatchedProduct(
+                        id: item.id, title: item.card.title, watch: watch,
+                        checkedAt: item.typedFields?.product?.checkedAt ?? item.createdAt,
+                        needsSignIn: item.typedFields?.needsSignIn == true,
+                        opensOnlyInApp: ShopLink.opensOnlyInApp(item.canonicalURL.flatMap { URL(string: $0) })
+                    )
+                }
         }
+    }
+
+    /// Watched products due for a check, the longest waiting first; not one only the
+    /// shop's app opens.
+    public func productIDsDueForPriceCheck(now: Date = Date(), limit: Int) async throws -> [String] {
+        try await watchedProducts()
+            .filter { $0.dueAt <= now && !$0.opensOnlyInApp }
+            .sorted { $0.dueAt < $1.dueAt }
+            .prefix(limit)
+            .map(\.id)
+    }
+
+    /// When to remind the person to look at each watched product Laterwise can't
+    /// read itself: when it's next due, but not within the next two hours (a check
+    /// just failed while they were here), and in the day, 9:00 to 21:00.
+    public func priceCheckReminders(now: Date = Date(), calendar: Calendar = .current) async throws -> [(product: WatchedProduct, at: Date)] {
+        try await watchedProducts()
+            .filter(\.needsPerson)
+            .map { product in
+                var at = max(product.dueAt, now.addingTimeInterval(2 * 3600))
+                let hour = calendar.component(.hour, from: at)
+                if hour < 9 || hour >= 21 {
+                    let day = hour < 9 ? at : calendar.date(byAdding: .day, value: 1, to: at) ?? at
+                    at = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: day) ?? at
+                }
+                return (product, at)
+            }
     }
 }
 

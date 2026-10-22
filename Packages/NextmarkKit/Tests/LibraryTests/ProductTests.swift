@@ -201,12 +201,54 @@ struct ProductTests {
         #expect(try await items.item(id: id)?.typedFields?.product?.deal == nil)
     }
 
-    @Test func productsDueForACheckAreTheOldestChecked() async throws {
+    /// Price Watch: Off unless set on the product or a group of it, or the product has
+    /// a target price (Daily); its own setting wins over its groups'.
+    @Test func watchedProductsAreDueByTheirSetting() async throws {
         let coat = try await product("Wool Coat", price: 120, url: "https://shop.example.com/coat")
         let lamp = try await product("Desk Lamp", price: 40, url: "https://shop.example.com/lamp")
-        try await items.recordPrice(39, currency: "USD", forItem: lamp, now: now)
-        let due = try await items.productIDsToCheck(checkedBefore: now.addingTimeInterval(-3600), limit: 10)
-        #expect(due == [coat])
+        let chair = try await product("Office Chair", price: 300, url: "https://shop.example.com/chair")
+        let sofa = try await product("Sofa", price: 900, url: "https://shop.example.com/sofa")
+        let rug = try await product("Rug", price: 200, url: "https://shop.example.com/rug")
+        try await items.setPriceWatch(.daily, forItem: lamp, now: now)
+        try await items.setTargetPrice(250, forItem: chair, now: now)
+        let home = try await groups.createGroup(title: "Home", itemIDs: [sofa, rug], now: now)
+        try await groups.setPriceWatch(.weekly, forGroup: home, now: now)
+        try await items.setPriceWatch(.off, forItem: rug, now: now)
+
+        let watched = try await items.watchedProducts()
+        #expect(Set(watched.map(\.id)) == [lamp, chair, sofa])
+        #expect(watched.first { $0.id == sofa }?.watch == .weekly)
+        #expect(!watched.contains { $0.id == coat })
+
+        #expect(try await items.productIDsDueForPriceCheck(now: now, limit: 10).isEmpty)
+        let tomorrow = try await items.productIDsDueForPriceCheck(now: now.addingTimeInterval(86_400), limit: 10)
+        #expect(Set(tomorrow) == [lamp, chair])
+        let nextWeek = try await items.productIDsDueForPriceCheck(now: now.addingTimeInterval(7 * 86_400), limit: 10)
+        #expect(Set(nextWeek) == [lamp, chair, sofa])
+
+        // Checked today, the lamp waits for tomorrow.
+        try await items.recordPrice(39, currency: "USD", forItem: lamp, now: now.addingTimeInterval(86_400))
+        let later = try await items.productIDsDueForPriceCheck(now: now.addingTimeInterval(86_400 + 3600), limit: 10)
+        #expect(later == [chair])
+    }
+
+    /// A watched product whose shop showed its sign-in is reminded of, in the day.
+    @Test func productsLaterwiseCantReadAreRemindedOf() async throws {
+        let bag = try await product("Bag", price: 299, url: "https://detail.tmall.com/item.htm?id=1")
+        try await items.setPriceWatch(.daily, forItem: bag, now: now)
+        #expect(try await items.priceCheckReminders(now: now).isEmpty)
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: bag) else { return }
+            item.typedFields?.needsSignIn = true
+            try item.update(db)
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let reminders = try await items.priceCheckReminders(now: now, calendar: calendar)
+        #expect(reminders.map(\.product.id) == [bag])
+        let at = try #require(reminders.first?.at)
+        #expect(at >= now.addingTimeInterval(2 * 3600))
+        #expect((9..<21).contains(calendar.component(.hour, from: at)))
     }
 
     @Test func similarProductsAreSuggestedTogetherThenJoinTheirGroup() async throws {

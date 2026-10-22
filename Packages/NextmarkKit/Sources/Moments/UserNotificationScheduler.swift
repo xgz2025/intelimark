@@ -90,6 +90,21 @@ public struct UserNotificationScheduler: MomentScheduling {
         try? await UNUserNotificationCenter.current().add(request)
     }
 
+    static let priceCheckPrefix = "pricecheck."
+
+    /// Reminders to look at watched products' prices Laterwise can't read itself (Pro):
+    /// these, replacing those scheduled before. None takes them all away.
+    public static func replacePriceCheckReminders(with reminders: [MomentCandidate]) async {
+        let center = UNUserNotificationCenter.current()
+        let scheduled = await center.pendingNotificationRequests()
+            .map(\.identifier)
+            .filter { $0.hasPrefix(Self.priceCheckPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: scheduled)
+        for reminder in reminders {
+            try? await center.add(request(for: reminder, identifier: Self.priceCheckPrefix + reminder.targetID))
+        }
+    }
+
     static func categoryID(_ kind: MomentCandidate.TargetKind) -> String {
         "moment.\(kind.rawValue)"
     }

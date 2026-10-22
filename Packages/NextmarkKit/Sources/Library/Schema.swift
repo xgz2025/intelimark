@@ -245,6 +245,18 @@ extension LibraryDatabase {
             }
             try SyncCatalog.recreateTriggers(forTable: "item", in: db)
         }
+
+        // How often a product's price is checked, on the item or its group (Pro).
+        migrator.registerMigration("v4-price-watch") { db in
+            try db.alter(table: "item") { t in
+                t.add(column: "priceWatch", .text)
+            }
+            try db.alter(table: "itemGroup") { t in
+                t.add(column: "priceWatch", .text)
+            }
+            try SyncCatalog.recreateTriggers(forTable: "item", in: db)
+            try SyncCatalog.recreateTriggers(forTable: "itemGroup", in: db)
+        }
         return migrator
     }
 }

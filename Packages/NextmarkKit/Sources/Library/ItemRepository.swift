@@ -182,6 +182,11 @@ public struct ItemRepository: Sendable {
         try await editUserLayer(id, now: now) { $0.targetPrice = price.flatMap { $0 > 0 ? $0 : nil } }
     }
 
+    /// How often the product's price is checked (Pro); nil follows its groups.
+    public func setPriceWatch(_ watch: PriceWatch?, forItem id: String, now: Date = Date()) async throws {
+        try await editUserLayer(id, now: now) { $0.priceWatch = watch }
+    }
+
     /// The person's note; nil or blank removes it.
     public func setNote(_ note: String?, forItem id: String, now: Date = Date()) async throws {
         try await editUserLayer(id, now: now) { $0.note = Self.cleaned(note) }

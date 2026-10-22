@@ -155,15 +155,25 @@ comparing before buying.
 - **Check Prices** on a group's title line checks all its products at once (Pro; free
   users check them one by one, or get the paywall from that button).
 - **Target price** (free): "tell me when it's at or under ¥299". Any check that
-  crosses it (Check Price, a Safari refresh, Pro's daily check) sends a notification,
+  crosses it (Check Price, a Safari refresh, Pro's Price Watch) sends a notification,
   once per crossing; lists mark the product "Under target".
 - **Safari refresh**: saving a product page that's already saved (Safari's Laterwise
   button, or Share) updates that product instead of saving it twice: the page as the
   person sees it, prices behind scripts or a sign-in included, is read again.
   `ProductURL.key` decides it's the same product (Amazon by its ASIN; shops by their
   product parameters, without tracking ones). A highlight or a note is a new save.
-- **Pro**: prices are checked once a day while Laterwise runs, a notification says
-  when one drops, and the same product saved from several shops is put in a
+- **Price Watch** (Pro): Off, Daily or Weekly, on a product (its Price section) or a
+  group (its menu), for its products without their own (`PriceWatch.effective`: the
+  product's own; else its groups' most frequent; else Daily for a product with a
+  target price; else Off). Watched products due are read a few at a time while
+  Laterwise runs, when it comes to the front and every three hours while it's open
+  (iOS gives no reliable way to load shop pages in the background), and a drop is
+  announced. One Laterwise can't read itself (the shop showed its sign-in, or only
+  its app opens the link) gets a reminder instead, when it's due, in the day
+  (`priceCheckReminders`), opening the item. Checks stay on the device, at the pace
+  set, and never get past a shop's sign-in or robot check for the person.
+- **Pro**: a notification says
+  when a price drops, and the same product saved from several shops is put in a
   **comparison group** on its own (free users get it as a suggestion). A group's
   products are listed once, in Compare, cheapest first; its other saves under Items.
 - **Same product?** (`ProductMatching.matches`): the same product link; else model

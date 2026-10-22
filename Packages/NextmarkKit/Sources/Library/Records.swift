@@ -70,6 +70,8 @@ public struct ItemRecord: Codable, Sendable, Identifiable, Hashable, FetchableRe
     /// The price a product is wanted at, in its currency: a check that finds it at or
     /// under this says so.
     public var targetPrice: Double?
+    /// How often its price is checked (Pro); nil follows its groups (`PriceWatch.effective`).
+    public var priceWatch: PriceWatch?
 
     public var displayTitle: String {
         for candidate in [userTitle, aiTitle, sourceTitle] {
@@ -149,6 +151,7 @@ extension ItemRecord {
         sourceAssetID = nil
         reminders = nil
         targetPrice = nil
+        priceWatch = nil
     }
 }
 

@@ -45,6 +45,7 @@ final class AppModel {
     private(set) var startupError: String?
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var widgetFeed: Task<Void, Never>?
+    @ObservationIgnored private var priceWatchLoop: Task<Void, Never>?
 
     private let ingestor: Ingestor
     private let pipeline: PipelineRunner
@@ -222,6 +223,14 @@ final class AppModel {
             self.watcher = watcher
         }
         await processInbox()
+        // Price Watch while Laterwise stays open (the Mac, mostly): every few hours.
+        priceWatchLoop = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3 * 3600))
+                guard let self else { return }
+                await self.checkProductPrices()
+            }
+        }
     }
 
     /// Keeps the Next Actions widget's snapshot current: the widget never opens the
@@ -267,18 +276,40 @@ final class AppModel {
         await checkProductPrices()
     }
 
-    /// Pro: saved products' prices are checked once a day while Laterwise runs, a few
-    /// at a time, and a drop is announced.
+    /// Pro, Price Watch: watched products due for a check (daily or weekly, set on the
+    /// product or its group) are read a few at a time while Laterwise runs, when it
+    /// comes to the front and every few hours while it's open, and a drop is
+    /// announced. Those Laterwise can't read itself are reminded of instead.
     private func checkProductPrices() async {
-        guard pro.isPro, startupError == nil,
-              let ids = try? await repository.productIDsToCheck(checkedBefore: Date().addingTimeInterval(-20 * 3600), limit: 10),
-              !ids.isEmpty
-        else { return }
-        for (id, outcome) in await priceChecker.check(ids) {
-            await announcePrice(of: id, outcome)
+        guard startupError == nil else { return }
+        guard pro.isPro else {
+            await UserNotificationScheduler.replacePriceCheckReminders(with: [])
+            return
         }
-        // Items whose pages were read again in place of others' are understood again.
-        await processInbox()
+        if let ids = try? await repository.productIDsDueForPriceCheck(limit: 10), !ids.isEmpty {
+            for (id, outcome) in await priceChecker.check(ids) {
+                await announcePrice(of: id, outcome)
+            }
+            // Items whose pages were read again in place of others' are understood again.
+            await processInbox()
+        }
+        await schedulePriceCheckReminders()
+    }
+
+    /// Reminders to look at watched products whose prices Laterwise can't read: a
+    /// shop that shows them only once signed in, a link only the shop's app opens.
+    private func schedulePriceCheckReminders() async {
+        let reminders = (try? await repository.priceCheckReminders()) ?? []
+        await UserNotificationScheduler.replacePriceCheckReminders(with: reminders.map { reminder in
+            let product = reminder.product
+            return MomentCandidate(
+                targetID: product.id, fireDate: reminder.at, reason: .priceCheck,
+                title: String(localized: "Time to Check the Price"),
+                body: product.opensOnlyInApp
+                    ? String(localized: "\(product.title): its price shows only in the shop's app.")
+                    : String(localized: "\(product.title): the shop shows its price once you sign in. Open its page in Laterwise.")
+            )
+        })
     }
 
     /// A price that reached its target is announced to everyone; a drop, to Pro.

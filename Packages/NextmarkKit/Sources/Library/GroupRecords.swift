@@ -33,6 +33,8 @@ public struct GroupRecord: Codable, Sendable, Identifiable, Hashable, FetchableR
     public var briefUpdatedAt: Date?
     public var status: GroupStatus
     public var outcome: String?
+    /// How often its products' prices are checked (Pro), for those without their own.
+    public var priceWatch: PriceWatch?
     public var createdAt: Date
     public var updatedAt: Date
 
@@ -60,6 +62,7 @@ public struct GroupRecord: Codable, Sendable, Identifiable, Hashable, FetchableR
         briefUpdatedAt = nil
         status = .active
         outcome = nil
+        priceWatch = nil
         createdAt = now
         updatedAt = now
     }

@@ -339,6 +339,12 @@ public struct GroupRepository: Sendable {
         }
     }
 
+    /// How often the group's products' prices are checked (Pro), for those without
+    /// their own setting; nil is Off.
+    public func setPriceWatch(_ watch: PriceWatch?, forGroup id: String, now: Date = Date()) async throws {
+        try await modify(id, now: now) { $0.priceWatch = watch }
+    }
+
     /// Deletes a group, its memberships and its actions. The items stay.
     public func delete(_ id: String) async throws {
         _ = try await database.writer.write { db in try GroupRecord.deleteOne(db, key: id) }

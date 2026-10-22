@@ -18,6 +18,8 @@ public struct MomentCandidate: Sendable, Hashable {
         case departure
         /// A saved product got cheaper (Pro).
         case priceDrop
+        /// Time to look at a watched product's price Laterwise can't read itself (Pro).
+        case priceCheck
     }
 
     public enum TargetKind: String, Sendable, Hashable {

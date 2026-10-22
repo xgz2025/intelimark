@@ -84,7 +84,7 @@ public enum SyncCatalog {
     public static let tables: [SyncTable] = [
         SyncTable(
             recordType: "Item", table: "item", keyColumns: ["id"], parents: [],
-            userColumns: ["userTitle", "note", "intent", "status", "pinned", "reminders", "targetPrice"],
+            userColumns: ["userTitle", "note", "intent", "status", "pinned", "reminders", "targetPrice", "priceWatch"],
             derivedLayers: [
                 .init(stampKey: "extractVersion", versionColumn: "extractVersion", columns: [
                     "ocrText", "contentText", "siteName", "heroImageURL", "imageLabels", "barcodes",
@@ -104,7 +104,7 @@ public enum SyncCatalog {
         ),
         SyncTable(
             recordType: "Group", table: "itemGroup", keyColumns: ["id"], parents: [],
-            userColumns: ["kind", "state", "userTitle", "emoji", "color", "goal", "targetDate", "status", "outcome"],
+            userColumns: ["kind", "state", "userTitle", "emoji", "color", "goal", "targetDate", "status", "outcome", "priceWatch"],
             derivedLayers: [
                 .init(stampKey: "briefVersion", versionColumn: "briefVersion", columns: [
                     "aiTitle", "brief", "briefVersion", "briefInputsHash", "briefUpdatedAt",

@@ -29,6 +29,7 @@ struct GroupDetailView: View {
     @State private var showsPaywall = false
     @State private var showsAddItems = false
     @State private var showsAddItemsPaywall = false
+    @State private var showsWatchPaywall = false
     @State private var priceSummary: String?
     @State private var checkingPrices: Set<String> = []
     @State private var priceResults: [String: String] = [:]
@@ -236,6 +237,25 @@ struct GroupDetailView: View {
                     } else {
                         Button("Make a Plan…", systemImage: "calendar.badge.clock") { showsPlan = true }
                     }
+                    if !products.isEmpty {
+                        if isPro {
+                            Picker(selection: Binding(
+                                get: { group.priceWatch ?? .off },
+                                set: { watch in
+                                    run { try await services.groups.setPriceWatch(watch == .off ? nil : watch, forGroup: groupID) }
+                                }
+                            )) {
+                                Text("Off").tag(PriceWatch.off)
+                                Text("Daily").tag(PriceWatch.daily)
+                                Text("Weekly").tag(PriceWatch.weekly)
+                            } label: {
+                                Label("Price Watch", systemImage: "clock.arrow.circlepath")
+                            }
+                            .pickerStyle(.menu)
+                        } else {
+                            Button("Price Watch…", systemImage: "clock.arrow.circlepath") { showsWatchPaywall = true }
+                        }
+                    }
                     if pro?.isPro == true {
                         Button("Write Brief Again", systemImage: "arrow.clockwise") {
                             run {
@@ -261,6 +281,9 @@ struct GroupDetailView: View {
         }
         .sheet(isPresented: $showsPaywall) {
             ProPaywallView(reason: "Free keeps \(FreeTier.smartGroups) smart groups. Pro keeps as many as you like.")
+        }
+        .sheet(isPresented: $showsWatchPaywall) {
+            ProPaywallView(reason: "Price Watch checks your saved products' prices daily or weekly and tells you when they drop. It's part of Pro.")
         }
         .sheet(isPresented: $showsAddItemsPaywall) {
             ProPaywallView(reason: "Adding saves from Later right in a group is part of Pro. On Free, choose Select in Later, then Add to Group.")
