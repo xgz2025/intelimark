@@ -17,6 +17,8 @@ struct PageTextTests {
         #expect(PageText.withoutFurniture("skip to main contentskip to footer\nApple MacBook Neo, 256GB") == "Apple MacBook Neo, 256GB")
         #expect(PageText.withoutFurniture("Skip to main content\nHi! Sign in or register\nHydroJug ease2o 32 oz") == "HydroJug ease2o 32 oz")
         #expect(PageText.withoutFurniture("Skip to\nMain content\nInsulated water bottle") == "Insulated water bottle")
+        // JD's and Taobao's page headers.
+        #expect(PageText.withoutFurniture("京东首页\n网页无障碍\n儿童拼接床可调节加宽床边床") == "儿童拼接床可调节加宽床边床")
         // What the page is about stays as it is.
         #expect(PageText.withoutFurniture("Sign in to see member prices on this coat") == "Sign in to see member prices on this coat")
     }

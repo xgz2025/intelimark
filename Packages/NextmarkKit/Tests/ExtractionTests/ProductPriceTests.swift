@@ -232,6 +232,18 @@ struct ProductPriceTests {
         #expect(other.title == "拼多多")
     }
 
+    /// Cdiscount writes the cents after the euro sign: "21€90" is €21.90, not €90.
+    @Test func centsAfterTheEuroSign() throws {
+        let read = try #require(PriceText.find(in: "21€90"))
+        #expect(read.0 == 21.9 && read.1 == "EUR")
+        #expect(PriceText.find(in: "21 €90")?.0 == 21.9)
+        #expect(PriceText.find(in: "1 299€99")?.0 == 1299.99)
+        #expect(PriceText.find(in: "Prix 21€90 au lieu de 29€99")?.0 == 21.9)
+        // The sign before the amount, or after it, as everywhere.
+        #expect(PriceText.find(in: "€90")?.0 == 90)
+        #expect(PriceText.find(in: "19,99 €")?.0 == 19.99)
+    }
+
     /// Shein writes its pictures' addresses without a scheme ("//img.ltwebstatic.com/…").
     @Test func aPictureWithoutASchemeIsHTTPS() {
         #expect(SchemaOrg.imageURL("//img.ltwebstatic.com/a.jpg") == "https://img.ltwebstatic.com/a.jpg")

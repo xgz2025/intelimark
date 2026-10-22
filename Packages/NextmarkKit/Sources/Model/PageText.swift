@@ -23,6 +23,9 @@ public enum PageText {
         "menu", "cart", "account", "my account", "search", "close", "back to top", "home", "help",
         "accessibility", "accessibility help", "keyboard shortcuts", "shop by category", "all categories",
         "跳到主要内容", "登录", "注册", "购物车", "搜索", "首页", "菜单",
+        // JD's and Taobao's page headers.
+        "京东首页", "手机京东", "我的京东", "京东会员", "企业采购", "商家服务", "网站导航", "你好请登录", "免费注册",
+        "网页无障碍", "无障碍", "淘宝网首页", "天猫首页", "手机逛淘宝", "我的淘宝", "亲请登录", "千牛卖家中心", "联系客服",
     ]
 
     /// `text` without lines of page furniture, and without the skip links run together at

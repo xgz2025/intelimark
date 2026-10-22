@@ -246,6 +246,13 @@ public enum PriceText {
 
     /// The first price in `text` with its currency.
     public static func find(in text: String) -> (Double, String?)? {
+        // French shops write the cents after the euro sign (Cdiscount's "21€90",
+        // "1 299€99"): one amount, not "€90".
+        let euroCents = #/(?:^|[^\d.,])(\d{1,3}(?:[\s.]\d{3})+|\d+)\s?€(\d{2})(?!\d)/#
+        if let match = text.firstMatch(of: euroCents),
+           let value = Double(String(match.output.1).filter(\.isNumber) + "." + match.output.2), value > 0 {
+            return (value, "EUR")
+        }
         let before = #/(US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB|CNY|USD|EUR|GBP|JPY|HKD|AUD|CAD)\s?(\d[\d.,]*\d|\d)/#
         let after = #/(\d[\d.,]*\d|\d)\s?(元|円|€|USD|EUR|GBP|CNY|RMB)/#
         if let match = text.firstMatch(of: before), let value = amount(String(match.output.2)) {
