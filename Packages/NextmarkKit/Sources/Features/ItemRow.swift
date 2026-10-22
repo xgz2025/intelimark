@@ -49,9 +49,15 @@ extension ItemRecord {
     }
 }
 
+extension EnvironmentValues {
+    /// Items Auto Price Watch checks; empty without Pro, so rows show no badge.
+    @Entry var watchedItemIDs: Set<String> = []
+}
+
 struct ItemRow: View {
     let item: ItemRecord
     @Environment(\.itemsDirectory) private var itemsDirectory
+    @Environment(\.watchedItemIDs) private var watchedItemIDs
 
     var body: some View {
         let card = item.card
@@ -136,9 +142,18 @@ struct ItemRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
-                Text("Saved \(Self.savedTime(item.createdAt))")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                HStack(spacing: 8) {
+                    Text("Saved \(Self.savedTime(item.createdAt))")
+                        .foregroundStyle(.tertiary)
+                    if watchedItemIDs.contains(item.id) {
+                        Label("Watching", systemImage: "eye")
+                            .labelStyle(BylineLabelStyle())
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.tint)
+                            .help(Text("Auto Price Watch checks its price"))
+                    }
+                }
+                .font(.caption2)
             }
             if let intent = item.intent ?? item.suggestedIntent {
                 Image(systemName: intent.symbolName)

@@ -172,6 +172,12 @@ comparing before buying.
   its app opens the link) gets a reminder instead, when it's due, in the day
   (`priceCheckReminders`), opening the item. Checks stay on the device, at the pace
   set, and never get past a shop's sign-in or robot check for the person.
+  With Pro, lists mark a watched product **Watching** (`watchedProductIDs`), and the
+  product's Auto Price Watch row says when it's next checked (or, for one only its
+  app opens, next reminded). A product in a group that watches prices shows the
+  group's setting, named, instead of a picker: it's set once, in the group's menu,
+  not again on each product. One that already had its own setting keeps it, with
+  Default to follow the group. The group's header shows "Watching prices daily".
 - **The item's screen**: Price (the price, the target, **Auto Price Watch**, the
   history), then **Manual Price Check**: Check Price, Open Shop Page… and Read Price
   from Screenshot…, one width. Without Pro, Auto Price Watch is an "Unlock with Pro"

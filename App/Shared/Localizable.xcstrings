@@ -239,6 +239,39 @@
         }
       }
     },
+    "^[%lld item](inflect: true)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个项目"
+          }
+        }
+      }
+    },
+    "^[%lld open action](inflect: true)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个待办操作"
+          }
+        }
+      }
+    },
+    "^[%lld save](inflect: true)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 项保存"
+          }
+        }
+      }
+    },
     "^[%lld save](inflect: true) couldn't be added to your library yet." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -635,6 +668,17 @@
         }
       }
     },
+    "and %lld more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有 %lld 项"
+          }
+        }
+      }
+    },
     "Another app is already using this shortcut." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -818,6 +862,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自动价格追踪"
+          }
+        }
+      }
+    },
+    "Auto Price Watch checks its price" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动价格追踪会检查它的价格"
+          }
+        }
+      }
+    },
+    "Auto Price Watch checks this group's products. Change it in the group's menu." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动价格追踪会检查此分组中的商品。可在分组菜单中更改。"
           }
         }
       }
@@ -1115,6 +1181,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择商品页面的截屏；Laterwise 会在这台 Mac 上读取其中的价格"
+          }
+        }
+      }
+    },
+    "Choose Default to follow its group “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“默认”即跟随所在分组“%@”"
           }
         }
       }
@@ -2747,17 +2824,6 @@
         }
       }
     },
-    "Its group's setting, else off" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跟随所在分组的设置，否则关闭"
-          }
-        }
-      }
-    },
     "Its items stay in your library. The group's own actions are deleted with it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3700,6 +3766,39 @@
         }
       }
     },
+    "Next check %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次检查：%@"
+          }
+        }
+      }
+    },
+    "Next check in the next few hours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将在几小时内检查"
+          }
+        }
+      }
+    },
+    "Next reminder %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次提醒：%@"
+          }
+        }
+      }
+    },
     "No display to capture." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3718,6 +3817,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还没有项目。"
+          }
+        }
+      }
+    },
+    "No items yet. Add saves from Later, or drag them here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有项目。可从“稍后”添加保存，或将其拖到这里。"
           }
         }
       }
@@ -4103,6 +4213,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关"
+          }
+        }
+      }
+    },
+    "Off until you set a target price" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置目标价格前保持关闭"
           }
         }
       }
@@ -5053,6 +5174,17 @@
         }
       }
     },
+    "Reminder due now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在该提醒了"
+          }
+        }
+      }
+    },
     "Reminders" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5416,6 +5548,17 @@
         }
       }
     },
+    "Saves that seem to belong together. Keep a group to follow it in the sidebar, or dismiss it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些保存看起来属于同一类。保留分组即可在边栏中跟进，或忽略它。"
+          }
+        }
+      }
+    },
     "Saves the link or text you copied to Laterwise." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5588,6 +5731,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "份量"
+          }
+        }
+      }
+    },
+    "Set by its group “%@”, in the group's menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由所在分组“%@”设置，可在分组菜单中更改"
           }
         }
       }
@@ -6897,6 +7051,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等待批准"
+          }
+        }
+      }
+    },
+    "Watching" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追踪中"
+          }
+        }
+      }
+    },
+    "Watching prices daily" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天追踪价格"
+          }
+        }
+      }
+    },
+    "Watching prices weekly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周追踪价格"
           }
         }
       }

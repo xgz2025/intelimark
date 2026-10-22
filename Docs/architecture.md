@@ -498,7 +498,8 @@ texts look similar. Thresholds below are starting values, tuned on the eval set.
   becomes a **suggested group** named by `TopicNamer` (the keyword or title
   word most members share), later renamed by its Brief. At most 3 per pass.
   Dismissed suggestions keep their member set; a cluster overlapping one by
-  Jaccard ≥ 0.6 isn't proposed again.
+  Jaccard ≥ 0.6 isn't proposed again. The Suggestions screen shows each as a
+  card with its newest saves (`suggestionPreviews`) and Keep or Dismiss on it.
 - **Stability:** memberships the user creates or confirms are locked; one the
   user removes stays as `excluded`, so the AI never re-adds it. Accepted groups
   are never split or renamed automatically (`userTitle` always wins).

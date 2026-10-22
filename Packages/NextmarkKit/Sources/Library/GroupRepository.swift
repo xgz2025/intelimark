@@ -30,6 +30,17 @@ public struct GroupSummary: Sendable, Identifiable, Hashable {
     public var id: String { group.id }
 }
 
+/// A suggested group as the Suggestions list shows it: a glimpse of what's in it.
+public struct SuggestionPreview: Sendable, Identifiable, Hashable {
+    public var group: GroupRecord
+    /// Its saves, trashed ones left out.
+    public var itemCount: Int
+    /// The newest few of them.
+    public var items: [ItemRecord]
+
+    public var id: String { group.id }
+}
+
 public struct GroupMember: Sendable, Identifiable, Hashable {
     public var item: ItemRecord
     public var membership: MembershipRecord
@@ -83,6 +94,31 @@ public struct GroupRepository: Sendable {
         let rawStates = states.map(\.rawValue)
         return database.observe { db in
             try Self.fetchSummaries(db, groups: GroupRecord.filter(rawStates.contains(Column("state"))).fetchAll(db))
+        }
+    }
+
+    /// Live suggested groups, the newest first, each with a few of its saves.
+    public func suggestionPreviews(itemLimit: Int = 4) -> AsyncThrowingStream<[SuggestionPreview], any Error> {
+        database.observe { db in
+            let groups = try GroupRecord
+                .filter(Column("state") == GroupState.suggested.rawValue)
+                .order(Column("createdAt").desc)
+                .fetchAll(db)
+            var members: [String: [ItemRecord]] = [:]
+            for row in try Row.fetchAll(db, sql: """
+                SELECT membership.groupID, item.* FROM membership
+                JOIN item ON item.id = membership.itemID
+                JOIN itemGroup ON itemGroup.id = membership.groupID
+                WHERE membership.excluded = 0 AND item.status <> 'trashed' AND itemGroup.state = 'suggested'
+                ORDER BY item.createdAt DESC
+                """) {
+                let groupID: String = row["groupID"]
+                members[groupID, default: []].append(try ItemRecord(row: row))
+            }
+            return groups.compactMap { group in
+                guard let items = members[group.id], !items.isEmpty else { return nil }
+                return SuggestionPreview(group: group, itemCount: items.count, items: Array(items.prefix(itemLimit)))
+            }
         }
     }
 

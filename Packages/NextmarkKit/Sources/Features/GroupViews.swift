@@ -74,7 +74,12 @@ struct GroupDetailView: View {
         return List {
             Section {
                 HStack(alignment: .top) {
-                    GroupHeader(group: group, memberCount: confirmed.count)
+                    GroupHeader(
+                        group: group,
+                        memberCount: group.state == .suggested ? suggested.count : confirmed.count,
+                        openActionCount: detail.actions.filter { $0.status == .open }.count,
+                        priceWatch: isPro && !products.isEmpty ? group.priceWatch : nil
+                    )
                     if compares {
                         Spacer(minLength: 8)
                         GroupPriceCheckButton(
@@ -92,7 +97,7 @@ struct GroupDetailView: View {
 
             if group.state == .suggested {
                 Section {
-                    Text("Laterwise found \(suggested.count) saves that seem to belong together.")
+                    Label("Laterwise found \(suggested.count) saves that seem to belong together.", systemImage: "sparkles")
                         .foregroundStyle(.secondary)
                     ButtonRow {
                         Button("Keep Group", systemImage: "checkmark") { keep() }
@@ -146,9 +151,14 @@ struct GroupDetailView: View {
                             }
                         }
                 }
-                TextField("Add an action", text: $newAction)
-                    .onSubmit { addAction() }
-                    .submitLabel(.done)
+                HStack(spacing: 8) {
+                    Image(systemName: "plus.circle.fill")
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                    TextField("Add an action", text: $newAction)
+                        .onSubmit { addAction() }
+                        .submitLabel(.done)
+                }
             }
 
             if !suggested.isEmpty && group.state == .accepted {
@@ -182,6 +192,13 @@ struct GroupDetailView: View {
 
             if !others.isEmpty || !compares || takesItems {
                 Section {
+                    if others.isEmpty && !compares {
+                        Label(
+                            takesItems ? LocalizedStringKey("No items yet. Add saves from Later, or drag them here.") : "No items yet.",
+                            systemImage: "tray"
+                        )
+                        .foregroundStyle(.secondary)
+                    }
                     ForEach(others, id: \.item.listID) { member in
                         ItemLinkRow(item: member.item, services: services, removeFromGroup: {
                             run { try await services.groups.removeItem(member.item.id, from: groupID) }
@@ -365,15 +382,25 @@ struct GroupDetailView: View {
 private struct GroupHeader: View {
     let group: GroupRecord
     let memberCount: Int
+    let openActionCount: Int
+    /// Shown only where it applies: Pro, and products in the group.
+    let priceWatch: PriceWatch?
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            Text(group.emoji ?? "📁")
-                .font(.system(size: 44))
-                .accessibilityHidden(true)
+            GroupEmojiTile(emoji: group.emoji, size: 56)
             VStack(alignment: .leading, spacing: 4) {
                 Text(group.displayTitle)
                     .font(.title2.bold())
+                HStack(spacing: 6) {
+                    Text("^[\(memberCount) item](inflect: true)")
+                    if openActionCount > 0 {
+                        Text(verbatim: "·")
+                        Text("^[\(openActionCount) open action](inflect: true)")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
                 if group.isPlan {
                     HStack(spacing: 6) {
                         if let goal = group.goal, !goal.isEmpty { Text(goal) }
@@ -383,6 +410,18 @@ private struct GroupHeader: View {
                     }
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                }
+                if let priceWatch, priceWatch != .off {
+                    Label(
+                        priceWatch == .daily ? LocalizedStringKey("Watching prices daily") : "Watching prices weekly",
+                        systemImage: "eye"
+                    )
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(.tint.opacity(0.12), in: .capsule)
+                    .help(Text("Auto Price Watch checks this group's products. Change it in the group's menu."))
                 }
                 if group.status == .done {
                     Label("Done", systemImage: "checkmark.seal.fill")
@@ -543,48 +582,150 @@ private struct PlanSheet: View {
     }
 }
 
-/// Groups Laterwise proposes (PRD G2): keep, open, or dismiss each.
+/// Groups Laterwise proposes (PRD G2): each a card with a glimpse of its saves, to
+/// keep, open or dismiss.
 struct SuggestionsView: View {
     let services: LibraryServices
-    @State private var suggestions: [GroupSummary] = []
+    @State private var suggestions: [SuggestionPreview] = []
+    @State private var loaded = false
     @State private var showsPaywall = false
     @Environment(ProAccess.self) private var pro: ProAccess?
 
     var body: some View {
-        List {
-            ForEach(suggestions) { summary in
-                NavigationLink(value: GroupLink(id: summary.id)) {
-                    GroupLabel(group: summary.group, count: summary.suggestedCount)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                if !suggestions.isEmpty {
+                    Text("Saves that seem to belong together. Keep a group to follow it in the sidebar, or dismiss it.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
                 }
-                .swipeActions {
-                    Button("Dismiss", systemImage: "xmark") { dismissSuggestion(summary.id) }
-                        .tint(.red)
-                    Button("Keep", systemImage: "checkmark") { keep(summary.id) }
-                        .tint(.green)
-                }
-                .contextMenu {
-                    Button("Keep Group", systemImage: "checkmark") { keep(summary.id) }
-                    Button("Dismiss", systemImage: "xmark", role: .destructive) { dismissSuggestion(summary.id) }
+                ForEach(suggestions) { suggestion in
+                    SuggestionCard(suggestion: suggestion) {
+                        keep(suggestion.id)
+                    } onDismiss: {
+                        dismissSuggestion(suggestion.id)
+                    }
                 }
             }
+            .padding()
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
         }
         .overlay {
-            if suggestions.isEmpty {
+            if loaded, suggestions.isEmpty {
                 ContentUnavailableView(
                     "No Suggestions", systemImage: "sparkles",
                     description: Text("As you save more, Laterwise proposes groups of related items here.")
                 )
             }
         }
+        .animation(.default, value: suggestions.map(\.id))
         .navigationTitle("Suggested Groups")
         .sheet(isPresented: $showsPaywall) {
             ProPaywallView(feature: .smartGroups)
         }
         .task {
-            for await summaries in services.groups.summaries(states: [.suggested]).ignoringErrors() {
-                suggestions = summaries
+            for await previews in services.groups.suggestionPreviews().ignoringErrors() {
+                suggestions = previews
+                loaded = true
             }
         }
+    }
+}
+
+/// One suggested group: what it is, a few of its saves, and Keep or Dismiss.
+private struct SuggestionCard: View {
+    let suggestion: SuggestionPreview
+    let onKeep: () -> Void
+    let onDismiss: () -> Void
+    @Environment(\.itemsDirectory) private var itemsDirectory
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            NavigationLink(value: GroupLink(id: suggestion.id)) {
+                HStack(spacing: 12) {
+                    GroupEmojiTile(emoji: suggestion.group.emoji, size: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(suggestion.group.displayTitle)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                        Text("^[\(suggestion.itemCount) save](inflect: true)")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(suggestion.items) { item in
+                    HStack(spacing: 8) {
+                        thumbnail(of: item)
+                            .frame(width: 28, height: 28)
+                        Text(item.card.title)
+                            .font(.subheadline)
+                            .lineLimit(1)
+                    }
+                }
+                if suggestion.itemCount > suggestion.items.count {
+                    Text("and \(suggestion.itemCount - suggestion.items.count) more")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 36)
+                }
+            }
+
+            ButtonRow {
+                Button("Keep Group", systemImage: "checkmark", action: onKeep)
+                    .buttonStyle(.borderedProminent)
+                Button("Dismiss", systemImage: "xmark", action: onDismiss)
+                    .buttonStyle(.bordered)
+            }
+            .controlSize(.small)
+        }
+        .padding(14)
+        .background(.fill.quinary, in: .rect(cornerRadius: 16, style: .continuous))
+        .contextMenu {
+            Button("Keep Group", systemImage: "checkmark", action: onKeep)
+            Button("Dismiss", systemImage: "xmark", role: .destructive, action: onDismiss)
+        }
+    }
+
+    @ViewBuilder
+    private func thumbnail(of item: ItemRecord) -> some View {
+        let card = item.card
+        if let url = item.typedFields?.product?.imageURL.flatMap(URL.init(string:))
+            ?? item.heroImageURL.flatMap(URL.init(string:))
+            ?? item.thumbnailURL(in: itemsDirectory) {
+            ItemThumbnail(url: url, symbolName: card.style.symbolName(for: item.kind))
+        } else {
+            Image(systemName: card.style.symbolName(for: item.kind))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.quaternary, in: .rect(cornerRadius: 8, style: .continuous))
+        }
+    }
+}
+
+/// A group's emoji on a softly tinted square.
+struct GroupEmojiTile: View {
+    let emoji: String?
+    var size: CGFloat = 44
+
+    var body: some View {
+        Text(emoji ?? "📁")
+            .font(.system(size: size * 0.55))
+            .frame(width: size, height: size)
+            .background(.tint.opacity(0.12), in: .rect(cornerRadius: size * 0.27, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 

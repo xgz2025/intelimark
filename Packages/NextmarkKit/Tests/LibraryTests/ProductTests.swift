@@ -243,6 +243,11 @@ struct ProductTests {
         #expect(Set(watched.map(\.id)) == [lamp, chair, sofa])
         #expect(watched.first { $0.id == sofa }?.watch == .weekly)
         #expect(!watched.contains { $0.id == coat })
+        // Lists mark the same products, live.
+        for try await ids in items.watchedProductIDs() {
+            #expect(ids == [lamp, chair, sofa])
+            break
+        }
 
         #expect(try await items.productIDsDueForPriceCheck(now: now, limit: 10).isEmpty)
         let tomorrow = try await items.productIDsDueForPriceCheck(now: now.addingTimeInterval(86_400), limit: 10)

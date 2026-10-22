@@ -303,37 +303,44 @@ extension ItemRepository {
     /// Products in play with a Price Watch (`PriceWatch.effective`): their own setting,
     /// their kept groups', or Daily for a product with a target price.
     public func watchedProducts() async throws -> [WatchedProduct] {
-        try await database.writer.read { db in
-            var groupWatches: [String: [PriceWatch?]] = [:]
-            for row in try Row.fetchAll(db, sql: """
-                SELECT membership.itemID, itemGroup.priceWatch FROM membership
-                JOIN itemGroup ON itemGroup.id = membership.groupID
-                WHERE membership.excluded = 0 AND itemGroup.state = 'accepted' AND itemGroup.status = 'active'
-                  AND itemGroup.priceWatch IS NOT NULL
-                """) {
-                let itemID: String = row["itemID"]
-                let watch: String = row["priceWatch"]
-                groupWatches[itemID, default: []].append(PriceWatch(rawValue: watch))
-            }
-            return try ItemRecord
-                .filter([ItemStatus.inbox.rawValue, ItemStatus.active.rawValue].contains(Column("status")))
-                .filter(Column("canonicalURL") != nil)
-                .filter(Column("typedFields").like("%\"product\"%"))
-                .fetchAll(db)
-                .filter { $0.saveType == .product }
-                .compactMap { item -> WatchedProduct? in
-                    let watch = PriceWatch.effective(
-                        own: item.priceWatch, groups: groupWatches[item.id] ?? [], hasTargetPrice: item.targetPrice != nil
-                    )
-                    guard watch != .off else { return nil }
-                    return WatchedProduct(
-                        id: item.id, title: item.card.title, watch: watch,
-                        checkedAt: item.typedFields?.product?.checkedAt ?? item.createdAt,
-                        needsSignIn: item.typedFields?.needsSignIn == true,
-                        opensOnlyInApp: ShopLink.opensOnlyInApp(item.canonicalURL.flatMap { URL(string: $0) })
-                    )
-                }
+        try await database.writer.read { db in try Self.watchedProducts(db) }
+    }
+
+    /// Live: the watched products' IDs, for lists to mark them.
+    public func watchedProductIDs() -> AsyncThrowingStream<Set<String>, any Error> {
+        database.observe { db in Set(try Self.watchedProducts(db).map(\.id)) }
+    }
+
+    static func watchedProducts(_ db: Database) throws -> [WatchedProduct] {
+        var groupWatches: [String: [PriceWatch?]] = [:]
+        for row in try Row.fetchAll(db, sql: """
+            SELECT membership.itemID, itemGroup.priceWatch FROM membership
+            JOIN itemGroup ON itemGroup.id = membership.groupID
+            WHERE membership.excluded = 0 AND itemGroup.state = 'accepted' AND itemGroup.status = 'active'
+              AND itemGroup.priceWatch IS NOT NULL
+            """) {
+            let itemID: String = row["itemID"]
+            let watch: String = row["priceWatch"]
+            groupWatches[itemID, default: []].append(PriceWatch(rawValue: watch))
         }
+        return try ItemRecord
+            .filter([ItemStatus.inbox.rawValue, ItemStatus.active.rawValue].contains(Column("status")))
+            .filter(Column("canonicalURL") != nil)
+            .filter(Column("typedFields").like("%\"product\"%"))
+            .fetchAll(db)
+            .filter { $0.saveType == .product }
+            .compactMap { item -> WatchedProduct? in
+                let watch = PriceWatch.effective(
+                    own: item.priceWatch, groups: groupWatches[item.id] ?? [], hasTargetPrice: item.targetPrice != nil
+                )
+                guard watch != .off else { return nil }
+                return WatchedProduct(
+                    id: item.id, title: item.card.title, watch: watch,
+                    checkedAt: item.typedFields?.product?.checkedAt ?? item.createdAt,
+                    needsSignIn: item.typedFields?.needsSignIn == true,
+                    opensOnlyInApp: ShopLink.opensOnlyInApp(item.canonicalURL.flatMap { URL(string: $0) })
+                )
+            }
     }
 
     /// Watched products due for a check, the longest waiting first; not one only the

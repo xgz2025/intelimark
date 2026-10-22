@@ -17,6 +17,7 @@ import Model
 import Library
 import Moments
 import Integrations
+import Store
 
 enum SidebarSelection: Hashable {
     case inbox, upcoming, nextActions, review, search, suggestions, screenshots, done, trash, settings
@@ -30,6 +31,7 @@ public struct RootView: View {
     private let navigator: AppNavigator
     private let rescue: RescueController?
     @AppStorage(OnboardingView.completedKey) private var onboarded = false
+    @Environment(ProAccess.self) private var pro: ProAccess?
     @State private var selection: SidebarSelection? = .inbox
     @State private var path = NavigationPath()
     @State private var groups: [GroupSummary] = []
@@ -37,6 +39,8 @@ public struct RootView: View {
     @State private var openActionCount = 0
     @State private var trashCount = 0
     @State private var laterCount = 0
+    /// Products Auto Price Watch checks, for rows to mark (Pro).
+    @State private var watchedIDs: Set<String> = []
     @State private var rowSheets = RowSheets()
     @State private var showsNewGroup = false
     @State private var showsNewNote = false
@@ -71,6 +75,7 @@ public struct RootView: View {
         }
         .environment(\.itemsDirectory, services.itemsDirectory)
         .environment(\.rowSheets, rowSheets)
+        .environment(\.watchedItemIDs, pro?.isPro == true ? watchedIDs : [])
         .sheet(item: Binding(get: { rowSheets.addToGroup }, set: { rowSheets.addToGroup = $0 })) { link in
             AddToGroupSheet(itemIDs: [link.id], services: services)
         }
@@ -152,6 +157,11 @@ public struct RootView: View {
         .task {
             for await count in services.items.inboxCount().ignoringErrors() {
                 laterCount = count
+            }
+        }
+        .task {
+            for await ids in services.items.watchedProductIDs().ignoringErrors() {
+                watchedIDs = ids
             }
         }
         .recentChangeBanner(items: services.items)

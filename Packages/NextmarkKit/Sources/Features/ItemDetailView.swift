@@ -117,7 +117,7 @@ struct ItemDetailView: View {
             }
 
             if item.saveType == .product || isUnreadShopLink(item) {
-                ProductPriceSection(item: item, services: services)
+                ProductPriceSection(item: item, services: services, groups: context.groups)
             }
 
             foundInText(item)

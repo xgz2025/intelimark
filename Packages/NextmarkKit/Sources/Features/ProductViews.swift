@@ -39,6 +39,8 @@ extension PriceCheckOutcome {
 struct ProductPriceSection: View {
     let item: ItemRecord
     let services: LibraryServices
+    /// The kept groups it's in: one may set its Auto Price Watch.
+    var groups: [GroupRecord] = []
     @State private var isChecking = false
     @State private var result: String?
     @State private var targetText = ""
@@ -228,6 +230,15 @@ struct ProductPriceSection: View {
         }
     }
 
+    /// What Default means for it, or that its own setting stands in for its group's.
+    private var watchCaption: Text? {
+        if item.priceWatch != nil {
+            guard let watching = watchingGroup else { return nil }
+            return Text("Choose Default to follow its group “\(watching.group.displayTitle)”")
+        }
+        return item.targetPrice == nil ? Text("Off until you set a target price") : Text("Daily: it has a target price")
+    }
+
     /// Opens the paywall from the window's root, where there is one.
     private func showPaywall(_ feature: ProFeature) {
         if let rowSheets {
@@ -237,29 +248,92 @@ struct ProductPriceSection: View {
         }
     }
 
-    /// Auto Price Watch, how often the price is checked (Pro): the product's own setting,
-    /// or Default (its group's, else Daily with a target price, else Off). Without Pro,
-    /// a button that says what it does and opens the paywall.
+    /// Its active groups' Auto Price Watch settings.
+    private var groupWatches: [PriceWatch?] {
+        groups.filter { $0.status == .active }.map(\.priceWatch)
+    }
+
+    /// The group whose Auto Price Watch applies to it: the one checking most often.
+    private var watchingGroup: (group: GroupRecord, watch: PriceWatch)? {
+        groups
+            .filter { $0.status == .active }
+            .compactMap { group -> (group: GroupRecord, watch: PriceWatch)? in
+                guard let watch = group.priceWatch, watch != .off else { return nil }
+                return (group, watch)
+            }
+            .min { $0.watch == .daily && $1.watch != .daily }
+    }
+
+    /// How often it's checked now: its own setting, its groups', or its target price's.
+    private var effectiveWatch: PriceWatch {
+        PriceWatch.effective(own: item.priceWatch, groups: groupWatches, hasTargetPrice: item.targetPrice != nil)
+    }
+
+    /// "Next check tomorrow": when Auto Price Watch next reads it, or reminds the
+    /// person to look where Laterwise can't read the page.
+    private var nextCheck: Text? {
+        // Only what's in play is watched (`watchedProducts`): not a done or trashed one.
+        guard [.inbox, .active].contains(item.status), item.canonicalURL != nil,
+              let interval = effectiveWatch.interval
+        else { return nil }
+        let due = (product?.checkedAt ?? item.createdAt).addingTimeInterval(interval)
+        if due <= Date() {
+            return opensOnlyInApp ? Text("Reminder due now") : Text("Next check in the next few hours")
+        }
+        let when = due.formatted(.relative(presentation: .named))
+        return opensOnlyInApp ? Text("Next reminder \(when)") : Text("Next check \(when)")
+    }
+
+    private static func title(for watch: PriceWatch) -> LocalizedStringKey {
+        switch watch {
+        case .off: "Off"
+        case .daily: "Daily"
+        case .weekly: "Weekly"
+        }
+    }
+
+    /// "Auto Price Watch", what decides it and when it next runs.
+    private func watchLabel(caption: Text?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Auto Price Watch")
+            if let caption {
+                caption
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if let nextCheck {
+                Label { nextCheck } icon: { Image(systemName: "clock") }
+                    .font(.caption)
+                    .foregroundStyle(.tint)
+            }
+        }
+    }
+
+    /// Auto Price Watch, how often the price is checked (Pro). A group's setting is shown
+    /// as the group's, set there rather than again here; otherwise the product's own
+    /// setting, or Default (Daily with a target price, else Off). Without Pro, a button
+    /// that says what it does and opens the paywall.
     @ViewBuilder
     private var autoPriceWatch: some View {
         if pro?.isPro == true {
-            let (items, id) = (services.items, item.id)
-            Picker(selection: Binding(
-                get: { item.priceWatch },
-                set: { watch in performEdit { try await items.setPriceWatch(watch, forItem: id) } }
-            )) {
-                Text("Default").tag(PriceWatch?.none)
-                Text("Off").tag(PriceWatch?.some(.off))
-                Text("Daily").tag(PriceWatch?.some(.daily))
-                Text("Weekly").tag(PriceWatch?.some(.weekly))
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Auto Price Watch")
-                    if item.priceWatch == nil {
-                        Text(item.targetPrice == nil ? LocalizedStringKey("Its group's setting, else off") : "Daily: it has a target price")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+            if item.priceWatch == nil, let watching = watchingGroup {
+                LabeledContent {
+                    Text(Self.title(for: watching.watch))
+                } label: {
+                    watchLabel(caption: Text("Set by its group “\(watching.group.displayTitle)”, in the group's menu"))
+                }
+            } else {
+                let (items, id) = (services.items, item.id)
+                Picker(selection: Binding(
+                    get: { item.priceWatch },
+                    set: { watch in performEdit { try await items.setPriceWatch(watch, forItem: id) } }
+                )) {
+                    Text("Default").tag(PriceWatch?.none)
+                    Text("Off").tag(PriceWatch?.some(.off))
+                    Text("Daily").tag(PriceWatch?.some(.daily))
+                    Text("Weekly").tag(PriceWatch?.some(.weekly))
+                } label: {
+                    watchLabel(caption: watchCaption)
                 }
             }
         } else {
