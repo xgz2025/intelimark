@@ -99,6 +99,44 @@ public enum ShopBrowser {
         return cleaned.count >= 200 ? cleaned : nil
     }
 
+    /// The product's picture as the page shows it: its `og:image`, Amazon's main picture
+    /// in its largest size, else the largest picture near the top (JD's, Taobao's, which
+    /// a request without the shop's sign-in never sees). An absolute web address.
+    @MainActor
+    public static func productImage(in view: WKWebView) async -> String? {
+        let script = """
+            function absolute(source) {
+              if (!source) return null;
+              try {
+                var address = new URL(source, location.href).href;
+                return /^https?:/.test(address) ? address : null;
+              } catch (error) { return null; }
+            }
+            var tag = document.querySelector("meta[property='og:image'], meta[name='og:image']");
+            var tagged = tag && absolute(tag.getAttribute("content"));
+            if (tagged) return tagged;
+            var landing = document.querySelector("#landingImage, #imgBlkFront");
+            var main = landing && absolute(landing.getAttribute("data-old-hires") || landing.currentSrc || landing.src);
+            if (main) return main;
+            var best = null;
+            var bestArea = 0;
+            for (var i = 0; i < document.images.length && i < 400; i++) {
+              var image = document.images[i];
+              var box = image.getBoundingClientRect();
+              if (box.top + window.scrollY > 1400 || box.width < 160 || box.height < 160) continue;
+              var shape = box.width / box.height;
+              if (shape > 2.2 || shape < 0.45) continue;
+              var source = absolute(image.currentSrc || image.src);
+              if (source && box.width * box.height > bestArea) {
+                bestArea = box.width * box.height;
+                best = source;
+              }
+            }
+            return best;
+            """
+        return try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+    }
+
     /// The product's name as the page shows it: its title tags, its headline, or the
     /// element shops name their goods with; never the shop's own name.
     @MainActor
@@ -439,8 +477,9 @@ public enum ShopBrowser {
 
     /// The price before the subsidy or discount `price` is after, as the page shows it
     /// beside, small and gray or struck through: JD's Mac panel (`.product-price--gray`),
-    /// or the other amount in a shop's price box (Temu's `#goods_price`). Only one above
-    /// the price, and not absurdly so.
+    /// the other amount in a shop's price box (Temu's `#goods_price`), or a shop's old
+    /// price (Costco's `Text_promo-original-price`). Only one above the price, and not
+    /// absurdly so.
     @MainActor
     public static func fullPrice(in view: WKWebView, above price: Double?) async -> Double? {
         guard let price else { return nil }
@@ -461,14 +500,16 @@ public enum ShopBrowser {
             else { return nil }
             return full
         }
-        // Each amount alone in the box, the one paid now among them.
+        // Each amount alone in the box, the one paid now among them; or Costco's old
+        // price, when it's reduced (Text_promo-original-price).
         let script = """
-            var box = document.querySelector("#goods_price");
-            if (!box) return [];
             // An amount said once or twice (a copy for screen readers: "$29.96$29.96").
             var each = /(?:US\\$|C\\$|A\\$|HK\\$|S\\$|NT\\$|R\\$|\\$|€|£|¥|￥|₩|₹|RMB)\\s?\\d(?:[\\d.,]*\\d)?|\\d(?:[\\d.,]*\\d)?\\s?(?:€|元|円)/g;
             var amounts = [];
-            var parts = box.querySelectorAll("*");
+            var box = document.querySelector("#goods_price");
+            var parts = box ? Array.prototype.slice.call(box.querySelectorAll("*")) : [];
+            var original = document.querySelector("[data-testid*='promo-original-price'], [class*='promo-original-price']");
+            if (original) parts.push(original);
             for (var i = 0; i < parts.length && i < 300; i++) {
               var text = (parts[i].textContent || "").replace(/\\s+/g, " ").trim();
               var found = text.length <= 40 ? text.match(each) : null;
@@ -675,7 +716,7 @@ struct ShopPageSheet: View {
         // Where the person tapped the price: looked at first on this shop's pages.
         if let pickedSpot { PriceSpots().remember(pickedSpot.path, forHost: pickedSpot.host) }
         let (items, id, currency) = (services.items, item.id, currency)
-        let (description, name, text) = (page?.description, page?.name, page?.text)
+        let (description, name, text, image) = (page?.description, page?.name, page?.text, page?.image)
         let refresh = services.refresh
         // A deal below the price saved (the person may have typed theirs).
         let deal = page?.deal.flatMap { $0.price < price - 0.005 ? $0 : nil }
@@ -692,6 +733,7 @@ struct ShopPageSheet: View {
             // Signed in, the page may name and describe the product as it didn't before.
             if let name { try await items.fillProductName(name, forItem: id) }
             if let description { try await items.fillPageDescription(description, forItem: id) }
+            if let image { try await items.fillImage(image, forItem: id) }
             if replaced { await refresh() }
         }
         dismiss()
@@ -708,6 +750,8 @@ final class ShopPage {
     @ObservationIgnored private(set) var name: String?
     @ObservationIgnored private(set) var deal: ProductFields.Deal?
     @ObservationIgnored private(set) var fullPrice: Double?
+    /// The product's picture, for an item saved without one (`fillImage`).
+    @ObservationIgnored private(set) var image: String?
     /// The page's words, for an item whose words were another page's (`replaceStandInPage`).
     @ObservationIgnored private(set) var text: String?
 
@@ -754,6 +798,7 @@ final class ShopPage {
             deal = await ShopBrowser.deal(in: view, below: price?.price)
             fullPrice = await ShopBrowser.fullPrice(in: view, above: price?.price)
             if tick % 4 == 1 || text == nil { text = await ShopBrowser.pageText(in: view) ?? text }
+            if image == nil, !PageText.isGate(title: view.title) { image = await ShopBrowser.productImage(in: view) }
         }
     }
 }

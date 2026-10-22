@@ -149,6 +149,22 @@ function laterwisePrice() {
     }
     if (shown) return { price: shown, currency: currency(), source: "selector" };
   }
+  // A price in parts: Costco's whole dollars (Text_single-price-whole-value) with its
+  // sign and cents in elements beside it, taken together; its old price, when it's
+  // reduced, is Text_promo-original-price.
+  var wholes = ["[data-testid*='single-price-whole-value']", "[class*='single-price-whole-value']"];
+  for (var w = 0; w < wholes.length; w++) {
+    var whole = document.querySelector(wholes[w]);
+    if (!whole || !/\d/.test(whole.textContent || "")) continue;
+    var holder = whole;
+    for (var up = 0, parent = whole.parentElement; parent && up < 3; up++, parent = parent.parentElement) {
+      var said = clean(parent.textContent);
+      if (said.length > 24 || !soleAmount(said)) break;
+      holder = parent;
+    }
+    var read = priced(holder);
+    if (read) return { price: read, currency: currency(), source: "selector" };
+  }
   for (var i = 0; i < selectors.length; i++) {
     var found = priced(document.querySelector(selectors[i]));
     if (found) return { price: found, currency: currency(), source: "selector" };

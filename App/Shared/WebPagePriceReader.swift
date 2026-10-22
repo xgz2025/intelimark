@@ -101,10 +101,12 @@ enum WebPagePriceReader {
         var text: String?
         var description: String?
         var name: String?
+        var image: String?
         if !PageText.isGate(title: view.title) {
             text = await ShopBrowser.pageText(in: view)
             description = await ShopBrowser.description(in: view)
             name = await ShopBrowser.productName(in: view)
+            image = await ShopBrowser.productImage(in: view)
         }
         #if DEBUG
         logger.notice("""
@@ -150,7 +152,7 @@ enum WebPagePriceReader {
         guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil || signInRequired else { return nil }
         return RenderedPage(
             price: price, text: text, description: description, linkPrice: linkPrice, name: name, deal: deal,
-            fullPrice: fullPrice, signInRequired: signInRequired
+            fullPrice: fullPrice, imageURL: image, signInRequired: signInRequired
         )
     }
 

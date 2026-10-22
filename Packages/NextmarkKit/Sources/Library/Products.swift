@@ -173,6 +173,29 @@ extension ItemRepository {
         }
     }
 
+    /// The product's picture as its page showed it, for an item saved without one (the
+    /// request at saving got the shop's sign-in or home page, or a robot check).
+    public func fillImage(_ address: String, forItem id: String, now: Date = Date()) async throws {
+        guard let url = URL(string: address), url.scheme == "https" || url.scheme == "http" else { return }
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
+            var changed = false
+            if item.heroImageURL == nil {
+                item.heroImageURL = url.absoluteString
+                changed = true
+            }
+            if var fields = item.typedFields, var product = fields.product, product.imageURL == nil {
+                product.imageURL = url.absoluteString
+                fields.product = product
+                item.typedFields = fields
+                changed = true
+            }
+            guard changed else { return }
+            item.updatedAt = now
+            try item.update(db)
+        }
+    }
+
     /// The shop's page sent Laterwise to its sign-in: the item says so until it's read.
     public func markNeedsSignIn(forItem id: String, now: Date = Date()) async throws {
         try await database.writer.write { db in

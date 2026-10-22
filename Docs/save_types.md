@@ -71,7 +71,8 @@ comparing before buying.
      price; an amount Temu writes twice, a copy for screen readers, "$29.96$29.96",
      is one amount), the shop's own price element (Amazon,
      Target, Shein, eBay, Walmart, Best Buy, AliExpress, Taobao/Tmall, JD, Zara,
-     Uniqlo), else the largest currency amount near the product's name, not struck
+     Uniqlo; Costco's in parts, `Text_single-price-whole-value` with the sign and cents
+     beside it, `Text_promo-original-price` kept as the full price), else the largest currency amount near the product's name, not struck
      through and not a discount or coupon ("Save $5", "领券减¥1"); an amount set in
      parts (a small ¥ and cents, large yuan) counts at the size of its largest
      part. Digits a shop draws as pictures read as "?" (JD's app pages, "¥2??89"):
@@ -89,7 +90,8 @@ comparing before buying.
      price the person taps, unless that text is in JD's price font (then a picture).
      A plain request for a JD item lands on JD's home page: its slogan title
      ("京东(JD.COM)-正品低价…") and its own description are no item's, and give way to
-     the product page's name and description. An item that kept such a page's words
+     the product page's name and description, and its picture (`og:image`, Amazon's
+     `#landingImage`, else the largest picture near the top) where it had none. An item that kept such a page's words
      (or words that don't name the product its page names) gets its page's words when
      Check Price, the pipeline or the shop page sheet reads the page
      (`replaceStandInPage`): the AI title and summary made from the old ones are

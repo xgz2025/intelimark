@@ -372,14 +372,18 @@ public struct RenderedPage: Sendable, Equatable {
     public var deal: ProductFields.Deal?
     /// The price before the subsidy or discount `price` is after (`ProductFields.fullPrice`).
     public var fullPrice: Double?
+    /// The product's picture as the page showed it (an absolute web address).
+    public var imageURL: String?
     /// The page was the shop's sign-in: it shows the product only to signed-in people.
     public var signInRequired = false
 
     public init(
         price: ShownPrice?, text: String?, description: String? = nil, linkPrice: ShownPrice? = nil,
-        name: String? = nil, deal: ProductFields.Deal? = nil, fullPrice: Double? = nil, signInRequired: Bool = false
+        name: String? = nil, deal: ProductFields.Deal? = nil, fullPrice: Double? = nil, imageURL: String? = nil,
+        signInRequired: Bool = false
     ) {
         self.signInRequired = signInRequired
+        self.imageURL = imageURL
         self.fullPrice = fullPrice
         self.price = price
         self.text = text

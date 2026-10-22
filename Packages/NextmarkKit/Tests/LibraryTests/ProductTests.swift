@@ -143,6 +143,22 @@ struct ProductTests {
         #expect(try await items.replaceStandInPage(lampPage, name: "Desk Lamp", forItem: lamp, now: now) == false)
     }
 
+    /// A picture from the page as a browser shows it, for an item saved without one; one
+    /// it has stays.
+    @Test func aPagesPictureFillsOnlyAMissingOne() async throws {
+        let id = try await product("Mac Studio M5 Max", price: 28239, url: "https://item.jd.com/100312409573.html")
+        try await items.fillImage("https://img14.360buyimg.com/n1/jfs/t1/mac.jpg", forItem: id, now: now)
+        let item = try #require(try await items.item(id: id))
+        #expect(item.heroImageURL == "https://img14.360buyimg.com/n1/jfs/t1/mac.jpg")
+        #expect(item.typedFields?.product?.imageURL == "https://img14.360buyimg.com/n1/jfs/t1/mac.jpg")
+        try await items.fillImage("https://img14.360buyimg.com/n1/jfs/t1/other.jpg", forItem: id, now: now)
+        #expect(try await items.item(id: id)?.heroImageURL == "https://img14.360buyimg.com/n1/jfs/t1/mac.jpg")
+        // Not a web address: nothing.
+        let lamp = try await product("Desk Lamp", price: 40, url: "https://shop.example.com/lamp")
+        try await items.fillImage("data:image/png;base64,AAAA", forItem: lamp, now: now)
+        #expect(try await items.item(id: lamp)?.heroImageURL == nil)
+    }
+
     /// JD's "国补领后 ¥28,239" with ¥29,739 beside it: the full price is kept, and shown,
     /// only above the price.
     @Test func aFullPriceIsKeptOnlyAboveThePrice() async throws {
