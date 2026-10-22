@@ -40,7 +40,26 @@ public enum ProductName {
             guard isShop || isSearchWords || isCategory else { break }
             text = String(match.output.1).trimmingCharacters(in: .whitespaces)
         }
+        text = Self.withoutPromotion(text)
         return text.isEmpty ? name : text
+    }
+
+    /// A Chinese shop's name for its goods without the promotion around it: a bracketed
+    /// one before it ("【国补叠加教育优惠/以旧换新】"), and the selling words after it
+    /// ("设计办公 优惠直降 官方正品"). "【国补叠加教育优惠/以旧换新】 Apple/苹果 Mac mini 台式主机
+    /// 2024款 M4 芯片 设计办公 优惠直降 官方正品" is "Apple/苹果 Mac mini 台式主机 2024款 M4 芯片".
+    static func withoutPromotion(_ name: String) -> String {
+        var text = name
+        while let lead = text.firstMatch(of: #/^\s*【[^】]{1,40}】\s*/#), text[lead.range.upperBound...].count >= 4 {
+            text.removeSubrange(lead.range)
+        }
+        let selling = #/^(?:优惠|直降|官方|正品|旗舰|包邮|顺丰|现货|速发|国补|国家补贴|以旧换新|教育优惠|新品|上市|爆款|限时|特价|秒杀|热卖|免息|分期|\d+期|授权|全国联保|联保|保障|叠加|促销|特惠|立减)+$/#
+        let use = #/^(?:设计|办公|游戏|学习|家用|商用|编程|剪辑|学生|电竞)+$/#
+        var words = text.split(separator: " ", omittingEmptySubsequences: true)
+        while words.count > 2, let last = words.last, last.wholeMatch(of: selling) != nil || last.wholeMatch(of: use) != nil {
+            words.removeLast()
+        }
+        return words.joined(separator: " ")
     }
 
     /// "www.walmart.com" → "walmart".

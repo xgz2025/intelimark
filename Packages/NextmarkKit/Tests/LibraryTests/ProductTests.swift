@@ -100,6 +100,11 @@ struct ProductTests {
         try await items.fillProductName("￥10.80 x 3期", forItem: plan, now: now)
         #expect(try await items.item(id: plan)?.typedFields?.product?.name == "光明优倍牛奶280ml 低温鲜奶组合装")
 
+        // Nor is a tab's label (Tmall's reviews).
+        let tab = try await product("用户评价·600+", price: 5999, url: "https://detail.tmall.com/item.htm?id=851980583193")
+        try await items.fillProductName("Apple/苹果 Mac mini 台式主机 2024款 M4 芯片", forItem: tab, now: now)
+        #expect(try await items.item(id: tab)?.typedFields?.product?.name == "Apple/苹果 Mac mini 台式主机 2024款 M4 芯片")
+
         // The shop's own name isn't a product's.
         let pdd = try await product("mobile.yangkeduo.com", price: 99, url: "https://mobile.yangkeduo.com/goods.html?ps=x")
         try await items.fillProductName("拼多多", forItem: pdd, now: now)

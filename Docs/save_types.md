@@ -96,7 +96,12 @@ comparing before buying.
      dropped and the item is understood again. Its derived version stays, so another
      device's copy of the old ones doesn't win the sync. JD's Mac page names the
      product in `.sku-title-name`; a price or a payment plan ("￥10.80 x 3期") is never
-     taken for a name, and one taken earlier gives way.
+     taken for a name, and one taken earlier gives way. Taobao and Tmall name it in
+     a `.mainTitle--…` span whose `title` holds the whole name; a tab's label
+     ("用户评价·600+") is no name. A Chinese shop's name loses its bracketed promotion
+     before it and the selling words after it: "【国补叠加教育优惠/以旧换新】 Apple/苹果 Mac
+     mini 台式主机 2024款 M4 芯片 设计办公 优惠直降 官方正品" is "Apple/苹果 Mac mini 台式主机
+     2024款 M4 芯片" (`ProductName.cleaned`).
      JD shows its prices only to signed-in people, so a JD link with none asks for
      the sign-in. A PDF
      of the page wouldn't do: its text is the page's text, pictures and odd fonts

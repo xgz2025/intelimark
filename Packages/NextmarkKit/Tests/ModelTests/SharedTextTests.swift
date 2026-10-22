@@ -53,4 +53,13 @@ struct ProductNameTests {
         #expect(ProductName.cleaned("Ease2o (32oz) – Midnight Bats", host: "thehydrojug.com") == "Ease2o (32oz) – Midnight Bats")
         #expect(ProductName.cleaned("Ease2o (32oz) – Black | HydroJug", host: "thehydrojug.com") == "Ease2o (32oz) – Black")
     }
+
+    /// Tmall's title: a promotion in brackets before the name, selling words after it.
+    @Test func chineseShopsLeaveTheirPromotionsOut() {
+        #expect(ProductName.cleaned("【国补叠加教育优惠/以旧换新】 Apple/苹果 Mac mini 台式主机 2024款 M4 芯片 设计办公 优惠直降 官方正品-tmall.com天猫")
+            == "Apple/苹果 Mac mini 台式主机 2024款 M4 芯片")
+        // A name that ends in what it is stays whole.
+        #expect(ProductName.cleaned("罗莱家纺 羽绒冬被 A类阻螨 90鹅绒被子") == "罗莱家纺 羽绒冬被 A类阻螨 90鹅绒被子")
+        #expect(ProductName.cleaned("【好评】") == "【好评】")
+    }
 }

@@ -79,6 +79,12 @@ public enum PageText {
         return text.firstMatch(of: #/[¥￥$€£]\s*\d|[x×*]\s*\d+\s*期|^[^\p{L}]*$/#) != nil
     }
 
+    /// A page tab's label with its count, not a name: "用户评价·600+" (Tmall's reviews).
+    public static func isTabLabel(_ text: String?) -> Bool {
+        guard let text = text?.trimmingCharacters(in: .whitespaces), !text.isEmpty else { return false }
+        return text.firstMatch(of: #/[·•]\s*\d+\+?$|^(?:用户)?(?:评价|评论|问大家)/#) != nil
+    }
+
     /// A shop's description of itself, not of a product: what its home page says, where
     /// it sends a browser that isn't signed in ("京东JD.COM-专业的综合网上购物商城…").
     public static func isShopBlurb(_ text: String?) -> Bool {

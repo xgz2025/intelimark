@@ -41,5 +41,7 @@ struct GatePageTests {
         #expect(!PageText.isPriceLike("光明优倍牛奶280ml 3.6g蛋白质 低温鲜奶组合装"))
         #expect(!PageText.isPriceLike("Apple Mac Studio M5 Max 64G 1T"))
         #expect(!PageText.isPriceLike(nil))
+        #expect(PageText.isTabLabel("用户评价·600+"))
+        #expect(!PageText.isTabLabel("Apple/苹果 Mac mini 台式主机 2024款 M4 芯片"))
     }
 }

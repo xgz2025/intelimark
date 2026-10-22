@@ -105,35 +105,41 @@ public enum ShopBrowser {
     public static func productName(in view: WKWebView) async -> String? {
         let script = """
             var shopOnly = /^(拼多多|拼多多商城|淘宝|淘宝网|手机淘宝|天猫|京东|商品详情页?|宝贝详情|登录)$/;
-            // A price or a payment plan isn't a name ("￥10.80 x 3期").
+            // A price or a payment plan isn't a name ("￥10.80 x 3期"), nor a tab's label
+            // with its count ("用户评价·600+").
             var priceLike = /[¥￥$€£]\\s*\\d|[x×*]\\s*\\d+\\s*期/;
+            var tabLike = /[·•]\\s*\\d+\\+?$|^(用户)?(评价|评论|问大家)/;
             function name(text) {
               text = (text || "").replace(/\\s+/g, " ").trim();
-              return text.length >= 6 && text.length <= 160 && !shopOnly.test(text) && !priceLike.test(text) ? text : null;
+              return text.length >= 6 && text.length <= 160 && !shopOnly.test(text) && !priceLike.test(text)
+                && !tabLike.test(text) ? text : null;
             }
             var og = document.querySelector("meta[property='og:title']");
             var found = og && name(og.getAttribute("content"));
             if (found) return found;
             // Pinduoduo's class names change with each build; its name is the text one may select.
-            // JD's Mac page names its product in .sku-title-name (in .sku-title).
-            var selectors = [".sku-title-name", ".sku-title", "h1", "span.enable-select", "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
+            // JD's Mac page names its product in .sku-title-name (in .sku-title); Taobao and
+            // Tmall's in a .mainTitle--… span, whose title holds the whole of it.
+            var selectors = [".sku-title-name", ".sku-title", "[class*='mainTitle']", "[class*='MainTitle']", "h1", "span.enable-select",
+              "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
               "[class*='goods-title']", "[class*='goodsTitle']", "[class*='item-title']", "[class*='itemTitle']",
-              "[class*='ItemTitle']", "[class*='product-name']", "[class*='productName']", "[class*='mainTitle']",
-              "[class*='MainTitle']"];
+              "[class*='ItemTitle']", "[class*='product-name']", "[class*='productName']"];
             for (var i = 0; i < selectors.length; i++) {
               var nodes = document.querySelectorAll(selectors[i]);
               for (var j = 0; j < nodes.length && j < 10; j++) {
                 if (nodes[j].children.length > 6) continue;
                 var rect = nodes[j].getBoundingClientRect();
                 if (rect.width === 0 || rect.height === 0) continue;
-                found = name(nodes[j].textContent);
+                found = name(nodes[j].getAttribute("title")) || name(nodes[j].textContent);
                 if (found && found.length >= 8) return found;
               }
             }
             return name(document.title);
             """
         let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
-        return text.flatMap { PageText.namesOnlyTheShop($0) || PageText.isPriceLike($0) ? nil : ProductName.cleaned($0) }
+        return text.flatMap {
+            PageText.namesOnlyTheShop($0) || PageText.isPriceLike($0) || PageText.isTabLabel($0) ? nil : ProductName.cleaned($0)
+        }
     }
 
     /// The price as a picture of the page's top shows it (`PagePictureReader`): for a page
