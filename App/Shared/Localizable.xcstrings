@@ -360,6 +360,17 @@
         }
       }
     },
+    "Add %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 %lld 项"
+          }
+        }
+      }
+    },
     "Add a Leg" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -426,6 +437,28 @@
         }
       }
     },
+    "Add from Later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从“稍后”添加"
+          }
+        }
+      }
+    },
+    "Add Items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加项目"
+          }
+        }
+      }
+    },
     "Add items to get a brief: an overview, key points and next steps." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -477,6 +510,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加到分组…"
+          }
+        }
+      }
+    },
+    "Adding saves from Later right in a group is part of Pro. On Free, choose Select in Later, then Add to Group." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接在分组中从“稍后”添加项目是 Pro 功能。免费版可在“稍后”中轻点“选择”，然后选择“添加到分组”。"
           }
         }
       }
@@ -1005,6 +1049,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择商品页面的截屏；Laterwise 会在这台 Mac 上读取其中的价格"
+          }
+        }
+      }
+    },
+    "Choose saves from Later to add to this group" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从“稍后”中选择要添加到此分组的项目"
           }
         }
       }
@@ -1841,6 +1896,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "活动、截止日期、促销结束、计划日期和到期行动会以通知形式提醒你。经常忽略的类型会暂停一个月。"
+          }
+        }
+      }
+    },
+    "Everything in Later is in this group already." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“稍后”中的所有项目都已在此分组中。"
           }
         }
       }
@@ -3806,6 +3872,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还没有保存任何内容"
+          }
+        }
+      }
+    },
+    "Nothing to Add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可添加的项目"
           }
         }
       }

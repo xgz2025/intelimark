@@ -108,7 +108,8 @@ struct DoneView: View {
 }
 
 /// Items by day. Click or tap one to open it; swipe to finish or trash it; or
-/// choose Select to act on several at once (on the Mac, ⌘- and ⇧-click, ⌘A and Delete).
+/// choose Select to act on several at once: a checkbox before each item (on the Mac,
+/// ⌘A selects them all and ⌘⌫ moves them to the Trash).
 struct ItemSelectionList<Header: View>: View {
     let items: [ItemRecord]
     let services: LibraryServices
@@ -125,51 +126,59 @@ struct ItemSelectionList<Header: View>: View {
 
     var body: some View {
         Group {
+            #if os(macOS)
+            // A stack rather than a List: the Mac's List keeps each row at the height it
+            // first had (one line, before the page was read) until the list is rebuilt.
+            // Selecting, each row has a checkbox before it, checked or unchecked by a click.
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    header()
+                        .padding(.horizontal, 20)
+                    ForEach(DaySection.sections(of: items, date: date)) { section in
+                        Section {
+                            ForEach(section.items) { item in
+                                StackRow {
+                                    if isSelecting {
+                                        CheckableRow(item: item, isChecked: selection.contains(item.id)) {
+                                            if selection.contains(item.id) {
+                                                selection.remove(item.id)
+                                            } else {
+                                                selection.insert(item.id)
+                                            }
+                                        }
+                                    } else {
+                                        ItemLinkRow(item: item, services: services)
+                                    }
+                                }
+                            }
+                        } header: {
+                            Text(section.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 6)
+                                .background(.background)
+                        }
+                    }
+                }
+                .padding(.vertical, 8)
+            }
+            #else
             if isSelecting {
+                // A circle before each row, checked when chosen.
                 List(selection: $selection) {
                     header()
                     rows(selectable: true)
                 }
-                #if os(iOS)
                 .environment(\.editMode, .constant(.active))
-                #else
-                .onDeleteCommand { apply(.trashed) }
-                #endif
             } else {
-                #if os(macOS)
-                // A stack rather than a List: the Mac's List keeps each row at the height it
-                // first had (one line, before the page was read) until the list is rebuilt.
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                        header()
-                            .padding(.horizontal, 20)
-                        ForEach(DaySection.sections(of: items, date: date)) { section in
-                            Section {
-                                ForEach(section.items) { item in
-                                    StackRow {
-                                        ItemLinkRow(item: item, services: services)
-                                    }
-                                }
-                            } header: {
-                                Text(section.title)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 20)
-                                    .padding(.vertical, 6)
-                                    .background(.background)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 8)
-                }
-                #else
                 List {
                     header()
                     rows(selectable: false)
                 }
-                #endif
             }
+            #endif
         }
         .toolbar { toolbar }
         .onChange(of: items.map(\.id)) { _, ids in
@@ -181,6 +190,7 @@ struct ItemSelectionList<Header: View>: View {
         }
     }
 
+    #if !os(macOS)
     @ViewBuilder
     private func rows(selectable: Bool) -> some View {
         ForEach(DaySection.sections(of: items, date: date)) { section in
@@ -215,6 +225,7 @@ struct ItemSelectionList<Header: View>: View {
             }
         }
     }
+    #endif
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
@@ -228,6 +239,7 @@ struct ItemSelectionList<Header: View>: View {
                 Button(allSelected ? LocalizedStringKey("Deselect All") : "Select All") {
                     selection = allSelected ? [] : Set(items.map(\.id))
                 }
+                .keyboardShortcut("a", modifiers: .command)
             }
             ToolbarItemGroup(placement: Self.bulkPlacement) {
                 if showsDoneItems {
@@ -255,6 +267,7 @@ struct ItemSelectionList<Header: View>: View {
                     Label("Move to Trash", systemImage: "trash")
                 }
                 .help(Text("Move the selected items to the Trash"))
+                .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(selection.isEmpty)
             }
         } else if !items.isEmpty {
@@ -286,8 +299,30 @@ struct ItemSelectionList<Header: View>: View {
     }
 }
 
-/// Items by when they were saved: Today, Yesterday, This Week, Earlier.
 #if os(macOS)
+/// A row to choose in Select mode: a checkbox before it, checked or unchecked by a
+/// click anywhere on the row.
+private struct CheckableRow: View {
+    let item: ItemRecord
+    let isChecked: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: isChecked ? "checkmark.square.fill" : "square")
+                    .font(.title3)
+                    .foregroundStyle(isChecked ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+                ItemRow(item: item)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChecked ? .isSelected : [])
+    }
+}
+
 /// A row in the Mac's item stacks: highlighted under the pointer, a hairline under it.
 struct StackRow<Content: View>: View {
     let content: Content
@@ -317,6 +352,7 @@ struct StackRow<Content: View>: View {
 }
 #endif
 
+/// Items by when they were saved: Today, Yesterday, This Week, Earlier.
 struct DaySection<Element: Identifiable>: Identifiable {
     let id: Int
     let title: LocalizedStringKey

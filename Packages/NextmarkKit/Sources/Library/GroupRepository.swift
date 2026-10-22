@@ -233,12 +233,47 @@ public struct GroupRepository: Sendable {
     }
 
     /// Takes an item out of a group. It stays recorded as excluded, so the AI
-    /// doesn't suggest it again.
+    /// doesn't suggest it again. A smart group left with no items goes
+    /// (`retireEmptySmartGroups`).
     public func removeItem(_ itemID: String, from groupID: String, now: Date = Date()) async throws {
         try await changeMembership(itemID, in: groupID, now: now) { membership in
             membership.excluded = true
             membership.locked = true
         }
+        try await database.writer.write { db in _ = try Self.retireEmptySmartGroups(db, only: groupID, now: now) }
+    }
+
+    /// Smart groups (suggested by the AI, kept or not) the person has emptied, every
+    /// item taken out or trashed: they leave the lists, dismissed, so the same items
+    /// aren't proposed together again. The person's own groups stay, empty or not.
+    /// Returns how many went.
+    @discardableResult
+    public func retireEmptySmartGroups(now: Date = Date()) async throws -> Int {
+        try await database.writer.write { db in try Self.retireEmptySmartGroups(db, only: nil, now: now) }
+    }
+
+    static func retireEmptySmartGroups(_ db: Database, only groupID: String?, now: Date) throws -> Int {
+        var sql = """
+            SELECT id FROM itemGroup
+            WHERE kind = ? AND state IN (?, ?)
+              AND NOT EXISTS (
+                SELECT 1 FROM membership JOIN item ON item.id = membership.itemID
+                WHERE membership.groupID = itemGroup.id AND membership.excluded = 0 AND item.status <> 'trashed'
+              )
+            """
+        var arguments: StatementArguments = [GroupKind.smart.rawValue, GroupState.suggested.rawValue, GroupState.accepted.rawValue]
+        if let groupID {
+            sql += " AND id = ?"
+            arguments += [groupID]
+        }
+        let ids = try String.fetchAll(db, sql: sql, arguments: arguments)
+        for id in ids {
+            guard var group = try GroupRecord.fetchOne(db, key: id) else { continue }
+            group.state = .dismissed
+            group.updatedAt = now
+            try group.update(db)
+        }
+        return ids.count
     }
 
     /// Confirms an AI suggestion: from now on the AI never removes it.

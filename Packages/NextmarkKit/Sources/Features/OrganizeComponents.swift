@@ -331,6 +331,73 @@ struct AddToGroupSheet: View {
     }
 }
 
+/// Saves from Later to add to a group, those in it already left out: a checkbox
+/// before each, and Add for the checked ones. An item may be in several groups.
+struct AddItemsSheet: View {
+    let groupID: String
+    let memberIDs: Set<String>
+    let services: LibraryServices
+    @Environment(\.dismiss) private var dismiss
+    @State private var items: [ItemRecord] = []
+    @State private var loaded = false
+    @State private var chosen = Set<String>()
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                let candidates = items.filter { !memberIDs.contains($0.id) }
+                if candidates.isEmpty && loaded {
+                    ContentUnavailableView(
+                        "Nothing to Add", systemImage: "tray",
+                        description: Text("Everything in Later is in this group already.")
+                    )
+                } else {
+                    List(candidates, id: \.listID) { item in
+                        Button {
+                            if chosen.contains(item.id) { chosen.remove(item.id) } else { chosen.insert(item.id) }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: chosen.contains(item.id) ? "checkmark.circle.fill" : "circle")
+                                    .font(.title3)
+                                    .foregroundStyle(chosen.contains(item.id) ? Color.accentColor : Color.secondary)
+                                    .accessibilityHidden(true)
+                                ItemRow(item: item)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(chosen.contains(item.id) ? .isSelected : [])
+                    }
+                }
+            }
+            .navigationTitle("Add from Later")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(chosen.isEmpty ? LocalizedStringKey("Add") : "Add \(chosen.count)") { add() }
+                        .disabled(chosen.isEmpty)
+                }
+            }
+            .task {
+                for await snapshot in services.items.inboxItems().ignoringErrors() {
+                    items = snapshot
+                    loaded = true
+                }
+            }
+        }
+        .environment(\.itemsDirectory, services.itemsDirectory)
+        .frame(minWidth: 420, minHeight: 480)
+    }
+
+    private func add() {
+        let (groups, ids, groupID) = (services.groups, Array(chosen), groupID)
+        performEdit { _ = try await groups.addItems(ids, to: groupID) }
+        dismiss()
+    }
+}
+
 /// A group's emoji, name and member count.
 struct GroupLabel: View {
     let group: GroupRecord

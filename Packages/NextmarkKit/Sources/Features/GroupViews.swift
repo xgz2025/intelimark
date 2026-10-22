@@ -27,6 +27,8 @@ struct GroupDetailView: View {
     @State private var showsDonePrompt = false
     @State private var outcome = ""
     @State private var showsPaywall = false
+    @State private var showsAddItems = false
+    @State private var showsAddItemsPaywall = false
     @State private var priceSummary: String?
     @State private var checkingPrices: Set<String> = []
     @State private var priceResults: [String: String] = [:]
@@ -65,6 +67,9 @@ struct GroupDetailView: View {
         let compares = products.count >= 2
         // Products are listed once, in Compare; Items has the rest.
         let others = compares ? shown.filter { $0.item.saveType != .product } : shown
+        // The person's own groups take saves from Later here (Pro); any group takes
+        // them from Later's Select, on Free too.
+        let takesItems = (group.kind == .manual || group.kind == .plan) && group.state == .accepted
         return List {
             Section {
                 HStack(alignment: .top) {
@@ -174,7 +179,7 @@ struct GroupDetailView: View {
                 }
             }
 
-            if !others.isEmpty || !compares {
+            if !others.isEmpty || !compares || takesItems {
                 Section {
                     ForEach(others, id: \.item.listID) { member in
                         ItemLinkRow(item: member.item, services: services, removeFromGroup: {
@@ -188,10 +193,24 @@ struct GroupDetailView: View {
                         }
                     }
                 } header: {
-                    if group.state == .suggested || compares {
-                        Text("Items")
-                    } else {
-                        Text("Items (\(confirmed.count))")
+                    HStack {
+                        if group.state == .suggested || compares {
+                            Text("Items")
+                        } else {
+                            Text("Items (\(confirmed.count))")
+                        }
+                        if takesItems {
+                            Spacer()
+                            Button {
+                                if isPro { showsAddItems = true } else { showsAddItemsPaywall = true }
+                            } label: {
+                                Label("Add Items", systemImage: "plus.circle")
+                            }
+                            .labelStyle(.titleAndIcon)
+                            .buttonStyle(.borderless)
+                            .textCase(nil)
+                            .help(Text("Choose saves from Later to add to this group"))
+                        }
                     }
                 }
             }
@@ -242,6 +261,12 @@ struct GroupDetailView: View {
         }
         .sheet(isPresented: $showsPaywall) {
             ProPaywallView(reason: "Free keeps \(FreeTier.smartGroups) smart groups. Pro keeps as many as you like.")
+        }
+        .sheet(isPresented: $showsAddItemsPaywall) {
+            ProPaywallView(reason: "Adding saves from Later right in a group is part of Pro. On Free, choose Select in Later, then Add to Group.")
+        }
+        .sheet(isPresented: $showsAddItems) {
+            AddItemsSheet(groupID: groupID, memberIDs: Set(detail.members.map(\.item.id)), services: services)
         }
         .sheet(isPresented: $showsRename) {
             RenameGroupSheet(group: group, services: services)

@@ -261,6 +261,8 @@ final class AppModel {
         await requeueForModelIfReady()
         await rescue?.importNew()
         await finishPastShowsAndTrips()
+        // Smart groups whose items were all taken out or trashed leave the lists.
+        _ = try? await services.groups.retireEmptySmartGroups()
         await processInbox()
         await checkProductPrices()
     }
