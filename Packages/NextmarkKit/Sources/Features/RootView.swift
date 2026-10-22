@@ -60,6 +60,12 @@ public struct RootView: View {
     }
 
     public var body: some View {
+        observingLibrary(navigation)
+    }
+
+    /// The window: its navigation, sheets and commands. Kept apart from the
+    /// observations below so the type checker takes each in reasonable time.
+    private var navigation: some View {
         NavigationSplitView {
             sidebar
         } detail: {
@@ -134,43 +140,48 @@ public struct RootView: View {
         }
         // `initial`: a notification tap that launched the app arrives before this view.
         .onChange(of: navigator.destination, initial: true) { takeDestination() }
-        .task {
-            for await summaries in services.groups.summaries(states: [.accepted, .suggested]).ignoringErrors() {
-                groups = summaries.filter { $0.group.state == .accepted }
-                suggestionCount = summaries.count - groups.count
-                // A deleted or merged group leaves the sidebar; don't stay on its empty screen.
-                if case .group(let id) = selection, !groups.contains(where: { $0.id == id }) {
-                    selection = .inbox
+    }
+
+    /// The library's live counts and groups for the sidebar, and its banners.
+    private func observingLibrary(_ content: some View) -> some View {
+        content
+            .task {
+                for await summaries in services.groups.summaries(states: [.accepted, .suggested]).ignoringErrors() {
+                    groups = summaries.filter { $0.group.state == .accepted }
+                    suggestionCount = summaries.count - groups.count
+                    // A deleted or merged group leaves the sidebar; don't stay on its empty screen.
+                    if case .group(let id) = selection, !groups.contains(where: { $0.id == id }) {
+                        selection = .inbox
+                    }
                 }
             }
-        }
-        .task {
-            for await actions in services.actions.nextActions().ignoringErrors() {
-                openActionCount = actions.count
+            .task {
+                for await actions in services.actions.nextActions().ignoringErrors() {
+                    openActionCount = actions.count
+                }
             }
-        }
-        .task {
-            for await count in services.items.trashCount().ignoringErrors() {
-                trashCount = count
+            .task {
+                for await count in services.items.trashCount().ignoringErrors() {
+                    trashCount = count
+                }
             }
-        }
-        .task {
-            for await count in services.items.inboxCount().ignoringErrors() {
-                laterCount = count
+            .task {
+                for await count in services.items.inboxCount().ignoringErrors() {
+                    laterCount = count
+                }
             }
-        }
-        .task {
-            for await ids in services.items.watchedProductIDs().ignoringErrors() {
-                watchedIDs = ids
+            .task {
+                for await ids in services.items.watchedProductIDs().ignoringErrors() {
+                    watchedIDs = ids
+                }
             }
-        }
-        .recentChangeBanner(items: services.items)
-        .editFailureAlert()
-        .sheet(isPresented: $showsNewGroup) {
-            NewGroupSheet(services: services) { id in
-                selection = .group(id)
+            .recentChangeBanner(items: services.items)
+            .editFailureAlert()
+            .sheet(isPresented: $showsNewGroup) {
+                NewGroupSheet(services: services) { id in
+                    selection = .group(id)
+                }
             }
-        }
     }
 
     private var sidebar: some View {
