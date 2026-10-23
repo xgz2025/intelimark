@@ -427,15 +427,51 @@ public struct RecipeFields: Codable, Sendable, Hashable {
 
 public struct ArticleFields: Codable, Sendable, Hashable {
     public var headline: String?
+    /// Its authors, as the page lists them: "Ann Lee, Bo Chen, Cai Wu".
     public var author: String?
     public var publisher: String?
     public var publishedAt: Date?
+    /// A paper's summary, as its page gives it (`citation_abstract`).
+    public var abstract: String?
+    /// Where a paper appeared: its journal, conference or archive ("arXiv").
+    public var venue: String?
+    /// A paper's DOI, bare: "10.1145/3580305.3599256".
+    public var doi: String?
 
-    public init(headline: String? = nil, author: String? = nil, publisher: String? = nil, publishedAt: Date? = nil) {
+    public init(
+        headline: String? = nil, author: String? = nil, publisher: String? = nil, publishedAt: Date? = nil,
+        abstract: String? = nil, venue: String? = nil, doi: String? = nil
+    ) {
         self.headline = headline
         self.author = author
         self.publisher = publisher
         self.publishedAt = publishedAt
+        self.abstract = abstract
+        self.venue = venue
+        self.doi = doi
+    }
+
+    /// A scholarly paper, not a story: it has an abstract, a journal or a DOI.
+    public var isPaper: Bool { abstract != nil || venue != nil || doi != nil }
+
+    /// The DOI's own page.
+    public var doiURL: URL? {
+        doi.flatMap { URL(string: "https://doi.org/" + ($0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? $0)) }
+    }
+
+    /// Its authors one by one ("Ann Lee, Bo Chen" is two).
+    public var authors: [String] {
+        (author ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    /// What one says the other doesn't, this one's first.
+    public func filling(from other: ArticleFields?) -> ArticleFields {
+        guard let other else { return self }
+        return ArticleFields(
+            headline: headline ?? other.headline, author: author ?? other.author, publisher: publisher ?? other.publisher,
+            publishedAt: publishedAt ?? other.publishedAt, abstract: abstract ?? other.abstract,
+            venue: venue ?? other.venue, doi: doi ?? other.doi
+        )
     }
 }
 

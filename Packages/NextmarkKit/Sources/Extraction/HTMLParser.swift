@@ -21,12 +21,17 @@ public struct HTMLMetadata: Sendable, Equatable {
     public var jsonLD: [String]
     /// Product tags (`product:price:amount`, `og:price:amount`, microdata `price`…).
     public var productTags: [String: String]
+    /// A paper's or a story's tags, every value of each in page order: Google Scholar's
+    /// (`citation_author`, one per author), Dublin Core's, Open Graph's `article:`.
+    public var articleTags: [String: [String]]
 
     public init(
         title: String? = nil, description: String? = nil, siteName: String? = nil, language: String? = nil,
-        canonicalURL: URL? = nil, imageURL: URL? = nil, jsonLD: [String] = [], productTags: [String: String] = [:]
+        canonicalURL: URL? = nil, imageURL: URL? = nil, jsonLD: [String] = [], productTags: [String: String] = [:],
+        articleTags: [String: [String]] = [:]
     ) {
         self.productTags = productTags
+        self.articleTags = articleTags
         self.title = title
         self.description = description
         self.siteName = siteName
@@ -55,14 +60,18 @@ public enum HTMLParser {
     /// Relative URLs (images, canonical) are resolved against `baseURL`.
     public static func metadata(from html: String, baseURL: URL?) -> HTMLMetadata {
         var meta: [String: String] = [:]
+        var articleTags: [String: [String]] = [:]
         for groups in HTMLText.matches(metaTag, in: html) {
             guard let tag = groups[0] else { continue }
             let attributes = HTMLText.attributes(of: tag)
             guard let key = (attributes["property"] ?? attributes["name"] ?? attributes["itemprop"])?.lowercased(),
-                  let content = attributes["content"].map(HTMLText.collapseWhitespace), !content.isEmpty,
-                  meta[key] == nil
+                  let content = attributes["content"].map(HTMLText.collapseWhitespace),
+                  !content.isEmpty
             else { continue }
-            meta[key] = content
+            if ArticleTags.isArticleKey(key), articleTags[key]?.contains(content) != true, articleTags[key, default: []].count < 60 {
+                articleTags[key, default: []].append(content)
+            }
+            if meta[key] == nil { meta[key] = content }
         }
 
         var canonical: URL?
@@ -98,7 +107,8 @@ public enum HTMLParser {
             canonicalURL: canonical ?? meta["og:url"].flatMap { resolve($0, against: baseURL) },
             imageURL: (meta["og:image"] ?? meta["og:image:url"] ?? meta["twitter:image"]).flatMap { resolve($0, against: baseURL) },
             jsonLD: jsonLDBlocks(in: html),
-            productTags: productTags
+            productTags: productTags,
+            articleTags: articleTags
         )
     }
 

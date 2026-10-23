@@ -111,19 +111,34 @@ public struct ItemExtractor: Sendable {
                 tags: tags, title: nil, description: tags["og:description"], imageURL: tags["og:image"], siteName: tags["og:site_name"]
             )
             let description = tags["description"] ?? tags["og:description"] ?? tags["twitter:description"]
+            let article = ArticleTags.article(
+                from: tags.mapValues { [$0] }, description: description, siteName: tags["og:site_name"]
+            )
             return Extraction(
                 siteName: tags["og:site_name"],
                 language: page.language,
                 canonicalURL: page.canonicalURL,
                 heroImageURL: tags["og:image"].flatMap { URL(string: $0) },
                 contentText: page.excerpt.map(PageText.withoutFurniture),
-                structured: ProductPage.withDeal(ProductPage.described(
+                structured: Self.withArticle(ProductPage.withDeal(ProductPage.described(
                     ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: page.jsonLD), with: tagged), by: description
-                ), in: page.excerpt),
+                ), in: page.excerpt), article),
                 pageDescription: description
             )
         }
         guard let url = input.url, url.scheme == "http" || url.scheme == "https" else { return Extraction() }
+
+        // A paper's PDF (arXiv's): its own page says who wrote it, where it appeared and
+        // what it found. The link saved stays the PDF's.
+        if let landing = PaperLink.landingPage(for: url),
+           let resource = try? await fetcher.fetch(landing), (200..<300).contains(resource.statusCode),
+           (resource.mimeType ?? "text/html").contains("html"), let html = resource.text {
+            var extraction = Self.extraction(fromHTML: html, baseURL: resource.finalURL)
+            if extraction.typedFields?.article != nil {
+                extraction.canonicalURL = url
+                return extraction
+            }
+        }
 
         let resource: FetchedResource
         do {
@@ -131,6 +146,10 @@ public struct ItemExtractor: Sendable {
         } catch let error as URLError where error.code == .cancelled || Task.isCancelled {
             // Stopped, not failed: the job runs again later.
             throw CancellationError()
+        } catch let error as URLError where error.code == .networkConnectionLost && ProductPage.isShop(url) {
+            // A shop that drops every request not from a browser (Best Buy): its rendered
+            // page, read next, is what a browser gets.
+            return Extraction()
         } catch let error as URLError where Self.isTransient(error) {
             throw ExtractionError.temporarilyUnavailable(error.localizedDescription)
         } catch is CancellationError {
@@ -145,7 +164,12 @@ public struct ItemExtractor: Sendable {
 
         let mimeType = resource.mimeType ?? "text/html"
         if mimeType == "application/pdf" {
-            return Extraction(contentText: Self.pdfText(data: resource.data))
+            // A PDF on the web: its own title and author, where it gives them.
+            let article = Self.pdfArticle(data: resource.data)
+            return Extraction(
+                title: article?.headline, contentText: Self.pdfText(data: resource.data),
+                structured: article.map { StructuredData(kind: .article, fields: TypedFields(article: $0)) }
+            )
         }
         if mimeType.hasPrefix("image/"), let analyzer = imageAnalyzer {
             let data = resource.data
@@ -196,9 +220,9 @@ public struct ItemExtractor: Sendable {
             canonicalURL: metadata.canonicalURL ?? baseURL,
             heroImageURL: metadata.imageURL,
             contentText: words ?? description,
-            structured: ProductPage.withDeal(ProductPage.described(
+            structured: Self.withArticle(ProductPage.withDeal(ProductPage.described(
                 ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD), with: tagged), by: description
-            ), in: words),
+            ), in: words), ArticleTags.article(from: metadata.articleTags, description: description, siteName: metadata.siteName)),
             pageDescription: description
         )
     }
@@ -206,9 +230,13 @@ public struct ItemExtractor: Sendable {
     /// A shop's link whose page gave no price (it needs scripts, or a sign-in): the
     /// price in the text the shopping app shared with it.
     static func addingSharedPrice(_ extraction: Extraction, input: ExtractionInput) -> Extraction {
-        guard extraction.typedFields?.product?.price == nil, let text = input.text,
-              let shared = ProductPage.product(sharedText: text, url: input.url, siteName: extraction.siteName)
+        guard extraction.typedFields?.product?.price == nil else { return extraction }
+        // A shop's page that couldn't be read at all, shared with no words: named by its link.
+        let unread = extraction.title == nil && extraction.contentText == nil && extraction.structured == nil
+        guard let shared = input.text.flatMap({ ProductPage.product(sharedText: $0, url: input.url, siteName: extraction.siteName) })
+            ?? (unread ? ProductPage.product(namedByLink: input.url, siteName: extraction.siteName) : nil)
         else { return extraction }
+        let text = input.text ?? ""
         var result = extraction
         if var product = result.structured?.fields.product, result.structured?.kind == .product {
             product.price = product.price ?? shared.price
@@ -223,6 +251,30 @@ public struct ItemExtractor: Sendable {
             result.structured = StructuredData(kind: .product, fields: TypedFields(product: product))
         }
         return result
+    }
+
+    /// A page's schema.org data completed by its paper or story tags (`ArticleTags`): an
+    /// article where it declares nothing else, never over a product or an event.
+    static func withArticle(_ structured: StructuredData?, _ article: ArticleFields?) -> StructuredData? {
+        guard let article else { return structured }
+        guard var structured else { return StructuredData(kind: .article, fields: TypedFields(article: article)) }
+        if structured.kind == .article || structured.kind == .document || structured.fields.article != nil {
+            structured.fields.article = (structured.fields.article ?? ArticleFields()).filling(from: article)
+        }
+        return structured
+    }
+
+    static func pdfArticle(data: Data) -> ArticleFields? {
+        #if canImport(PDFKit)
+        return PDFMetadata.read(from: data).map { fields in
+            // A PDF's creation date is the file's, not the paper's.
+            var fields = fields
+            fields.publishedAt = nil
+            return fields
+        }
+        #else
+        return nil
+        #endif
     }
 
     static func isTransient(_ error: URLError) -> Bool {

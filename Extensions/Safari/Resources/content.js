@@ -243,7 +243,11 @@ function laterwisePrice() {
   const metaKeys = [
     "og:title", "og:description", "og:image", "og:site_name", "og:type", "description", "twitter:description",
     "product:price:amount", "product:price:currency", "og:price:amount", "og:price:currency",
-    "product:brand", "product:availability"
+    "product:brand", "product:availability",
+    // A paper's or a story's (ArticleTags.swift): its authors are joined in "citation_authors".
+    "citation_title", "citation_journal_title", "citation_conference_title", "citation_publication_date",
+    "citation_date", "citation_online_date", "citation_doi", "citation_abstract", "citation_arxiv_id",
+    "citation_publisher", "dc.title", "dc.creator", "dc.date", "prism.publicationname", "article:published_time", "og:article:author", "author"
   ];
 
   function pageMeta() {
@@ -251,8 +255,12 @@ function laterwisePrice() {
     for (const key of metaKeys) {
       const tag = document.querySelector(`meta[property="${key}"], meta[name="${key}"]`);
       const value = tag && tag.getAttribute("content");
-      if (value) meta[key] = value.trim().slice(0, 1000);
+      if (value) meta[key] = value.trim().slice(0, key === "citation_abstract" ? 4000 : 1000);
     }
+    const authors = Array.from(document.querySelectorAll('meta[name="citation_author"]'))
+      .map((tag) => (tag.getAttribute("content") || "").trim())
+      .filter((name) => name);
+    if (authors.length) meta["citation_authors"] = authors.slice(0, 60).join("; ").slice(0, 3000);
     const price = document.querySelector('[itemprop="price"]');
     const amount = price && (price.getAttribute("content") || price.textContent);
     if (amount) meta["itemprop:price"] = amount.trim().slice(0, 40);

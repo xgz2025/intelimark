@@ -191,6 +191,12 @@ struct ProductPriceTests {
         #expect(!ProductPage.isShop(URL(string: "https://maps.apple.com/place?address=Shanghai&name=IFC%20Mall")))
         #expect(!ProductPage.isShop(URL(string: "https://music.apple.com/cn/album/1")))
         #expect(!ProductPage.isShop(URL(string: "https://apps.apple.com/cn/app/id1")))
+        // Apple's research and newsroom are to read.
+        #expect(!ProductPage.isShop(URL(string: "https://machinelearning.apple.com/research/mlx-distributed-inference")))
+        #expect(!ProductPage.isShop(URL(string: "https://www.apple.com/newsroom/2026/10/a-story/")))
+        #expect(ProductPage.isShop(URL(string: "https://www.apple.com.cn/shop/buy-iphone")))
+        #expect(ProductPage.isShop(URL(string: "https://www.next.co.uk/style/st123456/k12345")))
+        #expect(!ProductPage.isShop(URL(string: "https://nextjs.org/docs")))
     }
 
     /// Pinduoduo and Taobao show a browser that isn't signed in only their own name:

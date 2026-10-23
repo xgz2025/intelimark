@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ et al." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 等"
+          }
+        }
+      }
+    },
     "%@ · %lld saves" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -356,6 +367,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关于"
+          }
+        }
+      }
+    },
+    "Abstract" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摘要"
           }
         }
       }
@@ -1830,6 +1852,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文稿"
+          }
+        }
+      }
+    },
+    "DOI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DOI"
           }
         }
       }
@@ -4382,6 +4415,17 @@
         }
       }
     },
+    "Open the paper's DOI page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开论文的 DOI 页面"
+          }
+        }
+      }
+    },
     "Open this save before you decide" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4818,6 +4862,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "发布日期"
+          }
+        }
+      }
+    },
+    "Published In" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发表于"
           }
         }
       }

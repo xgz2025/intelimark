@@ -108,7 +108,14 @@ struct ItemDetailView: View {
 
             Section("Details") {
                 ForEach(item.facts) { fact in
-                    FactRow(fact: fact, mapsURL: fact.label == .location ? item.photoMapsURL : nil)
+                    FactRow(fact: fact, link: link(for: fact, of: item))
+                }
+            }
+
+            // A paper's abstract, whole: what it found, before opening it.
+            if let abstract = item.typedFields?.article?.abstract, !abstract.isEmpty {
+                Section("Abstract") {
+                    longText(abstract)
                 }
             }
 
@@ -364,6 +371,8 @@ struct ItemDetailView: View {
         case .product: ShopLink.isChineseMarketplace(item.canonicalURL.flatMap { URL(string: $0) }) ? nil
             : item.typedFields?.product?.description ?? item.typedFields?.pageDescription ?? item.summary
         case .photo: item.imageDescription ?? item.summary
+        // A paper's abstract has a section of its own.
+        case .article where item.typedFields?.article?.abstract != nil: nil
         // A summary Apple Intelligence wrote, else the page's own description (as search
         // results show it), else the first words.
         default: item.derivedVersion > 0 ? item.summary ?? item.typedFields?.pageDescription
@@ -378,6 +387,15 @@ struct ItemDetailView: View {
             return source.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(start)
         }
         return echoed ? nil : text
+    }
+
+    /// Where a fact leads, if anywhere: a photo's place in Maps, a paper's DOI page.
+    private func link(for fact: ItemFact, of item: ItemRecord) -> URL? {
+        switch fact.label {
+        case .location: item.photoMapsURL
+        case .doi: item.typedFields?.article?.doiURL
+        default: nil
+        }
     }
 
     /// A shop's link whose page showed no product without a sign-in (Pinduoduo): its
@@ -545,7 +563,8 @@ struct ItemDetailView: View {
 /// A fact the item states about itself, with where it came from underneath.
 private struct FactRow: View {
     let fact: ItemFact
-    var mapsURL: URL?
+    /// Where the fact leads: a photo's place in Maps, a paper's DOI.
+    var link: URL?
 
     var body: some View {
         let row = LabeledContent {
@@ -560,9 +579,9 @@ private struct FactRow: View {
                     .foregroundStyle(.secondary)
             }
         }
-        if let mapsURL {
-            Link(destination: mapsURL) { row }
-                .help(Text("Show in Maps"))
+        if let link {
+            Link(destination: link) { row }
+                .help(fact.label == .doi ? Text("Open the paper's DOI page") : Text("Show in Maps"))
         } else {
             row
         }
@@ -585,6 +604,8 @@ private struct FactRow: View {
         case .author: "Author"
         case .publisher: "Publisher"
         case .published: "Published"
+        case .publishedIn: "Published In"
+        case .doi: "DOI"
         case .created: "Created"
         case .price: "Price"
         case .brand: "Brand"

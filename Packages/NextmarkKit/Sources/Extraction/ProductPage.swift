@@ -19,12 +19,14 @@ public enum ProductPage {
     static let shopHosts = [
         "amazon.", "a.co", "amzn.", "ebay.", "temu.", "shein.", "aliexpress.", "alibaba.", "taobao.", "tmall.",
         "jd.com", "3.cn", "yangkeduo.", "pinduoduo.", "etsy.", "walmart.", "target.com", "bestbuy.", "costco.",
-        "ikea.", "zara.", "uniqlo.", "hm.com", "nike.", "adidas.", "apple.com", "myshopify.com", "shopify.",
+        "ikea.", "zara.", "uniqlo.", "hm.com", "nike.", "adidas.", "myshopify.com", "shopify.",
         "rakuten.", "mercari.", "zalando.", "asos.", "vip.com", "dangdang.", "suning.",
         // More shops in China (short links included), Europe and the US.
         "tb.cn", "jd.hk", "pinduoduo", "goofish.", "1688.com", "dewu.", "otto.de", "bol.com", "cdiscount.", "fnac.",
         "allegro.", "argos.", "johnlewis.", "currys.", "mediamarkt.", "vinted.", "aboutyou.", "homedepot.", "lowes.",
         "macys.", "nordstrom.", "wayfair.", "kohls.", "sephora.", "ulta.", "newegg.",
+        // Next, by its countries' sites (a bare "next." would be any "next" domain).
+        "next.co.uk", "next.com.au", "next.us", "next.ie", "next.de", "next.eu", "next.jp", "next.ae", "next.com.cn",
     ]
 
     /// Hosts in a shop's domain that aren't its shop: a place from Apple Maps isn't
@@ -35,10 +37,16 @@ public enum ProductPage {
     ]
 
     public static func isShop(_ url: URL?) -> Bool {
-        guard let host = url?.host()?.lowercased() else { return false }
+        guard let url, let host = url.host()?.lowercased() else { return false }
         // Whole names only: "a.co" is Amazon, not canva.com; "otto.de" isn't lotto.de.
         let dotted = "." + host + "."
         if notShopHosts.contains(where: { dotted.hasSuffix("." + $0 + ".") }) { return false }
+        // Apple sells only in its Store (apple.com/shop, apple.com/cn/shop): its
+        // research, newsroom and product pages are to read.
+        if dotted.hasSuffix(".apple.com.") || dotted.hasSuffix(".apple.com.cn.") {
+            return ["apple.com", "www.apple.com", "apple.com.cn", "www.apple.com.cn"].contains(host)
+                && url.path().lowercased().split(separator: "/").contains("shop")
+        }
         return shopHosts.contains { shop in dotted.contains("." + shop + (shop.hasSuffix(".") ? "" : ".")) }
     }
 
@@ -186,6 +194,42 @@ public enum ProductPage {
             name: name.map { String($0.prefix(140)) }, price: found?.0, currency: found?.1,
             store: SharedText.app(in: text) ?? siteName, origin: .text
         )
+    }
+
+    /// A product named by its own link, where its page couldn't be read at all (Best
+    /// Buy's app links drop a request that isn't a browser's; Next's need scripts):
+    /// "/product/insignia-50-class-f50-series-led-4k-uhd-smart-fire-tv/J2FPJKSFVR/sku/6607830"
+    /// is a product named "Insignia 50 Class F50 Series LED 4K UHD Smart Fire TV".
+    static func product(namedByLink url: URL?, siteName: String?) -> ProductFields? {
+        guard isShop(url), let name = name(fromPathOf: url) else { return nil }
+        return ProductFields(name: name, store: siteName, origin: .text)
+    }
+
+    /// Words a link's path names its product in: the longest segment of three or more
+    /// hyphenated words, after a product marker where there is one ("/product/…",
+    /// "/p/…", "/style/…"), or before Amazon's "/dp/". Nil for a path of IDs only.
+    static func name(fromPathOf url: URL?) -> String? {
+        guard let url else { return nil }
+        let segments = url.path().split(separator: "/").map { $0.removingPercentEncoding ?? String($0) }
+        let worded = segments.filter { segment in
+            let words = segment.split(whereSeparator: { $0 == "-" || $0 == "_" })
+            return words.count >= 3 && words.filter { $0.contains(where: \.isLetter) }.count >= 2
+                && !segment.contains(".")
+        }
+        guard let longest = worded.max(by: { $0.count < $1.count }) else { return nil }
+        let acronyms: Set<String> = [
+            "tv", "led", "oled", "qled", "uhd", "hd", "hdr", "lcd", "usb", "ssd", "hdd", "gps", "ii", "iii", "xl", "xxl",
+            "nfc", "ram", "cpu", "gpu", "pc", "uk", "us", "eu",
+        ]
+        let words = longest.split(whereSeparator: { $0 == "-" || $0 == "_" }).map { word -> String in
+            let lowered = word.lowercased()
+            if acronyms.contains(lowered) { return lowered.uppercased() }
+            // "4k", "f50": one letter with digits is a model's name, in capitals.
+            if word.contains(where: \.isNumber), word.filter(\.isLetter).count == 1 { return word.uppercased() }
+            return lowered.prefix(1).uppercased() + lowered.dropFirst()
+        }
+        let name = words.joined(separator: " ")
+        return name.count >= 8 ? name : nil
     }
 
     /// A product without a description takes the page's own.

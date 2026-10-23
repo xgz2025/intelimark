@@ -59,7 +59,11 @@ function nextmarkTextAround(selection, before) {
 var NEXTMARK_META_KEYS = [
   "og:title", "og:description", "og:image", "og:site_name", "og:type", "description", "twitter:description",
   "product:price:amount", "product:price:currency", "og:price:amount", "og:price:currency",
-  "product:brand", "product:availability"
+  "product:brand", "product:availability",
+  // A paper's or a story's (ArticleTags.swift): its authors are joined in "citation_authors".
+  "citation_title", "citation_journal_title", "citation_conference_title", "citation_publication_date",
+  "citation_date", "citation_online_date", "citation_doi", "citation_abstract", "citation_arxiv_id",
+  "citation_publisher", "dc.title", "dc.creator", "dc.date", "prism.publicationname", "article:published_time", "og:article:author", "author"
 ];
 
 // The price the page shows: kept the same as Extensions/Shared/ProductPrice.js.
@@ -267,8 +271,12 @@ function nextmarkMeta() {
   NEXTMARK_META_KEYS.forEach(function (key) {
     var tag = document.querySelector('meta[property="' + key + '"], meta[name="' + key + '"]');
     var value = tag && tag.getAttribute("content");
-    if (value) meta[key] = value.trim().slice(0, 1000);
+    if (value) meta[key] = value.trim().slice(0, key === "citation_abstract" ? 4000 : 1000);
   });
+  var authors = Array.prototype.map.call(document.querySelectorAll('meta[name="citation_author"]'), function (tag) {
+    return (tag.getAttribute("content") || "").trim();
+  }).filter(function (name) { return name; });
+  if (authors.length) meta["citation_authors"] = authors.slice(0, 60).join("; ").slice(0, 3000);
   var price = document.querySelector('[itemprop="price"]');
   if (price) {
     var amount = price.getAttribute("content") || price.textContent;

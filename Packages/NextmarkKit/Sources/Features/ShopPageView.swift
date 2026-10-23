@@ -226,13 +226,28 @@ public enum ShopBrowser {
             var element = document.querySelector("#main_price") || document.querySelector("#priceWrap .price")
               || document.querySelector(".product-price-panel");
             if (!visible(element)) {
+              // The phone's page today: a div.price holding the yuan in an <em> and the
+              // jiao in span.price_decimals, set in JD's price font.
+              element = null;
+              var decimals = document.querySelectorAll(".price_decimals");
+              for (var d = 0; d < decimals.length && !element; d++) {
+                var holder = decimals[d].parentElement && decimals[d].parentElement.closest(".price");
+                var held = visible(holder || decimals[d].parentElement);
+                if (held && held.top < 1600 && held.height < 90) element = holder || decimals[d].parentElement;
+              }
+            }
+            if (!visible(element)) {
               // JD's price is what it sets in its own price font: the first such text near
-              // the top, grown to the amount with its currency sign. Digits, in a box no
-              // wider than a price's: not a row the font is set on for its title.
+              // the top, grown to the amount with its currency sign. Its characters aren't
+              // digits (the font draws them as digits), so a short text in a box no bigger
+              // than a price's: not a row the font is set on for its title, nor a picture
+              // counter ("1/7").
               element = null;
               function amountLike(node) {
                 var box = visible(node);
-                return box && box.top < 1600 && box.width < 400 && /\\d/.test(node.textContent || "");
+                var text = (node.textContent || "").replace(/\\s+/g, "");
+                return box && box.top < 1600 && box.width < 400 && box.height < 90
+                  && text.length > 0 && text.length <= 14 && text.indexOf("/") < 0;
               }
               var fonted = document.querySelectorAll("[style*='JDZH']");
               for (var i = 0; i < fonted.length && !element; i++) {
@@ -248,6 +263,9 @@ public enum ShopBrowser {
                 var text = (element.textContent || "").replace(/\\s+/g, "");
                 if (/[¥￥]/.test(text) || !element.parentElement) break;
                 if ((element.parentElement.textContent || "").replace(/\\s+/g, "").length > 30) break;
+                // Not grown into a picture or a row around it.
+                var parentBox = visible(element.parentElement);
+                if (!parentBox || parentBox.height > 90 || parentBox.width > 420) break;
                 element = element.parentElement;
               }
             }
@@ -279,7 +297,9 @@ public enum ShopBrowser {
         #if os(iOS)
         offset = view.scrollView.adjustedContentInset.top
         #endif
-        let element = CGRect(x: box[0], y: box[1] + offset, width: box[2], height: box[3]).insetBy(dx: -8, dy: -24)
+        // A small one gets a small margin: a wide one takes in the prices beside it.
+        let margin = min(24, max(8, box[3] * 0.3))
+        let element = CGRect(x: box[0], y: box[1] + offset, width: box[2], height: box[3]).insetBy(dx: -8, dy: -margin)
         let rect = element.intersection(view.bounds)
         guard !rect.isNull, rect.width > 0, rect.height > 0, let data = await picture(of: view, rect: rect, scale: 3) else {
             #if DEBUG
@@ -415,6 +435,14 @@ public enum ShopBrowser {
                 for (var node = target, depth = 0; node && node.nodeType === 1 && depth < 5; node = node.parentElement, depth++) {
                   var text = clean(node.textContent);
                   if (text.length > 40) break;
+                  // JD's price font: characters that aren't digits, drawn as digits. The
+                  // whole price (its .price, the yuan and the jiao) where it has one.
+                  if (laterwiseScrambled(node)) {
+                    var whole = node.closest(".price");
+                    var wholeBox = whole && whole.getBoundingClientRect();
+                    chosen = wholeBox && wholeBox.height > 0 && wholeBox.height < 90 && clean(whole.textContent).length <= 40 ? whole : node;
+                    break;
+                  }
                   if (!/\\d/.test(text)) continue;
                   if (money.test(text)) { chosen = node; break; }
                   if (!chosen) chosen = node;

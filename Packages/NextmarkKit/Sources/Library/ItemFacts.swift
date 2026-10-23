@@ -16,7 +16,7 @@ import Model
 public struct ItemFact: Sendable, Equatable, Identifiable {
     public enum Label: String, Sendable, Equatable {
         case merchant, total, purchased, taken, location
-        case author, publisher, published, created
+        case author, publisher, published, created, publishedIn, doi
         case price, fullPrice, deal, priceWhenSaved, lowestPrice, priceChecked, store, brand, availability
         case starts, doors, ends, venue, address, phone, seat, bookingCode
         case cookTime, servings
@@ -97,9 +97,11 @@ extension ItemRecord {
         if let article = fields?.article {
             let source: ItemFact.Source = kind == .link ? .page : .documentInfo
             add(.author, article.author, source)
+            add(.publishedIn, article.venue, source)
             add(.publisher, article.publisher, source)
             // A PDF's date is when the file was made, not when it was published.
             add(kind == .link ? .published : .created, article.publishedAt, hasTime: false, source)
+            add(.doi, article.doi, source)
         }
         if let ticket = fields?.ticket {
             let source = Self.source(ticket.origin)

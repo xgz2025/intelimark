@@ -220,6 +220,20 @@ struct ProductPageTests {
         #expect(product.origin == .text)
     }
 
+    /// Best Buy's app shares a bare link its shop won't answer: the link names it.
+    @Test func aShopsUnreadPageIsNamedByItsLink() throws {
+        let link = "https://www.bestbuy.com/product/insignia-50-class-f50-series-led-4k-uhd-smart-fire-tv/J2FPJKSFVR/sku/6607830?ref=app_pdp"
+        let input = ExtractionInput(kind: .link, url: URL(string: link))
+        let extraction = ItemExtractor.addingSharedPrice(Extraction(), input: input)
+        let product = try #require(extraction.typedFields?.product)
+        #expect(product.name == "Insignia 50 Class F50 Series LED 4K UHD Smart Fire TV")
+        #expect(product.price == nil)
+        // A page that was read keeps what it said, and a link of IDs names nothing.
+        let read = Extraction(title: "Insignia TV", contentText: "A television.")
+        #expect(ItemExtractor.addingSharedPrice(read, input: input).typedFields?.product == nil)
+        #expect(ProductPage.name(fromPathOf: URL(string: "https://www.next.co.uk/style/st123456/k12345")) == nil)
+    }
+
     @Test func pricesInTheirLocalFormats() {
         #expect(PriceText.amount("1,299.00") == 1299)
         #expect(PriceText.amount("1.299,00") == 1299)

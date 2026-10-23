@@ -122,8 +122,8 @@ extension ItemRecord {
             card.style = .document
             let article = fields?.article
             if userTitle == nil, let headline = article?.headline { card.title = headline }
-            card.byline = Self.join([article?.author, article?.publisher, article?.publishedAt.map(Self.day)])
-            card.snippet = Self.distinct(summary, from: card.title)
+            card.byline = Self.join([Self.shortAuthor(article), article?.venue ?? article?.publisher, article?.publishedAt.map(Self.day)])
+            card.snippet = Self.distinct(article?.abstract ?? summary, from: card.title)
         case .link:
             card.style = .web
             card.source = Self.breadcrumb(canonicalURL, siteName: siteName)
@@ -141,14 +141,23 @@ extension ItemRecord {
             } else if semanticKind == .place {
                 // A maps link: a place, by its own name.
                 card.style = .place
-            } else if let article = fields?.article, article.author != nil || article.publishedAt != nil {
+            } else if let article = fields?.article, article.author != nil || article.publishedAt != nil || article.isPaper {
                 card.style = .article
-                card.byline = Self.join([article.author, article.publishedAt.map(Self.day)])
+                // A paper by its own title, as its page gives it (an AI title would retell it).
+                if article.isPaper, userTitle == nil, let headline = article.headline { card.title = headline }
+                card.byline = Self.join([Self.shortAuthor(article), article.isPaper ? article.venue : nil, article.publishedAt.map(Self.day)])
+                if let abstract = article.abstract { card.snippet = Self.distinct(abstract, from: card.title) }
             }
         case .text, .note, .email, .aiSession:
             card.snippet = Self.distinct(summary, from: card.title)
         }
         return card
+    }
+
+    /// The first authors for a line: "Ann Lee, Bo Chen", or "Ann Lee et al." for more.
+    static func shortAuthor(_ article: ArticleFields?) -> String? {
+        guard let names = article?.authors, let first = names.first else { return nil }
+        return names.count > 2 ? String(localized: "\(first) et al.") : names.joined(separator: ", ")
     }
 
     /// "MU 523" or "China Eastern MU 523".
