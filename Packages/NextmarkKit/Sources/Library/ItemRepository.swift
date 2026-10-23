@@ -49,6 +49,25 @@ public struct ItemRepository: Sendable {
     }
 
     /// How many items are in Later (the Inbox list), for the sidebar.
+    /// Every saved link's key (`SavedLinks.key`) and when it was saved: links in play,
+    /// not trashed ones nor highlights (a highlight is its own save).
+    public func savedLinkDates() async throws -> [String: Date] {
+        try await database.writer.read { db in
+            var dates: [String: Date] = [:]
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT canonicalURL, createdAt FROM item
+                WHERE kind = 'link' AND canonicalURL IS NOT NULL AND anchor IS NULL AND status NOT IN ('trashed', 'log')
+                """)
+            for row in rows {
+                let link: String = row["canonicalURL"]
+                let created: Date = row["createdAt"]
+                guard let key = SavedLinks.key(URL(string: link)) else { continue }
+                dates[key] = min(dates[key] ?? created, created)
+            }
+            return dates
+        }
+    }
+
     public func inboxCount() -> AsyncThrowingStream<Int, any Error> {
         database.observe { db in
             try ItemRecord

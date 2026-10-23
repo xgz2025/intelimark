@@ -403,6 +403,10 @@ final class AppModel {
             if budget != .paused {
                 await pipeline.maintainGroups(writesBriefs: pro.isPro && budget == .full)
             }
+            // The same product saved from another shop: comparing them is Pro.
+            if await !pipeline.takeFoundComparisons().isEmpty, !pro.isPro {
+                navigator.offer(.groupPrices)
+            }
             await rescheduleMoments()
         } while needsAnotherPass
     }
@@ -421,6 +425,12 @@ final class AppModel {
             do {
                 let report = try await ingestor.ingestPendingReportingFailures()
                 lastError = report.lastFailure?.localizedDescription
+                // Saved again: said so, at the top of the window.
+                AlreadySavedNotice.shared.announce(report.alreadySaved)
+                // What's saved, for the share sheet to say "Already in Laterwise" next time.
+                if let saved = try? await repository.savedLinkDates() {
+                    try? SavedLinks.write(saved)
+                }
             } catch {
                 lastError = error.localizedDescription
             }

@@ -101,7 +101,11 @@ public struct RootView: View {
         .sheet(isPresented: Binding(get: { !onboarded }, set: { if !$0 { onboarded = true } })) {
             OnboardingView(rescue: rescue) { startedRescue in
                 onboarded = true
-                if startedRescue { selection = .screenshots }
+                if startedRescue {
+                    selection = .screenshots
+                } else {
+                    offerProAfterOnboarding()
+                }
             }
             .interactiveDismissDisabled()
         }
@@ -177,6 +181,13 @@ public struct RootView: View {
                 }
             }
             .recentChangeBanner(items: services.items)
+            .alreadySavedBanner { id in navigator.open(.item(id)) }
+            // Something saved just showed a Pro feature (the same product from another shop).
+            .onChange(of: navigator.paywall) { _, feature in
+                guard let feature else { return }
+                navigator.paywall = nil
+                rowSheets.paywall = PaywallRequest(feature: feature)
+            }
             .editFailureAlert()
             .sheet(isPresented: $showsNewGroup) {
                 NewGroupSheet(services: services) { id in
@@ -313,6 +324,21 @@ extension RootView {
         navigator.destinationScene = nil
         open(destination)
     }
+
+    /// Pro, once, as onboarding ends: what it adds, its prices, Restore, and Not Now.
+    /// Free stays whole; not after starting a screenshot rescue, which goes on first.
+    private func offerProAfterOnboarding() {
+        guard pro?.isPro != true, !UserDefaults.standard.bool(forKey: Self.offeredProKey) else { return }
+        UserDefaults.standard.set(true, forKey: Self.offeredProKey)
+        let sheets = rowSheets
+        Task { @MainActor in
+            // After the onboarding sheet has gone: one sheet can't open as another closes.
+            try? await Task.sleep(for: .milliseconds(700))
+            sheets.paywall = PaywallRequest(feature: nil)
+        }
+    }
+
+    static let offeredProKey = "onboarding.offeredPro"
 
     /// Back to the top of the current screen. Only when something is pushed: navigation
     /// takes one update per frame, and choosing a screen clears it again.

@@ -193,10 +193,17 @@ struct ProUpsellRow: View {
     let text: LocalizedStringKey
     let feature: ProFeature
     @State private var showsPaywall = false
+    @Environment(\.rowSheets) private var rowSheets
 
     var body: some View {
         Button {
-            showsPaywall = true
+            // From the window's root where there is one: a list redrawn under a sheet
+            // presented from one of its rows shows it again.
+            if let rowSheets {
+                rowSheets.paywall = PaywallRequest(feature: feature)
+            } else {
+                showsPaywall = true
+            }
         } label: {
             Label {
                 Text(text)

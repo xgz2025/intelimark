@@ -65,7 +65,9 @@ struct GroupDetailView: View {
             .filter { !detail.knownActionTitles.contains($0.title.lowercased()) }
         let shown = group.state == .suggested ? suggested : confirmed
         let products = shown.map(\.item).filter { $0.saveType == .product }
-        let compares = products.count >= 2
+        // Comparing a group's products, their prices side by side, is Pro.
+        let compares = products.count >= 2 && isPro
+        let offersComparing = products.count >= 2 && !isPro
         // Products are listed once, in Compare; Items has the rest.
         let others = compares ? shown.filter { $0.item.saveType != .product } : shown
         // The person's own groups take saves from Later here (Pro); any group takes
@@ -114,6 +116,14 @@ struct GroupDetailView: View {
             if compares {
                 ComparisonSection(members: products, services: services, checking: $checkingPrices, results: $priceResults) { id in
                     run { try await services.groups.removeItem(id, from: groupID) }
+                }
+            } else if offersComparing {
+                Section {
+                    Text("The same product from \(products.count) shops: see their prices side by side, cheapest first, and check them all at once.")
+                        .foregroundStyle(.secondary)
+                    ProUpsellRow(text: "Compare Prices with Pro", feature: .groupPrices)
+                } header: {
+                    Text("Compare Prices")
                 }
             }
 

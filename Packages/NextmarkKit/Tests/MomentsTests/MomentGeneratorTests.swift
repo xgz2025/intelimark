@@ -128,7 +128,7 @@ struct MomentGeneratorTests {
         )
         let pro = moments(actions: [first, second])
         #expect(Set(pro.map(\.fireDate)) == [clock.date(12, 20), clock.date(13, 21)])
-        #expect(pro.allSatisfy(\.isRequested))
+        #expect(pro.filter { !$0.isRequested }.isEmpty)
         #expect(pro.first { $0.targetID == first.id }?.title == "Read it")
         #expect(pro.first { $0.targetID == first.id }?.body == "A paper")
 

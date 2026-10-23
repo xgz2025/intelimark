@@ -115,6 +115,43 @@ struct LibraryTests {
         #expect(try await actions.timedReminderCount() == 0)
     }
 
+    /// A link saved again (tracking parameters aside) is the one already there, back in
+    /// Later, and said so; a highlight on it is a new save.
+    @Test func aLinkSavedAgainIsTheOneAlreadyThere() async throws {
+        let first = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://www.example.com/essay/"))
+        try store.commit(first)
+        try await ingestor.ingestPending()
+        let repository = ItemRepository(database: database)
+        try await repository.setStatus(.done, forItem: first.id.rawValue)
+
+        let again = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://example.com/essay?utm_source=x"), userIntent: .read
+        )
+        try store.commit(again)
+        let report = try await ingestor.ingestPendingReportingFailures()
+        #expect(report.ingested == [first.id.rawValue])
+        #expect(report.alreadySaved.map(\.itemID) == [first.id.rawValue])
+        #expect(try await repository.item(id: again.id.rawValue) == nil)
+        let item = try #require(try await repository.item(id: first.id.rawValue))
+        #expect(item.status == .inbox)
+        #expect(item.intent == .read)
+        #expect(try await repository.savedLinkDates().keys.contains("example.com/essay"))
+
+        let highlight = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://example.com/essay"),
+            selection: TextQuote(exact: "a line")
+        )
+        try store.commit(highlight)
+        #expect(try await ingestor.ingestPending() == [highlight.id.rawValue])
+    }
+
+    @Test func linkKeysLeaveOutTracking() {
+        #expect(SavedLinks.key(URL(string: "https://www.example.com/a/?utm_campaign=1&fbclid=2#top")) == "example.com/a")
+        #expect(SavedLinks.key(URL(string: "https://youtube.com/watch?v=abc&si=xyz")) == "youtube.com/watch?v=abc")
+        #expect(SavedLinks.key(URL(string: "mailto:a@b.c")) == nil)
+        #expect(Ingestor.originalName("0-report.pdf") == "report.pdf")
+    }
+
     @Test func ingestionIsIdempotent() async throws {
         let envelope = CaptureEnvelope(id: ULID(), device: "d", surface: .services, text: "a quote")
         try store.commit(envelope)

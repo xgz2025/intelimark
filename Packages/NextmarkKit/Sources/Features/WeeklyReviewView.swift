@@ -32,8 +32,14 @@ public final class AppNavigator {
     /// The window `command` is for (the one in front), or nil for whichever library
     /// window sees it first.
     public var commandWindow: UUID?
+    /// A Pro feature to offer now (the paywall), as something saved just showed it.
+    public var paywall: ProFeature?
 
     public init() {}
+
+    public func offer(_ feature: ProFeature) {
+        paywall = feature
+    }
 
     public func open(_ destination: MomentDestination, scene: String? = nil) {
         destinationScene = scene

@@ -157,3 +157,92 @@ private struct RecentChangeBanner: View {
         }
     }
 }
+
+/// Saves that were already in the library, saved again (`AlreadySaved`): said once,
+/// at the top of the window, with the way to the one already there.
+@MainActor
+@Observable
+public final class AlreadySavedNotice {
+    public static let shared = AlreadySavedNotice()
+
+    private(set) var notice: AlreadySaved?
+    @ObservationIgnored private var expiry: Task<Void, Never>?
+    static let visibleFor: Duration = .seconds(8)
+
+    public func announce(_ saved: [AlreadySaved]) {
+        guard let last = saved.last else { return }
+        notice = last
+        expiry?.cancel()
+        expiry = Task { [weak self] in
+            try? await Task.sleep(for: Self.visibleFor)
+            guard !Task.isCancelled else { return }
+            self?.notice = nil
+        }
+    }
+
+    func clear() {
+        notice = nil
+    }
+}
+
+extension View {
+    /// The "Already in Laterwise" banner. Attach once, at the root.
+    func alreadySavedBanner(open: @escaping (String) -> Void) -> some View {
+        overlay(alignment: .top) {
+            AlreadySavedBanner(open: open)
+        }
+    }
+}
+
+private struct AlreadySavedBanner: View {
+    let open: (String) -> Void
+    private var notice: AlreadySavedNotice { AlreadySavedNotice.shared }
+
+    var body: some View {
+        if let saved = notice.notice {
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.seal")
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Already in Laterwise")
+                        .font(.callout.weight(.semibold))
+                    Group {
+                        let day = saved.savedAt.formatted(date: .abbreviated, time: .omitted)
+                        if saved.isProduct {
+                            Text("“\(saved.title)”, saved \(day). Its price is being checked again.")
+                        } else {
+                            Text("“\(saved.title)”, saved \(day). It's back in Later.")
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                }
+                Spacer(minLength: 8)
+                Button("Open") {
+                    notice.clear()
+                    open(saved.itemID)
+                }
+                .bold()
+                Button {
+                    notice.clear()
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("Close"))
+                .help(Text("Close"))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: 560)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .transition(.move(edge: .top).combined(with: .opacity))
+            .accessibilityElement(children: .contain)
+        }
+    }
+}

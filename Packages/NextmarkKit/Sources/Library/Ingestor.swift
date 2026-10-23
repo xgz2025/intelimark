@@ -17,6 +17,16 @@ import Capture
 
 /// Moves committed captures from the Inbox into the library and queues enrichment.
 /// Idempotent: the item ID is the envelope ID, so a crash mid-way just re-ingests.
+/// A save that was already in the library, saved again: the person is told, and
+/// the one they have is brought back to Later rather than a second made.
+public struct AlreadySaved: Sendable, Equatable {
+    public var itemID: String
+    public var title: String
+    public var savedAt: Date
+    /// A product: saving it again reads its price again.
+    public var isProduct: Bool
+}
+
 public struct Ingestor: Sendable {
     public let store: EnvelopeStore
     public let database: LibraryDatabase
@@ -36,22 +46,28 @@ public struct Ingestor: Sendable {
         try await ingestPendingReportingFailures(now: now).ingested
     }
 
-    /// Like `ingestPending`, and says why the last capture that couldn't be added failed.
-    public func ingestPendingReportingFailures(now: Date = Date()) async throws -> (ingested: [String], lastFailure: (any Error)?) {
+    /// Like `ingestPending`, and says which saves were already there and why the last
+    /// capture that couldn't be added failed.
+    public func ingestPendingReportingFailures(
+        now: Date = Date()
+    ) async throws -> (ingested: [String], alreadySaved: [AlreadySaved], lastFailure: (any Error)?) {
         var ingested: [String] = []
+        var alreadySaved: [AlreadySaved] = []
         var lastFailure: (any Error)?
         for capture in try store.committedCaptures() {
             // One capture that fails (e.g. its files can't be moved) stays in the Inbox for
             // the next pass; it doesn't hold up the others.
             do {
-                ingested.append(try await ingest(capture, now: now))
+                let result = try await ingest(capture, now: now)
+                ingested.append(result.id)
+                if let again = result.alreadySaved { alreadySaved.append(again) }
             } catch {
                 Self.logger.error("Couldn't add capture \(capture.envelope.id.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 lastFailure = error
             }
         }
         try store.collectGarbage(now: now)
-        return (ingested, lastFailure)
+        return (ingested, alreadySaved, lastFailure)
     }
 
     /// Saves still waiting in the Inbox after a pass: the ones that couldn't be added.
@@ -62,13 +78,24 @@ public struct Ingestor: Sendable {
         return captures.filter { now.timeIntervalSince($0.envelope.id.date) > 60 }.count
     }
 
-    /// Returns the ID of the item the capture became, or refreshed.
+    /// Returns the ID of the item the capture became, or refreshed, and whether it was
+    /// already saved.
     @discardableResult
-    func ingest(_ capture: CommittedCapture, now: Date) async throws -> String {
+    func ingest(_ capture: CommittedCapture, now: Date) async throws -> (id: String, alreadySaved: AlreadySaved?) {
         let envelope = Self.droppingCompanionData(of: capture.envelope)
         if let refreshed = try await refreshProduct(with: envelope, now: now) {
             try store.discard(envelope.id)
-            return refreshed
+            let item = try await database.writer.read { db in try ItemRecord.fetchOne(db, key: refreshed) }
+            // Only one the person saved before, not one saved twice in a row before being read.
+            let again = item.flatMap { item in
+                envelope.id.date.timeIntervalSince(item.createdAt) > 60
+                    ? AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, isProduct: true) : nil
+            }
+            return (refreshed, again)
+        }
+        if let existing = try await bringBack(savedAgain: envelope, now: now) {
+            try store.discard(envelope.id)
+            return (existing.itemID, existing)
         }
         var firstID: String?
         for part in Self.separateFiles(of: envelope) {
@@ -93,7 +120,60 @@ public struct Ingestor: Sendable {
             firstID = firstID ?? itemID
         }
         try store.discard(envelope.id)
-        return firstID ?? envelope.id.rawValue
+        return (firstID ?? envelope.id.rawValue, nil)
+    }
+
+    /// A link or a file saved again, with nothing new (no highlight, no note): the one
+    /// already saved comes back to Later, with the new intent and reminder if any, and
+    /// no second copy is made. Saved twice within a minute (before it was read) it's the
+    /// same, said once.
+    func bringBack(savedAgain envelope: CaptureEnvelope, now: Date) async throws -> AlreadySaved? {
+        guard envelope.selection == nil, envelope.userNote == nil, envelope.surface != .screenshotImport else { return nil }
+        let keys = Set([envelope.url, envelope.pageContext?.canonicalURL].compactMap { Self.linkKey($0) })
+        let file = envelope.url == nil && envelope.payloadFiles.count == 1 ? envelope.payloadFiles.first : nil
+        guard !keys.isEmpty || file?.byteSize != nil else { return nil }
+        return try await database.writer.write { db -> AlreadySaved? in
+            var found: ItemRecord?
+            if !keys.isEmpty, let host = keys.first?.split(separator: "/").first.map(String.init) {
+                found = try ItemRecord
+                    .filter(Column("status") != ItemStatus.trashed.rawValue && Column("status") != ItemStatus.log.rawValue)
+                    .filter(Column("canonicalURL").like("%\(host)%"))
+                    .fetchAll(db)
+                    .first { item in
+                        item.anchor == nil && Self.linkKey(item.canonicalURL.flatMap { URL(string: $0) }).map(keys.contains) == true
+                    }
+            } else if let file, let size = file.byteSize {
+                let name = Self.originalName(file.fileName)
+                let match = try AttachmentRecord
+                    .filter(Column("role") == AttachmentRole.original.rawValue && Column("byteSize") == size)
+                    .fetchAll(db)
+                    .first { Self.originalName($0.fileName) == name }
+                if let match {
+                    found = try ItemRecord.fetchOne(db, key: match.itemID).flatMap { $0.status == .trashed ? nil : $0 }
+                }
+            }
+            guard var item = found else { return nil }
+            if item.status != .inbox && item.status != .active { item.status = .inbox }
+            if let intent = envelope.userIntent { item.intent = intent }
+            item.updatedAt = now
+            try item.update(db)
+            if let remindAt = envelope.remindAt {
+                try ActionRecord(
+                    title: ReadReminder.actionTitle, dueAt: remindAt, itemID: item.id, origin: .user, remindAt: remindAt, now: now
+                ).insert(db)
+            }
+            return AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, isProduct: false)
+        }
+    }
+
+    static func linkKey(_ url: URL?) -> String? { SavedLinks.key(url) }
+
+    /// A file's own name, without the number a capture puts before it ("0-report.pdf").
+    static func originalName(_ fileName: String) -> String {
+        guard let dash = fileName.firstIndex(of: "-"), fileName[..<dash].allSatisfy(\.isNumber), dash != fileName.startIndex else {
+            return fileName
+        }
+        return String(fileName[fileName.index(after: dash)...])
     }
 
     /// A link shared with a file of no known kind: a shopping app's share (Taobao's)

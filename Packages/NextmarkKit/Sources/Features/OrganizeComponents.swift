@@ -30,7 +30,8 @@ final class RowSheets {
 /// again on every redraw of the list, and flickered as it closed.
 struct PaywallRequest: Identifiable {
     let id = UUID()
-    let feature: ProFeature
+    /// What the person was trying to do; nil for Pro as a whole (after onboarding).
+    let feature: ProFeature?
 }
 
 extension EnvironmentValues {

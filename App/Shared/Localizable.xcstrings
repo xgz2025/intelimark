@@ -701,6 +701,28 @@
         }
       }
     },
+    "Already in Laterwise" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 Laterwise 中"
+          }
+        }
+      }
+    },
+    "Already in Laterwise, saved %@. Saving it again brings it back to Later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 Laterwise 中，保存于 %@。再次保存会把它放回“稍后”。"
+          }
+        }
+      }
+    },
     "An overview of this group, its key points, open questions and next steps." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1379,6 +1401,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "比较价格"
+          }
+        }
+      }
+    },
+    "Compare Prices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比较价格"
+          }
+        }
+      }
+    },
+    "Compare Prices with Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Pro 比较价格"
           }
         }
       }
@@ -6626,6 +6670,17 @@
         }
       }
     },
+    "The same product from %lld shops: see their prices side by side, cheapest first, and check them all at once." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一商品来自 %lld 家店：并排查看价格、最便宜的排在前面，并一次检查全部。"
+          }
+        }
+      }
+    },
     "The screenshot couldn't be saved." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7722,6 +7777,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@”会从你的所有设备和 iCloud 中删除。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "“%@”, saved %@. It's back in Later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”，保存于 %@。它已回到“稍后”。"
+          }
+        }
+      }
+    },
+    "“%@”, saved %@. Its price is being checked again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”，保存于 %@。正在重新检查它的价格。"
           }
         }
       }

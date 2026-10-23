@@ -51,6 +51,8 @@ public final class CaptureDraft {
 /// `accessory` appears above the preview (the quick capture panel's source picker).
 public struct CaptureSheet<Accessory: View>: View {
     @Bindable private var draft: CaptureDraft
+    /// When this link was saved before, if it was: saving it again brings that one back.
+    @State private var savedAt: Date?
     private let onSave: () -> Void
     private let onCancel: () -> Void
     private let accessory: Accessory
@@ -81,7 +83,21 @@ public struct CaptureSheet<Accessory: View>: View {
                             .foregroundStyle(.red)
                     }
                 }
-                Section { preview }
+                Section {
+                    preview
+                    if let savedAt {
+                        Label {
+                            Text("Already in Laterwise, saved \(savedAt.formatted(date: .abbreviated, time: .omitted)). Saving it again brings it back to Later.")
+                        } icon: {
+                            Image(systemName: "checkmark.seal")
+                        }
+                        .font(.callout)
+                        .foregroundStyle(.tint)
+                    }
+                }
+                .task(id: draft.content?.url) {
+                    savedAt = SavedLinks.savedAt(draft.content?.url ?? draft.content?.page?.canonicalURL)
+                }
                 Section("Why are you saving this?") {
                     IntentPicker(selection: $draft.intent)
                 }

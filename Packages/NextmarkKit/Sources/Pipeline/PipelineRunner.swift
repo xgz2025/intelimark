@@ -48,6 +48,15 @@ public actor PipelineRunner {
     var briefRetries: [String: (after: Date, failures: Int)] = [:]
     /// Pro puts similar products in a comparison group itself; Free gets a suggestion.
     var comparesProductsAutomatically = false
+    /// Comparison groups found for a product while comparing isn't on (Free): the
+    /// app offers Pro for them.
+    private var foundComparisons: Set<String> = []
+
+    /// The comparison groups found since last asked.
+    public func takeFoundComparisons() -> Set<String> {
+        defer { foundComparisons = [] }
+        return foundComparisons
+    }
 
     public func setComparesProductsAutomatically(_ value: Bool) {
         comparesProductsAutomatically = value
@@ -356,7 +365,8 @@ public actor PipelineRunner {
             if let price, let priceObserver { await priceObserver(job.itemID, price) }
             // A product joins the similar ones already saved, to compare.
             if isProduct {
-                _ = try? await groups.groupSimilarProducts(itemID: job.itemID, autoAccept: comparesProductsAutomatically, now: now)
+                let found = try? await groups.groupSimilarProducts(itemID: job.itemID, autoAccept: comparesProductsAutomatically, now: now)
+                if let found, let group = found, !comparesProductsAutomatically { foundComparisons.insert(group) }
             }
             try await queue.enqueue(.understand, itemID: job.itemID, notBefore: now)
 

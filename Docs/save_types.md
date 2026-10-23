@@ -7,7 +7,7 @@ Every save also shows when and how it was saved.
 
 | Type | Card (lists) | Details (item screen) | Reminders |
 |---|---|---|---|
-| Article | Title · author · summary | Author, publisher, published or created | — |
+| Article | Title · author · summary (a paper: "Ann Lee et al. · arXiv · date", its abstract) | Author, published in, publisher, published or created, DOI; a paper's abstract | Reading reminder (one on Free) |
 | Receipt | Merchant · **total** · date on the receipt | Merchant, total, date on receipt | — |
 | Show | Show · **date and time** · venue | Starts, doors, venue, seat, booking code | Free, on by default |
 | Travel | From → To · **departure** · flight/train number | Each leg: departs, arrives, terminal, gate or platform, seat; booking code | Free, on by default |
@@ -192,8 +192,15 @@ comparing before buying.
   in place of the marketplace's own name (`fillStore`).
 - **Pro**: a notification says
   when a price drops, and the same product saved from several shops is put in a
-  **comparison group** on its own (free users get it as a suggestion). A group's
-  products are listed once, in Compare, cheapest first; its other saves under Items.
+  **comparison group** on its own. Comparing is Pro: on Free, saving the same
+  product from another shop makes a suggested group and opens the paywall once it's
+  found (`PipelineRunner.takeFoundComparisons`), and a group of products offers
+  "Compare Prices with Pro" in place of its Compare list. A group's products are
+  listed once, in Compare, cheapest first; its other saves under Items.
+- **Prices by place**: shops that price by store or ZIP code (Walmart, Costco, Target,
+  Best Buy, JD…: `ShopLink.pricesByPlace`) say to set it once on the shop's page in
+  Laterwise, whose cookies every check uses. Laterwise doesn't ask for the device's
+  location, nor keep a ZIP code of its own: each shop keeps its own way.
 - **Same product?** (`ProductMatching.matches`): the same product link; else model
   numbers decide ("WH-1000XM5" isn't "WH-1000XM4"; sizes like "16GB" aren't model
   numbers); else two brands that differ, or prices more than 3× apart, are different
@@ -239,3 +246,34 @@ out of a page's layout or a shared text.
 
 Reading an item again (a re-save, a newer extractor) keeps the person's sections and
 rejections; a product's newer page price is still recorded.
+
+## Papers and stories
+
+A page's tags for search engines name a paper or a story (`ArticleTags`): Google
+Scholar's `citation_*` (arXiv, ResearchGate, journals, bioRxiv, ACM, IEEE, Nature),
+Dublin Core's `dc.*`, PRISM's, and Open Graph's `article:*` and `author` (news sites,
+blogs, WeChat). A paper has a title with its authors, journal or DOI; it gets its
+authors (Scholar's "Lee, Ann" as "Ann Lee"), where it appeared ("arXiv" for an arXiv
+ID), its date, DOI and abstract. A story gets its author and date. A paper's PDF on
+arXiv, OpenReview, bioRxiv or medRxiv, or the ACL Anthology is read from its own page
+(`PaperLink`); the link saved stays the PDF's. Another PDF on the web gives its own
+title and author. The iPhone share extension takes the PDF Safari shares (a predicate
+activation rule, not the Mac's keys).
+
+## Saved again
+
+A link or a file saved again with nothing new (no highlight, no note) is the one
+already there (`Ingestor.bringBack`): it comes back to Later, with the new intent or
+reminder, no second copy is made, and the window says "Already in Laterwise". Links
+match by `SavedLinks.key` (no "www.", trailing "/" or tracking parameters); files by
+name and size. The app keeps the saved links' keys in the App Group, so the share
+sheet says so before saving. A product saved again reads its price again, as before.
+
+## Reading reminders
+
+Saving to read, the Save sheet (and New Note or Link) offers "Remind Me to Read":
+this evening, tomorrow, the weekend, next week or a time of one's own. It's an action
+on the item, "Read it", with `remindAt`: it rings then, through quiet hours, and
+shows in the item's Actions; one without asks there. Free keeps one at a time
+(`ReadReminder.freeLimit`): another opens the paywall in the app; the share sheet,
+which can't show it, says so (the app keeps the allowance in the App Group).
