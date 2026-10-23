@@ -86,6 +86,8 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
     public var userIntent: Intent?
     public var userNote: String?
     public var userGroupID: String?
+    /// When the person asked to be reminded of it (`ReadReminder`).
+    public var remindAt: Date?
 
     public init(
         id: ULID,
@@ -101,7 +103,8 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
         payloadFiles: [PayloadFile] = [],
         userIntent: Intent? = nil,
         userNote: String? = nil,
-        userGroupID: String? = nil
+        userGroupID: String? = nil,
+        remindAt: Date? = nil
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.id = id
@@ -118,5 +121,6 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
         self.userIntent = userIntent
         self.userNote = userNote
         self.userGroupID = userGroupID
+        self.remindAt = remindAt
     }
 }

@@ -14,6 +14,7 @@ import UniformTypeIdentifiers
 import Model
 import Capture
 import DesignSystem
+import Store
 
 /// Saving from inside the app (PRD C8): a note or a link, photos, or files. Each
 /// becomes a capture like one from the Share menu, so it's processed the same way.
@@ -95,8 +96,12 @@ struct NewNoteSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var intent: Intent?
+    @State private var remindAt: Date?
+    @State private var canAddReminder = true
+    @State private var showsPaywall = false
     @State private var error: String?
     @FocusState private var isFocused: Bool
+    @Environment(ProAccess.self) private var pro: ProAccess?
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -112,6 +117,12 @@ struct NewNoteSheet: View {
                 }
                 Section("Why are you saving this?") {
                     IntentPicker(selection: $intent)
+                }
+                // Saved to read: when to come back to it (Free: one reminder at a time).
+                if intent == .read {
+                    Section("Remind Me to Read") {
+                        ReadReminderPicker(date: $remindAt, isAllowed: canAddReminder) { showsPaywall = true }
+                    }
                 }
                 if let error {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -131,6 +142,12 @@ struct NewNoteSheet: View {
                 }
             }
             .onAppear { isFocused = true }
+            .task {
+                canAddReminder = await services.canAddReminder(isPro: pro?.isPro == true)
+            }
+            .sheet(isPresented: $showsPaywall) {
+                ProPaywallView(feature: .moments)
+            }
         }
         #if os(macOS)
         .frame(minWidth: 440, minHeight: 340)
@@ -142,7 +159,8 @@ struct NewNoteSheet: View {
         content.appendText(trimmed)
         content.promoteLinkText()
         do {
-            try CaptureWriter.commit(content, surface: .inApp, intent: intent, store: services.captureStore)
+            let reminder = intent == .read ? remindAt.flatMap { $0 > Date() ? $0 : nil } : nil
+            try CaptureWriter.commit(content, surface: .inApp, intent: intent, remindAt: reminder, store: services.captureStore)
         } catch {
             self.error = String(localized: "Couldn't save: \(error.localizedDescription)")
             return

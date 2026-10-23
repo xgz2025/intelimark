@@ -32,4 +32,18 @@ public enum ShopLink {
         let page = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "_p_page" }?.value
         return page?.contains("downgrade_share_landing") == true
     }
+
+    /// A shop whose prices and stock depend on where the person is: its store, ZIP or
+    /// postcode, or delivery address (Walmart, Costco, Target, Best Buy, JD…). It shows
+    /// them for the place set on its own page; Laterwise's shop page keeps that setting.
+    public static func pricesByPlace(_ url: URL?) -> Bool {
+        guard let host = url?.host()?.lowercased() else { return false }
+        let shops = [
+            "walmart.com", "walmart.ca", "costco.com", "costco.ca", "costco.com.au", "costco.co.uk", "target.com",
+            "bestbuy.com", "bestbuy.ca", "homedepot.com", "homedepot.ca", "lowes.com", "kroger.com", "instacart.com",
+            "samsclub.com", "wholefoodsmarket.com", "safeway.com", "woolworths.com.au", "coles.com.au", "tesco.com",
+            "jd.com", "3.cn", "meituan.com", "hema.cn",
+        ]
+        return shops.contains { host == $0 || host.hasSuffix("." + $0) }
+    }
 }

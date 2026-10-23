@@ -177,6 +177,17 @@
         }
       }
     },
+    "%lld Selected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选 %lld 项"
+          }
+        }
+      }
+    },
     "%lld shops didn't show a price; their saved prices stay." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -323,6 +334,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "链接、想法，任何以后想回顾的内容"
+          }
+        }
+      }
+    },
+    "A notification then opens it. The reminder is one of its actions: check it off when you've read it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "届时的通知会打开它。提醒是它的一项行动：读完后勾选即可。"
           }
         }
       }
@@ -1306,6 +1328,17 @@
         }
       }
     },
+    "Come back to it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回头再看"
+          }
+        }
+      }
+    },
     "Coming up %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1746,6 +1779,17 @@
         }
       }
     },
+    "Delete It from Photos Too?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也从“照片”中删除？"
+          }
+        }
+      }
+    },
     "Delete permanently?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1775,6 +1819,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除“%@”？"
+          }
+        }
+      }
+    },
+    "Deleting them from Photos too frees space there; Photos asks you to confirm and keeps them in Recently Deleted for 30 days." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时从“照片”中删除可释放那里的空间；“照片”会请你确认，并在“最近删除”中保留 30 天。"
           }
         }
       }
@@ -2325,6 +2380,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你保存的每张门票和每个行程均可免费提醒，也可以单独更改。即使在免打扰时段，提醒也会按时送达。"
+          }
+        }
+      }
+    },
+    "Free includes one reading reminder at a time. Open Laterwise to get more with Pro." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费版同一时间可设一个阅读提醒。打开 Laterwise 升级 Pro 可设更多。"
           }
         }
       }
@@ -3568,6 +3634,17 @@
         }
       }
     },
+    "Move %lld screenshots to the Trash?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 %lld 张截图移到废纸篓？"
+          }
+        }
+      }
+    },
     "Move it to the Trash (←)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3619,6 +3696,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移到废纸篓"
+          }
+        }
+      }
+    },
+    "Move to Trash and Delete from Photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到废纸篓并从“照片”中删除"
+          }
+        }
+      }
+    },
+    "Move to Trash Only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅移到废纸篓"
           }
         }
       }
@@ -3828,6 +3927,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下次提醒：%@"
+          }
+        }
+      }
+    },
+    "Next Week" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下周"
           }
         }
       }
@@ -4646,6 +4756,28 @@
         }
       }
     },
+    "Pick a Time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择时间"
+          }
+        }
+      }
+    },
+    "Pick a time: Laterwise reminds you then" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个时间：Laterwise 会在那时提醒你"
+          }
+        }
+      }
+    },
     "Pick on Page" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5075,6 +5207,17 @@
         }
       }
     },
+    "Read it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读"
+          }
+        }
+      }
+    },
     "Read on this page. Pick a size or color first if the price depends on it; change it to what you'd pay." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5207,6 +5350,28 @@
         }
       }
     },
+    "Remind Me to Read" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒我阅读"
+          }
+        }
+      }
+    },
+    "Remind Me to Read…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒我阅读…"
+          }
+        }
+      }
+    },
     "Remind Me to Review" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5225,6 +5390,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "明天提醒我"
+          }
+        }
+      }
+    },
+    "Remind Me…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒我…"
           }
         }
       }
@@ -5262,13 +5438,24 @@
         }
       }
     },
-    "Reminders the evening before an event, the day before a sale ends, before a trip, and on the day an action is due." : {
+    "Reminders to read at the times you pick, as many as you like, and the evening before an event, the day before a sale ends, and on the day an action is due." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在活动前一晚、促销结束前一天、出行前以及行动到期当天提醒你。"
+            "value" : "在你选定的时间提醒你阅读，次数不限；还会在活动前一晚、促销结束前一天以及行动到期当天提醒你。"
+          }
+        }
+      }
+    },
+    "Reminds you %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将于 %@ 提醒你"
           }
         }
       }
@@ -5665,6 +5852,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索"
+          }
+        }
+      }
+    },
+    "Search Groups and Items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索分组和项目"
+          }
+        }
+      }
+    },
+    "Search Later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索“稍后”"
+          }
+        }
+      }
+    },
+    "Search Screenshots" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索截图"
           }
         }
       }
@@ -6538,6 +6758,17 @@
         }
       }
     },
+    "This Evening" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今晚"
+          }
+        }
+      }
+    },
     "This Group Is Gone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6549,6 +6780,28 @@
         }
       }
     },
+    "This screenshot is still in Photos. Photos asks you to confirm, and keeps it in Recently Deleted for 30 days." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这张截图仍在“照片”中。“照片”会请你确认，并在“最近删除”中保留 30 天。"
+          }
+        }
+      }
+    },
+    "This shop's prices depend on your store or ZIP code. Open its page here and choose them there once: Laterwise keeps them for every check." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这家店的价格取决于你的门店或邮编。在这里打开它的页面并选择一次：Laterwise 会在每次检查时沿用。"
+          }
+        }
+      }
+    },
     "This Week" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6556,6 +6809,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本周"
+          }
+        }
+      }
+    },
+    "This Weekend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个周末"
           }
         }
       }
@@ -6677,6 +6941,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "明天"
+          }
+        }
+      }
+    },
+    "Tomorrow Evening" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天晚上"
+          }
+        }
+      }
+    },
+    "Tomorrow Morning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天早上"
           }
         }
       }

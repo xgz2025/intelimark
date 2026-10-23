@@ -131,7 +131,14 @@ struct ActionRow: View {
                     .foregroundStyle(isDone ? .secondary : .primary)
                 if action.dueAt != nil || context != nil {
                     HStack(spacing: 8) {
-                        if let due = action.dueAt {
+                        if let rings = action.remindAt, !isDone {
+                            // A reminder set for a time: when it rings, "Fri, Oct 24, 20:00".
+                            Label(
+                                rings.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()),
+                                systemImage: rings > Date() ? "bell" : "bell.slash"
+                            )
+                            .foregroundStyle(rings > Date() ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        } else if let due = action.dueAt {
                             Label(due.formatted(.relative(presentation: .named)), systemImage: "calendar")
                                 .foregroundStyle(isOverdue ? .red : .secondary)
                         }

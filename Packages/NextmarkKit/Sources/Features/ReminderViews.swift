@@ -11,6 +11,8 @@
 import SwiftUI
 import Model
 import Library
+import Store
+import DesignSystem
 
 extension ReminderTime {
     /// "2 hours before", "The evening before, 18:00".
@@ -178,6 +180,78 @@ struct ItemRemindersSection: View {
         performEdit {
             try await items.setReminders(sorted, forItem: id)
             await refresh()
+        }
+    }
+}
+
+extension LibraryServices {
+    /// Whether another reminder for a time may be set: always with Pro; on Free, while
+    /// its one isn't taken (`ReadReminder.freeLimit`).
+    func canAddReminder(isPro: Bool) async -> Bool {
+        if isPro { return true }
+        let count = (try? await actions.timedReminderCount()) ?? 0
+        return count < ReadReminder.freeLimit
+    }
+}
+
+/// "Remind Me to Read…": a time for the item, kept as an action that rings then.
+struct ReadReminderSheet: View {
+    let itemID: String
+    let services: LibraryServices
+    var title: String = ReadReminder.actionTitle
+    @Environment(\.dismiss) private var dismiss
+    @State private var date: Date?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    ReadReminderPicker(date: $date)
+                } footer: {
+                    Text("A notification then opens it. The reminder is one of its actions: check it off when you've read it.")
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Remind Me to Read")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }
+                        .disabled(date == nil)
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 300)
+        #endif
+    }
+
+    private func save() {
+        guard let date else { return }
+        let (actions, refresh, id, title) = (services.actions, services.refresh, itemID, title)
+        performEdit {
+            try await actions.remind(itemID: id, at: date, title: title)
+            await refresh()
+        }
+        dismiss()
+    }
+}
+
+extension View {
+    /// The reminder sheet and, where Free has no reminder left, the paywall.
+    func readReminderSheets(
+        itemID: String, title: String, services: LibraryServices, isPresented: Binding<Bool>, showsPaywall: Binding<Bool>
+    ) -> some View {
+        sheet(isPresented: isPresented) {
+            ReadReminderSheet(itemID: itemID, services: services, title: title)
+        }
+        .sheet(isPresented: showsPaywall) {
+            ProPaywallView(feature: .moments)
         }
     }
 }

@@ -49,6 +49,20 @@ extension ItemRecord {
     }
 }
 
+extension ItemRecord {
+    /// Whether a list's search finds it: its title, note, summary, site or words hold
+    /// the query, as Messages' search finds a conversation.
+    func matches(_ query: String) -> Bool {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return true }
+        let words: [String?] = [
+            card.title, displayTitle, note, summary, siteName, text, typedFields?.pageDescription,
+            typedFields?.product?.store, typedFields?.article?.author, canonicalURL.flatMap { URL(string: $0)?.host() },
+        ]
+        return words.contains { $0?.localizedStandardContains(query) == true }
+    }
+}
+
 extension EnvironmentValues {
     /// Items Auto Price Watch checks; empty without Pro, so rows show no badge.
     @Entry var watchedItemIDs: Set<String> = []

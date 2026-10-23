@@ -257,6 +257,14 @@ extension LibraryDatabase {
             try SyncCatalog.recreateTriggers(forTable: "item", in: db)
             try SyncCatalog.recreateTriggers(forTable: "itemGroup", in: db)
         }
+
+        // A reminder set for a time ("Read it" tonight at 20:00).
+        migrator.registerMigration("v5-action-remind-at") { db in
+            try db.alter(table: "action") { t in
+                t.add(column: "remindAt", .datetime)
+            }
+            try SyncCatalog.recreateTriggers(forTable: "action", in: db)
+        }
         return migrator
     }
 }

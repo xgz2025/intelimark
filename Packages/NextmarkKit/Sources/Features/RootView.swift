@@ -81,6 +81,7 @@ public struct RootView: View {
         }
         .environment(\.itemsDirectory, services.itemsDirectory)
         .environment(\.rowSheets, rowSheets)
+        .environment(\.screenshotRescue, rescue)
         .environment(\.watchedItemIDs, pro?.isPro == true ? watchedIDs : [])
         .sheet(item: Binding(get: { rowSheets.addToGroup }, set: { rowSheets.addToGroup = $0 })) { link in
             AddToGroupSheet(itemIDs: [link.id], services: services)

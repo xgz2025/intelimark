@@ -146,7 +146,7 @@ extension ProPaywallView {
             }
         case .moments:
             ProFeatureRow(symbol: "bell.badge", title: "Moments") {
-                Text("Reminders the evening before an event, the day before a sale ends, before a trip, and on the day an action is due.")
+                Text("Reminders to read at the times you pick, as many as you like, and the evening before an event, the day before a sale ends, and on the day an action is due.")
             }
         case .briefs:
             ProFeatureRow(symbol: "doc.text.magnifyingglass", title: "Briefs") {

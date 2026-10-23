@@ -114,6 +114,13 @@ public struct MomentGenerator: Sendable {
             for context in actions {
                 if let moment = actionMoment(context, now: now) { moments.append(moment) }
             }
+        } else if settings.isEnabled {
+            // Free: the one reminder the person set for a time ("Read it" tonight), the
+            // first they set (`ReadReminder.freeLimit`).
+            let reminders = actions.filter { $0.action.isTimedReminder }.sorted { $0.action.createdAt < $1.action.createdAt }
+            for context in reminders.prefix(ReadReminder.freeLimit) {
+                if let moment = actionMoment(context, now: now) { moments.append(moment) }
+            }
         }
         if settings.isReviewEnabled, reviewCount > 0, let moment = reviewMoment(count: reviewCount, settings: settings, now: now) {
             moments.append(moment)
@@ -264,15 +271,24 @@ public struct MomentGenerator: Sendable {
         )
     }
 
-    /// Actions are due in the morning of their day.
+    /// Actions are due in the morning of their day; a reminder set for a time rings
+    /// then, through quiet hours, as asked.
     func actionMoment(_ context: ActionContext, now: Date) -> MomentCandidate? {
-        guard let due = context.action.dueAt, let fire = at(due, hour: 9), let latest = endOfDay(due), latest > now else { return nil }
+        guard let due = context.action.dueAt else { return nil }
         let body: String
         if let group = context.groupTitle {
             body = [context.groupEmoji, group].compactMap { $0 }.joined(separator: " ")
         } else {
             body = context.itemTitle ?? ""
         }
+        if context.action.isTimedReminder, let rings = context.action.remindAt {
+            guard rings > now else { return nil }
+            return MomentCandidate(
+                targetID: context.action.id, targetKind: .action, fireDate: rings, reason: .actionDue, priority: 4,
+                title: context.action.title, body: body, latest: rings.addingTimeInterval(12 * 3600), slot: "time"
+            )
+        }
+        guard let fire = at(due, hour: 9), let latest = endOfDay(due), latest > now else { return nil }
         return MomentCandidate(
             targetID: context.action.id, targetKind: .action, fireDate: fire, reason: .actionDue, priority: 3,
             title: String(localized: "Due today: \(context.action.title)"), body: body, latest: latest

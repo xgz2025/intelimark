@@ -225,7 +225,7 @@ final class QuickCaptureSession {
         do {
             try CaptureWriter.commit(
                 content, id: id, surface: .quickCapture,
-                intent: draft.intent, note: draft.trimmedNote, store: store
+                intent: draft.intent, note: draft.trimmedNote, remindAt: draft.reminderToSave, store: store
             )
             isFinished = true
             onFinish(true)

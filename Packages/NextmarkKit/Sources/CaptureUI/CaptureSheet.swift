@@ -26,8 +26,18 @@ public final class CaptureDraft {
     public var error: String?
     /// Shown above the details, e.g. a screenshot about to be saved.
     public var thumbnail: Image?
+    /// "Remind me to read it" at this time (`ReadReminder`), for a save to read.
+    public var remindAt: Date?
+    /// Free's one reminder isn't taken yet (or Pro), as the app last counted.
+    public var canAddReminder = ReadReminder.canAddAnother()
+    public var showsReminderLimit = false
 
     public init() {}
+
+    /// The reminder to save with it: only for something saved to read.
+    public var reminderToSave: Date? {
+        intent == .read ? remindAt.flatMap { $0 > Date() ? $0 : nil } : nil
+    }
 
     public var trimmedNote: String? {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -74,6 +84,24 @@ public struct CaptureSheet<Accessory: View>: View {
                 Section { preview }
                 Section("Why are you saving this?") {
                     IntentPicker(selection: $draft.intent)
+                }
+                // Saved to read: when to come back to it.
+                if draft.intent == .read {
+                    Section {
+                        ReadReminderPicker(date: $draft.remindAt, isAllowed: draft.canAddReminder) {
+                            draft.showsReminderLimit = true
+                        }
+                        if draft.showsReminderLimit {
+                            Label(
+                                "Free includes one reading reminder at a time. Open Laterwise to get more with Pro.",
+                                systemImage: "sparkles"
+                            )
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        }
+                    } header: {
+                        Text("Remind Me to Read")
+                    }
                 }
                 Section("Note") {
                     noteField

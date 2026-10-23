@@ -55,7 +55,7 @@ final class ShareViewController: UIViewController {
         do {
             try CaptureWriter.commit(
                 content, id: captureID, surface: .shareSheet,
-                intent: draft.intent, note: draft.trimmedNote, store: store
+                intent: draft.intent, note: draft.trimmedNote, remindAt: draft.reminderToSave, store: store
             )
             extensionContext?.completeRequest(returningItems: nil)
         } catch {

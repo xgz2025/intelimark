@@ -172,6 +172,9 @@ final class AppModel {
         var settings = MomentSettings(defaults: .standard)
         settings.includesTimeMoments = pro.isPro
         _ = try? await moments.reschedule(settings: settings)
+        // Whether Free's one reading reminder is free, for the share sheet to know.
+        let reminders = (try? await services.actions.timedReminderCount()) ?? 0
+        ReadReminder.setCanAddAnother(pro.isPro || reminders < ReadReminder.freeLimit)
     }
 
     /// The app is running only to host unit tests (StoreKit Testing).

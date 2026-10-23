@@ -147,7 +147,8 @@ extension CaptureEnvelope {
         intent: Intent?,
         note: String?,
         device: String,
-        capturedAt: Date = Date()
+        capturedAt: Date = Date(),
+        remindAt: Date? = nil
     ) {
         self.init(
             id: id,
@@ -162,7 +163,8 @@ extension CaptureEnvelope {
             pageContext: content.page,
             payloadFiles: content.files,
             userIntent: intent,
-            userNote: note
+            userNote: note,
+            remindAt: remindAt
         )
     }
 }
@@ -175,11 +177,12 @@ public enum CaptureWriter {
         surface: CaptureSurface,
         intent: Intent? = nil,
         note: String? = nil,
+        remindAt: Date? = nil,
         store: EnvelopeStore = EnvelopeStore(),
         device: String = DeviceIdentity.current()
     ) throws {
         let envelope = CaptureEnvelope(
-            id: id, content: content, surface: surface, intent: intent, note: note, device: device
+            id: id, content: content, surface: surface, intent: intent, note: note, device: device, remindAt: remindAt
         )
         try store.commit(envelope)
     }

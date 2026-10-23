@@ -16,6 +16,7 @@ import Library
 import Intelligence
 import Extraction
 import DesignSystem
+import Store
 
 /// One item: what it is, what it says about itself (and where each fact came
 /// from), why it was saved, its groups and its next steps.
@@ -33,6 +34,12 @@ struct ItemDetailView: View {
     @State private var showsShare = false
     @State private var showsRename = false
     @State private var showsFieldsEditor = false
+    @State private var confirmsScreenshotTrash = false
+    @State private var showsReminder = false
+    @State private var showsReminderPaywall = false
+    @Environment(ProAccess.self) private var pro: ProAccess?
+    @Environment(\.rowSheets) private var rowSheets
+    @Environment(\.screenshotRescue) private var rescue
     @State private var titleDraft = ""
     @State private var noteDraft = ""
     @FocusState private var isEditingNote: Bool
@@ -199,6 +206,7 @@ struct ItemDetailView: View {
                         performEdit { try await repository.dismiss(suggestion) }
                     }
                 }
+                reminderButton(item)
                 TextField("Add an action", text: $newAction)
                     .onSubmit { addAction() }
                     .submitLabel(.done)
@@ -210,6 +218,14 @@ struct ItemDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbar(item) }
+        .readReminderSheets(
+            itemID: item.id, title: Self.isToRead(item) ? ReadReminder.actionTitle : String(localized: "Come back to it"),
+            services: services, isPresented: $showsReminder, showsPaywall: $showsReminderPaywall
+        )
+        .screenshotTrashDialog(isPresented: $confirmsScreenshotTrash) { alsoFromPhotos in
+            trashScreenshots([item], alsoFromPhotos: alsoFromPhotos, services: services, rescue: rescue)
+            dismiss()
+        }
         // Leaving while still typing keeps the note.
         .onDisappear { saveNote() }
         .sheet(isPresented: $showsAddToGroup) {
@@ -278,7 +294,14 @@ struct ItemDetailView: View {
         }
         if item.status != .trashed {
             ToolbarItem(placement: .secondaryAction) {
-                Button(role: .destructive) { finish(item, as: .trashed) } label: {
+                Button(role: .destructive) {
+                    // A screenshot still in Photos: from there too, if the person wants.
+                    if item.sourceAssetID != nil, rescue != nil {
+                        confirmsScreenshotTrash = true
+                    } else {
+                        finish(item, as: .trashed)
+                    }
+                } label: {
                     Label("Move to Trash", systemImage: "trash")
                 }
                 .help(Text("Move to the Trash: it leaves Later and its groups. You can restore it for 30 days."))
@@ -387,6 +410,38 @@ struct ItemDetailView: View {
             return source.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(start)
         }
         return echoed ? nil : text
+    }
+
+    /// Something to read: a page, an article or paper, a document.
+    static func isToRead(_ item: ItemRecord) -> Bool {
+        [.web, .article, .document].contains(item.card.style) || item.intent == .read
+    }
+
+    /// A time to come back to it, where none is set: once set, it's one of its actions.
+    @ViewBuilder
+    private func reminderButton(_ item: ItemRecord) -> some View {
+        if item.status != .trashed, !context.actions.contains(where: \.isTimedReminder) {
+            Button {
+                askForReminder()
+            } label: {
+                Label(Self.isToRead(item) ? LocalizedStringKey("Remind Me to Read…") : "Remind Me…", systemImage: "bell.badge")
+            }
+            .help(Text("Pick a time: Laterwise reminds you then"))
+        }
+    }
+
+    /// The reminder sheet, or on Free with its one reminder taken, the paywall.
+    private func askForReminder() {
+        let (services, isPro) = (services, pro?.isPro == true)
+        Task {
+            if await services.canAddReminder(isPro: isPro) {
+                showsReminder = true
+            } else if let rowSheets {
+                rowSheets.paywall = PaywallRequest(feature: .moments)
+            } else {
+                showsReminderPaywall = true
+            }
+        }
     }
 
     /// Where a fact leads, if anywhere: a photo's place in Maps, a paper's DOI page.
@@ -557,6 +612,19 @@ struct ItemDetailView: View {
     private func finish(_ item: ItemRecord, as status: ItemStatus) {
         changeStatus(status, of: [item], using: services.items)
         dismiss()
+    }
+}
+
+extension View {
+    /// "Delete it from Photos too?" for a screenshot moved to the Trash.
+    func screenshotTrashDialog(isPresented: Binding<Bool>, trash: @escaping (_ alsoFromPhotos: Bool) -> Void) -> some View {
+        confirmationDialog("Delete It from Photos Too?", isPresented: isPresented, titleVisibility: .visible) {
+            Button("Move to Trash and Delete from Photos", role: .destructive) { trash(true) }
+            Button("Move to Trash Only") { trash(false) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This screenshot is still in Photos. Photos asks you to confirm, and keeps it in Recently Deleted for 30 days.")
+        }
     }
 }
 

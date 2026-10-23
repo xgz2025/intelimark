@@ -92,6 +92,29 @@ struct LibraryTests {
         #expect(try await JobQueue(database: database).count() == 1)
     }
 
+    /// "Remind me to read it tonight", chosen in the Save sheet, is an action on the item.
+    @Test func aReminderChosenWhenSavingIsAnAction() async throws {
+        // Whole seconds: the database keeps dates to the millisecond.
+        let tonight = Date(timeIntervalSinceReferenceDate: (Date().timeIntervalSinceReferenceDate + 6 * 3600).rounded())
+        let envelope = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://example.com/essay"),
+            userIntent: .read, remindAt: tonight
+        )
+        try store.commit(envelope)
+        try await ingestor.ingestPending()
+        let actions = ActionRepository(database: database)
+        let reminder = try #require(try await database.writer.read { db in
+            try ActionRecord.filter(Column("itemID") == envelope.id.rawValue).fetchOne(db)
+        })
+        #expect(reminder.isTimedReminder)
+        #expect(reminder.remindAt == tonight)
+        #expect(reminder.dueAt == tonight)
+        #expect(try await actions.timedReminderCount() == 1)
+        // Done, it no longer counts against Free's one.
+        _ = try await actions.setDone(true, forAction: reminder.id)
+        #expect(try await actions.timedReminderCount() == 0)
+    }
+
     @Test func ingestionIsIdempotent() async throws {
         let envelope = CaptureEnvelope(id: ULID(), device: "d", surface: .services, text: "a quote")
         try store.commit(envelope)

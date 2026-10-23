@@ -35,7 +35,7 @@ public struct SuggestionPreview: Sendable, Identifiable, Hashable {
     public var group: GroupRecord
     /// Its saves, trashed ones left out.
     public var itemCount: Int
-    /// The newest few of them.
+    /// Its saves, the newest first (all of them unless a limit was asked for).
     public var items: [ItemRecord]
 
     public var id: String { group.id }
@@ -97,8 +97,8 @@ public struct GroupRepository: Sendable {
         }
     }
 
-    /// Live suggested groups, the newest first, each with a few of its saves.
-    public func suggestionPreviews(itemLimit: Int = 4) -> AsyncThrowingStream<[SuggestionPreview], any Error> {
+    /// Live suggested groups, the newest first, each with its saves.
+    public func suggestionPreviews(itemLimit: Int? = nil) -> AsyncThrowingStream<[SuggestionPreview], any Error> {
         database.observe { db in
             let groups = try GroupRecord
                 .filter(Column("state") == GroupState.suggested.rawValue)
@@ -117,7 +117,7 @@ public struct GroupRepository: Sendable {
             }
             return groups.compactMap { group in
                 guard let items = members[group.id], !items.isEmpty else { return nil }
-                return SuggestionPreview(group: group, itemCount: items.count, items: Array(items.prefix(itemLimit)))
+                return SuggestionPreview(group: group, itemCount: items.count, items: Array(items.prefix(itemLimit ?? items.count)))
             }
         }
     }

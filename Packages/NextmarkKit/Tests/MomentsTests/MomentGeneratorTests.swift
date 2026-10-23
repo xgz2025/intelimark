@@ -116,6 +116,27 @@ struct MomentGeneratorTests {
         #expect(found.first?.targetKind == .action)
     }
 
+    /// A reminder set for a time rings then; Free has the first one set.
+    @Test func aReminderSetForATimeRingsThen() {
+        let first = ActionContext(
+            action: ActionRecord(title: "Read it", dueAt: clock.date(12, 20), remindAt: clock.date(12, 20), now: clock.date(9)),
+            itemTitle: "A paper"
+        )
+        let second = ActionContext(
+            action: ActionRecord(title: "Read it", dueAt: clock.date(13, 21), remindAt: clock.date(13, 21), now: clock.date(10)),
+            itemTitle: "An essay"
+        )
+        let pro = moments(actions: [first, second])
+        #expect(Set(pro.map(\.fireDate)) == [clock.date(12, 20), clock.date(13, 21)])
+        #expect(pro.allSatisfy(\.isRequested))
+        #expect(pro.first { $0.targetID == first.id }?.title == "Read it")
+        #expect(pro.first { $0.targetID == first.id }?.body == "A paper")
+
+        var free = MomentSettings()
+        free.includesTimeMoments = false
+        #expect(moments(actions: [first, second], settings: free).map(\.fireDate) == [clock.date(12, 20)])
+    }
+
     @Test func theWeeklyReviewComesOnTheChosenDay() {
         #expect(moments(reviewCount: 6).map(\.fireDate) == [clock.date(15, 18)])   // Sunday 6 PM
         var settings = MomentSettings()

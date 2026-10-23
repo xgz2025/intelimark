@@ -20,11 +20,13 @@ struct InboxView: View {
     let services: LibraryServices
     @State private var items: [ItemRecord] = []
     @State private var errorMessage: String?
+    @State private var query = ""
 
     private var captures: CaptureStatus { CaptureStatus.shared }
 
     var body: some View {
-        ItemSelectionList(items: items, services: services, date: \.createdAt) {
+        let shown = query.isEmpty ? items : items.filter { $0.matches(query) }
+        ItemSelectionList(items: shown, services: services, date: \.createdAt) {
             #if os(iOS)
             CopiedLinkBanner(services: services)
             #endif
@@ -53,8 +55,12 @@ struct InboxView: View {
         .overlay {
             if items.isEmpty, captures.stuckCount == 0, errorMessage == nil {
                 ContentUnavailableView("Nothing Saved Yet", systemImage: "tray", description: Text(Self.emptyHint))
+            } else if !items.isEmpty, shown.isEmpty {
+                ContentUnavailableView.search(text: query)
             }
         }
+        // Later's own search, as Messages has: Search in the sidebar looks everywhere.
+        .searchable(text: $query, prompt: Text("Search Later"))
         .navigationTitle("Later")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

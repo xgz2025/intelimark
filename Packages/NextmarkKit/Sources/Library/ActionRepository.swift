@@ -42,6 +42,23 @@ public struct ActionRepository: Sendable {
         self.database = database
     }
 
+    /// Open reminders set for a time (`ReadReminder`), still ahead: what Free counts.
+    public func timedReminderCount(now: Date = Date()) async throws -> Int {
+        try await database.writer.read { db in
+            try ActionRecord
+                .filter(Column("status") == ActionStatus.open.rawValue && Column("remindAt") > now)
+                .fetchAll(db)
+                .filter(\.isTimedReminder)
+                .count
+        }
+    }
+
+    /// A reminder to come back to an item at `date`.
+    @discardableResult
+    public func remind(itemID: String, at date: Date, title: String = ReadReminder.actionTitle, now: Date = Date()) async throws -> String {
+        try await add(title: title, dueAt: date, itemID: itemID, origin: .user, remindAt: date, now: now)
+    }
+
     @discardableResult
     public func add(
         title: String,
@@ -49,11 +66,12 @@ public struct ActionRepository: Sendable {
         itemID: String? = nil,
         groupID: String? = nil,
         origin: ActionOrigin = .user,
+        remindAt: Date? = nil,
         now: Date = Date()
     ) async throws -> String {
         let action = ActionRecord(
             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-            dueAt: dueAt, itemID: itemID, groupID: groupID, origin: origin, now: now
+            dueAt: dueAt, itemID: itemID, groupID: groupID, origin: origin, remindAt: remindAt, now: now
         )
         try await database.writer.write { db in try action.insert(db) }
         return action.id
@@ -116,6 +134,8 @@ public struct ActionRepository: Sendable {
             guard var action = try ActionRecord.fetchOne(db, key: id) else { return }
             action.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
             action.dueAt = dueAt
+            // A reminder set for a time moves with it; one whose date is cleared is no reminder.
+            if action.remindAt != nil { action.remindAt = dueAt }
             try action.update(db)
         }
     }
@@ -160,4 +180,17 @@ public struct ActionRepository: Sendable {
             .filter(Column(column) == id && Column("status") == ActionStatus.open.rawValue)
             .fetchCount(db)
     }
+}
+
+extension ActionRecord {
+    /// An open reminder the person set for a time ("Read it" tonight at 20:00), not a
+    /// due day: it rings at that time.
+    public var isTimedReminder: Bool {
+        status == .open && remindAt != nil
+    }
+}
+
+extension ReadReminder {
+    /// What the reminder action says; its item names what to read.
+    public static var actionTitle: String { String(localized: "Read it") }
 }

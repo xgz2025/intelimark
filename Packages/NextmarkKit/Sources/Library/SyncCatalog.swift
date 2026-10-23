@@ -140,7 +140,7 @@ public enum SyncCatalog {
         SyncTable(
             recordType: "Action", table: "action", keyColumns: ["id"],
             parents: [.init(column: "itemID", recordType: "Item"), .init(column: "groupID", recordType: "Group")],
-            userColumns: ["title", "dueAt", "status", "origin", "completedAt", "groupID"],
+            userColumns: ["title", "dueAt", "status", "origin", "completedAt", "groupID", "remindAt"],
             derivedLayers: [],
             latestColumns: [],
             // The Reminders link is per device (EventKit identifiers differ).

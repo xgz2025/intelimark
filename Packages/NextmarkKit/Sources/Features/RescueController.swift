@@ -126,6 +126,13 @@ public final class RescueController {
         await refresh()
     }
 
+    /// Deletes these screenshots from Photos; the system asks the user first.
+    public func deleteFromPhotos(itemIDs: [String]) async throws {
+        guard !itemIDs.isEmpty else { return }
+        _ = try await rescue.cleanUpPhotos(itemIDs: itemIDs)
+        await refresh()
+    }
+
     private func update(_ progress: RescueProgress) {
         phase = .importing(progress)
     }

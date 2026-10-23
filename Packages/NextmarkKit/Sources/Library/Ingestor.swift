@@ -83,6 +83,12 @@ public struct Ingestor: Sendable {
                 }
                 var job = JobRecord(itemID: itemID, stage: .extract, notBefore: now)
                 try job.insert(db)
+                // "Remind me to read it tonight": an action on the item, due then.
+                if part.id == envelope.id, let remindAt = part.remindAt {
+                    try ActionRecord(
+                        title: ReadReminder.actionTitle, dueAt: remindAt, itemID: itemID, origin: .user, remindAt: remindAt, now: now
+                    ).insert(db)
+                }
             }
             firstID = firstID ?? itemID
         }

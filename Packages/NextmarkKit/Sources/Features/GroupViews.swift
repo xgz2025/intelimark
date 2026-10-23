@@ -589,19 +589,30 @@ struct SuggestionsView: View {
     @State private var suggestions: [SuggestionPreview] = []
     @State private var loaded = false
     @State private var showsPaywall = false
+    @State private var query = ""
     @Environment(ProAccess.self) private var pro: ProAccess?
 
+    /// Groups whose name holds the query, or with a save that matches it.
+    private var shown: [SuggestionPreview] {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return suggestions }
+        return suggestions.filter { suggestion in
+            suggestion.group.displayTitle.localizedStandardContains(query) || suggestion.items.contains { $0.matches(query) }
+        }
+    }
+
     var body: some View {
+        let shown = self.shown
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                if !suggestions.isEmpty {
+                if !suggestions.isEmpty, query.isEmpty {
                     Text("Saves that seem to belong together. Keep a group to follow it in the sidebar, or dismiss it.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 4)
                 }
-                ForEach(suggestions) { suggestion in
-                    SuggestionCard(suggestion: suggestion) {
+                ForEach(shown) { suggestion in
+                    SuggestionCard(suggestion: suggestion, query: query) {
                         keep(suggestion.id)
                     } onDismiss: {
                         dismissSuggestion(suggestion.id)
@@ -618,8 +629,11 @@ struct SuggestionsView: View {
                     "No Suggestions", systemImage: "sparkles",
                     description: Text("As you save more, Laterwise proposes groups of related items here.")
                 )
+            } else if !suggestions.isEmpty, shown.isEmpty {
+                ContentUnavailableView.search(text: query)
             }
         }
+        .searchable(text: $query, prompt: Text("Search Groups and Items"))
         .animation(.default, value: suggestions.map(\.id))
         .navigationTitle("Suggested Groups")
         .sheet(isPresented: $showsPaywall) {
@@ -637,6 +651,8 @@ struct SuggestionsView: View {
 /// One suggested group: what it is, a few of its saves, and Keep or Dismiss.
 private struct SuggestionCard: View {
     let suggestion: SuggestionPreview
+    /// While searching: the saves that match come first.
+    var query = ""
     let onKeep: () -> Void
     let onDismiss: () -> Void
     @Environment(\.itemsDirectory) private var itemsDirectory
@@ -665,7 +681,7 @@ private struct SuggestionCard: View {
             .buttonStyle(.plain)
 
             VStack(alignment: .leading, spacing: 6) {
-                ForEach(suggestion.items) { item in
+                ForEach(glimpse) { item in
                     HStack(spacing: 8) {
                         thumbnail(of: item)
                             .frame(width: 28, height: 28)
@@ -674,8 +690,8 @@ private struct SuggestionCard: View {
                             .lineLimit(1)
                     }
                 }
-                if suggestion.itemCount > suggestion.items.count {
-                    Text("and \(suggestion.itemCount - suggestion.items.count) more")
+                if suggestion.itemCount > glimpse.count {
+                    Text("and \(suggestion.itemCount - glimpse.count) more")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.leading, 36)
@@ -696,6 +712,13 @@ private struct SuggestionCard: View {
             Button("Keep Group", systemImage: "checkmark", action: onKeep)
             Button("Dismiss", systemImage: "xmark", role: .destructive, action: onDismiss)
         }
+    }
+
+    /// The newest few saves; searching, those that match first.
+    private var glimpse: [ItemRecord] {
+        let items = query.isEmpty ? suggestion.items
+            : suggestion.items.filter { $0.matches(query) } + suggestion.items.filter { !$0.matches(query) }
+        return Array(items.prefix(4))
     }
 
     @ViewBuilder

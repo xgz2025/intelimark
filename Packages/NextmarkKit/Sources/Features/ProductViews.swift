@@ -226,7 +226,16 @@ struct ProductPriceSection: View {
         } header: {
             Text("Manual Price Check")
         } footer: {
-            Text("Check Price reads the shop's page on this device, as a browser shows it. If the shop shows its price only to signed-in people, or the price read isn't the one you'd pay, open the shop's page: sign in there, or pick the price on the page. A price only the shop's app shows can be read from a screenshot.")
+            VStack(alignment: .leading, spacing: 6) {
+                // Its price is for a store or a ZIP code: set once on its page, kept for checks.
+                if ShopLink.pricesByPlace(link) {
+                    Label(
+                        "This shop's prices depend on your store or ZIP code. Open its page here and choose them there once: Laterwise keeps them for every check.",
+                        systemImage: "location"
+                    )
+                }
+                Text("Check Price reads the shop's page on this device, as a browser shows it. If the shop shows its price only to signed-in people, or the price read isn't the one you'd pay, open the shop's page: sign in there, or pick the price on the page. A price only the shop's app shows can be read from a screenshot.")
+            }
         }
     }
 
