@@ -20,7 +20,7 @@ public enum SavedLinks {
     /// fragment, or the parameters sites add to track who shared it.
     public static func key(_ url: URL?) -> String? {
         guard let url, url.scheme == "https" || url.scheme == "http",
-              var components = URLComponents(url: url, resolvingAgainstBaseURL: false), var host = components.host?.lowercased()
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false), var host = components.host?.lowercased()
         else { return nil }
         for prefix in ["www.", "m.", "mobile."] where host.hasPrefix(prefix) { host.removeFirst(prefix.count) }
         let tracking: Set<String> = [
