@@ -366,7 +366,7 @@ public actor PipelineRunner {
             // A product joins the similar ones already saved, to compare.
             if isProduct {
                 let found = try? await groups.groupSimilarProducts(itemID: job.itemID, autoAccept: comparesProductsAutomatically, now: now)
-                if let found, let group = found, !comparesProductsAutomatically { foundComparisons.insert(group) }
+                if let found, !comparesProductsAutomatically { foundComparisons.insert(found) }
             }
             try await queue.enqueue(.understand, itemID: job.itemID, notBefore: now)
 
