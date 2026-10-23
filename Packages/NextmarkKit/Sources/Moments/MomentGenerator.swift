@@ -104,6 +104,13 @@ public struct MomentGenerator: Sendable {
                 moments += reminderMoments(item, settings: settings, now: now)
             }
         }
+        // Reminders the person set for a time ("Read it" tonight): asked for, so they
+        // ring whatever the date reminders' switch says, like shows and trips. Free has
+        // the first one set (`ReadReminder.freeLimit`), Pro all of them.
+        let reminders = actions.filter { $0.action.isTimedReminder }.sorted { $0.action.createdAt < $1.action.createdAt }
+        for context in settings.includesTimeMoments ? reminders[...] : reminders.prefix(ReadReminder.freeLimit) {
+            if let moment = actionMoment(context, now: now) { moments.append(moment) }
+        }
         if settings.isEnabled && settings.includesTimeMoments {
             for item in items where (item.status == .inbox || item.status == .active) && !Self.hasReminders(item) {
                 moments += itemMoments(item, now: now)
@@ -111,14 +118,7 @@ public struct MomentGenerator: Sendable {
             for plan in plans {
                 if let moment = planMoment(plan, now: now) { moments.append(moment) }
             }
-            for context in actions {
-                if let moment = actionMoment(context, now: now) { moments.append(moment) }
-            }
-        } else if settings.isEnabled {
-            // Free: the one reminder the person set for a time ("Read it" tonight), the
-            // first they set (`ReadReminder.freeLimit`).
-            let reminders = actions.filter { $0.action.isTimedReminder }.sorted { $0.action.createdAt < $1.action.createdAt }
-            for context in reminders.prefix(ReadReminder.freeLimit) {
+            for context in actions where !context.action.isTimedReminder {
                 if let moment = actionMoment(context, now: now) { moments.append(moment) }
             }
         }

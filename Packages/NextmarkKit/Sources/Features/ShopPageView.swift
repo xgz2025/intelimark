@@ -627,6 +627,17 @@ struct ShopPageSheet: View {
     @State private var pickedSpot: (host: String, path: String)?
 
     private enum PickOutcome { case read, missed }
+    @Environment(\.openURL) private var openURL
+
+    /// In Safari itself: a shop link opened plainly would open the shop's own app.
+    private func openInSafari() {
+        #if os(iOS)
+        let safari = URL(string: "x-safari-" + url.absoluteString) ?? url
+        #else
+        let safari = url
+        #endif
+        openURL(safari)
+    }
 
     private var currency: String? { page?.price?.currency ?? item.typedFields?.product?.currency }
     private var price: Double? { ProductPriceSection.parse(priceText).flatMap { $0 > 0 ? $0 : nil } }
@@ -689,6 +700,14 @@ struct ShopPageSheet: View {
                 } else if picked == .missed {
                     Image(systemName: "exclamationmark.circle").foregroundStyle(.orange)
                     Text("Couldn't read a price there. Tap the price itself, or type it.")
+                } else if page?.isBlocked == true, page?.price == nil {
+                    Image(systemName: "hand.raised.fill").foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(url.host() ?? "The shop") doesn't let apps open its pages. Open it in Safari, then share it to Laterwise: the price is read from the page you see there.")
+                        Button("Open in Safari", systemImage: "safari") { openInSafari() }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                    }
                 } else if page?.price != nil {
                     Image(systemName: "tag.fill").foregroundStyle(.green)
                     Text("Read on this page. Pick a size or color first if the price depends on it; change it to what you'd pay.")
@@ -809,6 +828,13 @@ final class ShopPage {
     @ObservationIgnored private(set) var store: String?
     /// The page's words, for an item whose words were another page's (`replaceStandInPage`).
     @ObservationIgnored private(set) var text: String?
+    /// The shop's bot protection turned this browser away (Akamai's "Access Denied" at
+    /// Next, a dropped connection at Best Buy), even as WebKit's own: Safari, which it
+    /// lets in, is the way to the page.
+    private(set) var isBlocked = false
+    @ObservationIgnored private let failures = LoadFailures()
+    @ObservationIgnored private var triedOwnIdentity = false
+    @ObservationIgnored private var url: URL?
 
     init() {
         view = WKWebView(frame: .zero, configuration: ShopBrowser.configuration())
@@ -818,10 +844,39 @@ final class ShopPage {
         view.isInspectable = true
         #endif
         view.allowsBackForwardNavigationGestures = true
+        view.navigationDelegate = failures
+    }
+
+    /// Notes a page that didn't load at all (a connection the shop dropped).
+    private final class LoadFailures: NSObject, WKNavigationDelegate {
+        var failed = false
+
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+            failed = false
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+            if (error as? URLError)?.code != .cancelled { failed = true }
+        }
+    }
+
+    /// Turned away: once more as WebKit itself (some shops refuse a browser whose name
+    /// and make don't agree), then it's Safari's.
+    private func checkBlocked() {
+        guard failures.failed || PageText.isBlockPage(title: view.title) else { return }
+        if !triedOwnIdentity, let url {
+            triedOwnIdentity = true
+            failures.failed = false
+            view.customUserAgent = nil
+            view.load(URLRequest(url: url))
+        } else {
+            isBlocked = true
+        }
     }
 
     func load(_ url: URL) {
         guard view.url == nil else { return }
+        self.url = url
         view.load(URLRequest(url: url))
     }
 
@@ -832,6 +887,7 @@ final class ShopPage {
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled else { return }
             tick += 1
+            if !isBlocked { checkBlocked() }
             // Sent to a page urging the shop's app (JD's): the product's own page instead.
             if let product = ProductPage.productLink(behind: view.url), product != followed {
                 followed = product

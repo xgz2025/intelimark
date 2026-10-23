@@ -166,7 +166,11 @@ struct NewNoteSheet: View {
             return
         }
         let refresh = services.refresh
-        Task { await refresh() }
+        let asksToNotify = remindAt != nil && intent == .read
+        Task {
+            if asksToNotify { await NotificationAccess.request() }
+            await refresh()
+        }
         dismiss()
     }
 }

@@ -420,6 +420,8 @@ struct ItemDetailView: View {
     /// A time to come back to it, where none is set: once set, it's one of its actions.
     @ViewBuilder
     private func reminderButton(_ item: ItemRecord) -> some View {
+        // Its reminder can't ring with notifications off: says so, with the way to turn them on.
+        NotificationAccessRow(isNeeded: context.actions.contains { $0.isTimedReminder && ($0.remindAt ?? .distantPast) > Date() })
         if item.status != .trashed, !context.actions.contains(where: \.isTimedReminder) {
             Button {
                 askForReminder()

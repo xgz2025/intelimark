@@ -175,6 +175,9 @@ final class AppModel {
         // Whether Free's one reading reminder is free, for the share sheet to know.
         let reminders = (try? await services.actions.timedReminderCount()) ?? 0
         ReadReminder.setCanAddAnother(pro.isPro || reminders < ReadReminder.freeLimit)
+        // A reminder set in the share sheet, which can't ask: asked here, once, as it's
+        // the reason. Without permission it would never ring.
+        if reminders > 0 { await NotificationAccess.request() }
     }
 
     /// The app is running only to host unit tests (StoreKit Testing).

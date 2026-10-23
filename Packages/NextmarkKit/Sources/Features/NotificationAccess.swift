@@ -16,14 +16,14 @@ import UIKit
 
 /// Permission to notify, asked for when it's clear why: on the onboarding page that
 /// explains Moments, or when a reminder is turned on in Settings.
-enum NotificationAccess {
-    static func status() async -> UNAuthorizationStatus {
+public enum NotificationAccess {
+    public static func status() async -> UNAuthorizationStatus {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
     /// Asks once; later calls return what was answered.
     @discardableResult
-    static func request() async -> Bool {
+    public static func request() async -> Bool {
         guard await status() == .notDetermined else { return await status() == .authorized }
         return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }

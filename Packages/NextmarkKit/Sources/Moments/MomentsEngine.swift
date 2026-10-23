@@ -121,7 +121,9 @@ public struct MomentsEngine: Sendable {
         // A snooze was asked for, so a muted type doesn't cancel it; only its subject passing does.
         await scheduler.pruneSnoozes(keeping: relevant)
         let muted = MuteRule.mutedReasons(try await ledger.entries(since: now.addingTimeInterval(-MuteRule.duration)), now: now)
-        let candidates = generator.candidates(from: relevant, now: now).filter { !muted.contains($0.reason.rawValue) }
+        // A reminder the person set is never muted: they asked for it.
+        let candidates = generator.candidates(from: relevant, now: now)
+            .filter { $0.isRequested || !muted.contains($0.reason.rawValue) }
         let plan = MomentPlanner(policy: settings.policy, calendar: generator.calendar)
             .plan(candidates, now: now, committed: await scheduler.committedFireDates())
         await scheduler.replaceMoments(with: plan)

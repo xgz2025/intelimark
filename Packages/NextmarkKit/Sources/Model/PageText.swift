@@ -57,6 +57,15 @@ public enum PageText {
         return gates.contains { gate in title == gate || parts.contains(gate) || parts.contains { $0.hasPrefix(gate + "…") || $0.hasPrefix(gate + "...") } }
     }
 
+    /// A page the site's bot protection put in place of the one asked for (Akamai's
+    /// "Access Denied" at Next and Best Buy, Cloudflare's "Attention Required"): no
+    /// answer there gets past it, unlike a sign-in or a "Just a moment" check.
+    public static func isBlockPage(title: String?) -> Bool {
+        guard let title = title?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), !title.isEmpty else { return false }
+        return ["access denied", "访问被拒绝", "attention required", "403 forbidden", "forbidden", "request blocked", "request rejected"]
+            .contains { title == $0 || title.hasPrefix($0 + " ") || title.hasPrefix($0 + " |") || title.hasPrefix($0 + "!") }
+    }
+
     /// A shop page title that names only the shop, or says "product page": what its
     /// page says to a browser that isn't signed in (Pinduoduo, Taobao), or what a
     /// signed-in Pinduoduo page is titled. Its description is then the shop's, and as a

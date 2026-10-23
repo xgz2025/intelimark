@@ -236,6 +236,8 @@ struct ReadReminderSheet: View {
         let (actions, refresh, id, title) = (services.actions, services.refresh, itemID, title)
         performEdit {
             try await actions.remind(itemID: id, at: date, title: title)
+            // A reminder was just asked for: the moment to ask to notify, if not yet asked.
+            await NotificationAccess.request()
             await refresh()
         }
         dismiss()

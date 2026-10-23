@@ -135,6 +135,10 @@ struct MomentGeneratorTests {
         var free = MomentSettings()
         free.includesTimeMoments = false
         #expect(moments(actions: [first, second], settings: free).map(\.fireDate) == [clock.date(12, 20)])
+        // Asked for, so they ring with date reminders turned off too.
+        var off = MomentSettings()
+        off.isEnabled = false
+        #expect(moments(actions: [first, second], settings: off).count == 2)
     }
 
     @Test func theWeeklyReviewComesOnTheChosenDay() {

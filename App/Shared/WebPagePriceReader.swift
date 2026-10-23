@@ -69,7 +69,20 @@ enum WebPagePriceReader {
         // the same twice, since pages show placeholders while they load.
         try? await Task.sleep(for: .seconds(2))
         var followed = false
-        while ContinuousClock.now < deadline, !Task.isCancelled, !loader.failed {
+        var triedOwnIdentity = false
+        while ContinuousClock.now < deadline, !Task.isCancelled {
+            // Turned away by the shop's bot protection (Akamai's "Access Denied" at Next, a
+            // dropped connection at Best Buy): once more as WebKit itself, whose name and
+            // make agree, then it's given up.
+            if loader.failed || PageText.isBlockPage(title: view.title) {
+                guard !triedOwnIdentity else { break }
+                triedOwnIdentity = true
+                loader.failed = false
+                view.customUserAgent = nil
+                view.load(URLRequest(url: url, timeoutInterval: 15))
+                try? await Task.sleep(for: .seconds(2))
+                continue
+            }
             // Sent to a page urging the shop's app (JD's): the product's own page instead.
             if !followed, let product = ProductPage.productLink(behind: view.url) {
                 followed = true
@@ -234,12 +247,13 @@ enum WebPagePriceReader {
     private final class Loader: NSObject, WKNavigationDelegate {
         var failed = false
 
+        // A load that another replaced (a retry, a followed link) is cancelled, not failed.
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
-            failed = true
+            if (error as? URLError)?.code != .cancelled { failed = true }
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
-            failed = true
+            if (error as? URLError)?.code != .cancelled { failed = true }
         }
     }
 

@@ -57,6 +57,15 @@ final class ShareViewController: UIViewController {
                 content, id: captureID, surface: .shareSheet,
                 intent: draft.intent, note: draft.trimmedNote, remindAt: draft.reminderToSave, store: store
             )
+            // A reading reminder rings even if Laterwise isn't opened before then.
+            if let remindAt = draft.reminderToSave {
+                let (id, title, context) = (captureID.rawValue, content.title, extensionContext)
+                Task {
+                    await CaptureReminder.schedule(at: remindAt, itemID: id, title: title)
+                    context?.completeRequest(returningItems: nil)
+                }
+                return
+            }
             extensionContext?.completeRequest(returningItems: nil)
         } catch {
             // Closing the sheet would look like a successful save: keep it open and say why.

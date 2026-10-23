@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ doesn't let apps open its pages. Open it in Safari, then share it to Laterwise: the price is read from the page you see there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不允许 App 打开它的页面。请在 Safari 中打开，再分享到 Laterwise：价格会从你在那里看到的页面读取。"
+          }
+        }
+      }
+    },
     "%@ et al." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4503,6 +4514,17 @@
         }
       }
     },
+    "Open in Safari" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Safari 中打开"
+          }
+        }
+      }
+    },
     "Open Laterwise" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6688,6 +6710,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法保存截屏。"
+          }
+        }
+      }
+    },
+    "The shop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这家店"
           }
         }
       }

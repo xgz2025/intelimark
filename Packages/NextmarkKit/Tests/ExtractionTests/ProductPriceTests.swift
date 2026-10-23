@@ -199,6 +199,14 @@ struct ProductPriceTests {
         #expect(!ProductPage.isShop(URL(string: "https://nextjs.org/docs")))
     }
 
+    /// Bot protection's pages, which no answer gets past, aren't a sign-in to offer.
+    @Test func blockPagesAreKnownByTheirTitle() {
+        #expect(PageText.isBlockPage(title: "Access Denied"))
+        #expect(PageText.isBlockPage(title: "Attention Required! | Cloudflare"))
+        #expect(!PageText.isBlockPage(title: "Sign in"))
+        #expect(!PageText.isBlockPage(title: "Access Denied: a thriller in paperback"))
+    }
+
     /// Pinduoduo and Taobao show a browser that isn't signed in only their own name:
     /// that title and description aren't the product's.
     @Test func aShopPageThatNamesOnlyTheShopSaysNothing() throws {
