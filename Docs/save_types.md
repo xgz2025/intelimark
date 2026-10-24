@@ -293,3 +293,9 @@ printed at its foot or head on the device) in the book's own group (📖,
 JPEGs at most 2,400 pixels on their longest side: readable zoomed in, a few hundred KB.
 Their text is read as any picture's, for search. "Save a Passage…" on a page keeps part
 of its text as a quote of its own, with where it's from, in the same book's group.
+
+The book can be named by its barcode: Scan the Barcode (the camera reading EAN-13
+live, `ISBNScanner`), or a back cover among the pages scanned, gives its ISBN
+(`ISBN.normalized`, checked by its check digit), which is looked up on Open Library,
+then Google Books (`BookLookup`). Only the ISBN is sent, and only then. The title found
+fills the Book field, with its author and publisher shown under it.

@@ -349,6 +349,17 @@
         }
       }
     },
+    "A book's pages are kept together in its own group. Its barcode looks up its title on Open Library or Google Books: only the ISBN is sent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一本书的书页会放在这本书自己的分组里。扫描条形码会在 Open Library 或 Google Books 上查找书名：只会发送 ISBN。"
+          }
+        }
+      }
+    },
     "A group's products checked at once, and the same product from several shops put together to compare." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3535,6 +3546,17 @@
         }
       }
     },
+    "Looking up ISBN %@…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查找 ISBN %@…"
+          }
+        }
+      }
+    },
     "Looks like: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4070,6 +4092,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下周"
+          }
+        }
+      }
+    },
+    "No book found for ISBN %@. Type its title." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到 ISBN 为 %@ 的书。请输入书名。"
           }
         }
       }
@@ -4994,6 +5027,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 站台"
+          }
+        }
+      }
+    },
+    "Point the camera at the barcode on the back cover." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把相机对准封底的条形码。"
           }
         }
       }
@@ -6006,6 +6050,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "扫描书页…"
+          }
+        }
+      }
+    },
+    "Scan the Barcode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描条形码"
           }
         }
       }
@@ -7524,6 +7579,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用我的默认提醒"
+          }
+        }
+      }
+    },
+    "Use This Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用这个书名"
           }
         }
       }

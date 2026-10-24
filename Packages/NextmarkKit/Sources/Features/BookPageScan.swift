@@ -16,6 +16,7 @@ import UniformTypeIdentifiers
 import Model
 import Capture
 import Extraction
+import Integrations
 import DesignSystem
 
 /// The system's document scanner: it finds the page, straightens it and takes as many
@@ -56,6 +57,78 @@ struct DocumentScanner: UIViewControllerRepresentable {
     }
 }
 
+/// The camera, reading a book's barcode (EAN-13) live: hands back the first ISBN it
+/// sees, or nil when closed.
+struct ISBNScanner: View {
+    let onFinish: (String?) -> Void
+
+    static var isAvailable: Bool { DataScannerViewController.isSupported && DataScannerViewController.isAvailable }
+
+    var body: some View {
+        NavigationStack {
+            ISBNScannerView(onFound: { onFinish($0) })
+                .ignoresSafeArea()
+                .overlay(alignment: .bottom) {
+                    Text("Point the camera at the barcode on the back cover.")
+                        .font(.callout)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.bottom, 32)
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { onFinish(nil) }
+                    }
+                }
+        }
+    }
+}
+
+private struct ISBNScannerView: UIViewControllerRepresentable {
+    let onFound: (String) -> Void
+
+    func makeUIViewController(context: Context) -> DataScannerViewController {
+        let scanner = DataScannerViewController(
+            recognizedDataTypes: [.barcode(symbologies: [.ean13])],
+            qualityLevel: .balanced, isHighlightingEnabled: true
+        )
+        scanner.delegate = context.coordinator
+        // Once it's on screen: it can't start before.
+        Task { @MainActor in try? scanner.startScanning() }
+        return scanner
+    }
+
+    func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {}
+
+    static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Coordinator) {
+        scanner.stopScanning()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(onFound: onFound) }
+
+    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        let onFound: (String) -> Void
+        private var found = false
+
+        init(onFound: @escaping (String) -> Void) {
+            self.onFound = onFound
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+            guard !found else { return }
+            for item in addedItems {
+                // A book's number, not another barcode on the cover (a price's).
+                if case .barcode(let barcode) = item, let isbn = barcode.payloadStringValue.flatMap(ISBN.normalized) {
+                    found = true
+                    onFound(isbn)
+                    return
+                }
+            }
+        }
+    }
+}
+
 /// Scanned pages of a book, saved to read or refer to later: one item per page,
 /// titled by the book and the page's printed number, kept together in the book's group.
 /// The pictures stay in Laterwise (not Photos), at a size that reads well.
@@ -70,6 +143,15 @@ struct BookPageSheet: View {
     @State private var note = ""
     @State private var progress: Int?
     @State private var error: String?
+    @State private var scansBarcode = false
+    @State private var lookup: Lookup?
+
+    /// A book looked up by its barcode: the number, then what it names.
+    enum Lookup: Equatable {
+        case looking(String)
+        case found(String, BookInfo)
+        case unknown(String)
+    }
 
     /// A page's longest side, in pixels: small type stays readable zoomed in.
     static let longestSide: CGFloat = 2400
@@ -118,10 +200,14 @@ struct BookPageSheet: View {
                         }
                         .padding(.vertical, 4)
                     }
+                    if ISBNScanner.isAvailable {
+                        Button("Scan the Barcode", systemImage: "barcode.viewfinder") { scansBarcode = true }
+                    }
+                    lookupRow
                 } header: {
                     Text("Book")
                 } footer: {
-                    Text("A book's pages are kept together in its own group.")
+                    Text("A book's pages are kept together in its own group. Its barcode looks up its title on Open Library or Google Books: only the ISBN is sent.")
                 }
                 Section("Why are you saving this?") {
                     IntentPicker(selection: $intent)
@@ -155,11 +241,83 @@ struct BookPageSheet: View {
                 }
             }
             .interactiveDismissDisabled(progress != nil)
+            .fullScreenCover(isPresented: $scansBarcode) {
+                ISBNScanner { isbn in
+                    scansBarcode = false
+                    if let isbn { lookUp(isbn) }
+                }
+            }
             .task {
                 if book.isEmpty { book = lastBook }
                 books = (try? await services.groups.bookTitles()) ?? []
+                // A back cover among the pages scanned: its barcode names the book.
+                if lookup == nil, let isbn = await Self.isbn(in: pages) { lookUp(isbn) }
             }
         }
+    }
+
+    /// What the barcode found: the book, with Use This Title, or that it isn't known.
+    @ViewBuilder
+    private var lookupRow: some View {
+        switch lookup {
+        case .looking(let isbn):
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Looking up ISBN \(isbn)…").foregroundStyle(.secondary)
+            }
+            .font(.callout)
+        case .found(_, let info):
+            VStack(alignment: .leading, spacing: 6) {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(info.title).font(.callout.weight(.semibold))
+                        if let byline = info.byline {
+                            Text(byline).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                } icon: {
+                    Image(systemName: "books.vertical")
+                }
+                if trimmedBook != info.title {
+                    Button("Use This Title") { book = info.title }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+            }
+        case .unknown(let isbn):
+            Label("No book found for ISBN \(isbn). Type its title.", systemImage: "questionmark.circle")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private func lookUp(_ isbn: String) {
+        lookup = .looking(isbn)
+        Task {
+            if let info = await BookLookup.lookUp(isbn: isbn) {
+                lookup = .found(isbn, info)
+                // A title not typed yet, or the last book's offered by default: this one.
+                if trimmedBook.isEmpty || trimmedBook == lastBook { book = info.title }
+            } else {
+                lookup = .unknown(isbn)
+            }
+        }
+    }
+
+    /// The ISBN on a scanned page's barcode (the back cover's, scanned first or last), if any.
+    static func isbn(in pages: [UIImage]) async -> String? {
+        let analyzer = VisionImageAnalyzer()
+        let ends = pages.count > 1 ? [pages[0], pages[pages.count - 1]] : pages
+        for page in ends {
+            guard let data = page.jpegData(compressionQuality: 0.8),
+                  let analysis = try? await analyzer.analyze(imageData: data),
+                  let isbn = ISBN.first(in: analysis.barcodes)
+            else { continue }
+            return isbn
+        }
+        return nil
     }
 
     private func save() {
