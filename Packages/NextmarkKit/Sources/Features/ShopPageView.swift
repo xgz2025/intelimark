@@ -179,6 +179,17 @@ public enum ShopBrowser {
             var og = document.querySelector("meta[property='og:title']");
             var found = og && name(og.getAttribute("content"));
             if (found) return found;
+            // Another product's name on the page (a carousel's: Best Buy's "Hisense…" on an
+            // Insignia TV's page) shares at most a few words with the page's title; the
+            // product's own, most of them. Names in words of three letters or more only.
+            function words(text) { return (text || "").toLowerCase().match(/[a-z0-9]{3,}/g) || []; }
+            var titleWords = words(document.title);
+            function agrees(text) {
+              var own = words(text);
+              if (titleWords.length < 3 || own.length < 3) return true;
+              var shared = own.filter(function (word) { return titleWords.indexOf(word) >= 0; }).length;
+              return shared >= Math.max(2, Math.ceil(own.length / 2));
+            }
             // Pinduoduo's class names change with each build; its name is the text one may select.
             // JD's Mac page names its product in .sku-title-name (in .sku-title); Taobao and
             // Tmall's in a .mainTitle--… span, whose title holds the whole of it.
@@ -193,7 +204,7 @@ public enum ShopBrowser {
                 var rect = nodes[j].getBoundingClientRect();
                 if (rect.width === 0 || rect.height === 0) continue;
                 found = name(nodes[j].getAttribute("title")) || name(nodes[j].textContent);
-                if (found && found.length >= 8) return found;
+                if (found && found.length >= 8 && agrees(found)) return found;
               }
             }
             return name(document.title);
@@ -562,6 +573,10 @@ public enum ShopBrowser {
             var parts = box ? Array.prototype.slice.call(box.querySelectorAll("*")) : [];
             var original = document.querySelector("[data-testid*='promo-original-price'], [class*='promo-original-price']");
             if (original) parts.push(original);
+            // Best Buy's price before its saving, said with words ("Comp. Value: $299.99"): its first amount.
+            var regular = document.querySelector("[data-testid='price-block-regular-price']");
+            var regularAmount = regular ? (regular.textContent || "").replace(/\\s+/g, " ").match(each) : null;
+            if (regularAmount) amounts.push(regularAmount[0]);
             for (var i = 0; i < parts.length && i < 300; i++) {
               var text = (parts[i].textContent || "").replace(/\\s+/g, " ").trim();
               var found = text.length <= 40 ? text.match(each) : null;

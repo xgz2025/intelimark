@@ -114,6 +114,16 @@ function laterwisePrice() {
     var read = priced(holder);
     if (read) return { price: read, currency: currency(), source: "selector" };
   }
+  // A price block that says its amount with words or twice over (Best Buy's
+  // price-block-customer-price, "$179.99Your price for this item is $179.99"): its
+  // first amount. Its old price is price-block-regular-price.
+  var blocks = ["[data-testid='price-block-customer-price']", "[data-testid='customer-price']"];
+  for (var l = 0; l < blocks.length; l++) {
+    var block = document.querySelector(blocks[l]);
+    var blockText = block ? clean(block.textContent) : "";
+    var first = blockText && !masked.test(blockText) ? blockText.match(eachAmount) : null;
+    if (first) return { price: first[0], currency: currency(), source: "selector" };
+  }
   for (var i = 0; i < selectors.length; i++) {
     var found = priced(document.querySelector(selectors[i]));
     if (found) return { price: found, currency: currency(), source: "selector" };
@@ -151,6 +161,10 @@ function laterwisePrice() {
   // plain price on the same page wins (and is still taken when it's the only one).
   var conditional = /补贴后|券后|会员价|plus价|新人价|首单|预估|member price|with coupon|subscribe/i;
   var promotion = /福利包|抽奖|抽PLUS|年卡|赠品/i;
+  // A monthly payment, or anything in a finance offer's box, isn't the price ("$45.00/mo").
+  var monthly = /\/\s?mo\b|\/\s?month|per month|a month|monthly|每月|\/月|分期/i;
+  var finance = "[data-testid*='finance'], [class*='finance'], [class*='Finance'], [class*='installment'], [class*='Installment']," +
+    " [class*='klarna'], [class*='affirm'], [class*='afterpay']";
   var priceFont = /JDZH/i;
   var heading = document.querySelector("h1");
   var headingTop = heading ? heading.getBoundingClientRect().top + window.scrollY : 0;
@@ -175,6 +189,7 @@ function laterwisePrice() {
       var text = clean(element.textContent);
       if (text.length > 24) break;
       if (!tags.test(element.tagName) || !symbol.test(text) || discount.test(text) || masked.test(text)) continue;
+      if (monthly.test(text) || (element.closest && element.closest(finance))) continue;
       // One amount, not nothing: not a block with the old and new prices, or "￥0.00"
       // shipping.
       if (!/[1-9]/.test(text) || !soleAmount(text)) continue;
@@ -201,6 +216,9 @@ function laterwisePrice() {
       if (conditional.test(text) || (label.length <= 60 && conditional.test(label))) score *= 0.5;
       // A promotion's price isn't the product's ("1元福利包抽PLUS年卡！¥1.00").
       if (promotion.test(text) || (label.length <= 60 && promotion.test(label))) continue;
+      // "$45.00" with "/mo" beside it, in an element of its own.
+      var after = label.length <= 60 && label.indexOf(text) >= 0 ? label.slice(label.indexOf(text) + text.length) : "";
+      if (/^\s*(\/\s?mo\b|\/\s?month|per month|a month|\/月)/i.test(after)) continue;
       if (score > bestScore) {
         bestScore = score;
         best = text;
