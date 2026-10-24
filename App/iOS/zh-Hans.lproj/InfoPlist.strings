@@ -1,5 +1,8 @@
 /* Photos access, asked by Screenshot Rescue. */
 "NSPhotoLibraryUsageDescription" = "Laterwise 会导入你的截屏，方便你按其中的内容查找。";
 
-/* Camera access, asked by Scan Book Pages. */
-"NSCameraUsageDescription" = "Laterwise 会扫描你想保留的书页，方便以后阅读或查阅。";
+/* Camera access, asked by Scan Book Pages and Scan Price Tag. */
+"NSCameraUsageDescription" = "Laterwise 会扫描你想保留的书页和价签，方便以后阅读、查阅或比价。";
+
+/* Location while in use, asked by Scan Price Tag to list the shops nearby. */
+"NSLocationWhenInUseUsageDescription" = "扫描价签时，Laterwise 会查找你附近的商店，方便你选出所在的那家。你的位置不会被保存。";

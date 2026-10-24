@@ -29,7 +29,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Laterwise scans the book pages you want to keep, to read or look up later.</string>
+	<string>Laterwise scans the book pages and price tags you want to keep, to read, look up or compare later.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>When you scan a price tag, Laterwise finds the shops around you, so you can pick the one you're in. Your location isn't kept.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Laterwise imports your screenshots so you can find them by what's in them.</string>
 	<key>UIApplicationSceneManifest</key>

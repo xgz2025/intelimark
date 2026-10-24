@@ -31,6 +31,9 @@ struct AddMenu: View {
     @State private var scansBook = false
     @State private var scanned: [UIImage] = []
     @State private var bookPages: ScannedPages?
+    @State private var photographsTag = false
+    @State private var photographed: UIImage?
+    @State private var priceTag: PhotographedTag?
     #endif
 
     var body: some View {
@@ -39,6 +42,9 @@ struct AddMenu: View {
             #if os(iOS)
             if DocumentScanner.isSupported {
                 Button("Scan Book Pages…", systemImage: "book.pages") { scansBook = true }
+            }
+            if PriceTagCamera.isAvailable {
+                Button("Scan Price Tag…", systemImage: "tag") { photographsTag = true }
             }
             #endif
             Button("Photos…", systemImage: "photo.on.rectangle") { showsPhotos = true }
@@ -62,6 +68,20 @@ struct AddMenu: View {
         }
         .sheet(item: $bookPages) { scan in
             BookPageSheet(pages: scan.pages, services: services)
+        }
+        // The same for a shelf's price tag: the camera, then what it reads, to check.
+        .fullScreenCover(isPresented: $photographsTag, onDismiss: {
+            if let photographed { priceTag = PhotographedTag(photo: photographed) }
+            photographed = nil
+        }) {
+            PriceTagCamera { photo in
+                photographed = photo
+                photographsTag = false
+            }
+            .ignoresSafeArea()
+        }
+        .sheet(item: $priceTag) { tag in
+            PriceTagSheet(photo: tag.photo, services: services)
         }
         #endif
         .sheet(isPresented: $showsNote) {

@@ -299,3 +299,26 @@ live, `ISBNScanner`), or a back cover among the pages scanned, gives its ISBN
 (`ISBN.normalized`, checked by its check digit), which is looked up on Open Library,
 then Google Books (`BookLookup`). Only the ISBN is sent, and only then. The title found
 fills the Book field, with its author and publisher shown under it.
+
+## Price tags (iPhone and iPad)
+
++ › Scan Price Tag… takes one photo of a shelf's price tag (`PriceTagCamera`). It's read
+on the device (`ShelfTag.read`): the price is the amount in the largest type that isn't
+a unit price ("$1.17 per kg", "单价"), the price it was ("Was"), a saving or a member's
+price; one with no sign is in the region's currency. The name is the first line of
+words (and a second in the same type); the barcode is the one the camera reads, or the
+12 or 13 digits printed under it, with its check digit right (an ISBN isn't a product).
+All of it is shown to check before saving.
+
+The shop is picked from Apple Maps' points of interest within 150 m
+(`NearbyShops`, location while in use, asked for only here and not kept), or from the
+shops tags were scanned in before (`shelfShops`), or typed.
+
+Saved, it's a product item of its own (an image whose `typedFields.product` is the
+person's: `origin: .user`, with `barcode`), the photo kept in Laterwise only, at most
+1,600 pixels on its longest side. The same product scanned again in the same shop
+(`shelfProduct`: the same barcode, or without one a name at least 80% alike) isn't a
+second item: Update adds today's price to its history. The same barcode in another
+shop is the same product (`ProductMatching`), so the two join a comparison group, as
+links do (comparing is Pro; saving is free). A tag has no page to check: its price
+changes only when its tag is scanned again.

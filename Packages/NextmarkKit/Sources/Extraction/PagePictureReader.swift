@@ -79,15 +79,21 @@ import Vision
 extension PagePictureReader {
     /// Reads a picture of a page (PNG or JPEG data) on this device.
     public static func read(picture data: Data) async -> Reading? {
+        let lines = await lines(picture: data)
+        return lines.isEmpty ? nil : reading(of: lines)
+    }
+
+    /// A picture's lines of text, each with its size and where it is, top to bottom.
+    public static func lines(picture data: Data) async -> [Line] {
         let request = VisionImageAnalyzer.textRequest()
-        guard let observations = try? await request.perform(on: data) else { return nil }
-        let lines = observations.compactMap { observation -> Line? in
+        guard let observations = try? await request.perform(on: data) else { return [] }
+        return observations.compactMap { observation -> Line? in
             guard let text = observation.topCandidates(1).first?.string else { return nil }
             // Vision measures from the bottom: the top is one less the box's far edge.
             let box = observation.boundingBox.cgRect
             return Line(text: text, height: Double(box.height), top: Double(1 - box.maxY))
         }
-        return lines.isEmpty ? nil : reading(of: lines)
+        .sorted { $0.top < $1.top }
     }
 
     /// The price in a picture of a shop's price element: its parts may be set apart

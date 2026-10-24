@@ -261,6 +261,17 @@
         }
       }
     },
+    "0.00" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0.00"
+          }
+        }
+      }
+    },
     "1 day before" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -778,6 +789,17 @@
         }
       }
     },
+    "Already saved from %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已从%@保存过"
+          }
+        }
+      }
+    },
     "An overview of this group, its key points, open questions and next steps." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1038,6 +1060,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "适时回到你眼前"
+          }
+        }
+      }
+    },
+    "Barcode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条形码"
           }
         }
       }
@@ -2384,6 +2417,17 @@
         }
       }
     },
+    "Finding shops nearby…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查找附近的商店…"
+          }
+        }
+      }
+    },
     "Fix the details Laterwise read: times, places, prices" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2666,6 +2710,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "来自“共享”菜单"
+          }
+        }
+      }
+    },
+    "From the Shelf" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自货架"
           }
         }
       }
@@ -3066,6 +3121,17 @@
         }
       }
     },
+    "Its price was read from the shop's price tag. Next time you're there, scan the tag again (Add, then Scan Price Tag): the new price is added here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的价格读取自商店的价签。下次去那里时，再扫描一次价签（添加 › 扫描价签）：新价格会加到这里。"
+          }
+        }
+      }
+    },
     "Journey" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3205,6 +3271,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "京都之旅、新书桌…"
+          }
+        }
+      }
+    },
+    "Last price %@. Updating adds today's price to its history." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次价格 %@。更新会把今天的价格加入它的价格记录。"
           }
         }
       }
@@ -3927,6 +4004,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名称"
+          }
+        }
+      }
+    },
+    "Nearby shops come from Apple Maps, with your location used only while this is open." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附近的商店来自 Apple 地图，仅在此页面打开时使用你的位置。"
           }
         }
       }
@@ -5174,6 +5262,17 @@
         }
       }
     },
+    "Product Name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商品名称"
+          }
+        }
+      }
+    },
     "Products" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5383,6 +5482,17 @@
         }
       }
     },
+    "Read from the tag on this iPhone. Check it before saving." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 iPhone 上从价签读取。保存前请核对。"
+          }
+        }
+      }
+    },
     "Read from the text" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5456,6 +5566,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新读取这家商店的网页以获取当前价格"
+          }
+        }
+      }
+    },
+    "Reading the tag…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取价签…"
           }
         }
       }
@@ -5922,6 +6043,17 @@
         }
       }
     },
+    "Save Price Tag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存价签"
+          }
+        }
+      }
+    },
     "Save the clipboard or a screenshot, or drop a link, file or image on the panel." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6050,6 +6182,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "扫描书页…"
+          }
+        }
+      }
+    },
+    "Scan Price Tag…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描价签…"
           }
         }
       }
@@ -6336,6 +6479,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共享…"
+          }
+        }
+      }
+    },
+    "Shop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商店"
           }
         }
       }
@@ -7557,6 +7711,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "即将到来"
+          }
+        }
+      }
+    },
+    "Update" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新"
+          }
+        }
+      }
+    },
+    "Updating adds today's price to its history." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新会把今天的价格加入它的价格记录。"
           }
         }
       }

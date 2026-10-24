@@ -61,6 +61,9 @@ struct ProductPriceSection: View {
     private var product: ProductFields? { item.typedFields?.product }
     private var link: URL? { item.canonicalURL.flatMap { URL(string: $0) } }
 
+    /// A price tag photographed in a shop: no page to read, its price is the tag's.
+    private var isFromShelf: Bool { link == nil && item.kind == .image }
+
     private var needsSignIn: Bool { item.typedFields?.needsSignIn == true && product?.price == nil }
     /// Only the shop's app shows it (多多买菜): no page to open here, only a screenshot to read.
     private var opensOnlyInApp: Bool { ShopLink.opensOnlyInApp(link) }
@@ -68,7 +71,7 @@ struct ProductPriceSection: View {
     var body: some View {
         Group {
             priceSection
-            manualCheckSection
+            if isFromShelf { shelfSection } else { manualCheckSection }
         }
         .confirmationDialog("Which Is the Price?", isPresented: $showsMentions, titleVisibility: .visible) {
             ForEach(pictureMentions, id: \.self) { mention in
@@ -144,7 +147,7 @@ struct ProductPriceSection: View {
                     .foregroundStyle(status.reached ? .green : .secondary)
                     .font(.callout)
             }
-            autoPriceWatch
+            if !isFromShelf { autoPriceWatch }
             if let history = product?.priceHistory, history.count >= 2 {
                 Chart(history, id: \.at) { point in
                     LineMark(x: .value("Date", point.at), y: .value("Price", point.price))
@@ -236,6 +239,26 @@ struct ProductPriceSection: View {
                 }
                 Text("Check Price reads the shop's page on this device, as a browser shows it. If the shop shows its price only to signed-in people, or the price read isn't the one you'd pay, open the shop's page: sign in there, or pick the price on the page. A price only the shop's app shows can be read from a screenshot.")
             }
+        }
+    }
+
+    /// Where a price tag's price came from, and how it's updated: by its tag again.
+    private var shelfSection: some View {
+        Section {
+            if let store = product?.store {
+                LabeledContent("Shop") { Text(verbatim: store) }
+            }
+            if let barcode = product?.barcode {
+                LabeledContent("Barcode") {
+                    Text(verbatim: barcode)
+                        .monospacedDigit()
+                        .textSelection(.enabled)
+                }
+            }
+        } header: {
+            Text("From the Shelf")
+        } footer: {
+            Text("Its price was read from the shop's price tag. Next time you're there, scan the tag again (Add, then Scan Price Tag): the new price is added here.")
         }
     }
 

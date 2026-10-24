@@ -50,6 +50,46 @@ extension ItemRepository {
         }
     }
 
+    /// The product already saved from this shop's shelf (a price tag scanned before):
+    /// the same barcode, or without one the same name, at the same shop. Saved again,
+    /// it's this item's price that's recorded, not a second item.
+    public func shelfProduct(barcode: String?, name: String, store: String) async throws -> ItemRecord? {
+        let shop = store.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !shop.isEmpty else { return nil }
+        return try await database.writer.read { db in
+            try ItemRecord
+                .filter(Column("status") != ItemStatus.trashed.rawValue)
+                .filter(Column("typedFields").like("%\"product\"%"))
+                .order(Column("createdAt").desc)
+                .fetchAll(db)
+                .first { item in
+                    guard let product = item.typedFields?.product,
+                          product.store?.trimmingCharacters(in: .whitespacesAndNewlines).localizedCaseInsensitiveCompare(shop) == .orderedSame
+                    else { return false }
+                    if let barcode, let saved = product.barcode { return barcode == saved }
+                    return ProductMatching.similarity(product.name ?? item.displayTitle, name) >= 0.8
+                }
+        }
+    }
+
+    /// The shops price tags were scanned in, the most recent first.
+    public func shelfShops(limit: Int = 8) async throws -> [String] {
+        try await database.writer.read { db in
+            var shops: [String] = []
+            let items = try ItemRecord
+                .filter(Column("kind") == ItemKind.image.rawValue && Column("typedFields").like("%\"product\"%"))
+                .order(Column("createdAt").desc)
+                .limit(200)
+                .fetchAll(db)
+            for item in items {
+                guard let store = item.typedFields?.product?.store, !shops.contains(store) else { continue }
+                shops.append(store)
+                if shops.count == limit { break }
+            }
+            return shops
+        }
+    }
+
     /// The page's words as a browser showed them, when the page read without scripts
     /// had fewer: what the summary is written from.
     public func fillContentText(_ text: String, forItem id: String, now: Date = Date()) async throws {
@@ -461,6 +501,8 @@ public enum ProductMatching {
         if let key = ProductURL.key(leftURL), key == ProductURL.key(rightURL) { return true }
         let left = lhs.typedFields?.product
         let right = rhs.typedFields?.product
+        // Barcodes decide: the same EAN is the same product in every shop.
+        if let leftCode = left?.barcode, let rightCode = right?.barcode { return leftCode == rightCode }
         let leftName = left?.name ?? lhs.displayTitle
         let rightName = right?.name ?? rhs.displayTitle
         let score = similarity(leftName, rightName)

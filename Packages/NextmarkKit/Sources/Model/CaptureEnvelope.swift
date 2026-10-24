@@ -90,6 +90,9 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
     public var remindAt: Date?
     /// A title the person gave it as they saved it (a book page's "Book · p. 42").
     public var userTitle: String?
+    /// What the person confirmed it is as they saved it (a price tag's product, price
+    /// and shop): kept as theirs, never replaced by what's read later.
+    public var userFields: TypedFields?
 
     public init(
         id: ULID,
@@ -107,7 +110,8 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
         userNote: String? = nil,
         userGroupID: String? = nil,
         remindAt: Date? = nil,
-        userTitle: String? = nil
+        userTitle: String? = nil,
+        userFields: TypedFields? = nil
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.id = id
@@ -126,5 +130,6 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
         self.userGroupID = userGroupID
         self.remindAt = remindAt
         self.userTitle = userTitle
+        self.userFields = userFields
     }
 }

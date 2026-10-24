@@ -133,7 +133,7 @@ extension ItemRecord {
         imageLabels = []
         barcodes = []
         structuredKind = nil
-        typedFields = nil
+        typedFields = envelope.userFields
         extractVersion = 0
         semanticKind = nil
         suggestedIntent = nil

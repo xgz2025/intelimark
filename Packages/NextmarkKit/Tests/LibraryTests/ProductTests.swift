@@ -379,5 +379,41 @@ struct ProductTests {
         try await items.setTargetPrice(0, forItem: id)
         #expect(try await items.item(id: id)?.targetPrice == nil)
     }
-}
 
+    /// A price tag photographed in a shop, as Scan Price Tag saves it.
+    func tag(_ name: String, price: Double, store: String, barcode: String? = nil) async throws -> ItemRecord {
+        let fields = TypedFields(product: ProductFields(name: name, price: price, currency: "USD", store: store, origin: .user, barcode: barcode))
+        let item = ItemRecord(
+            envelope: CaptureEnvelope(
+                id: ULID(), device: "d", surface: .inApp, payloadFiles: [PayloadFile(fileName: "0-tag.jpg", contentType: "public.jpeg")],
+                userTitle: name, userFields: fields
+            ),
+            now: now
+        )
+        try await database.writer.write { db in try item.insert(db) }
+        return item
+    }
+
+    @Test func aTagScannedAgainInTheSameShopIsTheSameItem() async throws {
+        let beans = try await tag("Colombian Coffee Beans 500g", price: 12.99, store: "Trader Joe's", barcode: "036000291452")
+        #expect(beans.kind == .image)
+        #expect(beans.typedFields?.product?.origin == .user)
+        // The same barcode in the same shop, whatever the name read this time.
+        #expect(try await items.shelfProduct(barcode: "036000291452", name: "Coffee", store: "trader joe's")?.id == beans.id)
+        // Another barcode isn't it; nor is another shop.
+        #expect(try await items.shelfProduct(barcode: "5012345678900", name: "Colombian Coffee Beans 500g", store: "Trader Joe's") == nil)
+        #expect(try await items.shelfProduct(barcode: "036000291452", name: "Colombian Coffee Beans 500g", store: "Safeway") == nil)
+        // Without a barcode, the same name.
+        let milk = try await tag("Organic Whole Milk", price: 5.49, store: "Safeway")
+        #expect(try await items.shelfProduct(barcode: nil, name: "Organic Whole Milk", store: "Safeway")?.id == milk.id)
+        #expect(try await items.shelfShops().sorted() == ["Safeway", "Trader Joe's"])
+    }
+
+    @Test func theSameBarcodeIsTheSameProductInAnyShop() async throws {
+        let here = try await tag("Coffee Beans", price: 12.99, store: "Trader Joe's", barcode: "036000291452")
+        let there = try await tag("Colombian Whole Bean Coffee", price: 14.50, store: "Safeway", barcode: "036000291452")
+        let other = try await tag("Coffee Beans", price: 12.49, store: "Safeway", barcode: "5012345678900")
+        #expect(ProductMatching.matches(here, there))
+        #expect(!ProductMatching.matches(here, other))
+    }
+}

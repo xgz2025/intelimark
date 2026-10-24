@@ -132,6 +132,7 @@ extension ItemRepository {
             var product = kept.product ?? earlier
             product.name = earlier.name
             product.store = earlier.store
+            product.barcode = earlier.barcode ?? product.barcode
             if kept.product?.origin?.isUncertain ?? true { product.origin = .user }
             kept.product = product
         }

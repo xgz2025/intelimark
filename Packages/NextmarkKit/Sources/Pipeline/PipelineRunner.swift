@@ -319,7 +319,8 @@ public actor PipelineRunner {
                 }
             }
             var price = try await repository.applyExtraction(extraction, toItem: job.itemID, version: Self.extractVersion, now: now)
-            var isProduct = extraction.typedFields?.product != nil
+            // Or one the person said is a product as they saved it (a shelf's price tag).
+            var isProduct = extraction.typedFields?.product != nil || item.typedFields?.product?.origin == .user
             let fewWords = (extraction.contentText?.count ?? 0) < Self.fewWords
             // Not a link only the shop's app opens (多多买菜): its page is only a pointer to the app.
             if price == nil || fewWords, let url = input.url, ProductPage.isShop(url), !ShopLink.opensOnlyInApp(url), let pageRenderer,
