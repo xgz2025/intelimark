@@ -1,2 +1,5 @@
 /* Photos access, asked by Screenshot Rescue. */
 "NSPhotoLibraryUsageDescription" = "Laterwise 会导入你的截屏，方便你按其中的内容查找。";
+
+/* Camera access, asked by Scan Book Pages. */
+"NSCameraUsageDescription" = "Laterwise 会扫描你想保留的书页，方便以后阅读或查阅。";

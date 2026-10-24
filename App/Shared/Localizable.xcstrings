@@ -56,6 +56,17 @@
         }
       }
     },
+    "%@ · p. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 第 %2$@ 页"
+          }
+        }
+      }
+    },
     "%@: its price shows only in the shop's app." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -294,6 +305,17 @@
         }
       }
     },
+    "^[%lld page](inflect: true). Each is saved on its own, titled with its page number when it's printed on the page." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 页。每页单独保存；如果页面上印有页码，会用页码作为标题。"
+          }
+        }
+      }
+    },
     "^[%lld save](inflect: true)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -312,6 +334,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有 %lld 项保存暂时无法加入资料库。"
+          }
+        }
+      }
+    },
+    "A book's pages are kept together in its own group." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一本书的书页会放在这本书自己的分组里。"
           }
         }
       }
@@ -1016,6 +1049,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "船"
+          }
+        }
+      }
+    },
+    "Book" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "书"
+          }
+        }
+      }
+    },
+    "Book Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "书名"
           }
         }
       }
@@ -2472,6 +2527,17 @@
         }
       }
     },
+    "From %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出自 %@"
+          }
+        }
+      }
+    },
     "From Safari" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3062,6 +3128,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留在“稍后”（→）"
+          }
+        }
+      }
+    },
+    "Keep part of this text as a quote, with the page it's from" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把这段文字的一部分保存为摘录，并注明出处"
           }
         }
       }
@@ -4690,6 +4767,17 @@
         }
       }
     },
+    "Passage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "段落"
+          }
+        }
+      }
+    },
     "Past Month" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5713,6 +5801,39 @@
         }
       }
     },
+    "Save a Passage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存一段文字"
+          }
+        }
+      }
+    },
+    "Save a Passage…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存一段文字…"
+          }
+        }
+      }
+    },
+    "Save Book Pages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存书页"
+          }
+        }
+      }
+    },
     "Save Clipboard" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5874,6 +5995,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将你拷贝的链接或文字保存到 Laterwise。"
+          }
+        }
+      }
+    },
+    "Scan Book Pages…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描书页…"
           }
         }
       }
@@ -6688,6 +6820,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前一天晚上 %@"
+          }
+        }
+      }
+    },
+    "The page's text, as read from the picture. Delete what you don't want to keep, and fix any word read wrong." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是从图片中识别出的文字。删掉不想保留的部分，并改正识别错的字。"
           }
         }
       }

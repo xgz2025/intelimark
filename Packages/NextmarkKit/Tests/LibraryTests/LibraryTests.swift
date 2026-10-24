@@ -145,6 +145,27 @@ struct LibraryTests {
         #expect(try await ingestor.ingestPending() == [highlight.id.rawValue])
     }
 
+    /// A scanned book page: titled by its book and page, and kept in the book's group,
+    /// the same one for every page of that book.
+    @Test func aBookPageIsKeptInItsBooksGroup() async throws {
+        let groups = GroupRepository(database: database)
+        let book = try await groups.bookGroup(named: "Thinking, Fast and Slow")
+        #expect(try await groups.bookGroup(named: "thinking, fast and slow ") == book)
+        let page = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .inApp, userIntent: .reference, userGroupID: book,
+            userTitle: "Thinking, Fast and Slow · p. 42"
+        )
+        try store.commit(page)
+        try await ingestor.ingestPending()
+        let item = try #require(try await ItemRepository(database: database).item(id: page.id.rawValue))
+        #expect(item.userTitle == "Thinking, Fast and Slow · p. 42")
+        let members = try await database.writer.read { db in
+            try MembershipRecord.filter(Column("groupID") == book).fetchAll(db).map(\.itemID)
+        }
+        #expect(members == [page.id.rawValue])
+        #expect(try await groups.bookTitles() == ["Thinking, Fast and Slow"])
+    }
+
     @Test func linkKeysLeaveOutTracking() {
         #expect(SavedLinks.key(URL(string: "https://www.example.com/a/?utm_campaign=1&fbclid=2#top")) == "example.com/a")
         #expect(SavedLinks.key(URL(string: "https://youtube.com/watch?v=abc&si=xyz")) == "youtube.com/watch?v=abc")

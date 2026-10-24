@@ -28,6 +28,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Laterwise scans the book pages you want to keep, to read or look up later.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Laterwise imports your screenshots so you can find them by what's in them.</string>
 	<key>UIApplicationSceneManifest</key>

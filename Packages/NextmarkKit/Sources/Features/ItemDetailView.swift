@@ -36,6 +36,7 @@ struct ItemDetailView: View {
     @State private var showsFieldsEditor = false
     @State private var confirmsScreenshotTrash = false
     @State private var showsReminder = false
+    @State private var showsPassage = false
     @State private var showsReminderPaywall = false
     @Environment(ProAccess.self) private var pro: ProAccess?
     @Environment(\.rowSheets) private var rowSheets
@@ -143,6 +144,9 @@ struct ItemDetailView: View {
                         longText(recognized)
                             .font(.callout)
                     }
+                    // A book page's passage worth keeping, as a quote of its own.
+                    Button("Save a Passage…", systemImage: "text.quote") { showsPassage = true }
+                        .help(Text("Keep part of this text as a quote, with the page it's from"))
                 }
             }
 
@@ -218,6 +222,9 @@ struct ItemDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbar(item) }
+        .sheet(isPresented: $showsPassage) {
+            PassageSheet(item: item, groups: context.groups, services: services)
+        }
         .readReminderSheets(
             itemID: item.id, title: Self.isToRead(item) ? ReadReminder.actionTitle : String(localized: "Come back to it"),
             services: services, isPresented: $showsReminder, showsPaywall: $showsReminderPaywall

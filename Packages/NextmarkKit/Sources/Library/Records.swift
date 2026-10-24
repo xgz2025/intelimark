@@ -142,7 +142,7 @@ extension ItemRecord {
         places = []
         derivedVersion = 0
 
-        userTitle = nil
+        userTitle = envelope.userTitle
         note = envelope.userNote
         intent = envelope.userIntent
         pinned = false

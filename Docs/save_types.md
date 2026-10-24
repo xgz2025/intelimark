@@ -281,3 +281,15 @@ on the item, "Read it", with `remindAt`: it rings then, through quiet hours, and
 shows in the item's Actions; one without asks there. Free keeps one at a time
 (`ReadReminder.freeLimit`): another opens the paywall in the app; the share sheet,
 which can't show it, says so (the app keeps the allowance in the App Group).
+
+## Book pages (iPhone and iPad)
+
++ › Scan Book Pages… opens the system's document scanner (`DocumentScanner`), which
+finds each page, straightens it and takes as many as are scanned. The Save sheet asks
+for the book (the last one, and the others scanned, a tap away) and why. Each page is
+an item of its own, titled "Book · p. 42" (`BookPage.pageNumber` reads the number
+printed at its foot or head on the device) in the book's own group (📖,
+`GroupRepository.bookGroup`). Pages are kept in Laterwise only, not in Photos, as
+JPEGs at most 2,400 pixels on their longest side: readable zoomed in, a few hundred KB.
+Their text is read as any picture's, for search. "Save a Passage…" on a page keeps part
+of its text as a quote of its own, with where it's from, in the same book's group.

@@ -15,6 +15,9 @@ import Model
 import Capture
 import DesignSystem
 import Store
+#if os(iOS)
+import UIKit
+#endif
 
 /// Saving from inside the app (PRD C8): a note or a link, photos, or files. Each
 /// becomes a capture like one from the Share menu, so it's processed the same way.
@@ -24,16 +27,43 @@ struct AddMenu: View {
     @State private var showsPhotos = false
     @State private var importsFiles = false
     @State private var photoItems: [PhotosPickerItem] = []
+    #if os(iOS)
+    @State private var scansBook = false
+    @State private var scanned: [UIImage] = []
+    @State private var bookPages: ScannedPages?
+    #endif
 
     var body: some View {
         Menu {
             Button("New Note or Link…", systemImage: "square.and.pencil") { showsNote = true }
+            #if os(iOS)
+            if DocumentScanner.isSupported {
+                Button("Scan Book Pages…", systemImage: "book.pages") { scansBook = true }
+            }
+            #endif
             Button("Photos…", systemImage: "photo.on.rectangle") { showsPhotos = true }
             Button("Files…", systemImage: "doc") { importsFiles = true }
         } label: {
             Label("Add", systemImage: "plus")
         }
         .help(Text("Add a note, a link, photos or files"))
+        #if os(iOS)
+        // The scanner, then (once it's gone: one cover can't give way to a sheet at once)
+        // the book and why.
+        .fullScreenCover(isPresented: $scansBook, onDismiss: {
+            if !scanned.isEmpty { bookPages = ScannedPages(pages: scanned) }
+            scanned = []
+        }) {
+            DocumentScanner { pages in
+                scanned = pages
+                scansBook = false
+            }
+            .ignoresSafeArea()
+        }
+        .sheet(item: $bookPages) { scan in
+            BookPageSheet(pages: scan.pages, services: services)
+        }
+        #endif
         .sheet(isPresented: $showsNote) {
             NewNoteSheet(services: services)
         }
@@ -174,3 +204,11 @@ struct NewNoteSheet: View {
         dismiss()
     }
 }
+
+#if os(iOS)
+/// Pages just scanned, for the sheet that saves them.
+struct ScannedPages: Identifiable {
+    let id = UUID()
+    let pages: [UIImage]
+}
+#endif

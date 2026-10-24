@@ -110,6 +110,10 @@ public struct Ingestor: Sendable {
                 }
                 var job = JobRecord(itemID: itemID, stage: .extract, notBefore: now)
                 try job.insert(db)
+                // Saved into a group (a book's pages into the book's).
+                if let groupID = part.userGroupID, try GroupRecord.exists(db, key: groupID) {
+                    _ = try GroupRepository.addUserMembers([itemID], to: groupID, db: db, now: now)
+                }
                 // "Remind me to read it tonight": an action on the item, due then.
                 if part.id == envelope.id, let remindAt = part.remindAt {
                     try ActionRecord(

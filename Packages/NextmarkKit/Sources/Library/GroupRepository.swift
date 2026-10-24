@@ -217,6 +217,32 @@ public struct GroupRepository: Sendable {
 
     // MARK: User edits
 
+    /// The group a book's pages are kept in (`BookPage`): the one already made for a book
+    /// of this title, else a new one. Returns its ID.
+    public func bookGroup(named title: String, now: Date = Date()) async throws -> String {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let existing = try await database.writer.read { db in
+            try GroupRecord
+                .filter(Column("emoji") == BookPage.emoji && Column("state") == GroupState.accepted.rawValue)
+                .fetchAll(db)
+                .first { $0.displayTitle.localizedCaseInsensitiveCompare(title) == .orderedSame }?
+                .id
+        }
+        if let existing { return existing }
+        return try await createGroup(title: title, emoji: BookPage.emoji, now: now)
+    }
+
+    /// The books whose pages are kept, the most recently added to first.
+    public func bookTitles() async throws -> [String] {
+        try await database.writer.read { db in
+            try GroupRecord
+                .filter(Column("emoji") == BookPage.emoji && Column("state") == GroupState.accepted.rawValue)
+                .order(Column("updatedAt").desc)
+                .fetchAll(db)
+                .map(\.displayTitle)
+        }
+    }
+
     /// A new manual group, optionally with items in it. Returns its ID.
     @discardableResult
     public func createGroup(title: String, emoji: String? = nil, itemIDs: [String] = [], now: Date = Date()) async throws -> String {
