@@ -197,6 +197,10 @@ comparing before buying.
   found (`PipelineRunner.takeFoundComparisons`), and a group of products offers
   "Compare Prices with Pro" in place of its Compare list. A group's products are
   listed once, in Compare, cheapest first; its other saves under Items.
+- **Shop sign-ins** (`ShopSession`): a shop's "session" cookies, which many keep a
+  sign-in in (Pinduoduo) and which the system drops when Laterwise quits, are kept in
+  the Keychain on this device and put back before a shop's page opens. A shop can
+  still end a sign-in itself (Pinduoduo, when its own app signs in).
 - **Prices by place**: shops that price by store or ZIP code (Walmart, Costco, Target,
   Best Buy, JD…: `ShopLink.pricesByPlace`) say to set it once on the shop's page in
   Laterwise, whose cookies every check uses. Laterwise doesn't ask for the device's

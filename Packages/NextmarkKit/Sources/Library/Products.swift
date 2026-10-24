@@ -180,11 +180,17 @@ extension ItemRepository {
         try await database.writer.write { db in
             guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
             var changed = false
-            if item.heroImageURL == nil {
+            // A shop's logo stood in for the product (Pinduoduo's page before sign-in): the
+            // product's own picture takes its place.
+            func standIn(_ address: String?) -> Bool {
+                address == nil || PageText.isLogoImage(address) || ShopLink.sharesItsLogo(item.canonicalURL.flatMap { URL(string: $0) })
+            }
+            if standIn(item.heroImageURL), item.heroImageURL != url.absoluteString {
                 item.heroImageURL = url.absoluteString
                 changed = true
             }
-            if var fields = item.typedFields, var product = fields.product, product.imageURL == nil {
+            if var fields = item.typedFields, var product = fields.product, standIn(product.imageURL),
+               product.imageURL != url.absoluteString {
                 product.imageURL = url.absoluteString
                 fields.product = product
                 item.typedFields = fields
@@ -566,8 +572,10 @@ public enum ProductURL {
         if host.contains("amazon."), let asin = path.firstMatch(of: #/(?:/dp/|/gp/product/|/gp/aw/d/)([A-Z0-9]{10})/#) {
             return "\(host)/dp/\(asin.output.1)"
         }
+        // Pinduoduo's shared links are all goods1.html: the product is its share code (`ps`).
+        let identifying = ShopLink.sharesItsLogo(url) ? identifyingParameters.union(["ps"]) : identifyingParameters
         let kept = (components.queryItems ?? [])
-            .filter { identifyingParameters.contains($0.name.lowercased()) && !($0.value ?? "").isEmpty }
+            .filter { identifying.contains($0.name.lowercased()) && !($0.value ?? "").isEmpty }
             .map { "\($0.name.lowercased())=\($0.value ?? "")" }
             .sorted()
         components.query = nil

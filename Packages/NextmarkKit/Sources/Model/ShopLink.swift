@@ -33,6 +33,14 @@ public enum ShopLink {
         return page?.contains("downgrade_share_landing") == true
     }
 
+    /// Pinduoduo: its pages say nothing of the product to a browser that isn't signed in,
+    /// only its own name and logo; its shared links are all goods1.html, told apart by
+    /// their share code.
+    public static func sharesItsLogo(_ url: URL?) -> Bool {
+        guard let host = url?.host()?.lowercased() else { return false }
+        return ["yangkeduo.com", "pinduoduo.com"].contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
     /// A shop whose prices and stock depend on where the person is: its store, ZIP or
     /// postcode, or delivery address (Walmart, Costco, Target, Best Buy, JD…). It shows
     /// them for the place set on its own page; Laterwise's shop page keeps that setting.

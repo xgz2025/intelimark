@@ -218,7 +218,10 @@ public struct ItemExtractor: Sendable {
             // Where the page says it lives, else where the request ended up (a short link's
             // real address).
             canonicalURL: metadata.canonicalURL ?? baseURL,
-            heroImageURL: metadata.imageURL,
+            // Not the shop's logo (Pinduoduo shares its own, not the product's).
+            heroImageURL: metadata.imageURL.flatMap {
+                PageText.isLogoImage($0.absoluteString) || ShopLink.sharesItsLogo(baseURL) ? nil : $0
+            },
             contentText: words ?? description,
             structured: Self.withArticle(ProductPage.withDeal(ProductPage.described(
                 ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD), with: tagged), by: description

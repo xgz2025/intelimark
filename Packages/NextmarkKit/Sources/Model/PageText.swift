@@ -57,6 +57,12 @@ public enum PageText {
         return gates.contains { gate in title == gate || parts.contains(gate) || parts.contains { $0.hasPrefix(gate + "…") || $0.hasPrefix(gate + "...") } }
     }
 
+    /// A picture that's a site's logo or icon, not what the page is about.
+    public static func isLogoImage(_ address: String?) -> Bool {
+        guard let path = address.flatMap({ URL(string: $0) })?.path().lowercased() else { return false }
+        return ["logo", "favicon", "touch-icon", "apple-icon", "/icon"].contains { path.contains($0) }
+    }
+
     /// A page the site's bot protection put in place of the one asked for (Akamai's
     /// "Access Denied" at Next and Best Buy, Cloudflare's "Attention Required"): no
     /// answer there gets past it, unlike a sign-in or a "Just a moment" check.

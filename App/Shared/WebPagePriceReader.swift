@@ -59,6 +59,8 @@ enum WebPagePriceReader {
             view.navigationDelegate = nil
             unhost()
         }
+        // Signed in to the shop before: still signed in (`ShopSession`).
+        await ShopSession.restore()
         view.load(URLRequest(url: url, timeoutInterval: 15))
         let host = url.host() ?? "?"
         let deadline = ContinuousClock.now.advanced(by: timeout)

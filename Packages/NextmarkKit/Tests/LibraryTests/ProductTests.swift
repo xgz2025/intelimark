@@ -348,6 +348,12 @@ struct ProductTests {
         let amazon = ProductURL.key(URL(string: "https://www.amazon.com/Wool-Coat/dp/B0ABC12345/ref=sr_1_3?tag=x"))
         #expect(amazon == ProductURL.key(URL(string: "https://amazon.com/dp/B0ABC12345?psc=1")))
         #expect(amazon != ProductURL.key(URL(string: "https://amazon.co.jp/dp/B0ABC12345")))
+        // Pinduoduo's shared links are all goods1.html, told apart by their share code.
+        let pinduoduo = ProductURL.key(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=ajMbTrKP3s"))
+        #expect(pinduoduo != ProductURL.key(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=QRtDwtBmwT")))
+        #expect(pinduoduo == ProductURL.key(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=ajMbTrKP3s&_x_src=share")))
+        #expect(PageText.isLogoImage("https://img.example.com/static/logo-2x.png"))
+        #expect(!PageText.isLogoImage("https://img.example.com/goods/12345.jpg"))
         let temu = ProductURL.key(URL(string: "https://www.temu.com/goods.html?goods_id=601&_x_sessn_id=abc&refer_page_name=home"))
         #expect(temu == "temu.com/goods.html?goods_id=601")
         #expect(ProductURL.key(URL(string: "https://shop.example.com/products/coat/?utm_source=ig"))

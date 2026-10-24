@@ -112,9 +112,11 @@ public enum ShopBrowser {
                 return /^https?:/.test(address) ? address : null;
               } catch (error) { return null; }
             }
-            var tag = document.querySelector("meta[property='og:image'], meta[name='og:image']");
+            // Not a logo or an icon: Pinduoduo's tag is its own logo, whatever the product.
+            var tag = /(^|\.)(yangkeduo|pinduoduo)\.com$/.test(location.hostname)
+              ? null : document.querySelector("meta[property='og:image'], meta[name='og:image']");
             var tagged = tag && absolute(tag.getAttribute("content"));
-            if (tagged) return tagged;
+            if (tagged && !/logo|favicon|touch-icon|apple-icon|\/icon/i.test(new URL(tagged).pathname)) return tagged;
             var landing = document.querySelector("#landingImage, #imgBlkFront");
             var main = landing && absolute(landing.getAttribute("data-old-hires") || landing.currentSrc || landing.src);
             if (main) return main;
@@ -691,10 +693,14 @@ struct ShopPageSheet: View {
         }
         .onDisappear {
             if isPicking, let page { ShopBrowser.cancelPick(in: page.view) }
+            // A sign-in on the page is kept for the next time.
+            Task { await ShopSession.save() }
         }
         .task {
             let page = page ?? ShopPage()
             self.page = page
+            // Signed in before: still signed in (`ShopSession`).
+            await ShopSession.restore()
             page.load(url)
             await page.watch()
         }
@@ -903,6 +909,8 @@ final class ShopPage {
             guard !Task.isCancelled else { return }
             tick += 1
             if !isBlocked { checkBlocked() }
+            // Signed in on the page: kept now, should Laterwise be closed before the sheet is.
+            if tick % 8 == 0 { await ShopSession.save() }
             // Sent to a page urging the shop's app (JD's): the product's own page instead.
             if let product = ProductPage.productLink(behind: view.url), product != followed {
                 followed = product
