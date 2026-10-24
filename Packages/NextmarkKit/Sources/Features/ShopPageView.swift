@@ -113,10 +113,10 @@ public enum ShopBrowser {
               } catch (error) { return null; }
             }
             // Not a logo or an icon: Pinduoduo's tag is its own logo, whatever the product.
-            var tag = /(^|\.)(yangkeduo|pinduoduo)\.com$/.test(location.hostname)
+            var tag = /(^|\\.)(yangkeduo|pinduoduo)\\.com$/.test(location.hostname)
               ? null : document.querySelector("meta[property='og:image'], meta[name='og:image']");
             var tagged = tag && absolute(tag.getAttribute("content"));
-            if (tagged && !/logo|favicon|touch-icon|apple-icon|\/icon/i.test(new URL(tagged).pathname)) return tagged;
+            if (tagged && !/logo|favicon|touch-icon|apple-icon|\\/icon/i.test(new URL(tagged).pathname)) return tagged;
             var landing = document.querySelector("#landingImage, #imgBlkFront");
             var main = landing && absolute(landing.getAttribute("data-old-hires") || landing.currentSrc || landing.src);
             if (main) return main;
