@@ -36,10 +36,13 @@ public func withTimeLimit<T: Sendable>(
                     outcome.finish(.failure(error))
                 }
             }
-            let timer = Task {
-                try? await Task.sleep(for: .seconds(seconds))
+            // The deadline on a dispatch timer, not a task: tasks share a few threads,
+            // and work that holds one while it runs (image analysis) can keep a task
+            // timer from waking until long after the limit.
+            let timer = DispatchWorkItem {
                 if outcome.finish(.failure(TimeLimitExceeded())) { work.cancel() }
             }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + seconds, execute: timer)
             outcome.onFinish { work.cancel(); timer.cancel() }
         }
     } onCancel: {

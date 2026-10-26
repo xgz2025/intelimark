@@ -55,7 +55,8 @@ struct StoreKitConfigurationFileTests {
         #expect(configuration.products.map(\.productID) == [ProProduct.lifetime])
     }
 
-    @Test func subscriptionsRenewMonthlyAndYearlyAfterAOneWeekTrial() throws {
+    /// Only the yearly plan has a free trial, of two weeks (Docs/product_strategy.md §5).
+    @Test func subscriptionsRenewMonthlyAndYearlyWithATrialOnYearlyOnly() throws {
         let configuration = try JSONDecoder().decode(Configuration.self, from: Data(contentsOf: Self.url))
         let subscriptions = Dictionary(
             uniqueKeysWithValues: configuration.subscriptionGroups.flatMap(\.subscriptions).map { ($0.productID, $0) }
@@ -64,8 +65,9 @@ struct StoreKitConfigurationFileTests {
         #expect(subscriptions[ProProduct.yearly]?.recurringSubscriptionPeriod == "P1Y")
         for id in [ProProduct.monthly, ProProduct.yearly] {
             #expect(subscriptions[id]?.type == "RecurringSubscription")
-            #expect(subscriptions[id]?.introductoryOffer?.paymentMode == "free")
-            #expect(subscriptions[id]?.introductoryOffer?.subscriptionPeriod == "P1W")
         }
+        #expect(subscriptions[ProProduct.yearly]?.introductoryOffer?.paymentMode == "free")
+        #expect(subscriptions[ProProduct.yearly]?.introductoryOffer?.subscriptionPeriod == "P2W")
+        #expect(subscriptions[ProProduct.monthly]?.introductoryOffer == nil)
     }
 }

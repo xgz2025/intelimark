@@ -124,6 +124,12 @@ and press pitch around. Each is demonstrable in under 10 seconds.
   look negotiable and split the decision, and yearly already costs about 37% less
   than twelve months. Later levers instead: win-back offers for lapsed
   subscribers, and offer codes for campaigns.
+- **Languages:** English, Simplified Chinese, Japanese, German, French and Spanish
+  (one Spanish for Spain and Latin America). Japan and Germany are among the App
+  Store's highest-paying markets, and both reward an app that keeps data on the
+  device; French and Spanish reach France, Spain, Mexico and the rest of Latin
+  America. What's read from pictures (book pages, price tags) is read in all six,
+  each tag's own words for its unit, old and member prices.
 - **Fake-door test before building:** landing page with "From saved to done"
   plus the Moments/Compare mockups; measure email sign-ups.
 

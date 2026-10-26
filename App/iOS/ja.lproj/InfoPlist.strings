@@ -1,0 +1,8 @@
+/* Photos access, asked by Screenshot Rescue. */
+"NSPhotoLibraryUsageDescription" = "スクリーンショットを読み込み、内容から探せるようにします。";
+
+/* Camera access, asked by Scan Book Pages and Scan Price Tag. */
+"NSCameraUsageDescription" = "残しておきたい本のページや値札をスキャンし、あとで読んだり、調べたり、比較したりできるようにします。";
+
+/* Location while in use, asked by Scan Price Tag to list the shops nearby. */
+"NSLocationWhenInUseUsageDescription" = "値札をスキャンするときに近くの店舗を探し、今いる店舗を選べるようにします。位置情報は保存されません。";

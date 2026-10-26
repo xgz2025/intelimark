@@ -77,9 +77,10 @@ public struct VisionImageAnalyzer: ImageAnalyzing {
     /// document reader, which knows 26 languages and a page's layout, and by the text
     /// reader in the page's own language; the reading surer of more of its words is kept.
     public static func pageText(_ data: Data) async -> [RecognizedTextObservation] {
-        async let read = (try? recognizedText { try await $0.perform(on: data) }) ?? []
-        async let document = documentLines(data)
-        let (text, page) = await (read, document)
+        // One after the other: each keeps the device busy, and side by side they'd hold
+        // the threads other work is waiting for.
+        let page = await documentLines(data)
+        let text = (try? await recognizedText { try await $0.perform(on: data) }) ?? []
         return certainty(of: page) > certainty(of: text) ? page : text
     }
 

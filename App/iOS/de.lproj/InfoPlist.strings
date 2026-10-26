@@ -1,0 +1,8 @@
+/* Photos access, asked by Screenshot Rescue. */
+"NSPhotoLibraryUsageDescription" = "Laterwise importiert deine Bildschirmfotos, damit du sie über ihren Inhalt finden kannst.";
+
+/* Camera access, asked by Scan Book Pages and Scan Price Tag. */
+"NSCameraUsageDescription" = "Laterwise scannt die Buchseiten und Preisschilder, die du behalten willst, um sie später zu lesen, nachzuschlagen oder zu vergleichen.";
+
+/* Location while in use, asked by Scan Price Tag to list the shops nearby. */
+"NSLocationWhenInUseUsageDescription" = "Wenn du ein Preisschild scannst, sucht Laterwise die Geschäfte in deiner Nähe, damit du das auswählen kannst, in dem du bist. Dein Standort wird nicht gespeichert.";
