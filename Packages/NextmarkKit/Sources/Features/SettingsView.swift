@@ -137,17 +137,20 @@ public struct SettingsView: View {
                 Text("Your library syncs through your private iCloud database; Laterwise has no server. The text of each save is end-to-end encrypted, and files are too with Advanced Data Protection. Without original files, titles, notes, text and previews still sync, using little iCloud space.")
             }
             Section {
+                // One row: what it is, and whether it's on. Its status as plain words: a
+                // label as a row's value took a box of its own on iPhone.
                 let status = IntelligenceStatus.current
-                LabeledContent("Apple Intelligence") {
-                    Label {
+                LabeledContent {
+                    HStack(spacing: 6) {
                         Text(status.description)
-                    } icon: {
-                        Image(systemName: status.isAvailable ? "checkmark.circle.fill" : "circle.dashed")
+                            .foregroundStyle(.secondary)
+                        Image(systemName: status.isAvailable ? "checkmark.circle.fill" : "minus.circle")
                             .foregroundStyle(status.isAvailable ? Color.green : Color.secondary)
+                            .imageScale(.small)
                     }
+                } label: {
+                    Label("Apple Intelligence", systemImage: "apple.intelligence")
                 }
-            } header: {
-                Text("Apple Intelligence")
             } footer: {
                 Text(IntelligenceStatus.current.explanation)
             }
@@ -185,9 +188,19 @@ public struct SettingsView: View {
                 ShareLink(item: NextmarkLinks.appStore ?? NextmarkLinks.website) {
                     Label("Share Laterwise", systemImage: "square.and.arrow.up")
                 }
-                Link("Support", destination: NextmarkLinks.support)
-                Link("Privacy Policy", destination: NextmarkLinks.privacy)
-                Button("Acknowledgements") { showsAcknowledgements = true }
+                .aboutLinkStyle()
+                Link(destination: NextmarkLinks.support) {
+                    Label("Support", systemImage: "questionmark.circle")
+                }
+                Link(destination: NextmarkLinks.privacy) {
+                    Label("Privacy Policy", systemImage: "hand.raised")
+                }
+                Button {
+                    showsAcknowledgements = true
+                } label: {
+                    Label("Acknowledgements", systemImage: "doc.text")
+                }
+                .aboutLinkStyle()
             }
         }
         .formStyle(.grouped)
@@ -271,3 +284,15 @@ private struct DebugSection: View {
     }
 }
 #endif
+
+private extension View {
+    /// On the Mac, a button in About looks like the links beside it, not a push button.
+    @ViewBuilder
+    func aboutLinkStyle() -> some View {
+        #if os(macOS)
+        buttonStyle(.link)
+        #else
+        self
+        #endif
+    }
+}

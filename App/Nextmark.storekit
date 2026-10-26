@@ -80,7 +80,7 @@
             "internalID" : "6740000010",
             "numberOfPeriods" : 1,
             "paymentMode" : "free",
-            "subscriptionPeriod" : "P1W"
+            "subscriptionPeriod" : "P2W"
           },
           "introductoryOffers" : [
             {
@@ -88,7 +88,7 @@
               "internalID" : "6740000010",
               "numberOfPeriods" : 1,
               "paymentMode" : "free",
-              "subscriptionPeriod" : "P1W"
+              "subscriptionPeriod" : "P2W"
             }
           ],
           "localizations" : [
@@ -127,21 +127,8 @@
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6740000001",
-          "introductoryOffer" : {
-            "billingPlanType" : "BILLED_UPFRONT",
-            "internalID" : "6740000011",
-            "numberOfPeriods" : 1,
-            "paymentMode" : "free",
-            "subscriptionPeriod" : "P1W"
-          },
           "introductoryOffers" : [
-            {
-              "billingPlanType" : "BILLED_UPFRONT",
-              "internalID" : "6740000011",
-              "numberOfPeriods" : 1,
-              "paymentMode" : "free",
-              "subscriptionPeriod" : "P1W"
-            }
+
           ],
           "localizations" : [
             {

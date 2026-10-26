@@ -46,6 +46,8 @@ public struct RootView: View {
     @State private var showsNewNote = false
     @State private var renamingGroup: GroupRecord?
     @State private var deletingGroup: GroupRecord?
+    /// Pro is offered once onboarding's sheet has gone: one sheet can't open as another closes.
+    @State private var offersProOnDismiss = false
     /// This window's scene (iPad can have several): a notification tap goes to the
     /// window iOS opened for it.
     @State private var sceneID: String?
@@ -95,17 +97,30 @@ public struct RootView: View {
         .sheet(item: Binding(get: { rowSheets.paywall }, set: { rowSheets.paywall = $0 })) { request in
             ProPaywallView(feature: request.feature)
         }
+        #if os(iOS)
+        .sheet(item: Binding(get: { rowSheets.pastedShop }, set: { rowSheets.pastedShop = $0 })) { link in
+            PastedShopLinkSheet(link: link, services: services)
+                .environment(\.rowSheets, rowSheets)
+        }
+        #endif
         .onChange(of: selection) {
             clearPath()
         }
-        .sheet(isPresented: Binding(get: { !onboarded }, set: { if !$0 { onboarded = true } })) {
+        .sheet(isPresented: Binding(get: { !onboarded }, set: { if !$0 { onboarded = true } }), onDismiss: {
+            if offersProOnDismiss {
+                offersProOnDismiss = false
+                offerProAfterOnboarding()
+            }
+        }) {
             OnboardingView(rescue: rescue) { startedRescue in
-                onboarded = true
                 if startedRescue {
+                    // The sort goes on first; Pro once it's done (or at the next launch).
                     selection = .screenshots
+                    UserDefaults.standard.set(true, forKey: Self.proPendingKey)
                 } else {
-                    offerProAfterOnboarding()
+                    offersProOnDismiss = true
                 }
+                onboarded = true
             }
             .interactiveDismissDisabled()
         }
@@ -189,6 +204,16 @@ public struct RootView: View {
                 rowSheets.paywall = PaywallRequest(feature: feature)
             }
             .editFailureAlert()
+            // Pro, held back while a first screenshot sort ran: once it's done, or at the
+            // next launch if it was left before then.
+            .onChange(of: rescue?.isImporting) { _, importing in
+                if importing == false { offerPendingPro() }
+            }
+            .task {
+                guard onboarded, UserDefaults.standard.bool(forKey: Self.proPendingKey), rescue?.isImporting != true else { return }
+                try? await Task.sleep(for: .seconds(2))
+                offerPendingPro()
+            }
             .sheet(isPresented: $showsNewGroup) {
                 NewGroupSheet(services: services) { id in
                     selection = .group(id)
@@ -332,13 +357,21 @@ extension RootView {
         UserDefaults.standard.set(true, forKey: Self.offeredProKey)
         let sheets = rowSheets
         Task { @MainActor in
-            // After the onboarding sheet has gone: one sheet can't open as another closes.
-            try? await Task.sleep(for: .milliseconds(700))
+            // The onboarding sheet has gone (this runs from its dismissal); a moment more
+            // for the screen under it to settle.
+            try? await Task.sleep(for: .milliseconds(300))
             sheets.paywall = PaywallRequest(feature: nil)
         }
     }
 
     static let offeredProKey = "onboarding.offeredPro"
+    static let proPendingKey = "onboarding.proPending"
+
+    private func offerPendingPro() {
+        guard UserDefaults.standard.bool(forKey: Self.proPendingKey) else { return }
+        UserDefaults.standard.set(false, forKey: Self.proPendingKey)
+        offerProAfterOnboarding()
+    }
 
     /// Back to the top of the current screen. Only when something is pushed: navigation
     /// takes one update per frame, and choosing a screen clears it again.

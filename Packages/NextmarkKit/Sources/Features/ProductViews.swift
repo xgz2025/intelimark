@@ -369,23 +369,26 @@ struct ProductPriceSection: View {
                 }
             }
         } else {
-            LabeledContent {
-                Button {
-                    showPaywall(.priceWatch)
-                } label: {
-                    Label("Unlock with Pro", systemImage: "sparkles")
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.small)
-                .help(Text("Check this price daily or weekly with Pro"))
-            } label: {
+            // Not as a row's value: there the button's symbol took the row's gray, the
+            // same as its fill, and couldn't be seen.
+            HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Auto Price Watch")
                     Text("Checks it daily or weekly, and tells you when it drops")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                Spacer(minLength: 8)
+                Button {
+                    showPaywall(.priceWatch)
+                } label: {
+                    Label("Unlock with Pro", systemImage: "sparkles")
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .help(Text("Check this price daily or weekly with Pro"))
             }
         }
     }

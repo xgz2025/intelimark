@@ -73,6 +73,31 @@ public struct VisionImageAnalyzer: ImageAnalyzing {
         return reread
     }
 
+    /// A page of text (a book's, a price tag), read as well as this device can: by the
+    /// document reader, which knows 26 languages and a page's layout, and by the text
+    /// reader in the page's own language; the reading surer of more of its words is kept.
+    public static func pageText(_ data: Data) async -> [RecognizedTextObservation] {
+        async let read = (try? recognizedText { try await $0.perform(on: data) }) ?? []
+        async let document = documentLines(data)
+        let (text, page) = await (read, document)
+        return certainty(of: page) > certainty(of: text) ? page : text
+    }
+
+    /// The document reader's lines, in reading order; none if it found no document.
+    static func documentLines(_ data: Data) async -> [RecognizedTextObservation] {
+        guard let document = try? await RecognizeDocumentsRequest().perform(on: data).first?.document else { return [] }
+        return document.text.lines
+    }
+
+    /// How much of a reading is words read surely: each line's characters, by how sure
+    /// the reader was of it.
+    static func certainty(of lines: [RecognizedTextObservation]) -> Double {
+        lines.reduce(0) { total, line in
+            guard let best = line.topCandidates(1).first else { return total }
+            return total + Double(best.confidence) * Double(best.string.count)
+        }
+    }
+
     /// Reads text in the person's languages as well as English: a Chinese receipt,
     /// a Japanese menu. Vision otherwise reads English only.
     static func textRequest(preferred: [String] = Locale.preferredLanguages) -> RecognizeTextRequest {
@@ -80,6 +105,9 @@ public struct VisionImageAnalyzer: ImageAnalyzing {
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
         request.automaticallyDetectsLanguage = true
+        // Small type too: by default text under a 32nd of the picture's height is passed
+        // over, and a book page's lines, a tag's small print or a screenshot's are smaller.
+        request.minimumTextHeightFraction = 0.01
         let supported = request.supportedRecognitionLanguages
         var languages: [Locale.Language] = []
         for identifier in preferred + ["en-US"] {

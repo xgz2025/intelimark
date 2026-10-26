@@ -438,6 +438,7 @@ struct CopiedLinkBanner: View {
     /// The clipboard's change count when its content was saved or dismissed.
     @AppStorage("paste.handledChangeCount") private var handled = -1
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.rowSheets) private var rowSheets
     @State private var hasSomething = false
 
     var body: some View {
@@ -509,9 +510,15 @@ struct CopiedLinkBanner: View {
         content.appendText(text)
         content.promoteLinkText()
         let (store, refresh) = (services.captureStore, services.refresh)
+        let id = ULID()
         performEdit {
-            try CaptureWriter.commit(content, surface: .inApp, store: store)
+            try CaptureWriter.commit(content, id: id, surface: .inApp, store: store)
             await refresh()
+        }
+        // Taobao, JD, Pinduoduo: their pages often show a price only to people signed in.
+        // Its page is read while the person waits, and the sign-in offered if it's needed.
+        if let url = content.url, ShopLink.isChineseMarketplace(url), !ShopLink.opensOnlyInApp(url) {
+            rowSheets?.pastedShop = PastedShopLink(id: id.rawValue, url: url)
         }
     }
 }

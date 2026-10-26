@@ -34,6 +34,17 @@
         }
       }
     },
+    "%@ shows this item only to people signed in. Sign in once on its page here: Laterwise remembers it for next time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@只向已登录的人显示这件商品。在这里打开它的页面登录一次：Laterwise 下次会记住。"
+          }
+        }
+      }
+    },
     "%@ · %lld pages" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3220,6 +3231,28 @@
         }
       }
     },
+    "Its page is taking a while. Its price comes in once it's been read; if the shop wants you signed in, its item will say so." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页面需要一些时间。读取后会显示价格；如果商店要求登录，商品中会提示。"
+          }
+        }
+      }
+    },
+    "Its price and picture come from the shop's page. Some shops show them only to people signed in." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "价格和图片来自商店页面。有些商店只向已登录的人显示。"
+          }
+        }
+      }
+    },
     "Its price was read from the shop's price tag. Next time you're there, scan the tag again (Add, then Scan Price Tag): the new price is added here." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3227,6 +3260,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它的价格读取自商店的价签。下次去那里时，再扫描一次价签（添加 › 扫描价签）：新价格会加到这里。"
+          }
+        }
+      }
+    },
+    "JD" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "京东"
           }
         }
       }
@@ -5196,6 +5240,17 @@
         }
       }
     },
+    "Pinduoduo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拼多多"
+          }
+        }
+      }
+    },
     "Place" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5687,6 +5742,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新读取这家商店的网页以获取当前价格"
+          }
+        }
+      }
+    },
+    "Reading the page on %@…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取%@上的页面…"
           }
         }
       }
@@ -6230,6 +6296,17 @@
         }
       }
     },
+    "Saved in Later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存到“稍后”"
+          }
+        }
+      }
+    },
     "Saved items" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6747,6 +6824,17 @@
         }
       }
     },
+    "Sign In on the Shop's Page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在商店页面登录"
+          }
+        }
+      }
+    },
     "Sign In on the Shop's Page…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6765,6 +6853,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登录 iCloud 以同步你的资料库。"
+          }
+        }
+      }
+    },
+    "Sign In to See Its Price" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录以查看价格"
           }
         }
       }
@@ -7029,6 +7128,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拍摄时间"
+          }
+        }
+      }
+    },
+    "Taobao" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "淘宝"
           }
         }
       }
@@ -7550,6 +7660,17 @@
         }
       }
     },
+    "Tmall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天猫"
+          }
+        }
+      }
+    },
     "To" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7755,6 +7876,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重试"
+          }
+        }
+      }
+    },
+    "Try Pro free for %@, then %@ a year. Cancel before the trial ends and you won't be charged." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费试用 Pro %1$@，之后每年 %2$@。在试用结束前取消则不会收费。"
           }
         }
       }

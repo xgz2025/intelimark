@@ -104,12 +104,19 @@ public struct IntentChip: View {
 
     public var body: some View {
         Button(action: action) {
-            Label(intent.title, systemImage: intent.symbolName)
-                .font(.callout)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(isSelected ? intent.tint.opacity(0.22) : Color.secondary.opacity(0.12), in: Capsule())
-                .foregroundStyle(isSelected ? intent.tint : Color.primary)
+            // Its own symbol and words, not a Label: a list sizes a label's icon its own
+            // way, so the chips' icons differed between an item and the Save sheet.
+            HStack(spacing: 6) {
+                Image(systemName: intent.symbolName)
+                    .imageScale(.medium)
+                    .accessibilityHidden(true)
+                Text(intent.title)
+            }
+            .font(.callout)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(isSelected ? intent.tint.opacity(0.22) : Color.secondary.opacity(0.12), in: Capsule())
+            .foregroundStyle(isSelected ? intent.tint : Color.primary)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

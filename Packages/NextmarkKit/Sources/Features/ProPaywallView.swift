@@ -27,6 +27,8 @@ public struct ProPaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isAwaitingApproval = false
     @State private var purchaseError: String?
+    /// The yearly plan's free trial, in words, for someone who can still take it.
+    @State private var trial: String?
 
     public init(feature: ProFeature? = nil) {
         self.feature = feature
@@ -48,6 +50,13 @@ public struct ProPaywallView: View {
                         Text("From saved to done.")
                             .font(.title3)
                             .foregroundStyle(.secondary)
+                    }
+                    if let trial {
+                        Label(trial, systemImage: "gift")
+                            .font(.callout.weight(.medium))
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(.tint.opacity(0.12), in: .rect(cornerRadius: 12))
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(features, id: \.self) { item in
@@ -128,6 +137,7 @@ public struct ProPaywallView: View {
             .onChange(of: pro?.isPro ?? false) { _, isPro in
                 if isPro { dismiss() }
             }
+            .task { trial = await Self.trialOffer() }
         }
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 600)
@@ -137,6 +147,37 @@ public struct ProPaywallView: View {
 }
 
 extension ProPaywallView {
+    /// "Try Pro free for 14 days, then $29.99 a year…": the yearly plan's free trial,
+    /// where it has one and this Apple Account hasn't had it. Only the yearly plan has
+    /// one (Docs/product_strategy.md §5).
+    static func trialOffer() async -> String? {
+        guard let product = try? await Product.products(for: [ProProduct.yearly]).first,
+              let subscription = product.subscription,
+              let offer = subscription.introductoryOffer, offer.paymentMode == .freeTrial,
+              await subscription.isEligibleForIntroOffer
+        else { return nil }
+        let length = length(of: offer.period)
+        return String(localized: "Try Pro free for \(length), then \(product.displayPrice) a year. Cancel before the trial ends and you won't be charged.")
+    }
+
+    /// "14 days", "1 month", in the person's language.
+    static func length(of period: Product.SubscriptionPeriod) -> String {
+        var components = DateComponents()
+        if period.unit == .week {
+            components.day = period.value * 7
+        } else if period.unit == .month {
+            components.month = period.value
+        } else if period.unit == .year {
+            components.year = period.value
+        } else {
+            components.day = period.value
+        }
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.maximumUnitCount = 1
+        return formatter.string(from: components) ?? ""
+    }
+
     @ViewBuilder
     static func row(for feature: ProFeature) -> some View {
         switch feature {

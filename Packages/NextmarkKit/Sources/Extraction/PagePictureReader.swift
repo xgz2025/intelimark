@@ -88,9 +88,10 @@ extension PagePictureReader {
         return lines.isEmpty ? nil : reading(of: lines)
     }
 
-    /// A picture's lines of text, each with its size and where it is, top to bottom.
+    /// A picture's lines of text, each with its size and where it is, top to bottom: a
+    /// page's (a book's, a price tag's), read as well as this device can.
     public static func lines(picture data: Data) async -> [Line] {
-        guard let observations = try? await VisionImageAnalyzer.recognizedText({ try await $0.perform(on: data) }) else { return [] }
+        let observations = await VisionImageAnalyzer.pageText(data)
         return observations.compactMap { observation -> Line? in
             guard let text = observation.topCandidates(1).first?.string else { return nil }
             // Vision measures from the bottom: the top is one less the box's far edge.

@@ -110,6 +110,20 @@ and press pitch around. Each is demonstrable in under 10 seconds.
   archiving. Indicative: $3.99/mo, $29.99/yr, lifetime option at launch. Cost
   per user is about $0 (on-device AI, PCC free below 2M first-time downloads,
   CloudKit sync).
+- **Free trial: 14 days, on the yearly plan only.** Pro's value shows over days
+  (a price that drops, a reminder that rings, a week's review), so a trial needs
+  time to prove itself: RevenueCat's data has trials of 17+ days converting at
+  about 42% at the median against about 26% for 4 days or less, and short trials
+  are cancelled straight away far more often. Fourteen days covers two price checks
+  a week apart and two weekly reviews without pushing the first payment past what a
+  person remembers deciding. Monthly has no trial: it's already the low-commitment
+  way in, and a trial there teaches people to wait. Lifetime has none. The paywall
+  says the trial's terms in words above the plans. No "skip the trial, pay now for
+  15% off": the App Store gives each person one introductory offer per subscription
+  group, so it needs a second yearly product; two yearly prices make the price
+  look negotiable and split the decision, and yearly already costs about 37% less
+  than twelve months. Later levers instead: win-back offers for lapsed
+  subscribers, and offer codes for campaigns.
 - **Fake-door test before building:** landing page with "From saved to done"
   plus the Moments/Compare mockups; measure email sign-ups.
 

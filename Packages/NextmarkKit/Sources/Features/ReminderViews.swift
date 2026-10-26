@@ -85,6 +85,53 @@ struct ReminderTimesMenu<MenuLabel: View>: View {
     }
 }
 
+/// A kind of reminder and its times, to change from a menu. On the Mac, the times on the
+/// row's trailing edge, as a pop-up; on iPhone and iPad, beside the title where they
+/// fit, else under it, one time to a line: never squeezed into a narrow column.
+struct ReminderTimesRow: View {
+    let title: LocalizedStringKey
+    let symbolName: String
+    let kind: ReminderKind
+    @Binding var selection: [ReminderTime]
+
+    var body: some View {
+        #if os(macOS)
+        LabeledContent {
+            ReminderTimesMenu(kind: kind, selection: $selection) {
+                Text(ReminderKind.summary(selection))
+            }
+            .fixedSize()
+        } label: {
+            Label(title, systemImage: symbolName)
+        }
+        #else
+        ReminderTimesMenu(kind: kind, selection: $selection) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Label(title, systemImage: symbolName)
+                        .foregroundStyle(.primary)
+                    Spacer(minLength: 0)
+                    Text(ReminderKind.summary(selection))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(title, systemImage: symbolName)
+                        .foregroundStyle(.primary)
+                    Text(selection.isEmpty ? String(localized: "None") : selection.map(\.title).joined(separator: "\n"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, 36)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(.rect)
+        }
+        #endif
+    }
+}
+
 /// Settings: the default reminders for shows, flights, and trains, buses and boats.
 struct ReminderDefaultsSection: View {
     @AppStorage(ReminderDefaults.enabledKey) private var isEnabled = true
@@ -98,14 +145,7 @@ struct ReminderDefaultsSection: View {
             Toggle("Remind Me Before Shows and Trips", isOn: $isEnabled)
             if isEnabled {
                 ForEach(ReminderKind.allCases, id: \.self) { kind in
-                    ReminderTimesMenu(kind: kind, selection: binding(for: kind)) {
-                        LabeledContent {
-                            Text(ReminderKind.summary(times[kind] ?? []))
-                                .multilineTextAlignment(.trailing)
-                        } label: {
-                            Label(kind.title, systemImage: kind.symbolName)
-                        }
-                    }
+                    ReminderTimesRow(title: kind.title, symbolName: kind.symbolName, kind: kind, selection: binding(for: kind))
                 }
             }
         } header: {
@@ -154,14 +194,9 @@ struct ItemRemindersSection: View {
     var body: some View {
         Section {
             if isEnabled {
-                ReminderTimesMenu(kind: kind, selection: Binding(get: { current }, set: { save($0) })) {
-                    LabeledContent {
-                        Text(ReminderKind.summary(current))
-                            .multilineTextAlignment(.trailing)
-                    } label: {
-                        Label("Remind Me", systemImage: "bell")
-                    }
-                }
+                ReminderTimesRow(
+                    title: "Remind Me", symbolName: "bell", kind: kind, selection: Binding(get: { current }, set: { save($0) })
+                )
                 if item.reminders != nil {
                     Button("Use My Usual Reminders") { save(nil) }
                 }

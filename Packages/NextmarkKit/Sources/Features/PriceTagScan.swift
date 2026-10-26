@@ -378,7 +378,10 @@ struct PriceTagSheet: View {
             isReading = false
             return
         }
-        let reading = await ShelfTag.read(picture: data, localCurrency: Locale.current.currency?.identifier)
+        // Read from the photo as taken, at full size: a tag's small print reads better
+        // before it's made smaller to keep.
+        let full = photo.uprightJPEG ?? data
+        let reading = await ShelfTag.read(picture: full, localCurrency: Locale.current.currency?.identifier)
         if name.isEmpty, let found = reading.name { name = found }
         if priceText.isEmpty, let found = reading.price { priceText = ProductPriceSection.text(for: found) }
         if let found = reading.currency { currency = found }

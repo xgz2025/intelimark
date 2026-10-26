@@ -76,6 +76,24 @@ struct WeeklyReviewView: View {
     }
 
     var body: some View {
+        // The card grows with the window: a full-screen Mac window gets a card to match,
+        // a phone one that fits.
+        GeometryReader { geometry in
+            review(in: geometry.size)
+        }
+        .navigationTitle("Weekly Review")
+        // Once: coming back from an opened card goes on where the review was.
+        .task { if !isLoaded { await load() } }
+    }
+
+    /// The card's size: about half the width, room left for the controls under it.
+    static func cardSize(in space: CGSize) -> CGSize {
+        let width = min(max(space.width * 0.55, 320), 820, space.width - 32)
+        let height = min(max(space.height - 260, 280), width * 1.1)
+        return CGSize(width: max(width, 0), height: max(height, 0))
+    }
+
+    private func review(in space: CGSize) -> some View {
         VStack(spacing: 20) {
             if !isLoaded {
                 ProgressView()
@@ -84,7 +102,7 @@ struct WeeklyReviewView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
-                stack
+                stack(size: Self.cardSize(in: space))
                     .focusable()
                     .focused($isStackFocused)
                     .focusEffectDisabled()
@@ -104,16 +122,13 @@ struct WeeklyReviewView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle("Weekly Review")
-        // Once: coming back from an opened card goes on where the review was.
-        .task { if !isLoaded { await load() } }
     }
 
-    private var stack: some View {
+    private func stack(size: CGSize) -> some View {
         ZStack {
             ForEach(Array((index..<min(index + 3, cards.count)).reversed()), id: \.self) { position in
                 let depth = position - index
-                ReviewCardView(card: cards[position])
+                ReviewCardView(card: cards[position], isLarge: size.width >= 560)
                     .scaleEffect(1 - CGFloat(depth) * 0.05)
                     .offset(y: CGFloat(depth) * 14)
                     .offset(depth == 0 ? drag : .zero)
@@ -123,7 +138,7 @@ struct WeeklyReviewView: View {
                     .accessibilityHidden(depth != 0)
             }
         }
-        .frame(maxWidth: 440, maxHeight: 440)
+        .frame(width: size.width, height: size.height)
         .animation(.snappy, value: index)
     }
 
@@ -258,6 +273,8 @@ struct WeeklyReviewView: View {
 
 private struct ReviewCardView: View {
     let card: ReviewCard
+    /// A big window's card: larger type and more of its summary.
+    var isLarge = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -270,14 +287,16 @@ private struct ReviewCardView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
                 Text(card.item.displayTitle)
-                    .font(.title3.bold())
+                    .font(isLarge ? .title.bold() : .title3.bold())
                     .lineLimit(3)
             }
             if let subtitle = card.item.subtitle, subtitle != card.item.summary {
                 Text(subtitle).foregroundStyle(.secondary).lineLimit(1)
             }
             if let summary = card.item.summary, !summary.isEmpty {
-                Text(summary).lineLimit(5)
+                Text(summary)
+                    .font(isLarge ? .title3 : .body)
+                    .lineLimit(isLarge ? 12 : 5)
             }
             Spacer(minLength: 0)
             if let intent = card.item.intent ?? card.item.suggestedIntent {

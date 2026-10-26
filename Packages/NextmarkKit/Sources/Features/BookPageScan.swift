@@ -19,6 +19,20 @@ import Extraction
 import Integrations
 import DesignSystem
 
+extension UIImage {
+    /// The picture at full size as a JPEG, its pixels the right way up: a camera's photo
+    /// keeps its turn in its metadata, which a text reader may not follow.
+    var uprightJPEG: Data? {
+        guard imageOrientation != .up else { return jpegData(compressionQuality: 0.95) }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            draw(in: CGRect(origin: .zero, size: size))
+        }
+        .jpegData(compressionQuality: 0.95)
+    }
+}
+
 /// The system's document scanner: it finds the page, straightens it and takes as many
 /// as the person scans. Hands back the pages, or none when cancelled.
 struct DocumentScanner: UIViewControllerRepresentable {
@@ -336,7 +350,9 @@ struct BookPageSheet: View {
                 for (index, page) in pages.enumerated() {
                     progress = index + 1
                     guard let data = Self.jpeg(page), let image = UIImage(data: data) else { continue }
-                    let lines = await PagePictureReader.lines(picture: data)
+                    // Read from the page as scanned, at full size: small type reads better
+                    // before it's made smaller to keep. Where each line is carries over.
+                    let lines = await PagePictureReader.lines(picture: page.uprightJPEG ?? data)
                     read.append(ScannedPage(image: image, lines: lines, number: BookPage.pageNumber(in: lines.map(\.text))))
                 }
                 guard !read.isEmpty else { return }
