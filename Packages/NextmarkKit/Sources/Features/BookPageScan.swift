@@ -129,9 +129,11 @@ private struct ISBNScannerView: UIViewControllerRepresentable {
     }
 }
 
-/// Scanned pages of a book, saved to read or refer to later: one item per page,
-/// titled by the book and the page's printed number, kept together in the book's group.
-/// The pictures stay in Laterwise (not Photos), at a size that reads well.
+/// Scanned pages of a book, saved to read or refer to later: one item for the scan (a
+/// passage, a chapter), a PDF of its pages whose text can be searched, titled by the
+/// book and the pages' printed numbers ("… · pp. 192–195"), in the book's group with the
+/// book's other scans. Ten pages are one save, not ten rows in Later. The pages stay in
+/// Laterwise (not Photos), at a size that reads well.
 struct BookPageSheet: View {
     let pages: [UIImage]
     let services: LibraryServices
@@ -176,7 +178,7 @@ struct BookPageSheet: View {
                         .padding(.vertical, 4)
                     }
                 } footer: {
-                    Text("^[\(pages.count) page](inflect: true). Each is saved on its own, titled with its page number when it's printed on the page.")
+                    Text("^[\(pages.count) page](inflect: true), saved together as one item: a PDF you can search, titled with the page numbers printed on them.")
                 }
                 Section {
                     TextField("Book Title", text: $book)
@@ -328,20 +330,25 @@ struct BookPageSheet: View {
         Task {
             do {
                 let groupID = try await groups.bookGroup(named: title)
-                let device = DeviceIdentity.current()
+                // Each page read on this device: its text, where each line is, and its
+                // printed number.
+                var read: [ScannedPage] = []
                 for (index, page) in pages.enumerated() {
                     progress = index + 1
-                    guard let data = Self.jpeg(page) else { continue }
-                    let id = ULID()
-                    let file = try store.addPayload(data, fileName: "0-page.jpg", contentType: .jpeg, for: id)
-                    // Its printed number, read on this device from its first and last lines.
-                    let number = BookPage.pageNumber(in: await PagePictureReader.recognizedLines(picture: data))
-                    try store.commit(CaptureEnvelope(
-                        id: id, device: device, surface: .inApp, payloadFiles: [file], userIntent: intent,
-                        userNote: index == 0 && !note.isEmpty ? note : nil, userGroupID: groupID,
-                        userTitle: Self.title(book: title, page: number)
-                    ))
+                    guard let data = Self.jpeg(page), let image = UIImage(data: data) else { continue }
+                    let lines = await PagePictureReader.lines(picture: data)
+                    read.append(ScannedPage(image: image, lines: lines, number: BookPage.pageNumber(in: lines.map(\.text))))
                 }
+                guard !read.isEmpty else { return }
+                // One scan, one item: the pages together, as a PDF whose text can be searched.
+                let name = Self.title(book: title, pages: read.map(\.number), count: read.count)
+                let pdf = Self.pdf(of: read, title: name)
+                let id = ULID()
+                let file = try store.addPayload(pdf, fileName: "0-\(Self.fileName(name)).pdf", contentType: .pdf, for: id)
+                try store.commit(CaptureEnvelope(
+                    id: id, device: DeviceIdentity.current(), surface: .inApp, payloadFiles: [file], userIntent: intent,
+                    userNote: note.isEmpty ? nil : note, userGroupID: groupID, userTitle: name
+                ))
                 lastBook = title
                 await refresh()
                 dismiss()
@@ -352,10 +359,55 @@ struct BookPageSheet: View {
         }
     }
 
-    /// "Thinking, Fast and Slow · p. 42", or the book alone where no number was read.
-    static func title(book: String, page: String?) -> String {
-        guard let page else { return book }
-        return String(localized: "\(book) · p. \(page)")
+    /// A scanned page, read: its picture, its lines of text and its printed number.
+    struct ScannedPage {
+        let image: UIImage
+        let lines: [PagePictureReader.Line]
+        let number: String?
+    }
+
+    /// "Thinking, Fast and Slow · p. 42", "… · pp. 42–45" from the first and last numbers
+    /// read, else "… · 3 pages", or the book alone for one page with no number.
+    static func title(book: String, pages: [String?], count: Int) -> String {
+        let numbers = pages.compactMap { $0 }
+        if let first = numbers.first, let last = numbers.last {
+            return first == last ? String(localized: "\(book) · p. \(first)") : String(localized: "\(book) · pp. \(first)–\(last)")
+        }
+        return count > 1 ? String(localized: "\(book) · \(count) pages") : book
+    }
+
+    /// A name the file system takes: no slashes or colons.
+    static func fileName(_ title: String) -> String {
+        String(title.map { "/:\\".contains($0) ? "-" : $0 }.prefix(80))
+    }
+
+    /// The pages as one PDF: each picture as a page, with its text set beneath it, unseen
+    /// but there to search and select, as a scanner's PDF has it. A book's page size.
+    static func pdf(of pages: [ScannedPage], title: String) -> Data {
+        let format = UIGraphicsPDFRendererFormat()
+        format.documentInfo = [kCGPDFContextTitle as String: title, kCGPDFContextCreator as String: "Laterwise"]
+        let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 432, height: 648), format: format)
+        return renderer.pdfData { context in
+            for page in pages {
+                let size = page.image.size
+                // Six inches wide, as tall as the page is.
+                let width: CGFloat = 432
+                let height = width * size.height / max(size.width, 1)
+                let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+                context.beginPage(withBounds: bounds, pageInfo: [:])
+                for line in page.lines where !line.text.isEmpty {
+                    let box = CGRect(
+                        x: line.left * width, y: line.top * height,
+                        width: max(line.right - line.left, 0) * width, height: line.height * height
+                    )
+                    let font = UIFont.systemFont(ofSize: max(box.height * 0.8, 1))
+                    NSAttributedString(string: line.text, attributes: [.font: font, .foregroundColor: UIColor.black])
+                        .draw(at: box.origin)
+                }
+                // The picture over its text: what's seen is the page as scanned.
+                page.image.draw(in: bounds)
+            }
+        }
     }
 
     /// The page as a JPEG no larger than `longestSide`: clear to read, a few hundred KB.

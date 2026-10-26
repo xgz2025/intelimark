@@ -34,6 +34,17 @@
         }
       }
     },
+    "%@ · %lld pages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 页"
+          }
+        }
+      }
+    },
     "%@ · %lld saves" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -63,6 +74,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · 第 %2$@ 页"
+          }
+        }
+      }
+    },
+    "%@ · pp. %@–%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 第 %2$@–%3$@ 页"
           }
         }
       }
@@ -316,6 +338,17 @@
         }
       }
     },
+    "^[%lld page](inflect: true), saved together as one item: a PDF you can search, titled with the page numbers printed on them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 页，合为一项保存：一份可搜索的 PDF，以页面上印的页码命名。"
+          }
+        }
+      }
+    },
     "^[%lld page](inflect: true). Each is saved on its own, titled with its page number when it's printed on the page." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -378,6 +411,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一次查看分组中所有商品的价格，并将不同商店的同一商品放在一起比较。"
+          }
+        }
+      }
+    },
+    "A line after what you share in Messages, Mail or a chat app, with where to get Laterwise. Never on a link you copy or a file you AirDrop or save." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在信息、邮件或聊天 App 中分享时，在后面附上一行，说明从哪里获取 Laterwise。复制链接、隔空投送或存储文件时不会附上。"
           }
         }
       }
@@ -701,6 +745,17 @@
         }
       }
     },
+    "Add “Saved with Laterwise”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附上“用 Laterwise 保存”"
+          }
+        }
+      }
+    },
     "Address" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -895,6 +950,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这些信息由 Apple 智能从项目的文字中读取，使用前请核对。"
+          }
+        }
+      }
+    },
+    "Apple Maps knows no shops right here. Type the shop's name." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 地图在这里找不到商店。请输入商店名称。"
           }
         }
       }
@@ -1636,6 +1702,17 @@
         }
       }
     },
+    "Couldn't find where you are." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确定你的位置。"
+          }
+        }
+      }
+    },
     "Couldn't read a price there. Tap the price itself, or type it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1962,6 +2039,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "永久删除…"
+          }
+        }
+      }
+    },
+    "Delete Screenshots from Photos Too?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也从照片中删除截屏吗？"
           }
         }
       }
@@ -2868,6 +2956,17 @@
         }
       }
     },
+    "Hide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        }
+      }
+    },
     "Highlight" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3601,6 +3700,17 @@
         }
       }
     },
+    "Location is off for Laterwise, so shops nearby can't be listed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise 的定位已关闭，无法列出附近的商店。"
+          }
+        }
+      }
+    },
     "Looking for screenshots…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3905,6 +4015,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将所选项目移到废纸篓"
+          }
+        }
+      }
+    },
+    "Move to the Trash, and delete it from Photos too if you want" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到废纸篓，也可以同时从照片中删除"
           }
         }
       }
@@ -6142,6 +6263,17 @@
         }
       }
     },
+    "Saved with Laterwise" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Laterwise 保存"
+          }
+        }
+      }
+    },
     "Saves a link or some text to Laterwise, as if you had shared it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6237,6 +6369,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "截屏"
+          }
+        }
+      }
+    },
+    "Screenshots among them are still in Photos. Photos asks you to confirm, and keeps them in Recently Deleted for 30 days." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中的截屏仍在照片中。照片会请你确认，并在“最近删除”中保留 30 天。"
           }
         }
       }
@@ -6461,6 +6604,28 @@
         }
       }
     },
+    "Share as Card…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享为卡片…"
+          }
+        }
+      }
+    },
+    "Share it, or a card of it for where links don't show well" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享它，或在链接显示不佳的地方分享它的卡片"
+          }
+        }
+      }
+    },
     "Share Laterwise" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6479,6 +6644,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共享…"
+          }
+        }
+      }
+    },
+    "Sharing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享"
           }
         }
       }
@@ -6769,6 +6945,17 @@
         }
       }
     },
+    "supermarket" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超市"
+          }
+        }
+      }
+    },
     "Support" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6963,6 +7150,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "图片中的文字"
+          }
+        }
+      }
+    },
+    "Text on the Pages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页面上的文字"
           }
         }
       }

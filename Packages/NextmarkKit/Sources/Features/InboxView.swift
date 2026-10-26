@@ -120,10 +120,19 @@ struct ItemSelectionList<Header: View>: View {
     let items: [ItemRecord]
     let services: LibraryServices
     let date: (ItemRecord) -> Date
+    /// By the day they're from (Later, Done); else as given (search results, best first).
+    var byDay = true
     @ViewBuilder let header: () -> Header
     @State private var selection = Set<String>()
     @State private var isSelecting = false
     @State private var showsAddToGroup = false
+    /// Screenshots still in Photos on their way to the Trash: from Photos too?
+    @State private var trashing: [ItemRecord] = []
+    @Environment(\.screenshotRescue) private var rescue
+
+    private var sections: [DaySection<ItemRecord>] {
+        byDay ? DaySection.sections(of: items, date: date) : [DaySection(id: 0, title: "", items: items)]
+    }
 
     /// Done items are brought back; everything else is finished.
     private var showsDoneItems: Bool {
@@ -140,7 +149,7 @@ struct ItemSelectionList<Header: View>: View {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                     header()
                         .padding(.horizontal, 20)
-                    ForEach(DaySection.sections(of: items, date: date)) { section in
+                    ForEach(sections) { section in
                         Section {
                             ForEach(section.items) { item in
                                 StackRow {
@@ -158,13 +167,15 @@ struct ItemSelectionList<Header: View>: View {
                                 }
                             }
                         } header: {
-                            Text(section.title)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 6)
-                                .background(.background)
+                            if byDay {
+                                Text(section.title)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 20)
+                                    .padding(.vertical, 6)
+                                    .background(.background)
+                            }
                         }
                     }
                 }
@@ -194,13 +205,41 @@ struct ItemSelectionList<Header: View>: View {
         .sheet(isPresented: $showsAddToGroup) {
             AddToGroupSheet(itemIDs: Array(selection), services: services)
         }
+        .confirmationDialog(
+            "Delete Screenshots from Photos Too?",
+            isPresented: Binding(get: { !trashing.isEmpty }, set: { if !$0 { trashing = [] } }),
+            titleVisibility: .visible
+        ) {
+            Button("Move to Trash and Delete from Photos", role: .destructive) { trash(trashing, alsoFromPhotos: true) }
+            Button("Move to Trash Only") { trash(trashing, alsoFromPhotos: false) }
+            Button("Cancel", role: .cancel) { trashing = [] }
+        } message: {
+            Text("Screenshots among them are still in Photos. Photos asks you to confirm, and keeps them in Recently Deleted for 30 days.")
+        }
+    }
+
+    /// To the Trash; a screenshot still in Photos asks first whether to delete it there too.
+    private func moveToTrash(_ chosen: [ItemRecord]) {
+        if rescue != nil, chosen.contains(where: { $0.sourceAssetID != nil }) {
+            trashing = chosen
+        } else {
+            changeStatus(.trashed, of: chosen, using: services.items)
+        }
+    }
+
+    private func trash(_ chosen: [ItemRecord], alsoFromPhotos: Bool) {
+        let screenshots = chosen.filter { $0.sourceAssetID != nil }
+        let others = chosen.filter { $0.sourceAssetID == nil }
+        trashScreenshots(screenshots, alsoFromPhotos: alsoFromPhotos, services: services, rescue: rescue)
+        if !others.isEmpty { changeStatus(.trashed, of: others, using: services.items) }
+        trashing = []
     }
 
     #if !os(macOS)
     @ViewBuilder
     private func rows(selectable: Bool) -> some View {
-        ForEach(DaySection.sections(of: items, date: date)) { section in
-            Section(section.title) {
+        ForEach(sections) { section in
+            Section {
                 ForEach(section.items, id: \.listID) { item in
                     if selectable {
                         ItemRow(item: item).tag(item.id)
@@ -222,12 +261,14 @@ struct ItemSelectionList<Header: View>: View {
                             .swipeActions(edge: .trailing) {
                                 // Red by tint, not the destructive role: with the role, the icon takes the red of the background.
                                 Button("Trash", systemImage: "trash") {
-                                    changeStatus(.trashed, of: [item], using: services.items)
+                                    moveToTrash([item])
                                 }
                                 .tint(.red)
                             }
                     }
                 }
+            } header: {
+                if byDay { Text(section.title) }
             }
         }
     }
@@ -295,7 +336,11 @@ struct ItemSelectionList<Header: View>: View {
     private func apply(_ status: ItemStatus) {
         let chosen = items.filter { selection.contains($0.id) }
         guard !chosen.isEmpty else { return }
-        changeStatus(status, of: chosen, using: services.items)
+        if status == .trashed {
+            moveToTrash(chosen)
+        } else {
+            changeStatus(status, of: chosen, using: services.items)
+        }
         endSelecting()
     }
 

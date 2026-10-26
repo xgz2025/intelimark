@@ -67,13 +67,20 @@ public enum ShareItemLoader {
                 }
             }
         }
-        // Still no link, text or file: the link in the item's own words, as Safari gives them.
+        // Still no link, text or file: the item's own words, as Safari gives them. Text
+        // selected on a page and shared from the Mac's context menu comes only this way,
+        // with no attachment; a link alone among them is the link.
         if content.isEmpty {
             for case let item as NSExtensionItem in inputItems {
-                if let text = item.attributedContentText?.string, let link = SharedText.firstLink(in: text) {
+                guard let text = item.attributedContentText?.string.trimmingCharacters(in: .whitespacesAndNewlines),
+                      !text.isEmpty
+                else { continue }
+                if let link = SharedText.firstLink(in: text), text == link.absoluteString {
                     content.url = link
-                    break
+                } else {
+                    content.appendText(String(text.prefix(maxInlineTextCharacters)))
                 }
+                break
             }
         }
         content.promoteLinkText()

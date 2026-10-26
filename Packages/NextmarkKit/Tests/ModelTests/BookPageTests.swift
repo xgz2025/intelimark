@@ -18,6 +18,9 @@ struct BookPageTests {
         #expect(BookPage.pageNumber(in: ["— 117 —", "Some text", "more text"]) == "117")
         #expect(BookPage.pageNumber(in: ["正文第一行", "正文第二行", "第 88 页"]) == "88")
         #expect(BookPage.pageNumber(in: ["Page 9", "text"]) == "9")
+        // A running head with its chapter: the number after it.
+        #expect(BookPage.pageNumber(in: ["依恋 第5章 193", "同步性对话（Oppenheim, Koren-Kaire, & Sagi-Schwartz, 2007）", "正文"]) == "193")
+        #expect(BookPage.pageNumber(in: ["Chapter 12", "text", "more text"]) == nil)
     }
 
     @Test func aYearOrAFigureIsNoPageNumber() {

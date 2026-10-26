@@ -40,8 +40,10 @@ struct SearchView: View {
     private var request: Request { Request(text: text, filters: filters, revision: revision) }
 
     var body: some View {
-        List(results) { item in
-            ItemLinkRow(item: item, services: services)
+        // Best match first; Select to finish, group or trash several at once (a screenshot
+        // from Photos too, if wanted).
+        ItemSelectionList(items: results, services: services, date: \.createdAt, byDay: false) {
+            EmptyView()
         }
         .overlay { emptyState }
         .safeAreaInset(edge: .top, spacing: 0) {

@@ -56,7 +56,8 @@ struct PassageSheet: View {
                         .disabled(trimmed.isEmpty)
                 }
             }
-            .onAppear { if passage.isEmpty { passage = item.ocrText ?? "" } }
+            // A picture's text, or a book scan's pages' (a PDF's).
+            .onAppear { if passage.isEmpty { passage = item.ocrText ?? item.contentText ?? "" } }
         }
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 420)

@@ -18,16 +18,21 @@ import Model
 /// page wouldn't do: its text is the page's text, pictures and odd fonts included.
 public enum PagePictureReader {
     /// A line of text in the picture: its words, its height (the type's size) and where
-    /// its top is, both as fractions of the picture's height.
+    /// its top is, both as fractions of the picture's height; where it starts and ends
+    /// across, as fractions of its width (both 0 when not known).
     public struct Line: Sendable, Equatable {
         public var text: String
         public var height: Double
         public var top: Double
+        public var left: Double
+        public var right: Double
 
-        public init(text: String, height: Double, top: Double) {
+        public init(text: String, height: Double, top: Double, left: Double = 0, right: Double = 0) {
             self.text = text
             self.height = height
             self.top = top
+            self.left = left
+            self.right = right
         }
     }
 
@@ -85,13 +90,14 @@ extension PagePictureReader {
 
     /// A picture's lines of text, each with its size and where it is, top to bottom.
     public static func lines(picture data: Data) async -> [Line] {
-        let request = VisionImageAnalyzer.textRequest()
-        guard let observations = try? await request.perform(on: data) else { return [] }
+        guard let observations = try? await VisionImageAnalyzer.recognizedText({ try await $0.perform(on: data) }) else { return [] }
         return observations.compactMap { observation -> Line? in
             guard let text = observation.topCandidates(1).first?.string else { return nil }
             // Vision measures from the bottom: the top is one less the box's far edge.
             let box = observation.boundingBox.cgRect
-            return Line(text: text, height: Double(box.height), top: Double(1 - box.maxY))
+            return Line(
+                text: text, height: Double(box.height), top: Double(1 - box.maxY), left: Double(box.minX), right: Double(box.maxX)
+            )
         }
         .sorted { $0.top < $1.top }
     }
@@ -104,8 +110,7 @@ extension PagePictureReader {
 
     /// The lines of text in a picture, as recognized on this device.
     public static func recognizedLines(picture data: Data) async -> [String] {
-        let request = VisionImageAnalyzer.textRequest()
-        guard let observations = try? await request.perform(on: data) else { return [] }
+        guard let observations = try? await VisionImageAnalyzer.recognizedText({ try await $0.perform(on: data) }) else { return [] }
         return observations.compactMap { $0.topCandidates(1).first?.string }
     }
 }

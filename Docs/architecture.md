@@ -691,6 +691,15 @@ Third-party dependencies: **GRDB** only. Everything else is first-party.
   control, Quick Look on attachments, drag items out as URLs/files.
 - Item detail renders by kind (link card, image with description and OCR
   toggle, PDF page with highlight, product card…).
+- Any size, any shape: iPhone, iPad, Mac windows and iPhone Duo, folded and open,
+  resized live. Layout follows the space the view has (size classes,
+  `GridItem(.adaptive)` columns), never the device: no `UIScreen.main`, no
+  `userInterfaceIdiom` or orientation checks, and a `.regular` width isn't taken to
+  mean iPad. The split view shows its sidebar wherever the width allows (an open
+  iPhone Duo) and collapses to a stack where it doesn't. Every orientation is
+  supported on iPhone as on iPad. Built with the iOS 27.1 SDK (Xcode 27.1), the app
+  fills iPhone Duo's inner display edge to edge with its bars below the status bar;
+  check new screens in the iPhone Duo simulator in every pose.
 
 ---
 

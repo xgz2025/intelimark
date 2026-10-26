@@ -286,33 +286,56 @@ which can't show it, says so (the app keeps the allowance in the App Group).
 
 + › Scan Book Pages… opens the system's document scanner (`DocumentScanner`), which
 finds each page, straightens it and takes as many as are scanned. The Save sheet asks
-for the book (the last one, and the others scanned, a tap away) and why. Each page is
-an item of its own, titled "Book · p. 42" (`BookPage.pageNumber` reads the number
-printed at its foot or head on the device) in the book's own group (📖,
-`GroupRepository.bookGroup`). Pages are kept in Laterwise only, not in Photos, as
-JPEGs at most 2,400 pixels on their longest side: readable zoomed in, a few hundred KB.
-Their text is read as any picture's, for search. "Save a Passage…" on a page keeps part
-of its text as a quote of its own, with where it's from, in the same book's group.
+for the book (the last one, and the others scanned, a tap away) and why. One scan is
+one item, however many pages it has: a passage or a chapter kept to read or refer to,
+not ten rows in Later. Its pages are saved together as a PDF (`BookPageSheet.pdf`): each
+page's picture, at most 2,400 pixels on its longest side, with the text read from it on
+the device set unseen beneath it, so the PDF can be searched and its text selected, as
+a scanner's PDF can. It's titled by the book and the pages' printed numbers ("Book · pp.
+192–195", `BookPage.pageNumber` reading each page's foot or head, running heads with a
+chapter's number too) and kept in the book's own group (📖, `GroupRepository.bookGroup`),
+with the book's other scans. Pages are kept in Laterwise only, not in Photos. "Text on
+the Pages" shows what was read; "Save a Passage…" keeps part of it as a quote of its
+own, with where it's from, in the same book's group.
+
+Text is read in its own language (`VisionImageAnalyzer.recognizedText`): read once in
+the person's languages, and again with the language most of it is in first when that's
+another (`TextLanguage.dominant`: Chinese, Japanese, Korean by their scripts; German,
+French, Spanish and other Latin-script languages by their words). Vision reads a
+language best first among those it's given: a Chinese page read with English first
+comes out wrong ("简老行对话" for "同步性对话").
 
 The book can be named by its barcode: Scan the Barcode (the camera reading EAN-13
 live, `ISBNScanner`), or a back cover among the pages scanned, gives its ISBN
 (`ISBN.normalized`, checked by its check digit), which is looked up on Open Library,
-then Google Books (`BookLookup`). Only the ISBN is sent, and only then. The title found
-fills the Book field, with its author and publisher shown under it.
+then Google Books, then Apple Books (`BookLookup`); a Chinese book's (978-7…) is looked
+up on Douban first, which knows nearly every book published in China and is reachable
+there, where Google Books isn't. Each is given six seconds. Only the ISBN is sent, and
+only then. The title found fills the Book field, with its author and publisher shown
+under it.
 
 ## Price tags (iPhone and iPad)
 
 + › Scan Price Tag… takes one photo of a shelf's price tag (`PriceTagCamera`). It's read
-on the device (`ShelfTag.read`): the price is the amount in the largest type that isn't
-a unit price ("$1.17 per kg", "单价"), the price it was ("Was"), a saving or a member's
-price; one with no sign is in the region's currency. The name is the first line of
-words (and a second in the same type); the barcode is the one the camera reads, or the
-12 or 13 digits printed under it, with its check digit right (an ISBN isn't a product).
-All of it is shown to check before saving.
+on the device (`ShelfTag.read`), in English, Chinese, Japanese, German, French and
+Spanish: the price is the amount in the largest type that isn't a unit price ("$1.17
+per kg", "Grundpreis 1 l = 1,19 €", "Prix au kg", "Precio por litro", "100mlあたり",
+"单价"), the price it was ("Was", "statt", "au lieu de", "antes", "原价"), a saving, a
+member's, multi-buy ("2 für 3 €", "2 por 12 €") or deposit price; one labelled as the
+price counts for more ("零售价", "PVP", "Preis", "Prix"); in Japan the price with tax
+("税込") is the one paid. Cents set small beside the whole amount ("1" and "19") are its
+cents; a weight ("500 g") is never a price. The currency is the price's sign's, else a
+sign elsewhere on the tag, else the region's. The name is a labelled one ("品名：…",
+"Bezeichnung: …"), else the first line of the tag's larger type, not a banner ("SALE",
+"OFERTA", "特价") or a field (its origin, size or code). The barcode is the one the
+camera reads, or the 12 or 13 digits printed under it, with its check digit right (an
+ISBN isn't a product). All of it is shown to check before saving.
 
-The shop is picked from Apple Maps' points of interest within 150 m
-(`NearbyShops`, location while in use, asked for only here and not kept), or from the
-shops tags were scanned in before (`shelfShops`), or typed.
+The shop is picked from Apple Maps' shops within 200 m, else any place it knows there,
+else a search for a supermarket (`ShopLocator`: location while in use, asked for only
+here and not kept; one fix, waited for only once it's allowed), or from the shops tags
+were scanned in before (`shelfShops`), or typed. Where location is off, the sheet says
+so, with Settings a tap away.
 
 Saved, it's a product item of its own (an image whose `typedFields.product` is the
 person's: `origin: .user`, with `barcode`), the photo kept in Laterwise only, at most
@@ -322,3 +345,14 @@ second item: Update adds today's price to its history. The same barcode in anoth
 shop is the same product (`ProductMatching`), so the two join a comparison group, as
 links do (comparing is Pro; saving is free). A tag has no page to check: its price
 changes only when its tag is scanned again.
+
+## Sharing
+
+Sharing an item sends the thing itself, whole: its link (which messaging apps preview)
+or its file. Where a message has room for words (Messages, Mail, a chat app), one line
+follows it: "Saved with Laterwise", with the App Store link (`SharedFrom`); not with a
+link copied, AirDropped, added to the Reading List or saved to Files. Settings ›
+Sharing turns it off. "Share as Card…" draws the item as a picture (`ShareCard`: its
+picture, title, price or words, where it's from, and a small Laterwise mark) for where
+links don't preview well (WeChat Moments, a story), shared with its link. Nothing is
+uploaded: no one needs Laterwise to see what was shared.

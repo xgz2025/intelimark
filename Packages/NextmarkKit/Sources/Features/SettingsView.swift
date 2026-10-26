@@ -33,6 +33,7 @@ public struct SettingsView: View {
     @AppStorage(SyncSettings.Key.originals) private var syncOriginals = true
     @AppStorage(SyncSettings.Key.lastSyncedAt) private var lastSyncedAt: Double = 0
     @AppStorage(SyncSettings.Key.status) private var syncStatus = ""
+    @AppStorage(SharedFrom.attributionKey) private var addsSharedFrom = true
     @State private var isSyncing = false
     @State private var showsPaywall = false
     @State private var showsAcknowledgements = false
@@ -161,6 +162,13 @@ public struct SettingsView: View {
                 }
             }
             #endif
+            Section {
+                Toggle("Add “Saved with Laterwise”", isOn: $addsSharedFrom)
+            } header: {
+                Text("Sharing")
+            } footer: {
+                Text("A line after what you share in Messages, Mail or a chat app, with where to get Laterwise. Never on a link you copy or a file you AirDrop or save.")
+            }
             #if DEBUG
             DebugSection()
             #endif

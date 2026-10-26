@@ -40,19 +40,37 @@ public struct VisionImageAnalyzer: ImageAnalyzing {
     public init() {}
 
     public func analyze(imageAt url: URL) async throws -> ImageAnalysis {
-        let textRequest = Self.textRequest()
-        let text = try await textRequest.perform(on: url)
+        let text = try await Self.recognizedText { try await $0.perform(on: url) }
         let labels = (try? await ClassifyImageRequest().perform(on: url)) ?? []
         let barcodes = (try? await DetectBarcodesRequest().perform(on: url)) ?? []
         return Self.analysis(text: text, labels: labels, barcodes: barcodes)
     }
 
     public func analyze(imageData data: Data) async throws -> ImageAnalysis {
-        let textRequest = Self.textRequest()
-        let text = try await textRequest.perform(on: data)
+        let text = try await Self.recognizedText { try await $0.perform(on: data) }
         let labels = (try? await ClassifyImageRequest().perform(on: data)) ?? []
         let barcodes = (try? await DetectBarcodesRequest().perform(on: data)) ?? []
         return Self.analysis(text: text, labels: labels, barcodes: barcodes)
+    }
+
+    /// A picture's text, read in its own language: once in the person's languages, then,
+    /// when most of what was read is in another (a Chinese book on an English iPhone, a
+    /// German price tag), again with that language first. Vision reads a language best
+    /// first among those asked for, correcting its words as that language spells them.
+    public static func recognizedText(
+        _ perform: (RecognizeTextRequest) async throws -> [RecognizedTextObservation]
+    ) async throws -> [RecognizedTextObservation] {
+        let request = textRequest()
+        let observations = try await perform(request)
+        let text = observations.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+        guard let language = TextLanguage.dominant(in: text),
+              let lead = request.recognitionLanguages.first, !TextLanguage.isSame(lead, as: language)
+        else { return observations }
+        var again = textRequest(preferred: [language] + Locale.preferredLanguages)
+        // Not guessed again: it's known now.
+        again.automaticallyDetectsLanguage = false
+        guard let reread = try? await perform(again), !reread.isEmpty else { return observations }
+        return reread
     }
 
     /// Reads text in the person's languages as well as English: a Chinese receipt,

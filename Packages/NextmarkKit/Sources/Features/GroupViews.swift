@@ -614,24 +614,27 @@ struct SuggestionsView: View {
     var body: some View {
         let shown = self.shown
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 14) {
                 if !suggestions.isEmpty, query.isEmpty {
                     Text("Saves that seem to belong together. Keep a group to follow it in the sidebar, or dismiss it.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 4)
                 }
-                ForEach(shown) { suggestion in
-                    SuggestionCard(suggestion: suggestion, query: query) {
-                        keep(suggestion.id)
-                    } onDismiss: {
-                        dismissSuggestion(suggestion.id)
+                // As many columns as the window has room for: one on a phone, two or
+                // three on a Mac or an unfolded iPhone Duo, never a narrow strip.
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 320, maximum: 640), spacing: 16, alignment: .top)], alignment: .leading, spacing: 16) {
+                    ForEach(shown) { suggestion in
+                        SuggestionCard(suggestion: suggestion, query: query) {
+                            keep(suggestion.id)
+                        } onDismiss: {
+                            dismissSuggestion(suggestion.id)
+                        }
                     }
                 }
             }
             .padding()
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .overlay {
             if loaded, suggestions.isEmpty {
@@ -716,6 +719,7 @@ private struct SuggestionCard: View {
             }
             .controlSize(.small)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .background(.fill.quinary, in: .rect(cornerRadius: 16, style: .continuous))
         .contextMenu {

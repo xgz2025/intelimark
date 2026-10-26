@@ -56,55 +56,118 @@ struct PriceTagCamera: UIViewControllerRepresentable {
 }
 
 /// The shops around the person, from Apple Maps: what a price tag was most likely
-/// photographed in. The location is asked for only here, while it's in use, and isn't kept.
-enum NearbyShops {
-    /// How far a shop may be, in meters: the one the person is standing in.
-    static let radius: CLLocationDistance = 150
+/// photographed in. The location is asked for only here, while it's in use, and isn't
+/// kept. Asked for once; a fix waited for only once it's allowed.
+@MainActor @Observable
+final class ShopLocator: NSObject, CLLocationManagerDelegate {
+    enum State: Equatable {
+        case idle, asking, locating
+        /// Location is off for Laterwise, or for the device.
+        case denied
+        case found([String])
+        /// Located, but Apple Maps knows no shop around.
+        case none
+        /// No fix in time (indoors, say).
+        case failed
+    }
 
-    /// The names of the shops nearby, the nearest first; none without the location.
-    @MainActor
-    static func names(limit: Int = 6) async -> [String] {
-        let session = CLServiceSession(authorization: .whenInUse)
-        defer { session.invalidate() }
-        guard let here = await location() else { return [] }
+    private(set) var state = State.idle
+    @ObservationIgnored private let manager = CLLocationManager()
+    @ObservationIgnored private var timeout: Task<Void, Never>?
+
+    /// How far a shop may be, in meters: the one the person is standing in.
+    static let radius: CLLocationDistance = 200
+
+    var names: [String] {
+        if case .found(let names) = state { return names }
+        return []
+    }
+
+    func start() {
+        guard state == .idle || state == .failed else { return }
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        respond(to: manager.authorizationStatus)
+    }
+
+    private func respond(to status: CLAuthorizationStatus) {
+        switch status {
+        case .notDetermined:
+            state = .asking
+            manager.requestWhenInUseAuthorization()
+        case .authorizedWhenInUse, .authorizedAlways:
+            guard state == .idle || state == .asking || state == .failed else { return }
+            state = .locating
+            manager.requestLocation()
+            timeout?.cancel()
+            timeout = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(20))
+                guard !Task.isCancelled, let self, self.state == .locating else { return }
+                self.manager.stopUpdatingLocation()
+                self.state = .failed
+            }
+        default:
+            state = .denied
+        }
+    }
+
+    private func located(_ here: CLLocationCoordinate2D) {
+        guard state == .locating else { return }
+        timeout?.cancel()
+        Task {
+            let names = await Self.shops(around: here)
+            state = names.isEmpty ? .none : .found(names)
+        }
+    }
+
+    private func failed(_ error: any Error) {
+        // Not known yet: Core Location keeps trying.
+        if (error as? CLError)?.code == .locationUnknown { return }
+        guard state == .locating else { return }
+        timeout?.cancel()
+        state = (error as? CLError)?.code == .denied ? .denied : .failed
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        Task { @MainActor in self.respond(to: status) }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let here = locations.last?.coordinate else { return }
+        Task { @MainActor in self.located(here) }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
+        Task { @MainActor in self.failed(error) }
+    }
+
+    /// The names of the shops around, the nearest first: the kinds that sell what tags
+    /// price, else any place Apple Maps knows there, else a search for a supermarket.
+    static func shops(around here: CLLocationCoordinate2D, limit: Int = 8) async -> [String] {
         let center = CLLocation(latitude: here.latitude, longitude: here.longitude)
-        let request = MKLocalPointsOfInterestRequest(center: here, radius: radius)
-        request.pointOfInterestFilter = MKPointOfInterestFilter(including: [
+        let shopping = MKLocalPointsOfInterestRequest(center: here, radius: radius)
+        shopping.pointOfInterestFilter = MKPointOfInterestFilter(including: [
             .store, .foodMarket, .bakery, .pharmacy, .cafe,
         ])
-        guard let response = try? await MKLocalSearch(request: request).start() else { return [] }
+        var items = (try? await MKLocalSearch(request: shopping).start())?.mapItems ?? []
+        if items.isEmpty {
+            items = (try? await MKLocalSearch(request: MKLocalPointsOfInterestRequest(center: here, radius: radius)).start())?.mapItems ?? []
+        }
+        if items.isEmpty {
+            let search = MKLocalSearch.Request()
+            search.naturalLanguageQuery = String(localized: "supermarket")
+            search.region = MKCoordinateRegion(center: here, latitudinalMeters: 1000, longitudinalMeters: 1000)
+            search.resultTypes = .pointOfInterest
+            items = (try? await MKLocalSearch(request: search).start())?.mapItems ?? []
+        }
         var names: [String] = []
-        let nearest = response.mapItems.sorted { $0.location.distance(from: center) < $1.location.distance(from: center) }
-        for item in nearest {
+        for item in items.sorted(by: { $0.location.distance(from: center) < $1.location.distance(from: center) }) {
             guard let name = item.name, !names.contains(name) else { continue }
             names.append(name)
             if names.count == limit { break }
         }
         return names
-    }
-
-    /// Where the person is, waiting a few seconds at most; nil when it isn't allowed.
-    private static func location() async -> CLLocationCoordinate2D? {
-        await withTaskGroup(of: CLLocationCoordinate2D?.self) { group in
-            group.addTask {
-                do {
-                    for try await update in CLLocationUpdate.liveUpdates() {
-                        if update.authorizationDenied || update.authorizationDeniedGlobally || update.authorizationRestricted {
-                            return nil
-                        }
-                        if let location = update.location { return location.coordinate }
-                    }
-                } catch {}
-                return nil
-            }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(12))
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
-        }
     }
 }
 
@@ -124,9 +187,8 @@ struct PriceTagSheet: View {
     @State private var currency = Locale.current.currency?.identifier
     @State private var barcode: String?
     @State private var shop = ""
-    @State private var nearby: [String] = []
+    @State private var locator = ShopLocator()
     @State private var recent: [String] = []
-    @State private var isLocating = false
     @State private var match: ItemRecord?
     @State private var intent: Intent? = .buy
     @State private var isSaving = false
@@ -234,6 +296,10 @@ struct PriceTagSheet: View {
             .interactiveDismissDisabled(isSaving)
             .task { await read() }
             .task { await findShops() }
+            // Standing in a shop: it's the one, more likely than the last one.
+            .onChange(of: locator.names) { _, names in
+                if let here = names.first, shop.isEmpty || shop == recent.first { shop = here }
+            }
             // The product saved from this shop before: re-checked as the fields change.
             .task(id: MatchKey(name: trimmedName, shop: trimmedShop, barcode: barcode)) {
                 try? await Task.sleep(for: .milliseconds(300))
@@ -256,18 +322,12 @@ struct PriceTagSheet: View {
     /// The shops around, then the ones tags were scanned in before.
     @ViewBuilder
     private var shopChoices: some View {
-        let choices = (nearby.map { ($0, "location.fill") } + recent.map { ($0, "clock") })
+        let choices = (locator.names.map { ($0, "location.fill") } + recent.map { ($0, "clock") })
             .filter { $0.0.localizedCaseInsensitiveCompare(trimmedShop) != .orderedSame }
         let unique = choices.reduce(into: [(String, String)]()) { kept, choice in
             if !kept.contains(where: { $0.0.localizedCaseInsensitiveCompare(choice.0) == .orderedSame }) { kept.append(choice) }
         }
-        if isLocating {
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("Finding shops nearby…").foregroundStyle(.secondary)
-            }
-            .font(.callout)
-        }
+        locationStatus
         if !unique.isEmpty {
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(Array(unique.prefix(8)), id: \.0) { choice in
@@ -327,13 +387,49 @@ struct PriceTagSheet: View {
     }
 
     private func findShops() async {
+        locator.start()
         recent = (try? await services.items.shelfShops()) ?? []
         if shop.isEmpty, let last = recent.first { shop = last }
-        isLocating = true
-        nearby = await NearbyShops.names()
-        isLocating = false
-        // Standing in a shop: it's the one, more likely than the last one.
-        if let here = nearby.first, shop.isEmpty || shop == recent.first { shop = here }
+    }
+
+    /// Where finding the shops around is at, and what to do when it can't.
+    @ViewBuilder
+    private var locationStatus: some View {
+        switch locator.state {
+        case .asking, .locating:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Finding shops nearby…").foregroundStyle(.secondary)
+            }
+            .font(.callout)
+        case .denied:
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Location is off for Laterwise, so shops nearby can't be listed.", systemImage: "location.slash")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        case .none:
+            Label("Apple Maps knows no shops right here. Type the shop's name.", systemImage: "mappin.slash")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        case .failed:
+            HStack {
+                Label("Couldn't find where you are.", systemImage: "location.slash")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Try Again") { locator.start() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+        case .idle, .found:
+            EmptyView()
+        }
     }
 
     private func save() {

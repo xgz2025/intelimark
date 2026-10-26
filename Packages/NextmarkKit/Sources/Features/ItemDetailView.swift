@@ -32,9 +32,11 @@ struct ItemDetailView: View {
     @State private var showsFullText = false
     @State private var showsRecognizedText = false
     @State private var showsShare = false
+    /// The item drawn as a card, to share where links don't preview well.
+    @State private var card: URL?
+    @State private var showsCardShare = false
     @State private var showsRename = false
     @State private var showsFieldsEditor = false
-    @State private var confirmsScreenshotTrash = false
     @State private var showsReminder = false
     @State private var showsPassage = false
     @State private var showsReminderPaywall = false
@@ -137,16 +139,28 @@ struct ItemDetailView: View {
 
             foundInText(item)
 
-            if item.kind == .image, let recognized = item.ocrText?.trimmingCharacters(in: .whitespacesAndNewlines),
-               !recognized.isEmpty {
+            if let recognized = recognizedText(of: item) {
+                // Not a disclosure group: on the Mac its text keeps to a narrow column.
                 Section {
-                    DisclosureGroup("Text in the Picture", isExpanded: $showsRecognizedText) {
-                        longText(recognized)
+                    if showsRecognizedText {
+                        longText(recognized.text)
                             .font(.callout)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     // A book page's passage worth keeping, as a quote of its own.
                     Button("Save a Passage…", systemImage: "text.quote") { showsPassage = true }
                         .help(Text("Keep part of this text as a quote, with the page it's from"))
+                } header: {
+                    HStack {
+                        Text(recognized.title)
+                        Spacer()
+                        Button(showsRecognizedText ? LocalizedStringKey("Hide") : "Show") {
+                            withAnimation { showsRecognizedText.toggle() }
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.footnote)
+                        .textCase(nil)
+                    }
                 }
             }
 
@@ -229,10 +243,6 @@ struct ItemDetailView: View {
             itemID: item.id, title: Self.isToRead(item) ? ReadReminder.actionTitle : String(localized: "Come back to it"),
             services: services, isPresented: $showsReminder, showsPaywall: $showsReminderPaywall
         )
-        .screenshotTrashDialog(isPresented: $confirmsScreenshotTrash) { alsoFromPhotos in
-            trashScreenshots([item], alsoFromPhotos: alsoFromPhotos, services: services, rescue: rescue)
-            dismiss()
-        }
         // Leaving while still typing keeps the note.
         .onDisappear { saveNote() }
         .sheet(isPresented: $showsAddToGroup) {
@@ -300,18 +310,31 @@ struct ItemDetailView: View {
             }
         }
         if item.status != .trashed {
-            ToolbarItem(placement: .secondaryAction) {
-                Button(role: .destructive) {
-                    // A screenshot still in Photos: from there too, if the person wants.
-                    if item.sourceAssetID != nil, rescue != nil {
-                        confirmsScreenshotTrash = true
-                    } else {
-                        finish(item, as: .trashed)
+            if item.sourceAssetID != nil, rescue != nil {
+                // A screenshot still in Photos: from there too, if the person wants. Both
+                // choices in the bar itself: a dialog asked for from the bar's overflow
+                // menu may not show.
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button("Move to Trash and Delete from Photos", systemImage: "photo.badge.minus", role: .destructive) {
+                            trashScreenshots([item], alsoFromPhotos: true, services: services, rescue: rescue)
+                            dismiss()
+                        }
+                        Button("Move to Trash Only", systemImage: "trash") { finish(item, as: .trashed) }
+                    } label: {
+                        Label("Move to Trash", systemImage: "trash")
                     }
-                } label: {
-                    Label("Move to Trash", systemImage: "trash")
+                    .help(Text("Move to the Trash, and delete it from Photos too if you want"))
                 }
-                .help(Text("Move to the Trash: it leaves Later and its groups. You can restore it for 30 days."))
+            } else {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button(role: .destructive) {
+                        finish(item, as: .trashed)
+                    } label: {
+                        Label("Move to Trash", systemImage: "trash")
+                    }
+                    .help(Text("Move to the Trash: it leaves Later and its groups. You can restore it for 30 days."))
+                }
             }
         }
     }
@@ -419,6 +442,20 @@ struct ItemDetailView: View {
         return echoed ? nil : text
     }
 
+    /// The text read from a picture, or from a book's scanned pages (a PDF in a book's
+    /// group), with what to call it.
+    private func recognizedText(of item: ItemRecord) -> (title: LocalizedStringKey, text: String)? {
+        let isBookScan = item.kind == .pdf && context.groups.contains { $0.emoji == BookPage.emoji }
+        let text = item.kind == .image ? item.ocrText : isBookScan ? item.contentText : nil
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return (item.kind == .image ? "Text in the Picture" : "Text on the Pages", text)
+    }
+
+    /// Saved to read: its purpose is Read, or, with none given, Read is what it looks like.
+    static func isSavedToRead(_ item: ItemRecord) -> Bool {
+        item.intent == .read || (item.intent == nil && item.suggestedIntent == .read)
+    }
+
     /// Something to read: a page, an article or paper, a document.
     static func isToRead(_ item: ItemRecord) -> Bool {
         [.web, .article, .document].contains(item.card.style) || item.intent == .read
@@ -429,11 +466,13 @@ struct ItemDetailView: View {
     private func reminderButton(_ item: ItemRecord) -> some View {
         // Its reminder can't ring with notifications off: says so, with the way to turn them on.
         NotificationAccessRow(isNeeded: context.actions.contains { $0.isTimedReminder && ($0.remindAt ?? .distantPast) > Date() })
-        if item.status != .trashed, !context.actions.contains(where: \.isTimedReminder) {
+        // Only for what was saved to read, as the Save sheet offers it: a show or a trip
+        // has reminders of its own, a product its price watch.
+        if item.status != .trashed, Self.isSavedToRead(item), !context.actions.contains(where: \.isTimedReminder) {
             Button {
                 askForReminder()
             } label: {
-                Label(Self.isToRead(item) ? LocalizedStringKey("Remind Me to Read…") : "Remind Me…", systemImage: "bell.badge")
+                Label("Remind Me to Read…", systemImage: "bell.badge")
             }
             .help(Text("Pick a time: Laterwise reminds you then"))
         }
@@ -547,17 +586,30 @@ struct ItemDetailView: View {
                     .borderedButton(prominent: link == nil)
                     .help(Text("Quick Look"))
                 }
-                Button {
-                    showsShare = true
+                Menu {
+                    Button("Share…", systemImage: "square.and.arrow.up") { showsShare = true }
+                    Button("Share as Card…", systemImage: "photo.on.rectangle") { shareCard(item) }
                 } label: {
                     Label("Share", systemImage: "square.and.arrow.up")
                         .lineLimit(1)
                 }
                 .buttonStyle(.bordered)
-                .help(Text("Share"))
+                .help(Text("Share it, or a card of it for where links don't show well"))
             }
             .controlSize(.small)
             .sharePicker(isPresented: $showsShare, items: shared)
+            .sharePicker(isPresented: $showsCardShare, items: [card, link].compactMap { $0 })
+        }
+    }
+
+    /// The item drawn as a card (its picture, title, price or words, and a small
+    /// Laterwise mark), shared with its link.
+    private func shareCard(_ item: ItemRecord) {
+        let directory = services.itemsDirectory
+        Task {
+            guard let rendered = await ShareCard.render(item, itemsDirectory: directory) else { return }
+            card = rendered
+            showsCardShare = true
         }
     }
 
@@ -621,19 +673,6 @@ struct ItemDetailView: View {
     private func finish(_ item: ItemRecord, as status: ItemStatus) {
         changeStatus(status, of: [item], using: services.items)
         dismiss()
-    }
-}
-
-extension View {
-    /// "Delete it from Photos too?" for a screenshot moved to the Trash.
-    func screenshotTrashDialog(isPresented: Binding<Bool>, trash: @escaping (_ alsoFromPhotos: Bool) -> Void) -> some View {
-        confirmationDialog("Delete It from Photos Too?", isPresented: isPresented, titleVisibility: .visible) {
-            Button("Move to Trash and Delete from Photos", role: .destructive) { trash(true) }
-            Button("Move to Trash Only") { trash(false) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This screenshot is still in Photos. Photos asks you to confirm, and keeps it in Recently Deleted for 30 days.")
-        }
     }
 }
 

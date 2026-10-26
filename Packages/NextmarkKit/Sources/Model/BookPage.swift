@@ -40,10 +40,13 @@ public enum BookPage {
                 }
             }
         }
-        // A running head with its number at an edge ("42  THINKING, FAST AND SLOW").
+        // A running head with its number at an edge ("42  THINKING, FAST AND SLOW", "依恋 第5章 193").
         for line in edges {
             if let match = line.firstMatch(of: #/^(\d{1,4})\s{2,}\S|\S\s{2,}(\d{1,4})$/#) {
                 if let number = match.output.1 ?? match.output.2 { return String(number) }
+            }
+            if let match = line.wholeMatch(of: #/^.{0,24}(?:第\s*\d+\s*章|(?i:chapter|kapitel|chapitre|capítulo)\s*\d+)\s+(\d{1,4})$/#) {
+                return String(match.output.1)
             }
         }
         return nil
