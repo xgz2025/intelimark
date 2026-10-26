@@ -38,12 +38,12 @@ public func withTimeLimit<T: Sendable>(
             }
             // The deadline on a dispatch timer, not a task: tasks share a few threads,
             // and work that holds one while it runs (image analysis) can keep a task
-            // timer from waking until long after the limit.
-            let timer = DispatchWorkItem {
+            // timer from waking until long after the limit. Once the work is done first,
+            // the deadline finds the outcome taken and does nothing.
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + seconds) {
                 if outcome.finish(.failure(TimeLimitExceeded())) { work.cancel() }
             }
-            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + seconds, execute: timer)
-            outcome.onFinish { work.cancel(); timer.cancel() }
+            outcome.onFinish { work.cancel() }
         }
     } onCancel: {
         outcome.finish(.failure(CancellationError()))
