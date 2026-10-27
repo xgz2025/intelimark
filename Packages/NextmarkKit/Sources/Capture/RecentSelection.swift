@@ -56,14 +56,21 @@ public struct RecentSelection: Codable, Sendable, Equatable {
     }
 
     /// The same words, whatever spaces and line breaks each side put between them. A long
-    /// selection is cut when it's noted: the shared words start with what was kept.
+    /// selection is cut when it's noted: the shared words start with what was kept. Across
+    /// a page's lists and headings, Safari's words and the page's can differ a little
+    /// between (a bullet, a "[edit]"): most of its stretches the same is enough.
     func matches(_ text: String) -> Bool {
         let shared = Self.letters(text)
         let selected = Self.letters(quote.exact)
         guard !selected.isEmpty else { return false }
         if shared == selected { return true }
         let (shorter, longer) = shared.count < selected.count ? (shared, selected) : (selected, shared)
-        return longer.hasPrefix(shorter) && (shorter.count * 5 >= longer.count * 4 || shorter.count >= 1000)
+        if longer.hasPrefix(shorter), shorter.count * 5 >= longer.count * 4 || shorter.count >= 1000 { return true }
+        guard shorter.count >= 24, shorter.count * 2 >= longer.count || shorter.count >= 1000 else { return false }
+        let characters = Array(shorter)
+        let pieces = stride(from: 0, to: characters.count - 11, by: 12).prefix(80).map { String(characters[$0..<($0 + 12)]) }
+        let found = pieces.filter { longer.contains($0) }.count
+        return found * 10 >= pieces.count * 6
     }
 
     private static func letters(_ text: String) -> String {

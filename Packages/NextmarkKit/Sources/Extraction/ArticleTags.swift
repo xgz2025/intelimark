@@ -53,7 +53,8 @@ public enum ArticleTags {
         let abstract = first("citation_abstract", "dcterms.abstract", "dc.description").map(cleanedAbstract)
             ?? (scholarly ? description.map(cleanedAbstract) : nil)
         return ArticleFields(
-            headline: first("citation_title", "dc.title", "dcterms.title"),
+            // Its math as the page draws it: "𝒪(n²)", not "$\mathcal{O}(n^2)$".
+            headline: first("citation_title", "dc.title", "dcterms.title").map(MathText.unicode),
             author: authors.isEmpty ? nil : authors.joined(separator: ", "),
             publisher: first("citation_publisher", "dc.publisher") ?? siteName,
             publishedAt: date,
@@ -116,7 +117,7 @@ public enum ArticleTags {
             cleaned = String(cleaned.dropFirst(label.count)).trimmingCharacters(in: .whitespaces)
             break
         }
-        return String(cleaned.prefix(4000))
+        return String(MathText.unicode(cleaned).prefix(4000))
     }
 }
 

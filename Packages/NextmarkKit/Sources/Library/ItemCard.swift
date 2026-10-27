@@ -121,9 +121,10 @@ extension ItemRecord {
         case .pdf, .file:
             card.style = .document
             let article = fields?.article
-            if userTitle == nil, let headline = article?.headline { card.title = headline }
+            // A paper's math in symbols, as its page draws it (saved before it was).
+            if userTitle == nil, let headline = article?.headline { card.title = MathText.unicode(headline) }
             card.byline = Self.join([Self.shortAuthor(article), article?.venue ?? article?.publisher, article?.publishedAt.map(Self.day)])
-            card.snippet = Self.distinct(article?.abstract ?? summary, from: card.title)
+            card.snippet = Self.distinct((article?.abstract ?? summary).map(MathText.unicode), from: card.title)
         case .link:
             card.style = .web
             card.source = Self.breadcrumb(canonicalURL, siteName: siteName)
@@ -144,9 +145,9 @@ extension ItemRecord {
             } else if let article = fields?.article, article.author != nil || article.publishedAt != nil || article.isPaper {
                 card.style = .article
                 // A paper by its own title, as its page gives it (an AI title would retell it).
-                if article.isPaper, userTitle == nil, let headline = article.headline { card.title = headline }
+                if article.isPaper, userTitle == nil, let headline = article.headline { card.title = MathText.unicode(headline) }
                 card.byline = Self.join([Self.shortAuthor(article), article.isPaper ? article.venue : nil, article.publishedAt.map(Self.day)])
-                if let abstract = article.abstract { card.snippet = Self.distinct(abstract, from: card.title) }
+                if let abstract = article.abstract { card.snippet = Self.distinct(MathText.unicode(abstract), from: card.title) }
             }
         case .text, .note, .email, .aiSession:
             card.snippet = Self.distinct(summary, from: card.title)

@@ -126,7 +126,7 @@ struct ItemDetailView: View {
             // A paper's abstract, whole: what it found, before opening it.
             if let abstract = item.typedFields?.article?.abstract, !abstract.isEmpty {
                 Section("Abstract") {
-                    longText(abstract)
+                    longText(MathText.unicode(abstract))
                 }
             }
 

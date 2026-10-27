@@ -262,7 +262,10 @@ ID), its date, DOI and abstract. A story gets its author and date. A paper's PDF
 arXiv, OpenReview, bioRxiv or medRxiv, or the ACL Anthology is read from its own page
 (`PaperLink`); the link saved stays the PDF's. Another PDF on the web gives its own
 title and author. The iPhone share extension takes the PDF Safari shares (a predicate
-activation rule, not the Mac's keys).
+activation rule, not the Mac's keys). A paper's title and abstract keep their math as
+TeX ("$\mathcal{O}(n^2)$"), which its page draws: it's shown in Unicode's symbols
+(`MathText`: "𝒪(n²)", Greek letters, operators, ℝ, scripts, a/b), and a lone "$5" stays
+a price.
 
 ## Saved again
 

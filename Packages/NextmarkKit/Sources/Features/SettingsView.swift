@@ -154,6 +154,16 @@ public struct SettingsView: View {
             } footer: {
                 Text(IntelligenceStatus.current.explanation)
             }
+            #if os(iOS)
+            // Safari shares selected text without its page: the extension notes the page.
+            Section {
+                Label("Turn on Laterwise in Settings › Apps › Safari › Extensions, and allow it on every website.", systemImage: "safari")
+            } header: {
+                Text("Highlights from Safari")
+            } footer: {
+                Text("Text you select in Safari and share to Laterwise is then saved with its page, and opens at its place. The extension notes only the last text you selected, on this device, for half an hour.")
+            }
+            #endif
             #if os(macOS)
             if linksToMacSettings {
                 Section {

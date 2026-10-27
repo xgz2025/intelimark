@@ -39,6 +39,13 @@ struct RecentSelectionTests {
         #expect(RecentSelection.take(matching: "依恋是一种持久的情感联结", from: file, now: now) != nil)
     }
 
+    /// A list across a page's section: Safari's words and the page's differ a little.
+    @Test func aSectionWithListsMatchesByItsStartAndEnd() throws {
+        try noted("Features\nUnified memory for arrays shared by the CPU and GPU.\nLazy computation of graphs.")
+        let shared = "Features[edit]\n• Unified memory for arrays shared by the CPU and GPU.\n• Lazy computation of graphs."
+        #expect(RecentSelection.take(matching: shared, from: file, now: now) != nil)
+    }
+
     @Test func otherWordsOrAnOldSelectionFindNothing() throws {
         try noted("Attachment is a lasting bond between people.")
         #expect(RecentSelection.take(matching: "Something else entirely", from: file, now: now) == nil)

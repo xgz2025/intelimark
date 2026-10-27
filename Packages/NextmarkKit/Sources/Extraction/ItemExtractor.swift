@@ -211,8 +211,10 @@ public struct ItemExtractor: Sendable {
             return Extraction(siteName: metadata.siteName ?? shop)
         }
         let words = ReadableText.extract(fromHTML: html)
+        let article = ArticleTags.article(from: metadata.articleTags, description: description, siteName: metadata.siteName)
         return Extraction(
-            title: metadata.title,
+            // A paper's title with its math in symbols, as its headline has it.
+            title: article?.isPaper == true ? metadata.title.map(MathText.unicode) : metadata.title,
             siteName: metadata.siteName,
             language: metadata.language,
             // Where the page says it lives, else where the request ended up (a short link's
@@ -225,7 +227,7 @@ public struct ItemExtractor: Sendable {
             contentText: words ?? description,
             structured: Self.withArticle(ProductPage.withDeal(ProductPage.described(
                 ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD), with: tagged), by: description
-            ), in: words), ArticleTags.article(from: metadata.articleTags, description: description, siteName: metadata.siteName)),
+            ), in: words), article),
             pageDescription: description
         )
     }

@@ -9575,6 +9575,41 @@
         }
       }
     },
+    "Highlights from Safari" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 Safari 浏览器的高亮"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markierungen aus Safari"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surlignages depuis Safari"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resaltados de Safari"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari からのハイライト"
+          }
+        }
+      }
+    },
     "iCloud didn't accept this copy of Laterwise, so your library stays on this device. Updating Laterwise usually fixes this." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23349,6 +23384,41 @@
         }
       }
     },
+    "Text you select in Safari and share to Laterwise is then saved with its page, and opens at its place. The extension notes only the last text you selected, on this device, for half an hour." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这样，你在 Safari 浏览器中选中并分享到 Laterwise 的文字会连同所在网页一起存下，打开时直接跳到原处。扩展只在这台设备上记下你最后选中的文字，保留半小时。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text, den du in Safari auswählst und an Laterwise teilst, wird dann mit seiner Seite gesichert und öffnet sich an seiner Stelle. Die Erweiterung merkt sich nur den zuletzt ausgewählten Text, auf diesem Gerät, für eine halbe Stunde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le texte que vous sélectionnez dans Safari et partagez avec Laterwise est alors enregistré avec sa page, et s’ouvre à son emplacement. L’extension ne retient que le dernier texte sélectionné, sur cet appareil, pendant une demi-heure."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto que seleccionas en Safari y compartes con Laterwise se guarda entonces con su página y se abre en su lugar. La extensión solo recuerda el último texto que seleccionaste, en este dispositivo, durante media hora."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari で選択して Laterwise に共有したテキストは、そのページと一緒に保存され、その位置で開きます。機能拡張が覚えるのは最後に選択したテキストだけで、このデバイス上に30分間です。"
+          }
+        }
+      }
+    },
     "Thanks for supporting Laterwise. Everything in Pro is unlocked." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25375,6 +25445,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定でオンにする…"
+          }
+        }
+      }
+    },
+    "Turn on Laterwise in Settings › Apps › Safari › Extensions, and allow it on every website." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“设置”›“App”›“Safari 浏览器”›“扩展”中打开 Laterwise，并允许它在所有网站上运行。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere Laterwise unter „Einstellungen“ › „Apps“ › „Safari“ › „Erweiterungen“ und erlaube es auf allen Websites."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez Laterwise dans Réglages › Apps › Safari › Extensions, et autorisez-la sur tous les sites web."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa Laterwise en Ajustes › Apps › Safari › Extensiones y permítela en todos los sitios web."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定」›「アプリ」›「Safari」›「機能拡張」で Laterwise をオンにして、すべての Web サイトで許可してください。"
           }
         }
       }
