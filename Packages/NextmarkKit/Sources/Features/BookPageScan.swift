@@ -482,9 +482,12 @@ struct BookPageSheet: View {
 
     /// Each line of the page's words with where it goes: on the place its line was found,
     /// where the readings agree line for line; else down the page in reading order, which
-    /// is what search and the page's text need.
+    /// is what search and the page's text need. Live Text reads a paragraph as one line,
+    /// so its lines are often fewer and longer than the page's.
     static func placed(_ page: ScannedPage, width: CGFloat, height: CGFloat) -> [(String, CGRect)] {
-        if page.text.count == page.lines.count {
+        // The same lines, not just as many: most start alike.
+        let alike = zip(page.text, page.lines).filter { $0.first == $1.text.first }.count
+        if page.text.count == page.lines.count, alike * 5 >= page.text.count * 4 {
             return zip(page.text, page.lines).map { text, line in
                 (text, CGRect(
                     x: line.left * width, y: line.top * height,
@@ -528,14 +531,23 @@ struct BookPageSheet: View {
                 let bounds = CGRect(x: 0, y: 0, width: width, height: height)
                 context.beginPage(withBounds: bounds, pageInfo: [:])
                 for (text, box) in Self.placed(page, width: width, height: height) where !text.isEmpty {
-                    let font = UIFont.systemFont(ofSize: max(box.height * 0.8, 1))
-                    NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: UIColor.black])
-                        .draw(at: box.origin)
+                    Self.line(text, fitting: box).draw(at: box.origin)
                 }
                 // The picture over its text: what's seen is the page as scanned.
                 page.image.draw(in: bounds)
             }
         }
+    }
+
+    /// A line of text set small enough to fit its box on one line. Text running off the
+    /// page isn't the page's: a PDF reader leaves it out of the page's text, and a long
+    /// paragraph would lose most of its words.
+    static func line(_ text: String, fitting box: CGRect) -> NSAttributedString {
+        let measured = NSAttributedString(string: text, attributes: [.font: UIFont.systemFont(ofSize: 10)]).size().width
+        let size = min(box.height * 0.8, 10 * box.width / max(measured, 1))
+        return NSAttributedString(string: text, attributes: [
+            .font: UIFont.systemFont(ofSize: max(size, 0.5)), .foregroundColor: UIColor.black,
+        ])
     }
 
     /// The page as a JPEG no larger than `longestSide`: clear to read, a few hundred KB.

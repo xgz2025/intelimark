@@ -301,7 +301,11 @@ own, with where it's from, in the same book's group.
 
 A book page's words are read by Live Text (`LiveText`, VisionKit's `ImageAnalyzer`),
 the reading Photos uses to select and copy text, from the page at full size; Vision's
-reading gives where each line sits, and is the words' fallback. Other pictures' text
+reading gives where each line sits, and is the words' fallback. Live Text reads a
+paragraph as one line, so its lines go where Vision's are only when the two readings
+match line for line; otherwise they run down the page in reading order. Each is set
+small enough to stay on the page on one line: text off the page isn't in the PDF's
+page text, and a long paragraph would lose most of its words. Other pictures' text
 is read in its own language (`VisionImageAnalyzer.recognizedText`): read once in
 the person's languages, and again with the language most of it is in first when that's
 another (`TextLanguage.dominant`: Chinese, Japanese, Korean by their scripts; German,

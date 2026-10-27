@@ -35,6 +35,16 @@ struct GatePageTests {
         #expect(!PageText.isGate(title: nil))
     }
 
+    @Test func signInPagesAreKnownByTheirAddress() {
+        #expect(PageText.isSignInPage(URL(string: "https://mobile.yangkeduo.com/login.html?from=goods")))
+        #expect(PageText.isSignInPage(URL(string: "https://login.m.taobao.com/login.htm")))
+        #expect(PageText.isSignInPage(URL(string: "https://plogin.m.jd.com/login/login")))
+        #expect(PageText.isSignInPage(URL(string: "https://www.amazon.com/ap/signin")))
+        #expect(!PageText.isSignInPage(URL(string: "https://www.amazon.com/Login-Rabbit-Plush-Toy/dp/B0C1")))
+        #expect(!PageText.isSignInPage(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=yT4c6o0bkG")))
+        #expect(!PageText.isSignInPage(nil))
+    }
+
     /// JD's instalment plan, "￥10.80 x 3期", isn't a product's name.
     @Test func aPriceIsNoName() {
         #expect(PageText.isPriceLike("￥10.80 x 3期"))

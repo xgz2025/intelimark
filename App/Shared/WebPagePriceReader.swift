@@ -59,7 +59,8 @@ enum WebPagePriceReader {
         // Signed in to the shop before: still signed in (`ShopSession`).
         await ShopSession.restore()
         view.load(URLRequest(url: url, timeoutInterval: 15))
-        let deadline = ContinuousClock.now.advanced(by: timeout)
+        let started = ContinuousClock.now
+        let deadline = started.advanced(by: timeout)
         var price: ShownPrice?
         var lastRead: ShownPrice?
         // Shops fill the price in after loading: ask every second until it's there. The
@@ -81,6 +82,11 @@ enum WebPagePriceReader {
                 try? await Task.sleep(for: .seconds(2))
                 continue
             }
+            // Sent to the shop's sign-in: no price is coming. Said at once, not after the
+            // whole wait (Pinduoduo, Taobao and JD send people who aren't signed in there).
+            if PageText.isGate(title: view.title) || PageText.isSignInPage(view.url) {
+                break
+            }
             // Sent to a page urging the shop's app (JD's): the product's own page instead.
             if !followed, let product = ProductPage.productLink(behind: view.url) {
                 followed = true
@@ -94,6 +100,12 @@ enum WebPagePriceReader {
                 break
             }
             lastRead = read
+            // A Chinese marketplace that shows no price within a few seconds of loading
+            // shows it only to people signed in, wherever its page has sent them.
+            if read == nil, ShopLink.isChineseMarketplace(view.url ?? url), !ShopLink.opensOnlyInApp(view.url ?? url),
+               ContinuousClock.now > started.advanced(by: .seconds(8)) {
+                break
+            }
             try? await Task.sleep(for: .seconds(1))
         }
         price = price ?? lastRead
@@ -101,7 +113,8 @@ enum WebPagePriceReader {
         // the page shows, read on this device.
         var pictureDeal: ProductFields.Deal?
         // Not JD's: signed out, its page shows promotions where the price would be.
-        if price == nil, !loader.failed, !Task.isCancelled, !PageText.isGate(title: view.title), !ProductPage.isJD(view.url ?? url),
+        if price == nil, !loader.failed, !Task.isCancelled, !PageText.isGate(title: view.title), !PageText.isSignInPage(view.url),
+           !ProductPage.isJD(view.url ?? url),
            let reading = await ShopBrowser.pictureReading(of: view) {
             price = reading.price
             pictureDeal = reading.deal
@@ -112,7 +125,7 @@ enum WebPagePriceReader {
         var name: String?
         var image: String?
         var store: String?
-        if !PageText.isGate(title: view.title) {
+        if !PageText.isGate(title: view.title), !PageText.isSignInPage(view.url) {
             text = await ShopBrowser.pageText(in: view)
             description = await ShopBrowser.description(in: view)
             name = await ShopBrowser.productName(in: view)
@@ -128,7 +141,7 @@ enum WebPagePriceReader {
         // ordinary title. A Chinese marketplace's page with no price wants a sign-in.
         let page = view.url ?? url
         let signInRequired = price == nil && linkPrice == nil && (
-            PageText.isGate(title: view.title) || ProductPage.isJD(page)
+            PageText.isGate(title: view.title) || PageText.isSignInPage(view.url) || ProductPage.isJD(page)
                 || (ShopLink.isChineseMarketplace(page) && !ShopLink.opensOnlyInApp(page))
         )
         guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil || signInRequired else { return nil }

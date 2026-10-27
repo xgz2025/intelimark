@@ -57,6 +57,16 @@ public enum PageText {
         return gates.contains { gate in title == gate || parts.contains(gate) || parts.contains { $0.hasPrefix(gate + "…") || $0.hasPrefix(gate + "...") } }
     }
 
+    /// A shop's sign-in page, by its address: Pinduoduo's `login.html`, Taobao's
+    /// `login.m.taobao.com`, JD's `plogin.m.jd.com`.
+    public static func isSignInPage(_ url: URL?) -> Bool {
+        guard let url, let host = url.host()?.lowercased() else { return false }
+        // A part of the path that's the sign-in itself, not a product named "Login …".
+        let parts = url.pathComponents.map { ($0.lowercased() as NSString).deletingPathExtension }
+        return host.hasPrefix("login.") || host.hasPrefix("plogin.") || host.hasPrefix("passport.")
+            || parts.contains { ["login", "signin", "sign-in", "sign_in", "logon"].contains($0) }
+    }
+
     /// A picture that's a site's logo or icon, not what the page is about.
     public static func isLogoImage(_ address: String?) -> Bool {
         guard let path = address.flatMap({ URL(string: $0) })?.path().lowercased() else { return false }
