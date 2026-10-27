@@ -25,14 +25,15 @@ struct TimeLimitTests {
             // shares, and the limit's timer woke late behind it.
             try await withTimeLimit(0.2) {
                 await withCheckedContinuation { (finished: CheckedContinuation<Void, Never>) in
-                    DispatchQueue.global().asyncAfter(deadline: .now() + 6) { finished.resume() }
+                    DispatchQueue.global().asyncAfter(deadline: .now() + 20) { finished.resume() }
                 }
                 return 1
             }
         }
-        // Well before the work would end. Loose: a CI machine running every suite at
-        // once can be seconds late to wake the timer, which says nothing of the limit.
-        #expect(Date().timeIntervalSince(start) < 4)
+        // Well before the work would end (the throw says the limit won). Loose: on a CI
+        // machine running every suite at once, image analysis can hold the shared
+        // threads for seconds, and this test resumes only when one is free.
+        #expect(Date().timeIntervalSince(start) < 15)
     }
 
     @Test func errorsArePassedOn() async {
