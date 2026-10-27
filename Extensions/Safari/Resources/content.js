@@ -336,6 +336,42 @@ function laterwisePrice() {
     setTimeout(() => note.remove(), 2200);
   }
 
+  // Safari on iPhone and iPad shares selected text ("Share…" in its menu) without the
+  // page's link. The selection, once it settles, is noted with its page for the share
+  // sheet to find; never in a private window.
+  let noted = "";
+  let settle = null;
+  function noteSelection() {
+    const selection = window.getSelection();
+    let exact = selection ? selection.toString().trim() : "";
+    if (!exact) noted = "";
+    if (!exact || exact === noted) return;
+    noted = exact;
+    const truncated = exact.length > maxExact;
+    if (truncated) exact = exact.slice(0, maxExact).replace(/\s+\S*$/, "");
+    const message = {
+      type: "selection",
+      url: document.URL,
+      title: document.title,
+      selection: {
+        exact: exact,
+        prefix: textAround(selection, true),
+        suffix: truncated ? null : textAround(selection, false)
+      }
+    };
+    browser.runtime.sendMessage(message).catch(() => {});
+  }
+  if (!(browser.extension && browser.extension.inIncognitoContext)) {
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(settle);
+      settle = setTimeout(() => {
+        try {
+          noteSelection();
+        } catch (error) {}
+      }, 400);
+    });
+  }
+
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message) return;
     if (message.type === "capture") {

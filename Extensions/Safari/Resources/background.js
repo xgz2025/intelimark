@@ -78,6 +78,13 @@ async function savePage(tab, selectionText) {
   await save(tab.id, payload);
 }
 
+// Text just selected on a page (content.js): noted on this device, so that the words,
+// shared from Safari's own menu with no link, are saved as a highlight on their page.
+browser.runtime.onMessage.addListener((message) => {
+  if (!message || message.type !== "selection" || !isSavable(message.url)) return;
+  browser.runtime.sendNativeMessage("application.id", message).catch(() => {});
+});
+
 if (browser.action) {
   browser.action.onClicked.addListener(async (tab) => {
     if (tab) await savePage(tab, null);

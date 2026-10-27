@@ -1,0 +1,62 @@
+//
+//  Copyright © 2026 Gaoliang Luo. All rights reserved.
+//
+//  This software and associated documentation are proprietary
+//  and confidential. Unauthorized copying, modification,
+//  distribution, or use of this software is strictly prohibited.
+//
+//  Created by Gaoliang Luo.
+//
+
+import Foundation
+import Testing
+import Model
+@testable import Capture
+
+struct RecentSelectionTests {
+    let file = FileManager.default.temporaryDirectory.appending(path: "RecentSelection-\(UUID().uuidString)/recent-selection.json")
+    let page = URL(string: "https://example.com/essay")!
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func noted(_ exact: String, at time: Date? = nil) throws {
+        try RecentSelection(
+            url: page, title: "An Essay", quote: TextQuote(exact: exact, prefix: "Before", suffix: "after"),
+            selectedAt: time ?? now
+        ).write(to: file)
+    }
+
+    /// Safari shares the words with its own line breaks and spaces.
+    @Test func theSameWordsFindTheirPageOnce() throws {
+        try noted("Attachment is a lasting\nbond between people.")
+        let found = RecentSelection.take(matching: "Attachment is a lasting bond between people. ", from: file, now: now.addingTimeInterval(20))
+        #expect(found?.url == page)
+        #expect(found?.quote.prefix == "Before")
+        #expect(RecentSelection.take(matching: "Attachment is a lasting bond between people.", from: file, now: now) == nil)
+    }
+
+    @Test func chineseWordsMatchWhateverTheirLineBreaks() throws {
+        try noted("依恋是一种\n持久的情感联结")
+        #expect(RecentSelection.take(matching: "依恋是一种持久的情感联结", from: file, now: now) != nil)
+    }
+
+    @Test func otherWordsOrAnOldSelectionFindNothing() throws {
+        try noted("Attachment is a lasting bond between people.")
+        #expect(RecentSelection.take(matching: "Something else entirely", from: file, now: now) == nil)
+        #expect(RecentSelection.take(matching: "Attachment", from: file, now: now) == nil)
+        #expect(RecentSelection.take(matching: "Attachment is a lasting bond between people.", from: file, now: now.addingTimeInterval(3600)) == nil)
+    }
+
+    @Test func sharedWordsBecomeAHighlightOnThePage() {
+        var content = SharedContent(text: "Attachment is a lasting bond")
+        let recent = RecentSelection(url: page, title: "An Essay", quote: TextQuote(exact: "Attachment is a lasting bond", prefix: "Before"))
+        content.attachPage(from: recent)
+        #expect(content.url == page)
+        #expect(content.title == "An Essay")
+        #expect(content.selection?.prefix == "Before")
+        #expect(content.text == nil)
+
+        var linked = SharedContent(url: URL(string: "https://other.example"), text: "Attachment is a lasting bond")
+        linked.attachPage(from: recent)
+        #expect(linked.url == URL(string: "https://other.example"))
+    }
+}

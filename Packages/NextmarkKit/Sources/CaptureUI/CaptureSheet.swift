@@ -80,6 +80,7 @@ public struct CaptureSheet<Accessory: View>: View {
                 if let error = draft.error {
                     Section {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .labelStyle(.note)
                             .foregroundStyle(.red)
                     }
                 }
@@ -91,6 +92,7 @@ public struct CaptureSheet<Accessory: View>: View {
                         } icon: {
                             Image(systemName: "checkmark.seal")
                         }
+                        .labelStyle(.note)
                         .font(.callout)
                         .foregroundStyle(.tint)
                     }
@@ -112,6 +114,7 @@ public struct CaptureSheet<Accessory: View>: View {
                                 "Free includes one reading reminder at a time. Open Laterwise to get more with Pro.",
                                 systemImage: "sparkles"
                             )
+                            .labelStyle(.note)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         }

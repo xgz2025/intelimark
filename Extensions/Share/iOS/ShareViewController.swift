@@ -42,7 +42,13 @@ final class ShareViewController: UIViewController {
         let inputItems = extensionContext?.inputItems ?? []
         do {
             let payloadDirectory = try store.makePayloadDirectory(for: captureID)
-            draft.content = await ShareItemLoader.load(inputItems: inputItems, payloadDirectory: payloadDirectory)
+            var content = await ShareItemLoader.load(inputItems: inputItems, payloadDirectory: payloadDirectory)
+            // Text selected in Safari comes with no link: the page it was just selected
+            // on, as Laterwise's Safari extension noted it, makes it a highlight there.
+            if content.url == nil, content.files.isEmpty, let text = content.text {
+                content.attachPage(from: RecentSelection.take(matching: text))
+            }
+            draft.content = content
         } catch {
             // Without the shared folder nothing can reach the app; say so rather than pretend.
             draft.error = String(localized: "Laterwise can't save right now: \(error.localizedDescription)")

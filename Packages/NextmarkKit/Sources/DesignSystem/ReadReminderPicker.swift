@@ -20,6 +20,8 @@ public struct ReadReminderPicker: View {
     private let onLocked: () -> Void
     @State private var preset: ReadReminder.Preset?
     @State private var isCustom = false
+    /// One width for every chip's symbol, so their words line up.
+    @ScaledMetric(relativeTo: .callout) private var symbolWidth: CGFloat = 20
 
     public init(date: Binding<Date?>, isAllowed: Bool = true, onLocked: @escaping () -> Void = {}) {
         _date = date
@@ -30,7 +32,8 @@ public struct ReadReminderPicker: View {
     public var body: some View {
         let now = Date()
         VStack(alignment: .leading, spacing: 10) {
-            FlowLayout(spacing: 8, lineSpacing: 8) {
+            // The same size each, in even columns: as many as the width takes.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], alignment: .leading, spacing: 8) {
                 ForEach(ReadReminder.Preset.allCases) { choice in
                     if let time = choice.date(after: now) {
                         chip(Self.title(for: choice), systemImage: Self.symbol(for: choice), isSelected: preset == choice && !isCustom) {
@@ -68,6 +71,7 @@ public struct ReadReminderPicker: View {
                 } icon: {
                     Image(systemName: "bell.fill")
                 }
+                .labelStyle(.note)
                 .font(.caption)
                 .foregroundStyle(.tint)
             }
@@ -89,12 +93,24 @@ public struct ReadReminderPicker: View {
         Button {
             if isAllowed || isSelected { action() } else { onLocked() }
         } label: {
-            Label(title, systemImage: systemImage)
-                .font(.callout)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(isSelected ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.12), in: Capsule())
-                .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+            // Its own symbol and words, not a Label: a form sizes a label's icon its own
+            // way (on iPad, large and different for each symbol).
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .imageScale(.medium)
+                    .frame(width: symbolWidth)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .font(.callout)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity)
+            .background(isSelected ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.12), in: Capsule())
+            .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -118,4 +134,19 @@ public struct ReadReminderPicker: View {
         case .nextWeek: "calendar"
         }
     }
+}
+
+/// A line's icon at the size of its words, just before them: a form on iPad otherwise
+/// gives a label's icon a column of its own, and a large one.
+public struct NoteLabelStyle: LabelStyle {
+    public func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == NoteLabelStyle {
+    public static var note: NoteLabelStyle { NoteLabelStyle() }
 }

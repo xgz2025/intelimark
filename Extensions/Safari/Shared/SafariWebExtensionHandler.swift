@@ -14,16 +14,36 @@ import Model
 import Capture
 
 /// Native side of the Safari Web Extension (PRD C7). `background.js` sends
-/// `{type: "save", …page capture…}` via `browser.runtime.sendNativeMessage`.
+/// `{type: "save", …page capture…}` via `browser.runtime.sendNativeMessage`, and
+/// `{type: "selection", url, title, selection}` as text is selected.
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {
         let request = context.inputItems.first as? NSExtensionItem
         let message = request?.userInfo?[SFExtensionMessageKey] as? [String: Any] ?? [:]
-        let saved = (message["type"] as? String) == "save" && save(message)
+        let saved = switch message["type"] as? String {
+        case "save": save(message)
+        case "selection": note(message)
+        default: false
+        }
 
         let response = NSExtensionItem()
         response.userInfo = [SFExtensionMessageKey: ["ok": saved]]
         context.completeRequest(returningItems: [response], completionHandler: nil)
+    }
+
+    /// Text just selected on a page: kept, with the page, for the share sheet to find
+    /// when Safari shares it as words alone (`RecentSelection`).
+    private func note(_ message: [String: Any]) -> Bool {
+        let page = PageCapture(dictionary: message)
+        guard let url = page.url, let scheme = url.scheme?.lowercased(), ["http", "https", "file"].contains(scheme),
+              let quote = page.selection
+        else { return false }
+        do {
+            try RecentSelection(url: url, title: page.title, quote: quote).write()
+            return true
+        } catch {
+            return false
+        }
     }
 
     private func save(_ message: [String: Any]) -> Bool {
