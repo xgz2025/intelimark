@@ -20,6 +20,44 @@ import Integrations
 import DesignSystem
 import Store
 
+/// Live Text: the reading Photos and Camera use to select and copy text in a picture,
+/// Apple's best on this device, in all the languages it knows, Chinese and Japanese
+/// included.
+@MainActor
+enum LiveText {
+    /// The picture's text, line by line; nil where Live Text isn't on this device or
+    /// found none.
+    static func lines(of image: UIImage) async -> [String]? {
+        guard ImageAnalyzer.isSupported else { return nil }
+        var configuration = ImageAnalyzer.Configuration([.text])
+        configuration.locales = languages
+        let analyzer = ImageAnalyzer()
+        // A language it doesn't take fails the reading: then in its own choice of them.
+        let analysis: VisionKit.ImageAnalysis
+        if let read = try? await analyzer.analyze(image, orientation: image.imageOrientation, configuration: configuration) {
+            analysis = read
+        } else if let read = try? await analyzer.analyze(image, orientation: image.imageOrientation, configuration: .init([.text])) {
+            analysis = read
+        } else {
+            return nil
+        }
+        let lines = analysis.transcript.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return lines.isEmpty ? nil : lines
+    }
+
+    /// The person's languages first, then the others the app reads pictures in.
+    static var languages: [String] {
+        var languages: [String] = []
+        for language in Locale.preferredLanguages + ["en-US", "zh-Hans", "zh-Hant", "ja-JP", "de-DE", "fr-FR", "es-ES"]
+        where !languages.contains(language) {
+            languages.append(language)
+        }
+        return languages
+    }
+}
+
 extension UIImage {
     /// The picture at full size as a JPEG, its pixels the right way up: a camera's photo
     /// keeps its turn in its metadata, which a text reader may not follow.
@@ -407,7 +445,10 @@ struct BookPageSheet: View {
                     // Read from the page as scanned, at full size: small type reads better
                     // before it's made smaller to keep. Where each line is carries over.
                     let lines = await PagePictureReader.lines(picture: page.uprightJPEG ?? data)
-                    read.append(ScannedPage(image: image, lines: lines, number: BookPage.pageNumber(in: lines.map(\.text))))
+                    // Its words as Live Text reads them, as Photos does to select and copy
+                    // them: the best reading this device has, Chinese and Japanese above all.
+                    let text = await LiveText.lines(of: page) ?? lines.map(\.text)
+                    read.append(ScannedPage(image: image, lines: lines, text: text, number: BookPage.pageNumber(in: text)))
                 }
                 guard !read.isEmpty else { return }
                 // One scan, one item: the pages together, as a PDF whose text can be searched.
@@ -432,8 +473,29 @@ struct BookPageSheet: View {
     /// A scanned page, read: its picture, its lines of text and its printed number.
     struct ScannedPage {
         let image: UIImage
+        /// Where each line of text is on the page.
         let lines: [PagePictureReader.Line]
+        /// The page's words, line by line, as read best.
+        let text: [String]
         let number: String?
+    }
+
+    /// Each line of the page's words with where it goes: on the place its line was found,
+    /// where the readings agree line for line; else down the page in reading order, which
+    /// is what search and the page's text need.
+    static func placed(_ page: ScannedPage, width: CGFloat, height: CGFloat) -> [(String, CGRect)] {
+        if page.text.count == page.lines.count {
+            return zip(page.text, page.lines).map { text, line in
+                (text, CGRect(
+                    x: line.left * width, y: line.top * height,
+                    width: max(line.right - line.left, 0) * width, height: line.height * height
+                ))
+            }
+        }
+        let step = height / CGFloat(max(page.text.count, 1))
+        return page.text.enumerated().map { index, text in
+            (text, CGRect(x: 8, y: CGFloat(index) * step, width: width - 16, height: min(step, 14)))
+        }
     }
 
     /// "Thinking, Fast and Slow · p. 42", "… · pp. 42–45" from the first and last numbers
@@ -465,13 +527,9 @@ struct BookPageSheet: View {
                 let height = width * size.height / max(size.width, 1)
                 let bounds = CGRect(x: 0, y: 0, width: width, height: height)
                 context.beginPage(withBounds: bounds, pageInfo: [:])
-                for line in page.lines where !line.text.isEmpty {
-                    let box = CGRect(
-                        x: line.left * width, y: line.top * height,
-                        width: max(line.right - line.left, 0) * width, height: line.height * height
-                    )
+                for (text, box) in Self.placed(page, width: width, height: height) where !text.isEmpty {
                     let font = UIFont.systemFont(ofSize: max(box.height * 0.8, 1))
-                    NSAttributedString(string: line.text, attributes: [.font: font, .foregroundColor: UIColor.black])
+                    NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: UIColor.black])
                         .draw(at: box.origin)
                 }
                 // The picture over its text: what's seen is the page as scanned.

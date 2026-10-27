@@ -124,8 +124,13 @@ enum WebPagePriceReader {
         let deal = await ShopBrowser.deal(in: view, below: (price ?? linkPrice)?.price) ?? pictureDeal
         let fullPrice = await ShopBrowser.fullPrice(in: view, above: price?.price)
         // JD shows its prices only to signed-in people; Pinduoduo and Taobao send others
-        // to their sign-in.
-        let signInRequired = price == nil && (PageText.isGate(title: view.title) || ProductPage.isJD(view.url ?? url))
+        // to their sign-in, or (Pinduoduo) show only their name and logo, with an
+        // ordinary title. A Chinese marketplace's page with no price wants a sign-in.
+        let page = view.url ?? url
+        let signInRequired = price == nil && linkPrice == nil && (
+            PageText.isGate(title: view.title) || ProductPage.isJD(page)
+                || (ShopLink.isChineseMarketplace(page) && !ShopLink.opensOnlyInApp(page))
+        )
         guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil || signInRequired else { return nil }
         return RenderedPage(
             price: price, text: text, description: description, linkPrice: linkPrice, name: name, deal: deal,

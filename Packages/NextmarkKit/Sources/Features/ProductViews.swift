@@ -110,12 +110,20 @@ struct ProductPriceSection: View {
                 .font(.callout)
                 .foregroundStyle(.orange)
             } else if needsSignIn {
-                Label(
-                    "The shop shows this item only to people signed in. Sign in once on its page here: Laterwise remembers it and reads the price.",
-                    systemImage: "person.crop.circle.badge.exclamationmark"
-                )
-                .font(.callout)
-                .foregroundStyle(.orange)
+                // The way to the sign-in, right under why it's needed.
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(
+                        "The shop shows this item only to people signed in. Sign in once on its page here: Laterwise remembers it and reads the price.",
+                        systemImage: "person.crop.circle.badge.exclamationmark"
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    if link != nil {
+                        Button("Sign In on the Shop's Page", systemImage: "globe") { openShopPage() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                    }
+                }
             }
             LabeledContent {
                 HStack(spacing: 4) {
@@ -197,13 +205,7 @@ struct ProductPriceSection: View {
                 .help(Text("Read the shop's page again for its current price"))
                 if link != nil, !opensOnlyInApp {
                     Button {
-                        // From the window's root where there is one: a sheet from this section
-                        // was presented again on every redraw of the list.
-                        if let rowSheets, let link {
-                            rowSheets.shopPage = ShopPageRequest(item: item, url: link)
-                        } else {
-                            showsShopPage = true
-                        }
+                        openShopPage()
                     } label: {
                         HStack {
                             if needsSignIn {
@@ -269,6 +271,16 @@ struct ProductPriceSection: View {
             return Text("Choose Default to follow its group “\(watching.group.displayTitle)”")
         }
         return item.targetPrice == nil ? Text("Off until you set a target price") : Text("Daily: it has a target price")
+    }
+
+    /// The shop's page in Laterwise's browser. From the window's root where there is
+    /// one: a sheet from this section was presented again on every redraw of the list.
+    private func openShopPage() {
+        if let rowSheets, let link {
+            rowSheets.shopPage = ShopPageRequest(item: item, url: link)
+        } else {
+            showsShopPage = true
+        }
     }
 
     /// Opens the paywall from the window's root, where there is one.
@@ -379,15 +391,17 @@ struct ProductPriceSection: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
+                // Short, to sit level with the title beside it; the paywall says the rest.
                 Button {
                     showPaywall(.priceWatch)
                 } label: {
-                    Label("Unlock with Pro", systemImage: "sparkles")
+                    Label("Unlock", systemImage: "sparkles")
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
-                .controlSize(.small)
+                .controlSize(.mini)
                 .help(Text("Check this price daily or weekly with Pro"))
             }
         }

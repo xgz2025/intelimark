@@ -72,6 +72,15 @@ struct PastedShopLinkSheet: View {
                     Text("\(link.shopName) shows this item only to people signed in. Sign in once on its page here: Laterwise remembers it for next time.")
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.secondary)
+                    if ShopLink.sharesItsLogo(link.url) {
+                        // Pinduoduo keeps one sign-in per phone: its app's, or this one.
+                        Label(
+                            "Pinduoduo keeps you signed in in one place on a phone: signing in here may sign you out of its app. You can instead take a screenshot of the item in its app and read the price from it in the item.",
+                            systemImage: "exclamationmark.triangle"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
                     Button {
                         signIn(item)
                     } label: {
@@ -119,12 +128,15 @@ struct PastedShopLinkSheet: View {
     }
 
     /// Follows the item as its page is read: the price once there is one, the sign-in
-    /// once the page asks for it; a page read with neither, a few seconds on, is done.
+    /// once the page asks for it. The shop's page is drawn as a browser does after the
+    /// first reading, which can take a while: a page read that still shows no price at
+    /// the end wants a sign-in (these shops show prices only to people signed in).
     private func watch() async {
-        var readSince: Date?
-        for _ in 0..<80 {
+        var last: ItemRecord?
+        for _ in 0..<90 {
             guard !Task.isCancelled else { return }
             if let item = try? await services.items.item(id: link.id) {
+                last = item
                 let product = item.typedFields?.product
                 if item.typedFields?.needsSignIn == true, product?.price == nil {
                     state = .signIn(item)
@@ -134,19 +146,14 @@ struct PastedShopLinkSheet: View {
                     await show(item)
                     return
                 }
-                if item.extractVersion > 0 {
-                    let since = readSince ?? Date()
-                    readSince = since
-                    // The shop's page drawn as a browser does comes after the first reading.
-                    if Date().timeIntervalSince(since) > 8 {
-                        await show(item)
-                        return
-                    }
-                }
             }
             try? await Task.sleep(for: .milliseconds(500))
         }
-        state = .slow
+        if let last, last.extractVersion > 0 {
+            state = .signIn(last)
+        } else {
+            state = .slow
+        }
     }
 
     private func show(_ item: ItemRecord) async {

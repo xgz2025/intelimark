@@ -86,8 +86,8 @@ struct ReminderTimesMenu<MenuLabel: View>: View {
 }
 
 /// A kind of reminder and its times, to change from a menu. On the Mac, the times on the
-/// row's trailing edge, as a pop-up; on iPhone and iPad, beside the title where they
-/// fit, else under it, one time to a line: never squeezed into a narrow column.
+/// row's trailing edge, as a pop-up; on iPhone and iPad, one time to a line on the
+/// right, the title on the left: never squeezed into a narrow column.
 struct ReminderTimesRow: View {
     let title: LocalizedStringKey
     let symbolName: String
@@ -105,26 +105,27 @@ struct ReminderTimesRow: View {
             Label(title, systemImage: symbolName)
         }
         #else
+        // The title on the left, wrapping if it must; each time on a line of its own
+        // on the right: "Flights … 3 hours before / The evening before, 20:00".
         ReminderTimesMenu(kind: kind, selection: $selection) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Label(title, systemImage: symbolName)
-                        .foregroundStyle(.primary)
-                    Spacer(minLength: 0)
-                    Text(ReminderKind.summary(selection))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Label(title, systemImage: symbolName)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) {
+                    if selection.isEmpty {
+                        Text("None")
+                    } else {
+                        // In the menu's order, whichever order they were turned on in.
+                        ForEach(kind.options.filter(selection.contains), id: \.self) { time in
+                            Text(time.title)
+                        }
+                    }
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(title, systemImage: symbolName)
-                        .foregroundStyle(.primary)
-                    Text(selection.isEmpty ? String(localized: "None") : selection.map(\.title).joined(separator: "\n"))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.leading, 36)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.trailing)
+                .layoutPriority(1)
             }
             .contentShape(.rect)
         }

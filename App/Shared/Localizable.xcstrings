@@ -16804,6 +16804,41 @@
         }
       }
     },
+    "Pinduoduo keeps you signed in in one place on a phone: signing in here may sign you out of its app. You can instead take a screenshot of the item in its app and read the price from it in the item." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拼多多在一部手机上只保持一处登录：在这里登录可能会让你在它的 App 中退出登录。你也可以在它的 App 中截取商品的屏幕快照，然后在该项目中从截图读取价格。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinduoduo hält dich auf einem Telefon nur an einer Stelle angemeldet: Wenn du dich hier anmeldest, wirst du in der App eventuell abgemeldet. Du kannst stattdessen in der App ein Bildschirmfoto des Artikels machen und den Preis im Eintrag daraus lesen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinduoduo ne garde qu’une seule connexion par téléphone : vous connecter ici peut vous déconnecter de son app. Vous pouvez plutôt faire une capture d’écran de l’article dans son app et y lire le prix depuis l’élément."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinduoduo mantiene la sesión iniciada en un solo lugar del teléfono: iniciar sesión aquí puede cerrarla en su app. También puedes hacer una captura de pantalla del artículo en su app y leer el precio desde el elemento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拼多多は1台の電話で1か所にしかサインインを保持しません。ここでサインインするとアプリからサインアウトされる場合があります。代わりにアプリで商品のスクリーンショットを撮り、項目でそこから価格を読み取ることもできます。"
+          }
+        }
+      }
+    },
     "Place" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25585,6 +25620,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無制限のスマートグループ"
+          }
+        }
+      }
+    },
+    "Unlock" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freischalten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Débloquer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquear"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロック解除"
           }
         }
       }

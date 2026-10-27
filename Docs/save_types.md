@@ -299,7 +299,10 @@ with the book's other scans. Pages are kept in Laterwise only, not in Photos. "T
 the Pages" shows what was read; "Save a Passage…" keeps part of it as a quote of its
 own, with where it's from, in the same book's group.
 
-Text is read in its own language (`VisionImageAnalyzer.recognizedText`): read once in
+A book page's words are read by Live Text (`LiveText`, VisionKit's `ImageAnalyzer`),
+the reading Photos uses to select and copy text, from the page at full size; Vision's
+reading gives where each line sits, and is the words' fallback. Other pictures' text
+is read in its own language (`VisionImageAnalyzer.recognizedText`): read once in
 the person's languages, and again with the language most of it is in first when that's
 another (`TextLanguage.dominant`: Chinese, Japanese, Korean by their scripts; German,
 French, Spanish and other Latin-script languages by their words). Vision reads a
