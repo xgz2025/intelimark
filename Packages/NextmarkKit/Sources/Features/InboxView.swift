@@ -26,9 +26,16 @@ struct InboxView: View {
 
     var body: some View {
         let shown = query.isEmpty ? items : items.filter { $0.matches(query) }
-        ItemSelectionList(items: shown, services: services, date: \.createdAt) {
+        ItemSelectionList(items: shown, services: services, date: \.createdAt, trailingAction: AnyView(AddMenu(services: services))) {
             #if os(iOS)
             CopiedLinkBanner(services: services)
+            #else
+            // At the top of the list it searches, not in the bar; nothing to search, none.
+            if !items.isEmpty {
+                ListSearchField(text: $query, prompt: "Search Later")
+                    .padding(.top, 4)
+                    .padding(.bottom, 8)
+            }
             #endif
             if captures.stuckCount > 0 {
                 Section {
@@ -60,13 +67,11 @@ struct InboxView: View {
             }
         }
         // Later's own search, as Messages has: Search in the sidebar looks everywhere.
+        // On the Mac it heads the list instead (above).
+        #if os(iOS)
         .searchable(text: $query, prompt: Text("Search Later"))
+        #endif
         .navigationTitle("Later")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                AddMenu(services: services)
-            }
-        }
         .task {
             do {
                 for try await snapshot in services.items.inboxItems() {
@@ -122,6 +127,8 @@ struct ItemSelectionList<Header: View>: View {
     let date: (ItemRecord) -> Date
     /// By the day they're from (Later, Done); else as given (search results, best first).
     var byDay = true
+    /// A button after Select, at the bar's trailing end (Later's +); hidden while selecting.
+    var trailingAction: AnyView?
     @ViewBuilder let header: () -> Header
     @State private var selection = Set<String>()
     @State private var isSelecting = false
@@ -317,10 +324,14 @@ struct ItemSelectionList<Header: View>: View {
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(selection.isEmpty)
             }
-        } else if !items.isEmpty {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Select") { isSelecting = true }
-                    .help(Text("Choose several items to mark them done, add them to a group or move them to the Trash"))
+        } else {
+            // One group, Select then the trailing action: "Later … Select +".
+            ToolbarItemGroup(placement: .primaryAction) {
+                if !items.isEmpty {
+                    Button("Select") { isSelecting = true }
+                        .help(Text("Choose several items to mark them done, add them to a group or move them to the Trash"))
+                }
+                if let trailingAction { trailingAction }
             }
         }
     }
@@ -427,6 +438,56 @@ struct DaySection<Element: Identifiable>: Identifiable {
             .map { DaySection(id: $0, title: titles[$0], items: buckets[$0]) }
     }
 }
+
+#if os(macOS)
+/// A search field at the top of a list, as Mail and Notes have one over theirs: it
+/// filters as you type; Escape or its clear button empties it.
+struct ListSearchField: View {
+    @Binding var text: String
+    let prompt: LocalizedStringKey
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .focused($isFocused)
+                .onExitCommand { text = "" }
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Clear"))
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 8, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(isFocused ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 1.5)
+        }
+        // ⌘F finds in Later while it's in front; Search in the sidebar looks everywhere.
+        .background {
+            Button {
+                isFocused = true
+            } label: {
+                EmptyView()
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
+    }
+}
+#endif
 
 #if os(iOS)
 /// Something copied in another app, ready to save with one tap: shopping apps whose
