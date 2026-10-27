@@ -18,6 +18,7 @@ import Capture
 import Extraction
 import Integrations
 import DesignSystem
+import Store
 
 extension UIImage {
     /// The picture at full size as a JPEG, its pixels the right way up: a camera's photo
@@ -161,6 +162,10 @@ struct BookPageSheet: View {
     @State private var error: String?
     @State private var scansBarcode = false
     @State private var lookup: Lookup?
+    @Environment(ProAccess.self) private var pro: ProAccess?
+    /// On Free, the one page of the scan to save.
+    @State private var chosenPage = 0
+    @State private var showsPaywall = false
 
     /// A book looked up by its barcode: the number, then what it names.
     enum Lookup: Equatable {
@@ -174,25 +179,35 @@ struct BookPageSheet: View {
 
     private var trimmedBook: String { book.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    /// Free saves one page per scan (as many scans as it likes); Pro saves a scan's
+    /// pages together, as one item.
+    private var isLimited: Bool { pro?.isPro != true && pages.count > 1 }
+
+    private var savedPages: [UIImage] {
+        isLimited ? [pages[min(chosenPage, pages.count - 1)]] : pages
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(Array(pages.enumerated()), id: \.offset) { _, page in
-                                Image(uiImage: page)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 72, height: 96)
-                                    .clipShape(.rect(cornerRadius: 6, style: .continuous))
-                                    .accessibilityHidden(true)
+                            ForEach(Array(pages.enumerated()), id: \.offset) { index, page in
+                                thumbnail(page, index: index)
                             }
                         }
                         .padding(.vertical, 4)
                     }
+                    if isLimited {
+                        Button("Save All Pages with Pro", systemImage: "sparkles") { showsPaywall = true }
+                    }
                 } footer: {
-                    Text("^[\(pages.count) page](inflect: true), saved together as one item: a PDF you can search, titled with the page numbers printed on them.")
+                    if isLimited {
+                        Text("Free saves one page per scan: tap the one to keep, and scan again for the next. Pro saves all \(pages.count) pages together, as one PDF you can search.")
+                    } else {
+                        Text("^[\(pages.count) page](inflect: true), saved together as one item: a PDF you can search, titled with the page numbers printed on them.")
+                    }
                 }
                 Section {
                     TextField("Book Title", text: $book)
@@ -248,7 +263,7 @@ struct BookPageSheet: View {
                     if let progress {
                         HStack(spacing: 6) {
                             ProgressView().controlSize(.small)
-                            Text("\(progress) of \(pages.count)").monospacedDigit()
+                            Text("\(progress) of \(savedPages.count)").monospacedDigit()
                         }
                     } else {
                         Button("Save") { save() }
@@ -257,6 +272,9 @@ struct BookPageSheet: View {
                 }
             }
             .interactiveDismissDisabled(progress != nil)
+            .sheet(isPresented: $showsPaywall) {
+                ProPaywallView(feature: .bookScans)
+            }
             .fullScreenCover(isPresented: $scansBarcode) {
                 ISBNScanner { isbn in
                     scansBarcode = false
@@ -269,6 +287,42 @@ struct BookPageSheet: View {
                 // A back cover among the pages scanned: its barcode names the book.
                 if lookup == nil, let isbn = await Self.isbn(in: pages) { lookUp(isbn) }
             }
+        }
+    }
+
+    /// A scanned page's picture; on Free, a tap chooses it as the one to save.
+    @ViewBuilder
+    private func thumbnail(_ page: UIImage, index: Int) -> some View {
+        let picture = Image(uiImage: page)
+            .resizable()
+            .scaledToFill()
+            .frame(width: 72, height: 96)
+            .clipShape(.rect(cornerRadius: 6, style: .continuous))
+        if isLimited {
+            let isChosen = index == chosenPage
+            Button {
+                chosenPage = index
+            } label: {
+                picture
+                    .opacity(isChosen ? 1 : 0.4)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 3)
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        if isChosen {
+                            Image(systemName: "checkmark.circle.fill")
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(.white, .tint)
+                                .padding(4)
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Page \(index + 1)"))
+            .accessibilityAddTraits(isChosen ? .isSelected : [])
+        } else {
+            picture.accessibilityHidden(true)
         }
     }
 
@@ -338,7 +392,7 @@ struct BookPageSheet: View {
 
     private func save() {
         let (title, intent, note) = (trimmedBook, intent, note.trimmingCharacters(in: .whitespacesAndNewlines))
-        let (pages, store, groups, refresh) = (pages, services.captureStore, services.groups, services.refresh)
+        let (pages, store, groups, refresh) = (savedPages, services.captureStore, services.groups, services.refresh)
         progress = 0
         error = nil
         Task {

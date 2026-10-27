@@ -287,7 +287,8 @@ which can't show it, says so (the app keeps the allowance in the App Group).
 + › Scan Book Pages… opens the system's document scanner (`DocumentScanner`), which
 finds each page, straightens it and takes as many as are scanned. The Save sheet asks
 for the book (the last one, and the others scanned, a tap away) and why. One scan is
-one item, however many pages it has: a passage or a chapter kept to read or refer to,
+one item, however many pages it has (with Pro; Free saves one page per scan, the one
+the person taps, and scanning again saves the next): a passage or a chapter kept to read or refer to,
 not ten rows in Later. Its pages are saved together as a PDF (`BookPageSheet.pdf`): each
 page's picture, at most 2,400 pixels on its longest side, with the text read from it on
 the device set unseen beneath it, so the PDF can be searched and its text selected, as
@@ -345,6 +346,16 @@ second item: Update adds today's price to its history. The same barcode in anoth
 shop is the same product (`ProductMatching`), so the two join a comparison group, as
 links do (comparing is Pro; saving is free). A tag has no page to check: its price
 changes only when its tag is scanned again.
+
+## Highlights
+
+A highlight opens at its place: its link carries a text fragment (`TextFragment`,
+`#:~:text=`), which Safari scrolls to and marks. Browsers find such text only where it
+starts and ends at a word; Chinese and Japanese have no spaces, so their quotes are
+widened to the punctuation around them (from the words saved before and after), and
+a long one is found by its first and last clauses. The link is built again from the
+quote each time it's opened, so highlights saved earlier benefit too. Highlights are
+never limited: saving is free.
 
 ## Sharing
 

@@ -406,12 +406,29 @@ final class AppModel {
             if budget != .paused {
                 await pipeline.maintainGroups(writesBriefs: pro.isPro && budget == .full)
             }
-            // The same product saved from another shop: comparing them is Pro.
-            if await !pipeline.takeFoundComparisons().isEmpty, !pro.isPro {
+            // The same product saved from another shop: saved all the same, as every save
+            // is; comparing them is Pro, offered now and then, not at every match.
+            let found = await pipeline.takeFoundComparisons()
+            if !pro.isPro, Self.offersComparison(for: found) {
                 navigator.offer(.groupPrices)
             }
             await rescheduleMoments()
         } while needsAnotherPass
+    }
+
+    /// Whether a newly found comparison is worth the paywall: once for each comparison
+    /// group, and not more than once a week. The group's own page offers Pro every time.
+    static func offersComparison(for groups: Set<String>, now: Date = Date(), defaults: UserDefaults = .standard) -> Bool {
+        let offeredKey = "offer.comparison.groups", lastKey = "offer.comparison.lastAt"
+        let offered = Set(defaults.stringArray(forKey: offeredKey) ?? [])
+        let new = groups.subtracting(offered)
+        guard !new.isEmpty else { return false }
+        // Each group's first time is spent, shown or not: it doesn't come back later.
+        defaults.set(Array(offered.union(new).suffix(500)), forKey: offeredKey)
+        let last = defaults.double(forKey: lastKey)
+        guard last == 0 || now.timeIntervalSinceReferenceDate - last >= 7 * 24 * 3600 else { return false }
+        defaults.set(now.timeIntervalSinceReferenceDate, forKey: lastKey)
+        return true
     }
 
     /// Moves committed captures into the library. Quick, and kept apart from enrichment

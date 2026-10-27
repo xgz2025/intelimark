@@ -10,7 +10,6 @@
 
 import SwiftUI
 import WebKit
-import OSLog
 #if os(macOS)
 import AppKit
 #else
@@ -24,8 +23,6 @@ import Extraction
 /// (Extensions/Shared/ProductPrice.js, bundled with the app). Pages share the app's own
 /// web data (not Safari's), so a "are you a person?" check passed once stays passed.
 public enum ShopBrowser {
-    private static let logger = Logger(subsystem: "com.veloworkspaces.nextmark", category: "prices")
-
     public static let script: String? = Bundle.main.url(forResource: "ProductPrice", withExtension: "js")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
 
@@ -290,12 +287,6 @@ public enum ShopBrowser {
         if let box { found = await picturePrice(of: box, in: view) }
         // In yuan, whatever its small "¥" was read as ("$969").
         if found != nil { found?.currency = "CNY" }
-        #if DEBUG
-        logger.notice("""
-            JD price element: \(box.map { $0.map { String(Int($0)) }.joined(separator: ",") } ?? "none", privacy: .public); \
-            read \(found.map { String($0.price) } ?? "nothing", privacy: .public)
-            """)
-        #endif
         return found
     }
 
@@ -315,20 +306,9 @@ public enum ShopBrowser {
         let element = CGRect(x: box[0], y: box[1] + offset, width: box[2], height: box[3]).insetBy(dx: -8, dy: -margin)
         let rect = element.intersection(view.bounds)
         guard !rect.isNull, rect.width > 0, rect.height > 0, let data = await picture(of: view, rect: rect, scale: 3) else {
-            #if DEBUG
-            logger.notice("Price picture: no picture of \(String(describing: rect), privacy: .public) in \(String(describing: view.bounds), privacy: .public)")
-            #endif
             return nil
         }
-        let lines = await PagePictureReader.recognizedLines(picture: data)
-        let read = PagePictureReader.price(inElementText: lines)
-        #if DEBUG
-        logger.notice("""
-            Price picture of \(String(describing: rect.integral), privacy: .public): \
-            \(lines.joined(separator: " | "), privacy: .public) → \(read.map { String($0.price) } ?? "no price", privacy: .public)
-            """)
-        #endif
-        return read
+        return PagePictureReader.price(inElementText: await PagePictureReader.recognizedLines(picture: data))
     }
 
     /// The price where the person showed Laterwise a shop's price (`PriceSpots`): its
@@ -478,15 +458,7 @@ public enum ShopBrowser {
             """
         let result = try? await view.callAsyncJavaScript(scrambledScript + script, arguments: [:], in: nil, contentWorld: .defaultClient)
         guard let found = result as? [String: Any] else { return nil }
-        let read = await price(of: found, in: view)
-        #if DEBUG
-        logger.notice("""
-            Picked “\(found["text"] as? String ?? "", privacy: .public)” at \
-            \(String(describing: found["box"] ?? "none"), privacy: .public), path \(found["path"] as? String ?? "none", privacy: .public) \
-            → \(read.map { String($0.price) } ?? "no price", privacy: .public)
-            """)
-        #endif
-        return PickedPrice(price: read, host: view.url?.host(), path: found["path"] as? String)
+        return PickedPrice(price: await price(of: found, in: view), host: view.url?.host(), path: found["path"] as? String)
     }
 
     /// Stops waiting for a tap on the page.

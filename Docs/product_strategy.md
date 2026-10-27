@@ -110,6 +110,11 @@ and press pitch around. Each is demonstrable in under 10 seconds.
   archiving. Indicative: $3.99/mo, $29.99/yr, lifetime option at launch. Cost
   per user is about $0 (on-device AI, PCC free below 2M first-time downloads,
   CloudKit sync).
+- **Never block a save.** A product also saved from another shop is saved like any
+  other; comparing the two is Pro, offered on the group's page and, as a sheet, at
+  most once per comparison and once a week. Highlights aren't counted or limited.
+  Pro adds convenience to capture, not permission: a whole book scan as one item is
+  Pro, while Free saves a page per scan, every page it wants.
 - **Free trial: 14 days, on the yearly plan only.** Pro's value shows over days
   (a price that drops, a reminder that rings, a week's review), so a trial needs
   time to prove itself: RevenueCat's data has trials of 17+ days converting at

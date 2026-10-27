@@ -10,7 +10,6 @@
 
 
 import Foundation
-import OSLog
 import WebKit
 import Model
 import Extraction
@@ -33,8 +32,6 @@ import UIKit
 enum WebPagePriceReader {
     /// How long a page may take to show its price.
     static let timeout: Duration = .seconds(20)
-
-    private static let logger = Logger(subsystem: "com.veloworkspaces.nextmark", category: "prices")
 
     static func read(_ url: URL) async -> RenderedPage? {
         await Gate.shared.run { await render(url) }
@@ -62,7 +59,6 @@ enum WebPagePriceReader {
         // Signed in to the shop before: still signed in (`ShopSession`).
         await ShopSession.restore()
         view.load(URLRequest(url: url, timeoutInterval: 15))
-        let host = url.host() ?? "?"
         let deadline = ContinuousClock.now.advanced(by: timeout)
         var price: ShownPrice?
         var lastRead: ShownPrice?
@@ -103,14 +99,12 @@ enum WebPagePriceReader {
         price = price ?? lastRead
         // None in the page's text (JD draws some prices as pictures): what a picture of
         // the page shows, read on this device.
-        var fromPicture = false
         var pictureDeal: ProductFields.Deal?
         // Not JD's: signed out, its page shows promotions where the price would be.
         if price == nil, !loader.failed, !Task.isCancelled, !PageText.isGate(title: view.title), !ProductPage.isJD(view.url ?? url),
            let reading = await ShopBrowser.pictureReading(of: view) {
             price = reading.price
             pictureDeal = reading.deal
-            fromPicture = price != nil
         }
         // A sign-in or robot check in front of the page: its words aren't the item's.
         var text: String?
@@ -125,44 +119,10 @@ enum WebPagePriceReader {
             image = await ShopBrowser.productImage(in: view)
             store = await ShopBrowser.shopName(in: view)
         }
-        #if DEBUG
-        logger.notice("""
-            Page on \(host, privacy: .public): name “\(name ?? "none", privacy: .public)”; \
-            description “\(description.map { String($0.prefix(60)) } ?? "none", privacy: .public)”; \
-            \(text?.count ?? 0, privacy: .public) characters
-            """)
-        #endif
         // None shown (Taobao's page needs a sign-in): the one in the shop's own link.
         let linkPrice = price == nil ? ProductPage.linkPrice(in: view.url ?? url) ?? ProductPage.linkPrice(in: url) : nil
         let deal = await ShopBrowser.deal(in: view, below: (price ?? linkPrice)?.price) ?? pictureDeal
         let fullPrice = await ShopBrowser.fullPrice(in: view, above: price?.price)
-        if let price {
-            let way = price.origin == .page ? "price element" : fromPicture ? "picture" : "layout"
-            logger.info("Read a price on \(host, privacy: .public) (\(way, privacy: .public))")
-            #if DEBUG
-            // Picked out of the layout: what else the page showed, should it be wrong.
-            if price.origin != .page, let found = try? await view.callAsyncJavaScript(
-                Self.clues, arguments: [:], in: nil, contentWorld: .defaultClient
-            ) as? String {
-                logger.notice("Price clues on \(host, privacy: .public): \(found, privacy: .public)")
-            }
-            #endif
-        } else if linkPrice != nil {
-            logger.info("No price shown on \(host, privacy: .public); the link has one")
-        } else {
-            // Why not, for a bug report: a load failure, or the page it got (a sign-in or
-            // robot check shows in its title).
-            let title = view.title ?? ""
-            logger.notice("""
-                No price on \(host, privacy: .public): \(loader.failed ? "the page didn't load" : "none shown", privacy: .public); \
-                page title “\(title, privacy: .private)”
-                """)
-            #if DEBUG
-            if let found = try? await view.callAsyncJavaScript(Self.clues, arguments: [:], in: nil, contentWorld: .defaultClient) as? String {
-                logger.notice("Price clues on \(host, privacy: .public): \(found, privacy: .public)")
-            }
-            #endif
-        }
         // JD shows its prices only to signed-in people; Pinduoduo and Taobao send others
         // to their sign-in.
         let signInRequired = price == nil && (PageText.isGate(title: view.title) || ProductPage.isJD(view.url ?? url))
@@ -172,31 +132,6 @@ enum WebPagePriceReader {
             fullPrice: fullPrice, imageURL: image, store: store, signInRequired: signInRequired
         )
     }
-
-    #if DEBUG
-    /// What a page that showed no price, or one picked out of its layout, has: where it
-    /// ended up, the price elements the script looks for, the data it reads, and the
-    /// amounts it shows, with their type size.
-    private static let clues = """
-        var element = document.querySelector("[data-test='product-price'], .productPrice, #productMainPriceId, .a-price .a-offscreen");
-        var html = document.documentElement.innerHTML;
-        return JSON.stringify({
-          url: location.href,
-          title: document.title,
-          visibility: document.visibilityState,
-          text: document.body ? document.body.innerText.length : 0,
-          element: element ? element.outerHTML.slice(0, 300) : null,
-          data: ["current_retail", "formatted_current_price", "salePrice", "amountWithSymbol"].filter(function (key) { return html.indexOf(key) >= 0; }),
-          amounts: Array.prototype.slice.call(document.querySelectorAll("span, div, p, strong, b, em, i"))
-            .filter(function (e) {
-              var text = e.textContent.trim();
-              return e.children.length <= 4 && text.length <= 24 && /[$€£¥￥]\\s?\\d|\\d\\s?元/.test(text);
-            })
-            .slice(0, 12)
-            .map(function (e) { return e.textContent.trim().replace(/\\s+/g, " ") + " @" + getComputedStyle(e).fontSize; })
-        });
-        """
-    #endif
 
     /// Puts the page in a window nobody sees: WebKit holds back drawing and some scripts
     /// on a page in no window, and shops wait for them to show a price. Returns what

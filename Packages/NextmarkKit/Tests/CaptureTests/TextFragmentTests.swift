@@ -47,4 +47,29 @@ struct TextFragmentTests {
     @Test func emptyQuoteHasNoFragment() {
         #expect(TextFragment.url(for: page, quote: TextQuote(exact: "   ")) == nil)
     }
+
+    /// The text a fragment asks for, decoded: what the browser looks for.
+    func directive(_ url: URL?) -> String? {
+        url?.absoluteString.components(separatedBy: ":~:text=").last?.removingPercentEncoding
+    }
+
+    @Test func aChineseQuoteWidensToTheWordsAroundIt() {
+        // Selected from inside a word: widened back to the comma before it, and on to the
+        // bracket after it, where words always end.
+        let quote = TextQuote(exact: "同步性对话", prefix: "而且，表现出", suffix: "（Oppenheim, 2007）")
+        #expect(directive(TextFragment.url(for: page, quote: quote)) == "表现出同步性对话")
+    }
+
+    @Test func aLongChineseQuoteIsMatchedByItsFirstAndLastClauses() {
+        let quote = TextQuote(
+            exact: "儿童早期的依恋特征可能在未来很多年里都会对他们产生直接或间接的影响。其中一个原因是，随着时间的推移，依恋关系通常趋于稳定",
+            prefix: "所以，", suffix: "。在中产阶级样本中"
+        )
+        #expect(directive(TextFragment.url(for: page, quote: quote)) == "儿童早期的依恋特征可能在未来很多年里都会对他们产生直接或间接的影响,依恋关系通常趋于稳定")
+    }
+
+    @Test func englishIsNotTreatedAsUnspaced() {
+        #expect(!TextFragment.isUnspaced("Attachment quality (Main & Cassidy, 1988)"))
+        #expect(TextFragment.isUnspaced("依恋质量为什么能预测后期发展（Bowlby, 1980）"))
+    }
 }

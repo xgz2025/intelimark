@@ -8490,6 +8490,41 @@
         }
       }
     },
+    "Free saves one page per scan: tap the one to keep, and scan again for the next. Pro saves all %lld pages together, as one PDF you can search." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费版每次扫描保存一页：点按要保留的那页，下一页请再扫描一次。Pro 会把全部 %lld 页一起保存为一份可搜索的 PDF。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free sichert eine Seite pro Scan: Tippe auf die, die du behalten willst, und scanne für die nächste erneut. Pro sichert alle %lld Seiten zusammen als ein durchsuchbares PDF."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version gratuite enregistre une page par numérisation : touchez celle à garder, puis numérisez à nouveau pour la suivante. Pro enregistre les %lld pages ensemble, en un PDF consultable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión gratuita guarda una página por escaneo: toca la que quieras conservar y vuelve a escanear para la siguiente. Pro guarda las %lld páginas juntas, en un PDF en el que puedes buscar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料版ではスキャンごとに1ページを保存します。残すページをタップし、次のページはもう一度スキャンしてください。Proでは%lldページすべてを検索できる1つのPDFにまとめて保存します。"
+          }
+        }
+      }
+    },
     "From" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16069,6 +16104,41 @@
         }
       }
     },
+    "Page %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 页"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Página %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldページ"
+          }
+        }
+      }
+    },
     "Passage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19639,6 +19709,41 @@
         }
       }
     },
+    "Save All Pages with Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Pro 保存所有页面"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Seiten mit Pro sichern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer toutes les pages avec Pro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar todas las páginas con Pro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proですべてのページを保存"
+          }
+        }
+      }
+    },
     "Save Book Pages" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20300,6 +20405,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "コピーしたリンクやテキストをLaterwiseに保存します。"
+          }
+        }
+      }
+    },
+    "Scan as many pages as you like into one item, a PDF you can search. Free saves one page per scan." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想扫多少页都行，合成一项保存为可搜索的 PDF。免费版每次扫描保存一页。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanne beliebig viele Seiten in einen Eintrag, ein durchsuchbares PDF. Free sichert eine Seite pro Scan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numérisez autant de pages que vous voulez dans un seul élément, un PDF consultable. La version gratuite enregistre une page par numérisation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanea todas las páginas que quieras en un solo elemento, un PDF en el que puedes buscar. La versión gratuita guarda una página por escaneo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好きなだけページをスキャンして、検索できる1つのPDFにまとめられます。無料版ではスキャンごとに1ページを保存します。"
           }
         }
       }
@@ -26390,6 +26530,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "どれが一番合っていますか？"
+          }
+        }
+      }
+    },
+    "Whole book scans" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整本书扫描"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganze Buchscans"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numérisations de livres entières"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escaneos de libro completos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まとめて本をスキャン"
           }
         }
       }

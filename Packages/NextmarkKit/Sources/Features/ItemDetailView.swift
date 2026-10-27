@@ -12,6 +12,7 @@ import SwiftUI
 import QuickLook
 import UniformTypeIdentifiers
 import Model
+import Capture
 import Library
 import Intelligence
 import Extraction
@@ -909,7 +910,9 @@ extension ItemRecord {
     /// The text-fragment or message link that returns to the exact place (PRD F5).
     var anchorURL: URL? {
         switch anchor {
-        case .web(let url, _): url
+        // Built again from the quote, so a highlight saved before the way it's found
+        // improved (Chinese and Japanese) opens at its place too.
+        case .web(let url, let quote): TextFragment.url(for: url, quote: quote) ?? url
         case .mail(let url): url
         default: nil
         }

@@ -15,7 +15,7 @@ import Intelligence
 
 /// What Pro adds, one line each on the paywall.
 public enum ProFeature: CaseIterable, Sendable {
-    case priceWatch, moments, briefs, smartGroups, groupPrices, addFromLater
+    case priceWatch, moments, briefs, smartGroups, groupPrices, addFromLater, bookScans
 }
 
 /// Laterwise Pro (PRD P4): what it adds, the three ways to get it, and Restore.
@@ -200,6 +200,10 @@ extension ProPaywallView {
         case .groupPrices:
             ProFeatureRow(symbol: "chart.bar.xaxis", title: "Compare prices") {
                 Text("A group's products checked at once, and the same product from several shops put together to compare.")
+            }
+        case .bookScans:
+            ProFeatureRow(symbol: "book.pages", title: "Whole book scans") {
+                Text("Scan as many pages as you like into one item, a PDF you can search. Free saves one page per scan.")
             }
         case .addFromLater:
             ProFeatureRow(symbol: "plus.rectangle.on.folder", title: "Add from Later in a group") {
