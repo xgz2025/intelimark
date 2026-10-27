@@ -1,0 +1,107 @@
+//
+//  Copyright © 2026 Gaoliang Luo. All rights reserved.
+//
+//  This software and associated documentation are proprietary
+//  and confidential. Unauthorized copying, modification,
+//  distribution, or use of this software is strictly prohibited.
+//
+//  Created by Gaoliang Luo.
+//
+
+import Foundation
+import Model
+
+/// The PDF last opened in Safari (an arXiv paper's, say), with its link. Safari on iPad
+/// can share a PDF it shows as nothing at all: no link, no file. Laterwise's Safari
+/// extension notes the address of a tab showing a PDF, only such tabs and only the
+/// latest, on this device, for a short while; the share sheet saves that link when what
+/// Safari shared is empty. Never synced.
+public struct RecentDocument: Codable, Sendable, Equatable {
+    public var url: URL
+    public var title: String?
+    public var openedAt: Date
+
+    public init(url: URL, title: String?, openedAt: Date = Date()) {
+        self.url = url
+        self.title = title
+        self.openedAt = openedAt
+    }
+
+    public static var defaultURL: URL { AppGroup.containerURL.appending(path: "recent-document.json") }
+
+    /// Long enough to read a little and then share it.
+    static let lifetime: TimeInterval = 20 * 60
+
+    /// A PDF's address, by its look: a ".pdf" path, or a paper archive's PDF.
+    public static func isDocument(_ url: URL?) -> Bool {
+        guard let url, url.scheme == "https" || url.scheme == "http", let host = url.host()?.lowercased() else { return false }
+        let path = url.path().lowercased()
+        return path.hasSuffix(".pdf")
+            || (["arxiv.org", "www.arxiv.org", "export.arxiv.org"].contains(host) && path.hasPrefix("/pdf/"))
+            || (host == "openreview.net" && path == "/pdf")
+    }
+
+    public func write(to file: URL = defaultURL) throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try encoder.encode(self).write(to: file, options: .atomic)
+    }
+
+    /// The PDF just open in Safari, if it's recent; used once, then gone.
+    public static func take(from file: URL = defaultURL, now: Date = Date()) -> RecentDocument? {
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        guard let recent = try? decoder.decode(RecentDocument.self, from: data),
+              now.timeIntervalSince(recent.openedAt) < lifetime, now >= recent.openedAt.addingTimeInterval(-60)
+        else { return nil }
+        try? FileManager.default.removeItem(at: file)
+        return recent
+    }
+}
+
+/// Whether Laterwise's Safari extension has ever run on this device: until it has, text
+/// shared from Safari comes without its page, and the share sheet says how to turn it on.
+public enum SafariExtensionUse {
+    public static var defaultURL: URL { AppGroup.containerURL.appending(path: "safari-extension-used") }
+
+    public static func markUsed(at file: URL = defaultURL) {
+        guard !FileManager.default.fileExists(atPath: file.path()) else { return }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data().write(to: file, options: .atomic)
+    }
+
+    public static func hasBeenUsed(at file: URL = defaultURL) -> Bool {
+        FileManager.default.fileExists(atPath: file.path())
+    }
+}
+
+extension SharedContent {
+    /// Nothing shared (Safari on iPad with a PDF), or the PDF alone with no link: the PDF
+    /// just open in Safari, when the file is that one by its name. Saved as its link, the
+    /// file coming along.
+    public mutating func useDocument(_ recent: RecentDocument?) {
+        guard url == nil, let recent else { return }
+        // Names without ".pdf" ("2602.11106v1"): an arXiv name's dot isn't an extension's.
+        func name(_ text: String) -> String {
+            let lowered = text.lowercased()
+            return lowered.hasSuffix(".pdf") ? String(lowered.dropLast(4)) : lowered
+        }
+        let sameFile = files.count == 1 && text == nil
+            && files[0].displayName.map { name($0) == name(recent.url.lastPathComponent) } == true
+        guard isEmpty || sameFile else { return }
+        url = recent.url
+        title = recent.title ?? title
+        sourceApp = "com.apple.Safari"
+    }
+
+    /// Nothing but a name, an arXiv paper's file name ("2602.11106v1.pdf"): its PDF's link.
+    public mutating func useArXivName() {
+        guard url == nil, files.isEmpty, let name = title?.trimmingCharacters(in: .whitespaces),
+              let match = name.wholeMatch(of: #/(\d{4}\.\d{4,5})(v\d+)?(\.pdf)?/#)
+        else { return }
+        let id = String(match.1) + String(match.2 ?? "")
+        url = URL(string: "https://arxiv.org/pdf/" + id)
+    }
+}

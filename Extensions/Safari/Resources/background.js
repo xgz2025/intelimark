@@ -85,6 +85,33 @@ browser.runtime.onMessage.addListener((message) => {
   browser.runtime.sendNativeMessage("application.id", message).catch(() => {});
 });
 
+// A tab showing a PDF (an arXiv paper's): its link, noted on this device, since Safari on
+// iPad can share a PDF it shows with no link at all. Only PDFs, only the latest.
+function isDocument(url) {
+  return typeof url === "string" && /^https?:/i.test(url) &&
+    (/\.pdf(?:$|[?#])/i.test(url) || /^https?:\/\/(?:www\.|export\.)?arxiv\.org\/pdf\//i.test(url) ||
+      /^https?:\/\/openreview\.net\/pdf(?:$|[?#])/i.test(url));
+}
+
+function noteDocument(tab) {
+  if (!tab || tab.incognito || !isDocument(tab.url)) return;
+  browser.runtime.sendNativeMessage("application.id", { type: "document", url: tab.url, title: tab.title || null })
+    .catch(() => {});
+}
+
+if (browser.tabs && browser.tabs.onUpdated) {
+  browser.tabs.onUpdated.addListener((tabID, change, tab) => {
+    if (tab && tab.active && (change.url || change.status === "complete")) noteDocument(tab);
+  });
+}
+if (browser.tabs && browser.tabs.onActivated) {
+  browser.tabs.onActivated.addListener(async (info) => {
+    try {
+      noteDocument(await browser.tabs.get(info.tabId));
+    } catch (error) {}
+  });
+}
+
 if (browser.action) {
   browser.action.onClicked.addListener(async (tab) => {
     if (tab) await savePage(tab, null);

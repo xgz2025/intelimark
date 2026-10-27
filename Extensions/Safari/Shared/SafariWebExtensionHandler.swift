@@ -15,14 +15,17 @@ import Capture
 
 /// Native side of the Safari Web Extension (PRD C7). `background.js` sends
 /// `{type: "save", …page capture…}` via `browser.runtime.sendNativeMessage`, and
-/// `{type: "selection", url, title, selection}` as text is selected.
+/// `{type: "selection", url, title, selection}` as text is selected, and
+/// `{type: "document", url, title}` for a tab showing a PDF.
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {
         let request = context.inputItems.first as? NSExtensionItem
         let message = request?.userInfo?[SFExtensionMessageKey] as? [String: Any] ?? [:]
+        SafariExtensionUse.markUsed()
         let saved = switch message["type"] as? String {
         case "save": save(message)
         case "selection": note(message)
+        case "document": noteDocument(message)
         default: false
         }
 
@@ -40,6 +43,20 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         else { return false }
         do {
             try RecentSelection(url: url, title: page.title, quote: quote).write()
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// A tab showing a PDF: its link, for the share sheet when Safari shares the PDF as
+    /// nothing at all (`RecentDocument`).
+    private func noteDocument(_ message: [String: Any]) -> Bool {
+        let url = (message["url"] as? String).flatMap { URL(string: $0) }
+        guard let url, RecentDocument.isDocument(url) else { return false }
+        let title = (message["title"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        do {
+            try RecentDocument(url: url, title: title).write()
             return true
         } catch {
             return false

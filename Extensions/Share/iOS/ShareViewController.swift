@@ -47,7 +47,13 @@ final class ShareViewController: UIViewController {
             // on, as Laterwise's Safari extension noted it, makes it a highlight there.
             if content.url == nil, content.files.isEmpty, let text = content.text {
                 content.attachPage(from: RecentSelection.take(matching: text))
+                // Still no page, and the Safari extension has never run here: how to turn it on.
+                draft.suggestsSafariExtension = content.url == nil && !SafariExtensionUse.hasBeenUsed()
             }
+            // A PDF Safari shares as nothing (on iPad): its name, if it's an arXiv paper's,
+            // else the PDF just open in Safari, as the Safari extension noted it.
+            content.useArXivName()
+            content.useDocument(RecentDocument.take())
             draft.content = content
         } catch {
             // Without the shared folder nothing can reach the app; say so rather than pretend.

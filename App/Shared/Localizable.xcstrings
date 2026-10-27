@@ -8665,6 +8665,41 @@
         }
       }
     },
+    "From Safari? To save the page with the words and open it at their place, turn on Laterwise in Settings › Apps › Safari › Extensions, and allow it on every website." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 Safari 浏览器？要把文字连同所在网页一起存下，并在打开时跳到原处，请在“设置”›“App”›“Safari 浏览器”›“扩展”中打开 Laterwise，并允许它在所有网站上运行。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Safari? Damit die Seite mit dem Text gesichert wird und sich an seiner Stelle öffnet, aktiviere Laterwise unter „Einstellungen“ › „Apps“ › „Safari“ › „Erweiterungen“ und erlaube es auf allen Websites."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis Safari ? Pour enregistrer la page avec le texte et l’ouvrir à son emplacement, activez Laterwise dans Réglages › Apps › Safari › Extensions, et autorisez-la sur tous les sites web."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Desde Safari? Para guardar la página con el texto y abrirla en su lugar, activa Laterwise en Ajustes › Apps › Safari › Extensiones y permítela en todos los sitios web."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari からですか？テキストをそのページと一緒に保存し、その位置で開けるようにするには、「設定」›「アプリ」›「Safari」›「機能拡張」で Laterwise をオンにして、すべての Web サイトで許可してください。"
+          }
+        }
+      }
+    },
     "From saved to done." : {
       "extractionState" : "manual",
       "localizations" : {

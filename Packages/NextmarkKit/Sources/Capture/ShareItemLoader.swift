@@ -47,17 +47,9 @@ public enum ShareItemLoader {
                         if content.url == nil { content.url = url }
                     }
                     // Still no link (a PDF Safari shows, on iPad): the document it shares.
-                    if content.url == nil, let typeIdentifier = fileTypeIdentifier(of: provider) {
-                        let index = fileIndex
-                        let file = await withCheckedContinuation { continuation in
-                            copyFile(from: provider, typeIdentifier: typeIdentifier, to: payloadDirectory, index: index) {
-                                continuation.resume(returning: $0)
-                            }
-                        }
-                        if let file {
-                            content.files.append(file)
-                            fileIndex += 1
-                        }
+                    if content.url == nil, let file = await copyAnyFile(from: provider, to: payloadDirectory, index: fileIndex) {
+                        content.files.append(file)
+                        fileIndex += 1
                     }
                 } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
                           !provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
@@ -70,17 +62,9 @@ public enum ShareItemLoader {
                         loadText(from: provider) { continuation.resume(returning: $0) }
                     }
                     if let text { content.appendText(String(text.prefix(maxInlineTextCharacters))) }
-                } else if let typeIdentifier = fileTypeIdentifier(of: provider) {
-                    let index = fileIndex
-                    let file = await withCheckedContinuation { continuation in
-                        copyFile(from: provider, typeIdentifier: typeIdentifier, to: payloadDirectory, index: index) {
-                            continuation.resume(returning: $0)
-                        }
-                    }
-                    if let file {
-                        content.files.append(file)
-                        fileIndex += 1
-                    }
+                } else if let file = await copyAnyFile(from: provider, to: payloadDirectory, index: fileIndex) {
+                    content.files.append(file)
+                    fileIndex += 1
                 }
             }
         }
@@ -124,11 +108,80 @@ public enum ShareItemLoader {
                 let dictionary = item as? NSDictionary,
                 let results = dictionary[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any]
             else {
+                // Not the page script's results (Safari with a PDF, on iPad): any web link
+                // in what came instead.
+                completion(firstWebLink(in: item).map { PageCapture(dictionary: ["url": $0.absoluteString]) })
+                return
+            }
+            var page = PageCapture(dictionary: results)
+            if page.url?.scheme?.hasPrefix("http") != true, let link = firstWebLink(in: item) { page.url = link }
+            completion(page)
+        }
+    }
+
+    /// The provider's file, in its own type, or where its file link points (a file
+    /// offered only as a link to it): copied into the payload directory.
+    @MainActor
+    static func copyAnyFile(from provider: NSItemProvider, to directory: URL, index: Int) async -> PayloadFile? {
+        if let typeIdentifier = fileTypeIdentifier(of: provider) {
+            return await withCheckedContinuation { continuation in
+                copyFile(from: provider, typeIdentifier: typeIdentifier, to: directory, index: index) {
+                    continuation.resume(returning: $0)
+                }
+            }
+        }
+        guard provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else { return nil }
+        return await withCheckedContinuation { continuation in
+            copyLinkedFile(from: provider, to: directory, index: index) { continuation.resume(returning: $0) }
+        }
+    }
+
+    static func copyLinkedFile(
+        from provider: NSItemProvider,
+        to directory: URL,
+        index: Int,
+        completion: @escaping @Sendable (PayloadFile?) -> Void
+    ) {
+        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+            let url = (item as? URL) ?? (item as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
+            guard let url, url.isFileURL else {
                 completion(nil)
                 return
             }
-            completion(PageCapture(dictionary: results))
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            let fileName = "\(index)-\(url.lastPathComponent)"
+            let destination = directory.appending(path: fileName)
+            do {
+                try FileManager.default.copyItem(at: url, to: destination)
+                let size = try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize
+                let type = UTType(filenameExtension: url.pathExtension)?.identifier ?? UTType.data.identifier
+                completion(PayloadFile(fileName: fileName, contentType: type, byteSize: size.map { Int64($0) }))
+            } catch {
+                completion(nil)
+            }
         }
+    }
+
+    /// The first http(s) link anywhere in a property list's values.
+    static func firstWebLink(in value: Any?, depth: Int = 0) -> URL? {
+        guard depth < 6, let value else { return nil }
+        if let url = value as? URL { return url.scheme?.hasPrefix("http") == true ? url : nil }
+        if let string = value as? String {
+            guard string.hasPrefix("http://") || string.hasPrefix("https://"), let url = URL(string: string), url.host() != nil else { return nil }
+            return url
+        }
+        if let dictionary = value as? NSDictionary {
+            for child in dictionary.allValues {
+                if let url = firstWebLink(in: child, depth: depth + 1) { return url }
+            }
+        }
+        if let array = value as? NSArray {
+            for child in array {
+                if let url = firstWebLink(in: child, depth: depth + 1) { return url }
+            }
+        }
+        return nil
     }
 
     static func loadURL(from provider: NSItemProvider, completion: @escaping @Sendable (URL?) -> Void) {

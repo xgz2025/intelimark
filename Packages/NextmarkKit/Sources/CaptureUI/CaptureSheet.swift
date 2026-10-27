@@ -31,6 +31,8 @@ public final class CaptureDraft {
     /// Free's one reminder isn't taken yet (or Pro), as the app last counted.
     public var canAddReminder = ReadReminder.canAddAnother()
     public var showsReminderLimit = false
+    /// Words shared with no page, before Laterwise's Safari extension has ever run here.
+    public var suggestsSafariExtension = false
 
     public init() {}
 
@@ -99,6 +101,17 @@ public struct CaptureSheet<Accessory: View>: View {
                 }
                 .task(id: draft.content?.url) {
                     savedAt = SavedLinks.savedAt(draft.content?.url ?? draft.content?.page?.canonicalURL)
+                }
+                if draft.suggestsSafariExtension {
+                    Section {
+                        Label(
+                            "From Safari? To save the page with the words and open it at their place, turn on Laterwise in Settings › Apps › Safari › Extensions, and allow it on every website.",
+                            systemImage: "safari"
+                        )
+                        .labelStyle(.note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
                 }
                 Section("Why are you saving this?") {
                     IntentPicker(selection: $draft.intent)
