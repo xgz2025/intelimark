@@ -34,6 +34,10 @@ public enum ShareItemLoader {
                         loadPage(from: provider) { continuation.resume(returning: $0) }
                     }
                     if let page { content.apply(page) }
+                    // A PDF's "page" is the viewer, not a web page: no link of its own.
+                    if let scheme = content.url?.scheme?.lowercased(), !["http", "https", "file"].contains(scheme) {
+                        content.url = nil
+                    }
                     if content.url == nil, provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
                         // Safari's page script gave nothing, or no link (a page that blocks
                         // scripts, or one too big to read in time): the link itself still is.
@@ -41,6 +45,19 @@ public enum ShareItemLoader {
                             loadURL(from: provider) { continuation.resume(returning: $0) }
                         }
                         if content.url == nil { content.url = url }
+                    }
+                    // Still no link (a PDF Safari shows, on iPad): the document it shares.
+                    if content.url == nil, let typeIdentifier = fileTypeIdentifier(of: provider) {
+                        let index = fileIndex
+                        let file = await withCheckedContinuation { continuation in
+                            copyFile(from: provider, typeIdentifier: typeIdentifier, to: payloadDirectory, index: index) {
+                                continuation.resume(returning: $0)
+                            }
+                        }
+                        if let file {
+                            content.files.append(file)
+                            fileIndex += 1
+                        }
                     }
                 } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
                           !provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
@@ -122,9 +139,11 @@ public enum ShareItemLoader {
         _ = provider.loadObject(ofClass: String.self) { text, _ in completion(text) }
     }
 
+    /// The type a provider's file comes in: not a link, nor Safari's page-script results.
     static func fileTypeIdentifier(of provider: NSItemProvider) -> String? {
         provider.registeredTypeIdentifiers.first {
-            $0 != UTType.fileURL.identifier && $0 != UTType.url.identifier
+            $0 != UTType.fileURL.identifier && $0 != UTType.url.identifier && $0 != UTType.propertyList.identifier
+                && UTType($0)?.conforms(to: .propertyList) != true
         }
     }
 

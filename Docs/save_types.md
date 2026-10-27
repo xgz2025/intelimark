@@ -262,7 +262,10 @@ ID), its date, DOI and abstract. A story gets its author and date. A paper's PDF
 arXiv, OpenReview, bioRxiv or medRxiv, or the ACL Anthology is read from its own page
 (`PaperLink`); the link saved stays the PDF's. Another PDF on the web gives its own
 title and author. The iPhone share extension takes the PDF Safari shares (a predicate
-activation rule, not the Mac's keys). A paper's title and abstract keep their math as
+activation rule, not the Mac's keys). Safari on iPad may share a PDF it shows as the
+document alone, with no link: it's kept as the file, and an arXiv paper is known by the
+identifier printed down its first page ("arXiv:2602.11106v1"), which gives it its own
+page's authors, abstract and venue. A paper's title and abstract keep their math as
 TeX ("$\mathcal{O}(n^2)$"), which its page draws: it's shown in Unicode's symbols
 (`MathText`: "𝒪(n²)", Greek letters, operators, ℝ, scripts, a/b), and a lone "$5" stays
 a price.
@@ -363,7 +366,10 @@ A highlight opens at its place: its link carries a text fragment (`TextFragment`
 `#:~:text=`), which Safari scrolls to and marks. Browsers find such text only where it
 starts and ends at a word; Chinese and Japanese have no spaces, so their quotes are
 widened to the punctuation around them (from the words saved before and after), and
-a long one is found by its first and last clauses. The link is built again from the
+a long one is found by its first and last clauses. A browser looks for each part of a
+fragment within one paragraph, heading or list item, so a highlight over several takes
+its start from the first (after a heading of a word or two, which the page's contents
+would match first) and its end from the last. The link is built again from the
 quote each time it's opened, so highlights saved earlier benefit too. Highlights are
 never limited: saving is free.
 

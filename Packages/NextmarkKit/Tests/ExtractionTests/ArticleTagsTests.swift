@@ -81,4 +81,12 @@ struct ArticleTagsTests {
         #expect(landing("https://arxiv.org/abs/2602.11106") == nil)
         #expect(landing("https://example.com/paper.pdf") == nil)
     }
+
+    /// A PDF kept as a file names its arXiv paper down its first page.
+    @Test func anArXivPDFIsKnownByTheIdentifierItPrints() {
+        let text = "Scaling Laws\narXiv:2602.11106v1 [cs.LG] 11 Feb 2026\nAbstract"
+        #expect(PaperLink.arXivPage(inText: text)?.absoluteString == "https://arxiv.org/abs/2602.11106")
+        #expect(PaperLink.arXivPage(inText: "see arXiv:hep-th/9901001v2")?.absoluteString == "https://arxiv.org/abs/hep-th/9901001")
+        #expect(PaperLink.arXivPage(inText: "A report with no identifier") == nil)
+    }
 }

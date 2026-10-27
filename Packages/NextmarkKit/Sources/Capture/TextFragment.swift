@@ -23,7 +23,11 @@ public enum TextFragment {
         let words = normalizedWords(quote.exact)
         guard !words.isEmpty else { return nil }
 
-        let parts = isUnspaced(quote.exact) ? unspacedParts(quote) : spacedParts(quote, words: words)
+        let blocks = quote.exact.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        let parts = blocks.count > 1 ? acrossBlocks(quote, blocks: blocks)
+            : isUnspaced(quote.exact) ? unspacedParts(quote) : spacedParts(quote, words: words)
 
         var base = pageURL.absoluteString
         if let range = base.range(of: ":~:") {
@@ -45,6 +49,42 @@ public enum TextFragment {
         } else {
             parts.append(encode(words.joined(separator: " ")))
         }
+        if let suffix = quote.suffix.map(normalizedWords), !suffix.isEmpty {
+            parts.append("-" + encode(suffix.prefix(contextWords).joined(separator: " ")))
+        }
+        return parts
+    }
+
+    /// A selection over several paragraphs, headings or list items. A browser looks for
+    /// each of a fragment's terms within one block, so one running across two is never
+    /// found: the start is taken from the first block and the end from the last. A
+    /// heading of a word or two ("Features") is first found elsewhere (in the page's
+    /// contents), so the start is the first block with more to it.
+    private static func acrossBlocks(_ quote: TextQuote, blocks: [String]) -> [String] {
+        let unspaced = isUnspaced(quote.exact)
+        func substantial(_ block: String) -> Bool {
+            unspaced ? block.count >= 6 : normalizedWords(block).count >= 3
+        }
+        var first = blocks.dropLast().firstIndex(where: substantial) ?? 0
+        if first >= blocks.count - 1 { first = 0 }
+        let last = blocks[blocks.count - 1]
+        var parts: [String] = []
+        if unspaced {
+            // Widened to the punctuation around it, as a quote in one block is.
+            let lead = first == 0 ? quote.prefix.map { before in String(before.reversed().prefix { !isClauseBreak($0) }.reversed()) } ?? "" : ""
+            let tail = quote.suffix.map { after in String(after.prefix { !isClauseBreak($0) }) } ?? ""
+            let opening = (lead + blocks[first]).drop(while: isClauseBreak)
+            let closing = (last + tail).reversed().drop(while: isClauseBreak)
+            let start = String(opening.prefix { !isClauseBreak($0) })
+            let end = String(closing.prefix { !isClauseBreak($0) }.reversed())
+            guard !start.isEmpty, !end.isEmpty else { return [encode(blocks[first])] }
+            return [encode(start), encode(end)]
+        }
+        if first == 0, let prefix = quote.prefix.map(normalizedWords), !prefix.isEmpty {
+            parts.append(encode(prefix.suffix(contextWords).joined(separator: " ")) + "-")
+        }
+        parts.append(encode(normalizedWords(blocks[first]).prefix(edgeWords).joined(separator: " ")))
+        parts.append(encode(normalizedWords(last).suffix(edgeWords).joined(separator: " ")))
         if let suffix = quote.suffix.map(normalizedWords), !suffix.isEmpty {
             parts.append("-" + encode(suffix.prefix(contextWords).joined(separator: " ")))
         }

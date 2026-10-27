@@ -124,6 +124,17 @@ public enum ArticleTags {
 /// A paper's own page for the PDF of it: its abstract, authors and journal are there,
 /// not in the file (arXiv, OpenReview, bioRxiv, medRxiv, the ACL Anthology).
 public enum PaperLink {
+    /// The arXiv paper a PDF is, by the identifier arXiv prints down its first page
+    /// ("arXiv:2602.11106v1 [cs.LG] 11 Feb 2026"): its page, for a PDF saved as a file.
+    public static func arXivPage(inText text: String) -> URL? {
+        let start = String(text.prefix(6000))
+        let modern = #/arXiv:\s?(\d{4}\.\d{4,5})(v\d+)?/#
+        let older = #/arXiv:\s?([a-z\-]+(?:\.[A-Z]{2})?/\d{7})(v\d+)?/#
+        if let match = start.firstMatch(of: modern) { return URL(string: "https://arxiv.org/abs/" + match.1) }
+        if let match = start.firstMatch(of: older) { return URL(string: "https://arxiv.org/abs/" + match.1) }
+        return nil
+    }
+
     public static func landingPage(for url: URL) -> URL? {
         guard let host = url.host()?.lowercased(), var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             return nil

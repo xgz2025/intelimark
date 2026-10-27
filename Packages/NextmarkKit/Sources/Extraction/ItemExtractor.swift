@@ -295,6 +295,14 @@ public struct ItemExtractor: Sendable {
         }
     }
 
+    /// A paper's fields from its own page, when it can be read.
+    private func paperArticle(at landing: URL) async -> ArticleFields? {
+        guard let resource = try? await fetcher.fetch(landing), (200..<300).contains(resource.statusCode),
+              (resource.mimeType ?? "text/html").contains("html"), let html = resource.text
+        else { return nil }
+        return Self.extraction(fromHTML: html, baseURL: resource.finalURL).typedFields?.article
+    }
+
     // MARK: Files
 
     private func extractFile(_ file: LocalFile, reference: Date) async throws -> Extraction {
@@ -311,10 +319,16 @@ public struct ItemExtractor: Sendable {
             let text = Self.pdfText(url: file.url)
             // An e-ticket or itinerary PDF is a trip; any other PDF a document.
             let trip = text.flatMap { TravelText.parse($0, reference: reference) }
+            var article = Self.pdfFields(url: file.url)
+            // An arXiv paper kept as its file (Safari on iPad shares the PDF, not its link):
+            // its own page says who wrote it, where it appeared and what it found.
+            if trip == nil, let landing = text.flatMap(PaperLink.arXivPage(inText:)), let paper = await paperArticle(at: landing) {
+                article = paper.filling(from: article)
+            }
             return Extraction(
                 contentText: text,
                 structured: trip.map { StructuredData(kind: .travel, fields: TypedFields(trip: $0)) },
-                fileFields: Self.pdfFields(url: file.url).map { TypedFields(article: $0) }
+                fileFields: article.map { TypedFields(article: $0) }
             )
         }
         if DocumentText.canRead(type, fileName: name) {
