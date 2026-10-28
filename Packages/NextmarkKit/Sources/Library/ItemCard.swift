@@ -56,14 +56,17 @@ extension ItemRecord {
         switch saveType {
         case .travel:
             card.style = .travel
+            // Named by where it goes ("Munich"), its route under it ("New York (JFK) → Munich (MUC)").
             let leg = fields?.trip?.currentLeg()
-            if userTitle == nil, let leg, let from = leg.fromLabel ?? leg.fromCode, let to = leg.toLabel ?? leg.toCode {
-                card.title = "\(from) → \(to)"
+            if userTitle == nil, let destination = leg?.to ?? leg?.toCode { card.title = destination }
+            let route = leg.flatMap { leg in
+                [leg.fromLabel, leg.toLabel].contains(nil) ? nil : "\(leg.fromLabel ?? "") → \(leg.toLabel ?? "")"
             }
             let departure = leg?.departure.map { ItemDate(date: $0, hasTime: leg?.departureHasTime ?? true, role: .departure, source: .structured) }
                 ?? departures.first
             card.byline = Self.join([leg.flatMap(Self.legNumber), departure.map(Self.when)])
             card.snippet = Self.join([
+                route,
                 leg?.terminal.map { String(localized: "Terminal \($0)") },
                 leg?.platform.map { String(localized: "Platform \($0)") },
                 leg?.seat.map { String(localized: "Seat \($0)") },

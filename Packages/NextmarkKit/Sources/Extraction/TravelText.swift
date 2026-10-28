@@ -38,11 +38,16 @@ public enum TravelText {
               let number = numbers.first(where: { isFlightNumber(String($0.output.1)) })
         else { return nil }
         let carrier = String(number.output.1)
+        // "PVG → NRT" on a line, else each airport in its own column: its code, with its
+        // city under or after it ("JFK / New York … MUC / Munich").
+        let columns = pair == nil ? Self.airports(in: text) : []
         var leg = TripLeg(
             carrier: carrier,
             number: "\(carrier) \(String(number.output.2).drop { $0 == "0" })",
-            fromCode: pair.map { String($0.output.1) },
-            toCode: pair.map { String($0.output.2) }
+            from: columns.count == 2 ? columns[0].city : nil,
+            fromCode: pair.map { String($0.output.1) } ?? (columns.count == 2 ? columns[0].code : nil),
+            to: columns.count == 2 ? columns[1].city : nil,
+            toCode: pair.map { String($0.output.2) } ?? (columns.count == 2 ? columns[1].code : nil)
         )
         let when = departure(in: text, keywords: departureWords, reference: reference, calendar: calendar)
         guard when != nil || !needsDate else { return nil }
@@ -52,6 +57,25 @@ public enum TravelText {
         leg.gate = text.firstMatch(of: #/(?:gate|登机口)[:：\s]*([A-Z]?\d{1,3}[A-Z]?)\b/#.ignoresCase()).map { String($0.output.1) }
         leg.terminal = text.firstMatch(of: #/(?:terminal|航站楼)[:：\s]*(T?\d|[A-Z])\b/#.ignoresCase()).map { String($0.output.1) }
         return TripFields(mode: .flight, legs: [leg], bookingCode: booking(in: text), origin: .text)
+    }
+
+    /// Words of three capitals that aren't airports.
+    static let notAirports: Set<String> = [
+        "FOR", "NEW", "THE", "AND", "VIA", "PNR", "UTC", "GMT", "USD", "EUR", "CNY", "RMB", "JPY", "GBP", "AIR", "ETA", "ETD",
+        "ARR", "DEP", "TBA", "TBD", "VAT", "TAX", "FEE", "PAX", "ADT", "CHD", "INF", "ONE", "WAY", "NON", "YES",
+    ]
+
+    /// The first two airports given as a code with its city beside or under it, each
+    /// once: an itinerary's columns.
+    static func airports(in text: String) -> [(code: String, city: String)] {
+        var found: [(code: String, city: String)] = []
+        for match in text.matches(of: #/\b([A-Z]{3})[ \t]*\n?[ \t]*([A-Z][a-z]+(?:[ -][A-Z][a-z]+){0,2})\b/#) {
+            let code = String(match.output.1)
+            guard !notAirports.contains(code), !found.contains(where: { $0.code == code }) else { continue }
+            found.append((code, String(match.output.2)))
+            if found.count == 2 { break }
+        }
+        return found
     }
 
     /// A carrier code, and not a common look-alike: a time of day, a size, a unit.
@@ -116,6 +140,13 @@ public enum TravelText {
     static func firstDay(in text: String, reference: Date, calendar: Calendar) -> Date? {
         if let match = text.firstMatch(of: #/(20\d{2})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})日?/#),
            let year = Int(match.output.1), let month = Int(match.output.2), let day = Int(match.output.3),
+           let date = calendar.date(from: DateComponents(year: year, month: month, day: day)) {
+            return date
+        }
+        // Day first, with dots, as Europe writes it: "17.11.2026".
+        if let match = text.firstMatch(of: #/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\b/#),
+           let day = Int(match.output.1), let month = Int(match.output.2), let year = Int(match.output.3),
+           (1...12).contains(month), (1...31).contains(day),
            let date = calendar.date(from: DateComponents(year: year, month: month, day: day)) {
             return date
         }

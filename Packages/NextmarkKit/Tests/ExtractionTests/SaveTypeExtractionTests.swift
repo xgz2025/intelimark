@@ -145,6 +145,38 @@ struct TravelTextTests {
         #expect(leg.departure == calendar.date(from: DateComponents(year: 2026, month: 10, day: 20, hour: 14, minute: 5)))
     }
 
+    /// An itinerary laid out in columns, as a PDF's text comes out: each airport's code
+    /// with its city under it, the date day first.
+    @Test func readsAnItineraryWithItsAirportsInColumns() throws {
+        let text = """
+            17.11.2026
+            TRIP NEW YORK - MUNICH
+            PREPARED FOR
+            LATERWISE TEST
+            DEPARTURE: 17 NOVEMBER 2026
+            FLIGHT
+            JFK
+            New York
+            UA 8870
+            Operated by Lufthansa
+            Airline: United Airlines
+            MUC
+            Munich
+            Departing At:
+            Arriving At:
+            17:30
+            07:05
+            """
+        let trip = try #require(TravelText.parse(text, reference: Date(timeIntervalSince1970: 1_792_000_000), calendar: calendar))
+        let leg = try #require(trip.legs.first)
+        #expect(leg.number == "UA 8870")
+        #expect(leg.fromCode == "JFK")
+        #expect(leg.from == "New York")
+        #expect(leg.toCode == "MUC")
+        #expect(leg.to == "Munich")
+        #expect(leg.departure == calendar.date(from: DateComponents(year: 2026, month: 11, day: 17, hour: 17, minute: 30)))
+    }
+
     @Test func ordinaryTextIsNotATrip() {
         #expect(TravelText.parse("Meeting at 14:05 on 2026-10-20 in room B12") == nil)
         #expect(TravelText.parse("Receipt\nTotal $12.50\nThank you") == nil)

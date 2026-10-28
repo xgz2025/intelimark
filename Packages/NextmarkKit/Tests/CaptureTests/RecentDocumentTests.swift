@@ -55,6 +55,18 @@ struct RecentDocumentTests {
         #expect(words.url == nil)
     }
 
+    @Test func safarisStartPageIsNoTitle() {
+        var content = SharedContent(url: paper, title: "Start Page")
+        content.dropStartPageTitle()
+        #expect(content.title == nil)
+        var chinese = SharedContent(url: paper, title: "起始页")
+        chinese.dropStartPageTitle()
+        #expect(chinese.title == nil)
+        var page = SharedContent(url: paper, title: "Scaling Laws")
+        page.dropStartPageTitle()
+        #expect(page.title == "Scaling Laws")
+    }
+
     @Test func anArXivFileNameIsItsPDF() {
         var content = SharedContent(title: "2602.11106v2.pdf")
         content.useArXivName()

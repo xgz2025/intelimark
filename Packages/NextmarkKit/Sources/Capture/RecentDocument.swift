@@ -108,6 +108,18 @@ public enum SafariExtensionUse {
 }
 
 extension SharedContent {
+    /// Safari's Start Page, in the languages Laterwise speaks: with a PDF open, Safari
+    /// may share its name as the title.
+    static let startPageTitles: Set<String> = [
+        "start page", "startseite", "page de démarrage", "página de inicio", "スタートページ", "起始页", "開始頁面",
+    ]
+
+    /// A title that's Safari's Start Page's, not what was shared.
+    public mutating func dropStartPageTitle() {
+        guard let title, Self.startPageTitles.contains(title.trimmingCharacters(in: .whitespaces).lowercased()) else { return }
+        self.title = nil
+    }
+
     /// Nothing shared (Safari on iPad with a PDF), or the PDF alone with no link: the PDF
     /// just open in Safari, when the file is that one by its name. Saved as its link, the
     /// file coming along.

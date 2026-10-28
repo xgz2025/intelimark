@@ -53,6 +53,7 @@ final class ShareViewController: UIViewController {
             }
             // A PDF Safari shares as nothing (on iPad): its name, if it's an arXiv paper's,
             // else the PDF just open in Safari, as the Safari extension noted it.
+            content.dropStartPageTitle()
             content.useArXivName()
             let recent = RecentDocument.take()
             content.useDocument(recent)
@@ -62,6 +63,7 @@ final class ShareViewController: UIViewController {
                let data = try? Data(contentsOf: copy),
                let file = try? store.addPayload(data, fileName: "0-" + RecentDocument.fileName(for: recent.url), contentType: .pdf, for: captureID) {
                 content.files.append(file)
+                content.title = content.title ?? recent.title
             }
             draft.content = content
         } catch {

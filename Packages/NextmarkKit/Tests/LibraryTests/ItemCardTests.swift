@@ -113,7 +113,7 @@ struct ItemCardTests {
         #expect(photo.inferredPlaces.map(\.name) == ["Ginza"])
     }
 
-    @Test func aTripReadsAsItsRouteAndDeparture() {
+    @Test func aTripReadsAsItsDestinationRouteAndDeparture() {
         var trip = item(.image)
         let departure = Date(timeIntervalSince1970: 1_792_500_000)
         trip.typedFields = TypedFields(trip: TripFields(mode: .flight, legs: [
@@ -123,7 +123,8 @@ struct ItemCardTests {
         #expect(trip.saveType == .travel)
         let card = trip.card
         #expect(card.style == .travel)
-        #expect(card.title == "Shanghai (PVG) → Tokyo (NRT)")
+        #expect(card.title == "Tokyo")
+        #expect(card.snippet?.hasPrefix("Shanghai (PVG) → Tokyo (NRT)") == true)
         #expect(card.byline?.hasPrefix("MU 523 · ") == true)
         #expect(trip.departures.first?.date == departure)
     }

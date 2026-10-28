@@ -10,7 +10,7 @@ Every save also shows when and how it was saved.
 | Article | Title · author · summary (a paper: "Ann Lee et al. · arXiv · date", its abstract) | Author, published in, publisher, published or created, DOI; a paper's abstract | Reading reminder (one on Free) |
 | Receipt | Merchant · **total** · date on the receipt | Merchant, total, date on receipt | — |
 | Show | Show · **date and time** · venue | Starts, doors, venue, seat, booking code | Free, on by default |
-| Travel | From → To · **departure** · flight/train number | Each leg: departs, arrives, terminal, gate or platform, seat; booking code | Free, on by default |
+| Travel | **Destination** (its title) · departure · flight/train number · From → To | Each leg: departs, arrives, terminal, gate or platform, seat; booking code | Free, on by default |
 | Product | Name · **price** (and change since saved) · store | Price, store, brand, availability, description, price history | Price drops (Pro) |
 | Web link | `site › path`, title, snippet (like a search result) | Site, published | — |
 | Other | Title · summary or picture description | — | — |
@@ -29,7 +29,7 @@ built-in rules last. Each field keeps its source, shown under it in Details.
 | A Wallet pass (`.pkpass`) | Boarding passes (flight, train, bus, boat) and event tickets |
 | A calendar file (`.ics`) | Event or trip name, start, end, location |
 | A boarding pass barcode (IATA BCBP, read from any photo or PDF) | Route, flight number, date, seat, booking code |
-| Text rules (English and Chinese) | Flight and train tickets and itineraries (e.g. 12306 tickets), receipts |
+| Text rules (English and Chinese) | Flight and train tickets and itineraries (e.g. 12306 tickets; an itinerary's airports in columns, code over city; dates day first, 17.11.2026), receipts |
 | Document properties (PDF, Word) | Title, author, created |
 | Apple Intelligence, when available | Type, summary, dates with their roles, places, travel route and number |
 
@@ -262,7 +262,7 @@ ID), its date, DOI and abstract. A story gets its author and date. A paper's PDF
 arXiv, OpenReview, bioRxiv or medRxiv, or the ACL Anthology is read from its own page
 (`PaperLink`); the link saved stays the PDF's. Another PDF on the web, whatever type
 it's served as ("binary/octet-stream" is common), is read whole: an e-ticket or
-itinerary is a trip, named by its route, else it gives its own title and author. A
+itinerary is a trip, named by where it goes, else it gives its own title and author. A
 ticket's link may want the person signed in, so the Safari extension fetches a PDF tab's
 file in Safari and keeps it with the link (with its button, and in `RecentDocument` for
 the share sheet), up to 8 MB; a link saved with its PDF is read from the file. The iPhone share extension takes the PDF Safari shares (a predicate
