@@ -91,7 +91,16 @@ public struct ItemExtractor: Sendable {
     public func extract(_ input: ExtractionInput) async throws -> Extraction {
         switch input.kind {
         case .link:
-            return Self.addingSharedPrice(try await extractLink(input), input: input)
+            // A link saved with its PDF, as Safari fetched it, signed in (a ticket's): an
+            // e-ticket or itinerary is read from the file, which the app's own fetch of the
+            // link may be turned away from; and the file stands in where the link gives nothing.
+            let pdf = input.files.first { UTType($0.contentType)?.conforms(to: .pdf) == true }
+            var fromFile: Extraction?
+            if let pdf { fromFile = try await extractFile(pdf, reference: input.capturedAt ?? Date()) }
+            if let fromFile, fromFile.structured?.kind == .travel { return fromFile }
+            let fromLink = Self.addingSharedPrice(try await extractLink(input), input: input)
+            if let fromFile, fromLink.title == nil, fromLink.contentText == nil, fromLink.structured == nil { return fromFile }
+            return fromLink
         case .image, .pdf, .file:
             guard let file = input.files.first else { return Extraction() }
             return try await extractFile(file, reference: input.capturedAt ?? Date())

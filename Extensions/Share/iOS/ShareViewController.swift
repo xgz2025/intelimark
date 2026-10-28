@@ -10,6 +10,7 @@
 
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import Model
 import Capture
 import CaptureUI
@@ -53,7 +54,15 @@ final class ShareViewController: UIViewController {
             // A PDF Safari shares as nothing (on iPad): its name, if it's an arXiv paper's,
             // else the PDF just open in Safari, as the Safari extension noted it.
             content.useArXivName()
-            content.useDocument(RecentDocument.take())
+            let recent = RecentDocument.take()
+            content.useDocument(recent)
+            // With the PDF Safari fetched, signed in, when the link is that one: the app's own
+            // fetch of a ticket's link may be turned away.
+            if let recent, content.url == recent.url, content.files.isEmpty, let copy = RecentDocument.pdf(),
+               let data = try? Data(contentsOf: copy),
+               let file = try? store.addPayload(data, fileName: "0-" + RecentDocument.fileName(for: recent.url), contentType: .pdf, for: captureID) {
+                content.files.append(file)
+            }
             draft.content = content
         } catch {
             // Without the shared folder nothing can reach the app; say so rather than pretend.

@@ -41,11 +41,36 @@ public struct RecentDocument: Codable, Sendable, Equatable {
             || (host == "openreview.net" && path == "/pdf")
     }
 
-    public func write(to file: URL = defaultURL) throws {
+    /// Its link, and the PDF itself where Safari could fetch it (signed in where the person
+    /// is, which a ticket's link may need), kept beside it.
+    public func write(to file: URL = defaultURL, pdf: Data? = nil) throws {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try encoder.encode(self).write(to: file, options: .atomic)
+        let copy = Self.pdfURL(beside: file)
+        if let pdf {
+            try pdf.write(to: copy, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: copy)
+        }
+    }
+
+    static func pdfURL(beside file: URL) -> URL {
+        file.deletingLastPathComponent().appending(path: "recent-document.pdf")
+    }
+
+    /// The PDF kept with the link, if there is one.
+    public static func pdf(beside file: URL = defaultURL) -> URL? {
+        let copy = pdfURL(beside: file)
+        return FileManager.default.fileExists(atPath: copy.path()) ? copy : nil
+    }
+
+    /// The PDF's name from its link ("2026-10-23-bzmQ2PCgl.pdf"), for its file.
+    public static func fileName(for url: URL?) -> String {
+        let last = url?.lastPathComponent ?? ""
+        guard !last.isEmpty, last != "/" else { return "Document.pdf" }
+        return last.lowercased().hasSuffix(".pdf") ? last : last + ".pdf"
     }
 
     /// The PDF just open in Safari, if it's recent. Kept for the while it lasts: the
@@ -55,9 +80,13 @@ public struct RecentDocument: Codable, Sendable, Equatable {
         guard let data = try? Data(contentsOf: file) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
-        guard let recent = try? decoder.decode(RecentDocument.self, from: data),
-              now.timeIntervalSince(recent.openedAt) < lifetime, now >= recent.openedAt.addingTimeInterval(-60)
-        else { return nil }
+        guard let recent = try? decoder.decode(RecentDocument.self, from: data) else { return nil }
+        guard now.timeIntervalSince(recent.openedAt) < lifetime, now >= recent.openedAt.addingTimeInterval(-60) else {
+            // Out of date: neither its link nor its copy is kept.
+            try? FileManager.default.removeItem(at: file)
+            try? FileManager.default.removeItem(at: pdfURL(beside: file))
+            return nil
+        }
         return recent
     }
 }

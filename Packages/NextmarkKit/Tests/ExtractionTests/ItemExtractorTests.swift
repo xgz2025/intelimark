@@ -82,6 +82,20 @@ struct ItemExtractorTests {
             .extract(ExtractionInput(kind: .pdf, files: [LocalFile(url: file, contentType: "com.adobe.pdf")]))
         #expect(extraction.contentText?.contains("Laterwise itinerary Kyoto") == true)
     }
+
+    /// A ticket's link turns away a fetch without the person's sign-in: the PDF Safari
+    /// fetched, kept with the link, is read instead.
+    @Test func aLinkKeptWithItsPDFIsReadFromTheFile() async throws {
+        let directory = try Fixtures.temporaryDirectory()
+        let file = directory.appending(path: "2026-10-23-ticket.pdf")
+        try Fixtures.makePDF(text: "Laterwise itinerary Kyoto", at: file)
+        let extraction = try await ItemExtractor(fetcher: FakeFetcher.html("Sign in", status: 403), imageAnalyzer: nil)
+            .extract(ExtractionInput(
+                kind: .link, url: URL(string: "https://tickets.example/2026-10-23-ticket.pdf"),
+                files: [LocalFile(url: file, contentType: "com.adobe.pdf")]
+            ))
+        #expect(extraction.contentText?.contains("Laterwise itinerary Kyoto") == true)
+    }
     #endif
 
     #if canImport(Vision)

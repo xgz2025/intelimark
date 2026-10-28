@@ -18,7 +18,8 @@ function isSavable(url) {
   return typeof url === "string" && /^(https?|file):/i.test(url);
 }
 
-// Saves through the native handler; tells the page how it went, where it can.
+// Saves through the native handler; tells the page how it went, where it can. A PDF too
+// big to send whole is saved as its link alone.
 async function save(tabID, payload) {
   let ok = false;
   try {
@@ -26,6 +27,15 @@ async function save(tabID, payload) {
     ok = Boolean(reply && reply.ok);
   } catch (error) {
     ok = false;
+  }
+  if (!ok && payload.pdf) {
+    delete payload.pdf;
+    try {
+      const reply = await browser.runtime.sendNativeMessage("application.id", payload);
+      ok = Boolean(reply && reply.ok);
+    } catch (error) {
+      ok = false;
+    }
   }
   try {
     await browser.tabs.sendMessage(tabID, { type: "saved", ok });
@@ -64,13 +74,35 @@ if (browser.contextMenus) {
   });
 }
 
+// The PDF a tab shows, as this browser fetches it (signed in where the person is, which
+// a ticket's link may need): its bytes in base64, or null for no PDF, or one over 8 MB.
+async function pdfOf(url) {
+  try {
+    const response = await fetch(url, { credentials: "include" });
+    if (!response.ok) return null;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > 8 * 1024 * 1024 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
+      return null;
+    }
+    let binary = "";
+    for (let start = 0; start < bytes.length; start += 0x8000) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(start, start + 0x8000));
+    }
+    return btoa(binary);
+  } catch (error) {
+    return null;
+  }
+}
+
 // The page, with its selection as a highlight.
 async function savePage(tab, selectionText) {
   let page = {};
+  let scripted = false;
   try {
     page = (await browser.tabs.sendMessage(tab.id, { type: "capture" })) || {};
+    scripted = true;
   } catch (error) {
-    // Pages where content scripts can't run (e.g. the start page): fall back to tab info.
+    // Pages where content scripts can't run (e.g. the start page, a PDF): fall back to tab info.
   }
   const payload = Object.assign({ url: tab.url, title: tab.title }, page, { type: "save" });
   // Text selected inside a frame the content script doesn't run in.
@@ -80,6 +112,11 @@ async function savePage(tab, selectionText) {
   if (!isSavable(payload.url)) {
     if (!payload.selection) return;  // a browser page with nothing selected: nothing to keep
     delete payload.url;
+  }
+  // A PDF (no content script runs in Safari's PDF viewer): the file itself comes along.
+  if (/^https?:/i.test(payload.url || "") && (!scripted || isDocument(payload.url))) {
+    const pdf = await pdfOf(payload.url);
+    if (pdf) payload.pdf = pdf;
   }
   await save(tab.id, payload);
 }
@@ -99,10 +136,20 @@ function isDocument(url) {
       /^https?:\/\/openreview\.net\/pdf(?:$|[?#])/i.test(url));
 }
 
-function noteDocument(tab) {
+// With the PDF itself, fetched here where the person is signed in (a ticket's link may
+// need it), for the share sheet to keep.
+async function noteDocument(tab) {
   if (!tab || tab.incognito || !isDocument(tab.url)) return;
-  browser.runtime.sendNativeMessage("application.id", { type: "document", url: tab.url, title: tab.title || null })
-    .catch(() => {});
+  const message = { type: "document", url: tab.url, title: tab.title || null };
+  const pdf = await pdfOf(tab.url);
+  if (pdf) message.pdf = pdf;
+  try {
+    await browser.runtime.sendNativeMessage("application.id", message);
+  } catch (error) {
+    if (!message.pdf) return;
+    delete message.pdf;  // too big to send: the link alone
+    browser.runtime.sendNativeMessage("application.id", message).catch(() => {});
+  }
 }
 
 if (browser.tabs && browser.tabs.onUpdated) {
