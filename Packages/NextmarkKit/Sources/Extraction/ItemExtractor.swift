@@ -165,7 +165,7 @@ public struct ItemExtractor: Sendable {
         guard (200..<300).contains(resource.statusCode) else { return Extraction() }
 
         let mimeType = resource.mimeType ?? "text/html"
-        if mimeType == "application/pdf" || (mimeType == "application/octet-stream" && resource.data.starts(with: Self.pdfMagic)) {
+        if mimeType.contains("pdf") || resource.data.starts(with: Self.pdfMagic) {
             // A PDF on the web: an e-ticket or itinerary is a trip, as a PDF file is (a
             // ticket's link from an airline's email); else its own title and author.
             let text = Self.pdfText(data: resource.data)
@@ -276,7 +276,7 @@ public struct ItemExtractor: Sendable {
         return structured
     }
 
-    /// "%PDF": a PDF served as any file.
+    /// "%PDF": a PDF, whatever type it's served as.
     static let pdfMagic = Data([0x25, 0x50, 0x44, 0x46])
 
     static func pdfArticle(data: Data) -> ArticleFields? {

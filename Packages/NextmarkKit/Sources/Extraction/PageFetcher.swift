@@ -91,7 +91,10 @@ public struct URLSessionPageFetcher: PageFetcher {
         let (bytes, response) = try await session.bytes(from: url)
         let http = response as? HTTPURLResponse
         let mimeType = response.mimeType?.lowercased()
-        let isDocument = mimeType == "application/pdf" || mimeType?.hasPrefix("image/") == true
+        // A ticket's or a paper's PDF is often served as any file ("binary/octet-stream"):
+        // by its name, it's a document, not a page to cut short.
+        let isDocument = mimeType?.contains("pdf") == true || mimeType?.hasPrefix("image/") == true
+            || url.path().lowercased().hasSuffix(".pdf")
         let limit = isDocument ? Self.maxDocumentBytes : Self.maxHTMLBytes
 
         var data = Data()

@@ -171,7 +171,8 @@ public struct MomentGenerator: Sendable {
         let times = item.reminders ?? settings.reminderDefaults[kind] ?? kind.standard
         guard !times.isEmpty else { return [] }
         let anchors: [ItemDate] = item.saveType == .show ? item.showStart.map { [$0] } ?? [] : item.departures
-        let title = String(item.displayTitle.prefix(80))
+        // As its card names it: the show's name, a trip's "Shanghai → Tokyo", not its file's.
+        let title = String(item.card.title.prefix(80))
         var moments: [MomentCandidate] = []
         for (index, anchor) in anchors.enumerated() where latest(for: anchor) > now {
             let fires: [(String, Date?)] = anchor.hasTime

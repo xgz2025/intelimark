@@ -260,8 +260,9 @@ blogs, WeChat). A paper has a title with its authors, journal or DOI; it gets it
 authors (Scholar's "Lee, Ann" as "Ann Lee"), where it appeared ("arXiv" for an arXiv
 ID), its date, DOI and abstract. A story gets its author and date. A paper's PDF on
 arXiv, OpenReview, bioRxiv or medRxiv, or the ACL Anthology is read from its own page
-(`PaperLink`); the link saved stays the PDF's. Another PDF on the web gives its own
-title and author. The iPhone share extension takes the PDF Safari shares (a predicate
+(`PaperLink`); the link saved stays the PDF's. Another PDF on the web, whatever type
+it's served as ("binary/octet-stream" is common), is read whole: an e-ticket or
+itinerary is a trip, named by its route, else it gives its own title and author. The iPhone share extension takes the PDF Safari shares (a predicate
 activation rule, not the Mac's keys). Safari on iPad may share a PDF it shows as the
 document alone, with no link, or as nothing at all. Any web link in what it sends is
 used; else an arXiv file name ("2602.11106v1.pdf") gives its PDF's link; else the

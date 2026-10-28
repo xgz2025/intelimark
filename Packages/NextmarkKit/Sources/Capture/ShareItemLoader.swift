@@ -33,10 +33,10 @@ public enum ShareItemLoader {
                     let page = await withCheckedContinuation { continuation in
                         loadPage(from: provider) { continuation.resume(returning: $0) }
                     }
-                    if let page { content.apply(page) }
-                    // A PDF's "page" is the viewer, not a web page: no link of its own.
-                    if let scheme = content.url?.scheme?.lowercased(), !["http", "https", "file"].contains(scheme) {
-                        content.url = nil
+                    // A page with no web link of its own isn't the one shared: with a PDF,
+                    // Safari's script may run in another page (its Start Page) and say so.
+                    if let page, let scheme = page.url?.scheme?.lowercased(), ["http", "https", "file"].contains(scheme) {
+                        content.apply(page)
                     }
                     if content.url == nil, provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
                         // Safari's page script gave nothing, or no link (a page that blocks

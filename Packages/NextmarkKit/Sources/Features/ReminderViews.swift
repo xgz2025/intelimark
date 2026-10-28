@@ -105,22 +105,13 @@ struct ReminderTimesRow: View {
             Label(title, systemImage: symbolName)
         }
         #else
-        // The title on the left and each time on a line of its own on the right, where
-        // both fit unbroken: "Flights … 3 hours before / The evening before, 20:00". Else
-        // the times under the title: a title squeezed to a letter a line reads as nothing.
+        // The title on the left, on one line; each time on a line of its own on the
+        // right, wrapping in the room left: "Flights … 3 hours before / The evening before, 20:00".
         ReminderTimesMenu(kind: kind, selection: $selection) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    label.fixedSize()
-                    Spacer(minLength: 8)
-                    times(alignment: .trailing).fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    label
-                    times(alignment: .leading)
-                        .padding(.leading, 34)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                label.fixedSize()
+                Spacer(minLength: 12)
+                times(alignment: .trailing)
             }
             .contentShape(.rect)
         }
@@ -215,9 +206,35 @@ struct ItemRemindersSection: View {
     var body: some View {
         Section {
             if isEnabled {
-                ReminderTimesRow(
-                    title: "Remind Me", symbolName: "bell", kind: kind, selection: Binding(get: { current }, set: { save($0) })
-                )
+                // Each reminder on a row of its own, with when it rings; swiped away to drop it.
+                let times = kind.options.filter(current.contains)
+                if times.isEmpty {
+                    Text("No reminders")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(times, id: \.self) { time in
+                    HStack(spacing: 12) {
+                        Image(systemName: "bell.fill")
+                            .foregroundStyle(.tint)
+                            .frame(width: 24)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(time.title)
+                            if let rings = ringDate(time) {
+                                Text(rings.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().hour().minute()))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                .onDelete { offsets in
+                    let dropped = Set(offsets.map { times[$0] })
+                    save(current.filter { !dropped.contains($0) })
+                }
+                ReminderTimesMenu(kind: kind, selection: Binding(get: { current }, set: { save($0) })) {
+                    Label("Change Reminders", systemImage: "slider.horizontal.3")
+                }
                 if item.reminders != nil {
                     Button("Use My Usual Reminders") { save(nil) }
                 }
@@ -228,6 +245,20 @@ struct ItemRemindersSection: View {
         } header: {
             Text("Reminders")
         }
+    }
+
+    /// When a reminder rings for the next showing or departure still to come, where its
+    /// time is known.
+    private func ringDate(_ time: ReminderTime, now: Date = Date()) -> Date? {
+        let anchors = item.saveType == .show ? item.showStart.map { [$0] } ?? [] : item.departures
+        guard let anchor = anchors.first(where: { $0.date > now }), anchor.hasTime else { return nil }
+        let rings: Date? = switch time {
+        case .before(let minutes): anchor.date.addingTimeInterval(-Double(minutes) * 60)
+        case .dayBefore(let hour):
+            Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: anchor.date))
+                .flatMap { Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: $0) }
+        }
+        return rings.flatMap { $0 > now ? $0 : nil }
     }
 
     private func save(_ reminders: [ReminderTime]?) {
