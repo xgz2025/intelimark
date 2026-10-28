@@ -103,7 +103,9 @@ public enum ShareItemLoader {
     }
 
     static func loadPage(from provider: NSItemProvider, completion: @escaping @Sendable (PageCapture?) -> Void) {
-        provider.loadItem(forTypeIdentifier: UTType.propertyList.identifier, options: nil) { item, _ in
+        provider.loadItem(forTypeIdentifier: UTType.propertyList.identifier, options: nil) { loaded, _ in
+            // The results may come as the property list's data rather than its dictionary.
+            let item: Any? = (loaded as? Data).flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) } ?? (loaded as Any?)
             guard
                 let dictionary = item as? NSDictionary,
                 let results = dictionary[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any]

@@ -110,7 +110,11 @@ comparing before buying.
      included. It runs in Safari (the Laterwise button and Share) on the page as the
      person sees it, and in the app's own WebKit page for Check Price and for shop
      links shared from apps. The script is copied verbatim into `PageCapture.js`
-     and `content.js`; a package test keeps the three the same.
+     and `content.js`; a package test keeps the three the same. Safari on iPad may
+     share a shop's page (Taobao's, JD's) as its words alone, with neither the script's
+     results nor the link: the Safari extension's note of the page on screen
+     (`RecentPage`) gives the link when the words are its title or description, and
+     the price is read in the app's WebKit page, as for a link shared from an app.
   3. The price in the text a shopping app shares, or in the link itself: Taobao and
      Tmall share links lead to an address with `price=` in it, the price when shared
      (`ProductPage.linkPrice`; used when saving, never by Check Price). The page's

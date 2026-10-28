@@ -17,7 +17,8 @@ import Capture
 /// Native side of the Safari Web Extension (PRD C7). `background.js` sends
 /// `{type: "save", …page capture…}` via `browser.runtime.sendNativeMessage`, and
 /// `{type: "selection", url, title, selection}` as text is selected, and
-/// `{type: "document", url, title}` for a tab showing a PDF.
+/// `{type: "document", url, title}` for a tab showing a PDF, and
+/// `{type: "page", url, title, description}` for the page on screen.
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {
         let request = context.inputItems.first as? NSExtensionItem
@@ -27,6 +28,7 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         case "save": save(message)
         case "selection": note(message)
         case "document": noteDocument(message)
+        case "page": notePage(message)
         default: false
         }
 
@@ -59,6 +61,22 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let pdf = (message["pdf"] as? String).flatMap { Data(base64Encoded: $0) }.flatMap { $0.starts(with: Self.pdfMagic) ? $0 : nil }
         do {
             try RecentDocument(url: url, title: title).write(pdf: pdf)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// The page on screen: its link, for the share sheet when Safari on iPad shares the
+    /// page as its words alone (`RecentPage`).
+    private func notePage(_ message: [String: Any]) -> Bool {
+        let url = (message["url"] as? String).flatMap { URL(string: $0) }
+        guard let url, let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme) else { return false }
+        func text(_ key: String) -> String? {
+            (message[key] as? String).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        do {
+            try RecentPage(url: url, title: text("title"), summary: text("description")).write()
             return true
         } catch {
             return false

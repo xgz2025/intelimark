@@ -11,6 +11,7 @@
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+import os
 import Model
 import Capture
 import CaptureUI
@@ -44,6 +45,10 @@ final class ShareViewController: UIViewController {
         do {
             let payloadDirectory = try store.makePayloadDirectory(for: captureID)
             var content = await ShareItemLoader.load(inputItems: inputItems, payloadDirectory: payloadDirectory)
+            #if DEBUG
+            Self.logShared(inputItems)
+            Self.log("as shared", content)
+            #endif
             // Text selected in Safari comes with no link: the page it was just selected
             // on, as Laterwise's Safari extension noted it, makes it a highlight there.
             if content.url == nil, content.files.isEmpty, let text = content.text {
@@ -59,6 +64,9 @@ final class ShareViewController: UIViewController {
             if let startPage = content.useDocument(recent) {
                 try? FileManager.default.removeItem(at: payloadDirectory.appending(path: startPage.fileName))
             }
+            // A page Safari shares as its words alone (on iPad, a big shop's): the page just
+            // shown, as the Safari extension noted it, when the words are its own.
+            content.usePage(RecentPage.take())
             // With the PDF Safari fetched, signed in, when the link is that one: the app's own
             // fetch of a ticket's link may be turned away.
             if let recent, content.url == recent.url, content.files.isEmpty, let copy = RecentDocument.pdf(),
@@ -67,6 +75,9 @@ final class ShareViewController: UIViewController {
                 content.files.append(file)
                 content.title = content.title ?? recent.title
             }
+            #if DEBUG
+            Self.log("to save", content)
+            #endif
             draft.content = content
         } catch {
             // Without the shared folder nothing can reach the app; say so rather than pretend.
@@ -74,6 +85,29 @@ final class ShareViewController: UIViewController {
         }
         draft.isLoading = false
     }
+
+    #if DEBUG
+    /// What Safari or an app shared, in development builds only: each attachment's types
+    /// and what came of them, never the words or the address beyond its site.
+    private static let logger = Logger(subsystem: "com.veloworkspaces.nextmark", category: "share")
+
+    private static func logShared(_ inputItems: [Any]) {
+        for case let item as NSExtensionItem in inputItems {
+            let types = (item.attachments ?? []).map { $0.registeredTypeIdentifiers.joined(separator: ",") }.joined(separator: " | ")
+            let title = item.attributedTitle?.length ?? 0
+            let text = item.attributedContentText?.length ?? 0
+            logger.notice("share item: attachments [\(types, privacy: .public)], title \(title) chars, text \(text) chars")
+        }
+    }
+
+    private static func log(_ stage: String, _ content: SharedContent) {
+        let link = content.url?.host() ?? "none"
+        let script = content.page == nil ? "none" : "read"
+        let text = content.text?.count ?? 0
+        let files = content.files.count
+        logger.notice("share content \(stage, privacy: .public): link \(link, privacy: .public), page script \(script, privacy: .public), text \(text) chars, files \(files)")
+    }
+    #endif
 
     private func save() {
         guard let content = draft.content else { return }

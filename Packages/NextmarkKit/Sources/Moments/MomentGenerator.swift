@@ -106,8 +106,9 @@ public struct MomentGenerator: Sendable {
         }
         // Reminders the person set for a time ("Read it" tonight): asked for, so they
         // ring whatever the date reminders' switch says, like shows and trips. Free has
-        // the first one set (`ReadReminder.freeLimit`), Pro all of them.
-        let reminders = actions.filter { $0.action.isTimedReminder }.sorted { $0.action.createdAt < $1.action.createdAt }
+        // the first one set (`ReadReminder.freeLimit`), Pro all of them. Not for an item
+        // marked Done: it's been read.
+        let reminders = actions.filter { $0.action.isTimedReminder && !$0.itemIsDone }.sorted { $0.action.createdAt < $1.action.createdAt }
         for context in settings.includesTimeMoments ? reminders[...] : reminders.prefix(ReadReminder.freeLimit) {
             if let moment = actionMoment(context, now: now) { moments.append(moment) }
         }

@@ -137,6 +137,22 @@ struct MomentsEngineTests {
         #expect(!after.contains { $0.targetID == concert.id || $0.targetID == reminder })
     }
 
+    /// An item marked Done isn't reminded of; marked not done, it is again.
+    @Test func anItemMarkedDoneIsNotRemindedOf() async throws {
+        let paper = item("Scaling Laws", status: .active, createdAt: clock.now)
+        try await insert(paper)
+        let reminder = try await ActionRepository(database: database).remind(itemID: paper.id, at: clock.date(13, 20), now: clock.now)
+        let items = ItemRepository(database: database)
+        #expect(try await engine.reschedule(settings: MomentSettings(), now: clock.now).contains { $0.targetID == reminder })
+
+        try await items.setStatus(.done, forItem: paper.id, now: clock.now)
+        let whileDone = try await engine.reschedule(settings: MomentSettings(), now: clock.now)
+        #expect(!whileDone.contains { $0.targetID == reminder })
+
+        try await items.setStatus(.active, forItem: paper.id, now: clock.now)
+        #expect(try await engine.reschedule(settings: MomentSettings(), now: clock.now).contains { $0.targetID == reminder })
+    }
+
     @Test func noSnoozePastTheEvent() async throws {
         // Tonight's concert can't wait until tomorrow morning.
         let response = MomentResponse(

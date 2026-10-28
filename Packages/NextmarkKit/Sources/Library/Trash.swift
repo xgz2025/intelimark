@@ -30,14 +30,17 @@ extension ItemRepository {
         }
     }
 
-    /// Live set of what's in the Trash, by id, with its items' actions: what reminders
-    /// are no longer for (a reminder is of an item, or of one of its actions).
-    public func trashedReminderTargets() -> AsyncThrowingStream<Set<String>, any Error> {
-        database.observe { db in
+    /// Live set of what reminders are no longer for, by id (a reminder is of an item, or
+    /// of one of its actions): items in the Trash and their actions, and items marked
+    /// Done and the reminders set for them.
+    public func finishedReminderTargets() -> AsyncThrowingStream<Set<String>, any Error> {
+        let (done, trashed) = (ItemStatus.done.rawValue, ItemStatus.trashed.rawValue)
+        return database.observe { db in
             Set(try String.fetchAll(db, sql: """
-                SELECT id FROM item WHERE status = ?
-                UNION SELECT action.id FROM action JOIN item ON item.id = action.itemID WHERE item.status = ?
-                """, arguments: [ItemStatus.trashed.rawValue, ItemStatus.trashed.rawValue]))
+                SELECT id FROM item WHERE status IN (?, ?)
+                UNION SELECT action.id FROM action JOIN item ON item.id = action.itemID
+                    WHERE item.status = ? OR (item.status = ? AND action.remindAt IS NOT NULL)
+                """, arguments: [done, trashed, trashed, done]))
         }
     }
 

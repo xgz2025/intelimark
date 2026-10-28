@@ -383,6 +383,31 @@ function laterwisePrice() {
     });
   }
 
+  // Safari on iPad may share a page as its words alone, with no link (its share script
+  // ran in another page, or not in time on a big shop's page). The page on screen is
+  // noted, its link, title and description, for the share sheet to find: the top page
+  // only, as it's shown or shown again; the latest only; never in a private window.
+  function notePage() {
+    if (window.top !== window || document.visibilityState !== "visible" || !/^https?:/i.test(document.URL)) return;
+    const tag = document.querySelector('meta[property="og:description"], meta[name="description"]');
+    browser.runtime.sendMessage({
+      type: "page",
+      url: document.URL,
+      title: document.title,
+      description: tag ? (tag.getAttribute("content") || "").trim().slice(0, 500) : ""
+    }).catch(() => {});
+  }
+  if (!(browser.extension && browser.extension.inIncognitoContext)) {
+    try {
+      notePage();
+    } catch (error) {}
+    document.addEventListener("visibilitychange", () => {
+      try {
+        notePage();
+      } catch (error) {}
+    });
+  }
+
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message) return;
     if (message.type === "capture") {

@@ -45,7 +45,7 @@ final class AppModel {
     private(set) var startupError: String?
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var widgetFeed: Task<Void, Never>?
-    @ObservationIgnored private var trashWatch: Task<Void, Never>?
+    @ObservationIgnored private var reminderWatch: Task<Void, Never>?
     @ObservationIgnored private var isRescheduling = false
     @ObservationIgnored private var reschedulesAgain = false
     @ObservationIgnored private var priceWatchLoop: Task<Void, Never>?
@@ -238,7 +238,7 @@ final class AppModel {
         watchNetwork()
         watchPower()
         feedWidget()
-        watchTrash()
+        watchFinishedItems()
         if watcher == nil {
             let watcher = InboxWatcher(url: store.inboxURL) { [weak self] in
                 guard let self else { return }
@@ -286,18 +286,18 @@ final class AppModel {
         }
     }
 
-    /// An item moved to the Trash, here or on another device, takes its reminders with it
-    /// at once; restored, it gets them back.
-    private func watchTrash() {
-        guard trashWatch == nil else { return }
-        let trashed = repository.trashedReminderTargets()
-        trashWatch = Task { [weak self] in
+    /// An item moved to the Trash or marked Done, here or on another device, takes its
+    /// reminders with it at once; restored or not done, it gets them back.
+    private func watchFinishedItems() {
+        guard reminderWatch == nil else { return }
+        let finished = repository.finishedReminderTargets()
+        reminderWatch = Task { [weak self] in
             var last: Set<String>?
             do {
-                for try await ids in trashed {
+                for try await ids in finished {
                     let before = last
                     last = ids
-                    // The first value is how the Trash was at launch, already planned for.
+                    // The first value is how things were at launch, already planned for.
                     guard let before, ids != before else { continue }
                     await UserNotificationScheduler.removeDelivered(for: ids.subtracting(before))
                     await self?.rescheduleMoments()

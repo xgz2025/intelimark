@@ -18,6 +18,8 @@ public struct ActionContext: Sendable, Identifiable, Hashable {
     public var itemTitle: String?
     public var groupTitle: String?
     public var groupEmoji: String?
+    /// Its item is marked Done: a reminder the person set for it no longer rings.
+    public var itemIsDone = false
 
     public var id: String { action.id }
 }
@@ -43,13 +45,17 @@ public struct ActionRepository: Sendable {
     }
 
     /// Open reminders set for a time (`ReadReminder`), still ahead: what Free counts.
+    /// Not those of items marked Done or in the Trash, which don't ring.
     public func timedReminderCount(now: Date = Date()) async throws -> Int {
         try await database.writer.read { db in
-            try ActionRecord
+            let reminders = try ActionRecord
                 .filter(Column("status") == ActionStatus.open.rawValue && Column("remindAt") > now)
                 .fetchAll(db)
                 .filter(\.isTimedReminder)
-                .count
+            let finished = Set(try String.fetchAll(db, sql: "SELECT id FROM item WHERE status IN (?, ?)", arguments: [
+                ItemStatus.done.rawValue, ItemStatus.trashed.rawValue,
+            ]))
+            return reminders.filter { $0.itemID.map { !finished.contains($0) } ?? true }.count
         }
     }
 
@@ -170,7 +176,7 @@ public struct ActionRepository: Sendable {
             if item?.status == .trashed || group?.status == .done { return nil }
             return ActionContext(
                 action: action, itemTitle: item?.displayTitle,
-                groupTitle: group?.displayTitle, groupEmoji: group?.emoji
+                groupTitle: group?.displayTitle, groupEmoji: group?.emoji, itemIsDone: item?.status == .done
             )
         }
     }

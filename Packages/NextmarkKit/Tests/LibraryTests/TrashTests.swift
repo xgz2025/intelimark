@@ -70,19 +70,30 @@ struct TrashTests {
         #expect(try await repository.item(id: ticket.id)?.status == .inbox)
     }
 
-    /// What reminders are no longer for: a trashed item, and its actions (a reading reminder).
-    @Test func theTrashNamesWhatRemindersAreNoLongerFor() async throws {
-        let ids = try await importScreenshots(["a", "b"])
+    /// What reminders are no longer for: a trashed item and its actions, and an item
+    /// marked Done and the reminders set for it (not its other actions, still to do).
+    @Test func trashedAndDoneItemsNameWhatRemindersAreNoLongerFor() async throws {
+        let ids = try await importScreenshots(["a", "b", "c"])
         let actions = ActionRepository(database: database)
-        let reminder = try await actions.remind(itemID: ids[0], at: now.addingTimeInterval(3600), now: now)
-        let kept = try await actions.remind(itemID: ids[1], at: now.addingTimeInterval(3600), now: now)
+        let later = now.addingTimeInterval(3600)
+        let trashedReminder = try await actions.remind(itemID: ids[0], at: later, now: now)
+        let doneReminder = try await actions.remind(itemID: ids[1], at: later, now: now)
+        let doneTask = try await actions.add(title: "Claim the refund", dueAt: later, itemID: ids[1], now: now)
+        let kept = try await actions.remind(itemID: ids[2], at: later, now: now)
+        #expect(try await actions.timedReminderCount(now: now) == 3)
         try await repository.setStatus(.trashed, forItem: ids[0], now: now)
+        try await repository.setStatus(.done, forItem: ids[1], now: now)
 
-        var targets = repository.trashedReminderTargets().makeAsyncIterator()
-        let trashed = try #require(try await targets.next())
-        #expect(trashed == [ids[0], reminder])
-        #expect(!trashed.contains(kept))
-        #expect(try await actions.openActions().map(\.action.id) == [kept])
+        var targets = repository.finishedReminderTargets().makeAsyncIterator()
+        let finished = try #require(try await targets.next())
+        #expect(finished == [ids[0], trashedReminder, ids[1], doneReminder])
+        #expect(!finished.contains(doneTask) && !finished.contains(kept))
+        // Free's one reminder: only the one that still rings counts.
+        #expect(try await actions.timedReminderCount(now: now) == 1)
+        let open = try await actions.openActions()
+        #expect(Set(open.map(\.action.id)) == [doneReminder, doneTask, kept])
+        #expect(open.first { $0.action.id == doneReminder }?.itemIsDone == true)
+        #expect(open.first { $0.action.id == kept }?.itemIsDone == false)
     }
 
     @Test func restoreBringsAnItemBack() async throws {
