@@ -97,12 +97,6 @@ public struct RootView: View {
         .sheet(item: Binding(get: { rowSheets.paywall }, set: { rowSheets.paywall = $0 })) { request in
             ProPaywallView(feature: request.feature)
         }
-        #if os(iOS)
-        .sheet(item: Binding(get: { rowSheets.pastedShop }, set: { rowSheets.pastedShop = $0 })) { link in
-            PastedShopLinkSheet(link: link, services: services)
-                .environment(\.rowSheets, rowSheets)
-        }
-        #endif
         .onChange(of: selection) {
             clearPath()
         }

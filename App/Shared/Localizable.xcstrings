@@ -22894,6 +22894,41 @@
         }
       }
     },
+    "Sign in on the page if the shop asks. The price is read as soon as the page shows it; Save keeps it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果商店要求，请在页面上登录。页面一显示价格就会读取；点按“保存”即可保留。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich auf der Seite an, wenn der Shop danach fragt. Der Preis wird gelesen, sobald die Seite ihn zeigt; „Sichern“ behält ihn."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous sur la page si la boutique le demande. Le prix est lu dès que la page l’affiche ; Enregistrer le garde."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en la página si la tienda lo pide. El precio se lee en cuanto la página lo muestra; Guardar lo conserva."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショップに求められたら、ページでサインインしてください。ページに価格が表示されるとすぐに読み取られ、「保存」で保持されます。"
+          }
+        }
+      }
+    },
     "Sign In on the Shop's Page" : {
       "extractionState" : "manual",
       "localizations" : {

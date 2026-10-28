@@ -24,10 +24,6 @@ final class RowSheets {
     var addAction: ItemLink?
     var shopPage: ShopPageRequest?
     var paywall: PaywallRequest?
-    #if os(iOS)
-    /// A shop's link just pasted, while its page is read.
-    var pastedShop: PastedShopLink?
-    #endif
 }
 
 /// The paywall, from the window's root: from a list's row or section it was presented

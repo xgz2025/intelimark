@@ -577,9 +577,19 @@ struct CopiedLinkBanner: View {
             await refresh()
         }
         // Taobao, JD, Pinduoduo: their pages often show a price only to people signed in.
-        // Its page is read while the person waits, and the sign-in offered if it's needed.
+        // The shop's page opens here as soon as the item is in the library (a moment):
+        // the person signs in on it if asked, and saves the price it shows, or cancels.
         if let url = content.url, ShopLink.isChineseMarketplace(url), !ShopLink.opensOnlyInApp(url) {
-            rowSheets?.pastedShop = PastedShopLink(id: id.rawValue, url: url)
+            let (items, sheets) = (services.items, rowSheets)
+            Task { @MainActor in
+                for _ in 0..<120 {
+                    if let item = try? await items.item(id: id.rawValue) {
+                        sheets?.shopPage = ShopPageRequest(item: item, url: url)
+                        return
+                    }
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+            }
         }
     }
 }

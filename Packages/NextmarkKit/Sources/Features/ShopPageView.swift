@@ -796,6 +796,17 @@ struct ShopPageSheet: View {
                 } else if page?.price != nil {
                     Image(systemName: "tag.fill").foregroundStyle(.green)
                     Text("Read on this page. Pick a size or color first if the price depends on it; change it to what you'd pay.")
+                } else if ShopLink.isChineseMarketplace(url) {
+                    // Taobao, JD, Pinduoduo show prices only to people signed in: here, on
+                    // their page, as in their app.
+                    ProgressView().controlSize(.small)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Sign in on the page if the shop asks. The price is read as soon as the page shows it; Save keeps it.")
+                        if ShopLink.sharesItsLogo(url) {
+                            // Pinduoduo keeps one sign-in per phone: its app's, or this one.
+                            Text("Pinduoduo keeps you signed in in one place on a phone: signing in here may sign you out of its app. You can instead take a screenshot of the item in its app and read the price from it in the item.")
+                        }
+                    }
                 } else {
                     ProgressView().controlSize(.small)
                     Text("Looking for the price… If the shop asks whether you're a person, answer it here. You can also type the price you see.")

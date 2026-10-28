@@ -200,8 +200,11 @@ comparing before buying.
 - **Shop sign-ins** (`ShopSession`): a shop's "session" cookies, which many keep a
   sign-in in (Pinduoduo) and which the system drops when Laterwise quits, are kept in
   the Keychain on this device and put back before a shop's page opens. A shop can
-  still end a sign-in itself (Pinduoduo, when its own app signs in). A pasted
-  Pinduoduo link offers the sign-in at once when there's no `PDDAccessToken`.
+  still end a sign-in itself (Pinduoduo, when its own app signs in).
+- **A pasted Taobao, JD or Pinduoduo link** opens its shop's page in Laterwise as soon
+  as the item is saved, no wait in front of it: the person signs in on the page if the
+  shop asks, and Save keeps the price it shows (read, or picked); Cancel leaves the item
+  saved without one.
 - **The shop's page in Laterwise** behaves as a browser: a sign-in window a page opens
   (Google, Apple, Facebook) opens over it and closes when done; a link to a new tab
   opens in place; a link to the shop's own app ("bestbuy://") isn't followed, nor taken
@@ -216,8 +219,7 @@ comparing before buying.
   sign-in, and a picture of the masked price is never read ("9229").
 - **No price found**: a product read without a price (not for want of a sign-in) is
   marked "No Price" in Later, and its Price section says why with one button: Open Shop
-  Page. A pasted Taobao, JD or Pinduoduo
-  link has its page read at once for the person waiting, not after the library's queue.
+  Page.
 - **Prices by place**: shops that price by store or ZIP code (Walmart, Costco, Target,
   Best Buy, JD…: `ShopLink.pricesByPlace`) say to set it once on the shop's page in
   Laterwise, whose cookies every check uses. Laterwise doesn't ask for the device's
