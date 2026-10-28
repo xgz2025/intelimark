@@ -266,7 +266,7 @@ activation rule, not the Mac's keys). Safari on iPad may share a PDF it shows as
 document alone, with no link, or as nothing at all. Any web link in what it sends is
 used; else an arXiv file name ("2602.11106v1.pdf") gives its PDF's link; else the
 Safari extension's note of the PDF tab just open (`RecentDocument`: PDFs only, the
-latest, 20 minutes, used once) gives it, for nothing shared or for the same file;
+latest, 20 minutes, again each time it's shared) gives it, for nothing shared or for the same file;
 else the file is kept, and an arXiv paper is known by the
 identifier printed down its first page ("arXiv:2602.11106v1"), which gives it its own
 page's authors, abstract and venue. A paper's title and abstract keep their math as

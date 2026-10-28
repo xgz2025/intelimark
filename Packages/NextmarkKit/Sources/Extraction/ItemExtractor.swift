@@ -105,7 +105,9 @@ public struct ItemExtractor: Sendable {
     private func extractLink(_ input: ExtractionInput) async throws -> Extraction {
         // Safari already captured the page as the user saw it — including pages behind
         // a login, which a fresh fetch can't see. Use that and stay off the network.
-        if let page = input.pageContext, page.excerpt != nil || !page.jsonLD.isEmpty {
+        // Not a PDF's: Safari's PDF viewer is no page, and its words aren't the file's.
+        if let page = input.pageContext, page.excerpt != nil || !page.jsonLD.isEmpty,
+           input.url?.path().lowercased().hasSuffix(".pdf") != true {
             let tags = page.meta ?? [:]
             let tagged = ProductPage.product(
                 tags: tags, title: nil, description: tags["og:description"], imageURL: tags["og:image"], siteName: tags["og:site_name"]
@@ -163,11 +165,16 @@ public struct ItemExtractor: Sendable {
         guard (200..<300).contains(resource.statusCode) else { return Extraction() }
 
         let mimeType = resource.mimeType ?? "text/html"
-        if mimeType == "application/pdf" {
-            // A PDF on the web: its own title and author, where it gives them.
+        if mimeType == "application/pdf" || (mimeType == "application/octet-stream" && resource.data.starts(with: Self.pdfMagic)) {
+            // A PDF on the web: an e-ticket or itinerary is a trip, as a PDF file is (a
+            // ticket's link from an airline's email); else its own title and author.
+            let text = Self.pdfText(data: resource.data)
+            if let trip = text.flatMap({ TravelText.parse($0, reference: input.capturedAt ?? Date()) }) {
+                return Extraction(contentText: text, structured: StructuredData(kind: .travel, fields: TypedFields(trip: trip)))
+            }
             let article = Self.pdfArticle(data: resource.data)
             return Extraction(
-                title: article?.headline, contentText: Self.pdfText(data: resource.data),
+                title: article?.headline, contentText: text,
                 structured: article.map { StructuredData(kind: .article, fields: TypedFields(article: $0)) }
             )
         }
@@ -268,6 +275,9 @@ public struct ItemExtractor: Sendable {
         }
         return structured
     }
+
+    /// "%PDF": a PDF served as any file.
+    static let pdfMagic = Data([0x25, 0x50, 0x44, 0x46])
 
     static func pdfArticle(data: Data) -> ArticleFields? {
         #if canImport(PDFKit)

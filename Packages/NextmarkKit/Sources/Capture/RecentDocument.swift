@@ -15,7 +15,7 @@ import Model
 /// can share a PDF it shows as nothing at all: no link, no file. Laterwise's Safari
 /// extension notes the address of a tab showing a PDF, only such tabs and only the
 /// latest, on this device, for a short while; the share sheet saves that link when what
-/// Safari shared is empty. Never synced.
+/// Safari shared is empty, as often as it's shared. Never synced.
 public struct RecentDocument: Codable, Sendable, Equatable {
     public var url: URL
     public var title: String?
@@ -48,7 +48,9 @@ public struct RecentDocument: Codable, Sendable, Equatable {
         try encoder.encode(self).write(to: file, options: .atomic)
     }
 
-    /// The PDF just open in Safari, if it's recent; used once, then gone.
+    /// The PDF just open in Safari, if it's recent. Kept for the while it lasts: the
+    /// same PDF may be shared again (after its item was deleted), and Safari again shares
+    /// nothing.
     public static func take(from file: URL = defaultURL, now: Date = Date()) -> RecentDocument? {
         guard let data = try? Data(contentsOf: file) else { return nil }
         let decoder = JSONDecoder()
@@ -56,7 +58,6 @@ public struct RecentDocument: Codable, Sendable, Equatable {
         guard let recent = try? decoder.decode(RecentDocument.self, from: data),
               now.timeIntervalSince(recent.openedAt) < lifetime, now >= recent.openedAt.addingTimeInterval(-60)
         else { return nil }
-        try? FileManager.default.removeItem(at: file)
         return recent
     }
 }

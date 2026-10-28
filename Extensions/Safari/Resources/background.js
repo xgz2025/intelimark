@@ -36,7 +36,7 @@ async function save(tabID, payload) {
 
 // The menu item in the person's language; the app is named as it is there.
 const menuTitles = {
-  en: "Save to Laterwise", zh: "保存到留一手", ja: "「あとで使う」に保存",
+  en: "Save to Laterwise", zh: "保存到“留一手”", ja: "「あとで使う」に保存",
   de: "In Laterwise sichern", fr: "Enregistrer dans Laterwise", es: "Guardar en Laterwise"
 };
 

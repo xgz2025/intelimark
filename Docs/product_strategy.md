@@ -182,12 +182,16 @@ has a name of its own there; German, French and Spanish keep Laterwise.
 - **提醒, not 通知**: 提醒 is *remind*, what the app does at the right moment; 通知 is a
   system notice. **慢慢来** ("take your time") is a mood and says nothing of what the
   app does: the subtitle should, since it's searched.
-- **あとで使う** ("to use later") matches the Later list's own name, あとで. In
-  Japanese sentences it's quoted, 「あとで使う」に保存, as a name made of words is.
+- **あとで使う** ("to use later") matches the Later list's own name, あとで.
+- In sentences and menus the name is quoted, as Apple's own text quotes an app's
+  name made of words ("在“访达”中显示"): 用“留一手”保存, 「あとで使う」に保存; within
+  a quotation, ‘留一手’ and 『あとで使う』. Not under the icon, nor in "留一手 Pro".
 - The display names come from each target's `InfoPlist.strings`, and the apps' text from
   the String Catalog. The App Store name and subtitle are set in App Store Connect.
-- Still to check: CNIPA and JPO trademark searches, and the App Store in China and Japan
-  for apps already named so.
+- No app is named 留一手 on the App Store in China (checked October 2026). For あとで使う
+  a web search found none of that name, only near ones (あとでやる, あとで読む,
+  あとでみるリマインダー); App Store Connect says for certain when the name is reserved.
+  Still to check: CNIPA and JPO trademark searches.
 
 ### Before committing to a name
 - [ ] USPTO search (classes 9 and 42) plus EUIPO and CNIPA if launching in China

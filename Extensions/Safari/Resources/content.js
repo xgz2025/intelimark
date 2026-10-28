@@ -327,7 +327,7 @@ function laterwisePrice() {
   // The note's words in the person's language; the app is named as it is there.
   const notes = {
     en: ["Saved to Laterwise", "Couldn't save to Laterwise"],
-    zh: ["已保存到留一手", "无法保存到留一手"],
+    zh: ["已保存到“留一手”", "无法保存到“留一手”"],
     ja: ["「あとで使う」に保存しました", "「あとで使う」に保存できませんでした"],
     de: ["In Laterwise gesichert", "Konnte nicht in Laterwise sichern"],
     fr: ["Enregistré dans Laterwise", "Impossible d’enregistrer dans Laterwise"],

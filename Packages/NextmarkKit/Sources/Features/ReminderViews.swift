@@ -105,33 +105,53 @@ struct ReminderTimesRow: View {
             Label(title, systemImage: symbolName)
         }
         #else
-        // The title on the left, wrapping if it must; each time on a line of its own
-        // on the right: "Flights … 3 hours before / The evening before, 20:00".
+        // The title on the left and each time on a line of its own on the right, where
+        // both fit unbroken: "Flights … 3 hours before / The evening before, 20:00". Else
+        // the times under the title: a title squeezed to a letter a line reads as nothing.
         ReminderTimesMenu(kind: kind, selection: $selection) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Label(title, systemImage: symbolName)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 2) {
-                    if selection.isEmpty {
-                        Text("None")
-                    } else {
-                        // In the menu's order, whichever order they were turned on in.
-                        ForEach(kind.options.filter(selection.contains), id: \.self) { time in
-                            Text(time.title)
-                        }
-                    }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    label.fixedSize()
+                    Spacer(minLength: 8)
+                    times(alignment: .trailing).fixedSize()
                 }
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.trailing)
-                .layoutPriority(1)
+                VStack(alignment: .leading, spacing: 4) {
+                    label
+                    times(alignment: .leading)
+                        .padding(.leading, 34)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .contentShape(.rect)
         }
         #endif
     }
 }
+
+#if os(iOS)
+extension ReminderTimesRow {
+    private var label: some View {
+        Label(title, systemImage: symbolName)
+            .foregroundStyle(.primary)
+    }
+
+    /// The times turned on, one a line, in the menu's order whichever order they were
+    /// turned on in.
+    private func times(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
+            if selection.isEmpty {
+                Text("None")
+            } else {
+                ForEach(kind.options.filter(selection.contains), id: \.self) { time in
+                    Text(time.title)
+                }
+            }
+        }
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
+    }
+}
+#endif
 
 /// Settings: the default reminders for shows, flights, and trains, buses and boats.
 struct ReminderDefaultsSection: View {

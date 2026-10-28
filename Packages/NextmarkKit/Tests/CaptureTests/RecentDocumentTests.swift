@@ -26,14 +26,15 @@ struct RecentDocumentTests {
         #expect(!RecentDocument.isDocument(URL(string: "https://en.wikipedia.org/wiki/PDF")))
     }
 
-    /// Safari on iPad shares a PDF it shows as nothing: the PDF just open, used once.
+    /// Safari shares a PDF it shows as nothing: the PDF just open, as often as it's
+    /// shared (again, after its item was deleted).
     @Test func nothingSharedIsThePDFJustOpen() throws {
         let file = folder.appending(path: "recent-document.json")
         try RecentDocument(url: paper, title: "2602.11106v1.pdf", openedAt: now).write(to: file)
         var content = SharedContent()
         content.useDocument(RecentDocument.take(from: file, now: now.addingTimeInterval(60)))
         #expect(content.url == paper)
-        #expect(RecentDocument.take(from: file, now: now) == nil)
+        #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(120))?.url == paper)
 
         try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file)
         #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(3600)) == nil)
