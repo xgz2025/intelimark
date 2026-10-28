@@ -310,7 +310,17 @@ public actor PipelineRunner {
                 text: item.text,
                 capturedAt: item.createdAt
             )
+            #if DEBUG && canImport(os)
+            let extractStarted = ContinuousClock.now
+            let queued = Int(Date().timeIntervalSince(item.createdAt))
+            #endif
             let extraction = try await extractor.extract(input)
+            #if DEBUG && canImport(os)
+            DebugTiming.log(
+                "extract", input.url, since: extractStarted,
+                "queued \(queued)s, price \(extraction.typedFields?.product?.price != nil ? "found" : "none")"
+            )
+            #endif
             // The preview first: saving the extraction updates the item, which redraws it.
             if let original = files.first {
                 let thumbnail = itemsDirectory.appending(path: job.itemID).appending(path: Thumbnailer.fileName)
@@ -373,6 +383,10 @@ public actor PipelineRunner {
 
         case .understand:
             guard let item = try await repository.item(id: job.itemID) else { return }
+            #if DEBUG && canImport(os)
+            let understandStarted = ContinuousClock.now
+            defer { DebugTiming.log("understand", item.canonicalURL.flatMap { URL(string: $0) }, since: understandStarted) }
+            #endif
             let understanding: Understanding
             var declined = false
             do {

@@ -34,7 +34,19 @@ enum WebPagePriceReader {
     static let timeout: Duration = .seconds(20)
 
     static func read(_ url: URL) async -> RenderedPage? {
+        #if DEBUG && canImport(os)
+        let asked = ContinuousClock.now
+        return await Gate.shared.run {
+            DebugTiming.log("render waited", url, since: asked)
+            let started = ContinuousClock.now
+            let page = await render(url)
+            let outcome = page == nil ? "nothing" : page?.price != nil ? "price" : page?.signInRequired == true ? "sign-in" : "no price"
+            DebugTiming.log("render", url, since: started, outcome)
+            return page
+        }
+        #else
         await Gate.shared.run { await render(url) }
+        #endif
     }
 
     @MainActor
