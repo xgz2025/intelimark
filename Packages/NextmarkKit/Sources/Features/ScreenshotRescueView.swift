@@ -29,6 +29,7 @@ struct ScreenshotRescueView: View {
     @State private var query = ""
     @State private var isSelecting = false
     @State private var selected: Set<String> = []
+    @State private var confirmsTrash = false
     /// The screenshot opened from the grid. Tapping a list row taps every link in it,
     /// so the grid's thumbnails are buttons that open one screenshot here.
     @State private var opened: ItemLink?
@@ -51,6 +52,13 @@ struct ScreenshotRescueView: View {
         let shown = Self.matching(items, query: query)
         List {
             if query.isEmpty { status }
+            if !query.isEmpty, !shown.isEmpty {
+                Section {
+                    SearchResultsSelection(
+                        allIDs: shown.map(\.id), isSelecting: $isSelecting, selected: $selected, confirmsTrash: $confirmsTrash
+                    )
+                }
+            }
             ForEach(Self.order, id: \.self) { kind in
                 let members = shown.filter { $0.semanticKind == kind }
                 if !members.isEmpty {
@@ -92,7 +100,7 @@ struct ScreenshotRescueView: View {
             ScreenshotKindPage(link: link, services: services, controller: controller)
         }
         .screenshotSelection(
-            isSelecting: $isSelecting, selected: $selected, allIDs: shown.map(\.id), items: items,
+            isSelecting: $isSelecting, selected: $selected, confirmsTrash: $confirmsTrash, allIDs: shown.map(\.id), items: items,
             services: services, controller: controller
         )
         .toolbar {
@@ -236,10 +244,18 @@ private struct ScreenshotKindPage: View {
     @State private var query = ""
     @State private var isSelecting = false
     @State private var selected: Set<String> = []
+    @State private var confirmsTrash = false
 
     var body: some View {
         let shown = ScreenshotRescueView.matching(items, query: query)
         ScrollView {
+            if !query.isEmpty, !shown.isEmpty {
+                SearchResultsSelection(
+                    allIDs: shown.map(\.id), isSelecting: $isSelecting, selected: $selected, confirmsTrash: $confirmsTrash
+                )
+                .padding(.horizontal)
+                .padding(.top, 8)
+            }
             ScreenshotGrid(items: shown, services: services, selection: isSelecting ? $selected : nil)
                 .padding()
         }
@@ -251,7 +267,7 @@ private struct ScreenshotKindPage: View {
         .searchable(text: $query, prompt: Text("Search Screenshots"))
         .navigationTitle(link.kind.map { Text($0.pluralTitle) } ?? Text("Still Sorting"))
         .screenshotSelection(
-            isSelecting: $isSelecting, selected: $selected, allIDs: shown.map(\.id), items: items,
+            isSelecting: $isSelecting, selected: $selected, confirmsTrash: $confirmsTrash, allIDs: shown.map(\.id), items: items,
             services: services, controller: controller
         )
         .task {
@@ -389,23 +405,59 @@ extension View {
     /// Select mode for a screen of screenshots: Select, Select All, and Move to Trash
     /// (from Photos too, if wanted).
     func screenshotSelection(
-        isSelecting: Binding<Bool>, selected: Binding<Set<String>>, allIDs: [String], items: [ItemRecord],
-        services: LibraryServices, controller: RescueController
+        isSelecting: Binding<Bool>, selected: Binding<Set<String>>, confirmsTrash: Binding<Bool>, allIDs: [String],
+        items: [ItemRecord], services: LibraryServices, controller: RescueController
     ) -> some View {
         modifier(ScreenshotSelection(
-            isSelecting: isSelecting, selected: selected, allIDs: allIDs, items: items, services: services, controller: controller
+            isSelecting: isSelecting, selected: selected, confirmsTrash: confirmsTrash, allIDs: allIDs, items: items,
+            services: services, controller: controller
         ))
+    }
+}
+
+/// Above search results, in the list itself: searching hides the toolbar's Select and
+/// its bar of actions, so the results are selected, and moved to the Trash (from Photos
+/// too), right here.
+private struct SearchResultsSelection: View {
+    let allIDs: [String]
+    @Binding var isSelecting: Bool
+    @Binding var selected: Set<String>
+    @Binding var confirmsTrash: Bool
+
+    var body: some View {
+        if isSelecting {
+            HStack {
+                Text("\(selected.count) Selected")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Done") {
+                    isSelecting = false
+                    selected = []
+                }
+                .buttonStyle(.bordered)
+                Button("Move to Trash", systemImage: "trash", role: .destructive) { confirmsTrash = true }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(selected.isEmpty)
+            }
+            .controlSize(.small)
+        } else {
+            Button("Select These \(allIDs.count)", systemImage: "checkmark.circle") {
+                selected = Set(allIDs)
+                isSelecting = true
+            }
+        }
     }
 }
 
 private struct ScreenshotSelection: ViewModifier {
     @Binding var isSelecting: Bool
     @Binding var selected: Set<String>
+    @Binding var confirmsTrash: Bool
     let allIDs: [String]
     let items: [ItemRecord]
     let services: LibraryServices
     let controller: RescueController
-    @State private var confirmsTrash = false
 
     func body(content: Content) -> some View {
         content

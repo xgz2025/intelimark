@@ -72,6 +72,7 @@ enum WebPagePriceReader {
         var followed = false
         var triedOwnIdentity = false
         var continued = false
+        var askedToSignIn = false
         while ContinuousClock.now < deadline, !Task.isCancelled {
             // Turned away by the shop's bot protection (Akamai's "Access Denied" at Next, a
             // dropped connection at Best Buy): once more as WebKit itself, whose name and
@@ -88,6 +89,15 @@ enum WebPagePriceReader {
             // Sent to the shop's sign-in: no price is coming. Said at once, not after the
             // whole wait (Pinduoduo, Taobao and JD send people who aren't signed in there).
             if PageText.isGate(title: view.title) || PageText.isSignInPage(view.url) {
+                break
+            }
+            // A Chinese marketplace asking to sign in on the product's page ("立即登录"), or
+            // masking its price's digits (JD's "¥9??9"): no price is coming either, and a
+            // picture of the masked one would read as another ("9229").
+            if ShopLink.isChineseMarketplace(view.url ?? url), await ShopBrowser.asksToSignIn(in: view) {
+                askedToSignIn = true
+                price = nil
+                lastRead = nil
                 break
             }
             // A banner urging the shop's app over the page (Best Buy's): its "Continue in
@@ -123,7 +133,7 @@ enum WebPagePriceReader {
         // the page shows, read on this device.
         var pictureDeal: ProductFields.Deal?
         // Not JD's: signed out, its page shows promotions where the price would be.
-        if price == nil, !loader.failed, !Task.isCancelled, !PageText.isGate(title: view.title), !PageText.isSignInPage(view.url),
+        if price == nil, !askedToSignIn, !loader.failed, !Task.isCancelled, !PageText.isGate(title: view.title), !PageText.isSignInPage(view.url),
            !ProductPage.isJD(view.url ?? url),
            let reading = await ShopBrowser.pictureReading(of: view) {
             price = reading.price
@@ -143,15 +153,17 @@ enum WebPagePriceReader {
             store = await ShopBrowser.shopName(in: view)
         }
         // None shown (Taobao's page needs a sign-in): the one in the shop's own link.
-        let linkPrice = price == nil ? ProductPage.linkPrice(in: view.url ?? url) ?? ProductPage.linkPrice(in: url) : nil
-        let deal = await ShopBrowser.deal(in: view, below: (price ?? linkPrice)?.price) ?? pictureDeal
-        let fullPrice = await ShopBrowser.fullPrice(in: view, above: price?.price)
+        // Not where the page asks to sign in first: the sign-in is what's wanted, and the
+        // page's amounts are masked.
+        let linkPrice = price == nil && !askedToSignIn ? ProductPage.linkPrice(in: view.url ?? url) ?? ProductPage.linkPrice(in: url) : nil
+        let deal = askedToSignIn ? nil : await ShopBrowser.deal(in: view, below: (price ?? linkPrice)?.price) ?? pictureDeal
+        let fullPrice = askedToSignIn ? nil : await ShopBrowser.fullPrice(in: view, above: price?.price)
         // JD shows its prices only to signed-in people; Pinduoduo and Taobao send others
         // to their sign-in, or (Pinduoduo) show only their name and logo, with an
         // ordinary title. A Chinese marketplace's page with no price wants a sign-in.
         let page = view.url ?? url
         let signInRequired = price == nil && linkPrice == nil && (
-            PageText.isGate(title: view.title) || PageText.isSignInPage(view.url) || ProductPage.isJD(page)
+            askedToSignIn || PageText.isGate(title: view.title) || PageText.isSignInPage(view.url) || ProductPage.isJD(page)
                 || (ShopLink.isChineseMarketplace(page) && !ShopLink.opensOnlyInApp(page))
         )
         guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil || signInRequired else { return nil }

@@ -81,6 +81,35 @@ public enum ShopBrowser {
         return error.domain == "WebKitErrorDomain" && error.code == 102
     }
 
+    /// The page wants the person signed in before it shows the price: a prompt to sign in
+    /// ("立即登录", "登录查看价格") in sight, or the price set with its digits masked
+    /// ("¥9??9", as JD shows it to people not signed in). For a Chinese marketplace's page:
+    /// its price, if any is read, isn't the price.
+    @MainActor
+    public static func asksToSignIn(in view: WKWebView) async -> Bool {
+        let script = """
+            function visible(element) {
+              var box = element.getBoundingClientRect();
+              return box.width > 0 && box.height > 0 && box.top < 2400;
+            }
+            var prompts = /^(立即登录|请登录|去登录|登录查看|登录后查看|登录查看价格|登录后查看价格|登录看价格|登录后可见|登录后显示价格|立即登錄|請登錄)$/;
+            var all = document.querySelectorAll("a, button, span, div, p, em, b, strong, [role='button']");
+            for (var i = 0; i < all.length && i < 6000; i++) {
+              var text = (all[i].innerText || all[i].textContent || "").replace(/\\s+/g, "");
+              if (text.length > 0 && text.length <= 10 && prompts.test(text) && visible(all[i])) return true;
+            }
+            var masked = /[0-9][?？]|[?？][0-9]|[¥￥][?？]/;
+            var prices = document.querySelectorAll("[style*='JDZH'], [class*='price'], [class*='Price']");
+            for (var j = 0; j < prices.length && j < 600; j++) {
+              var shown = (prices[j].textContent || "").replace(/\\s+/g, "");
+              if (shown.length > 0 && shown.length <= 16 && masked.test(shown) && visible(prices[j])) return true;
+            }
+            return false;
+            """
+        let asks = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
+        return asks as? Bool == true
+    }
+
     /// Taps a banner's "Continue in browser" (or the like), where a shop urges its app over
     /// its page: true when one was tapped. Only such words, on a button or link in sight.
     @MainActor
@@ -680,6 +709,7 @@ struct ShopPageSheet: View {
                     } actions: {
                         Button("Open in Safari", systemImage: "safari") { openInSafari() }
                             .buttonStyle(.borderedProminent)
+                        Button("Try Again") { page.retry() }
                     }
                 } else if let page {
                     ShopWebView(view: page.view)
@@ -892,7 +922,8 @@ final class ShopPage {
     private(set) var popup: WKWebView?
     @ObservationIgnored private let failures = LoadFailures()
     @ObservationIgnored private let windows = Windows()
-    @ObservationIgnored private var triedOwnIdentity = false
+    /// Loads tried again after the shop turned the page away.
+    @ObservationIgnored private var attempts = 0
     @ObservationIgnored private var url: URL?
     /// The page that sent the person to sign in, to come back to after.
     @ObservationIgnored private var beforeSignIn: URL?
@@ -968,18 +999,29 @@ final class ShopPage {
         }
     }
 
-    /// Turned away: once more as WebKit itself (some shops refuse a browser whose name
-    /// and make don't agree), then it's Safari's.
+    /// Turned away: once more as it was (a connection dropped once may not be again),
+    /// then as WebKit itself (some shops refuse a browser whose name and make don't
+    /// agree), then it's Safari's.
     private func checkBlocked() {
         guard failures.failed || PageText.isBlockPage(title: view.title) else { return }
-        if !triedOwnIdentity, let url {
-            triedOwnIdentity = true
-            failures.failed = false
-            view.customUserAgent = nil
-            view.load(URLRequest(url: url))
-        } else {
+        guard let url, attempts < 2 else {
             isBlocked = true
+            return
         }
+        attempts += 1
+        failures.failed = false
+        if attempts == 2 { view.customUserAgent = nil }
+        view.load(URLRequest(url: url))
+    }
+
+    /// The page tried again from the start, as the person asked.
+    func retry() {
+        guard let url else { return }
+        attempts = 0
+        isBlocked = false
+        failures.failed = false
+        view.customUserAgent = ShopBrowser.userAgent
+        view.load(URLRequest(url: url))
     }
 
     func load(_ url: URL) {
@@ -1021,6 +1063,11 @@ final class ShopPage {
             let address = view.url?.absoluteString ?? ""
             if !continuedOn.contains(address), await ShopBrowser.continueInBrowser(in: view) {
                 continuedOn.insert(address)
+                continue
+            }
+            // A Chinese marketplace asking to sign in first (JD's "¥9??9"): no price yet.
+            if ShopLink.isChineseMarketplace(view.url), await ShopBrowser.asksToSignIn(in: view) {
+                price = nil
                 continue
             }
             if let found = await ShopBrowser.price(in: view) {

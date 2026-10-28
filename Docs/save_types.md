@@ -207,11 +207,16 @@ comparing before buying.
   opens in place; a link to the shop's own app ("bestbuy://") isn't followed, nor taken
   for the shop turning the page away; a banner's "Continue in browser" is tapped once
   (by the price reader too); and after a sign-in that lands elsewhere (JD's home page),
-  the page that asked for it opens again. A shop that drops an app's connection (Best
-  Buy: `ShopLink.refusesAppBrowsers`) gets a page saying so, with Open in Safari.
+  the page that asked for it opens again. A shop that keeps dropping the connection
+  (Best Buy may) is tried twice more, then gets a page saying so, with Open in Safari and
+  Try Again.
+- **Asked to sign in on the product's page**: a Chinese marketplace's page with a
+  prompt to sign in in sight ("立即登录", "登录查看价格") or its price's digits masked
+  (JD's "¥9??9") gives no price, not even the shop link's: the item asks for the
+  sign-in, and a picture of the masked price is never read ("9229").
 - **No price found**: a product read without a price (not for want of a sign-in) is
   marked "No Price" in Later, and its Price section says why with one button: Open Shop
-  Page, or Open in Safari for a shop that refuses apps. A pasted Taobao, JD or Pinduoduo
+  Page. A pasted Taobao, JD or Pinduoduo
   link has its page read at once for the person waiting, not after the library's queue.
 - **Prices by place**: shops that price by store or ZIP code (Walmart, Costco, Target,
   Best Buy, JD…: `ShopLink.pricesByPlace`) say to set it once on the shop's page in

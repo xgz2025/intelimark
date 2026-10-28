@@ -41,14 +41,6 @@ public enum ShopLink {
         return ["yangkeduo.com", "pinduoduo.com"].contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
-    /// A shop that turns away an app's browser, its connection dropped (Best Buy's bot
-    /// protection), letting only Safari in: its page is read from Safari, shared to
-    /// Laterwise.
-    public static func refusesAppBrowsers(_ url: URL?) -> Bool {
-        guard let host = url?.host()?.lowercased() else { return false }
-        return ["bestbuy.com", "bestbuy.ca"].contains { host == $0 || host.hasSuffix("." + $0) }
-    }
-
     /// A shop whose prices and stock depend on where the person is: its store, ZIP or
     /// postcode, or delivery address (Walmart, Costco, Target, Best Buy, JD…). It shows
     /// them for the place set on its own page; Laterwise's shop page keeps that setting.
