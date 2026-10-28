@@ -200,7 +200,14 @@ comparing before buying.
 - **Shop sign-ins** (`ShopSession`): a shop's "session" cookies, which many keep a
   sign-in in (Pinduoduo) and which the system drops when Laterwise quits, are kept in
   the Keychain on this device and put back before a shop's page opens. A shop can
-  still end a sign-in itself (Pinduoduo, when its own app signs in).
+  still end a sign-in itself (Pinduoduo, when its own app signs in). A pasted
+  Pinduoduo link offers the sign-in at once when there's no `PDDAccessToken`.
+- **The shop's page in Laterwise** behaves as a browser: a sign-in window a page opens
+  (Google, Apple, Facebook) opens over it and closes when done; a link to a new tab
+  opens in place; a link to the shop's own app ("bestbuy://") isn't followed, nor taken
+  for the shop turning the page away; a banner's "Continue in browser" is tapped once
+  (by the price reader too); and after a sign-in that lands elsewhere (JD's home page),
+  the page that asked for it opens again.
 - **Prices by place**: shops that price by store or ZIP code (Walmart, Costco, Target,
   Best Buy, JD…: `ShopLink.pricesByPlace`) say to set it once on the shop's page in
   Laterwise, whose cookies every check uses. Laterwise doesn't ask for the device's

@@ -50,10 +50,12 @@ enum WebPagePriceReader {
         #endif
         let loader = Loader()
         view.navigationDelegate = loader
+        view.uiDelegate = loader
         let unhost = host(view)
         defer {
             view.stopLoading()
             view.navigationDelegate = nil
+            view.uiDelegate = nil
             unhost()
         }
         // Signed in to the shop before: still signed in (`ShopSession`).
@@ -69,6 +71,7 @@ enum WebPagePriceReader {
         try? await Task.sleep(for: .seconds(2))
         var followed = false
         var triedOwnIdentity = false
+        var continued = false
         while ContinuousClock.now < deadline, !Task.isCancelled {
             // Turned away by the shop's bot protection (Akamai's "Access Denied" at Next, a
             // dropped connection at Best Buy): once more as WebKit itself, whose name and
@@ -86,6 +89,13 @@ enum WebPagePriceReader {
             // whole wait (Pinduoduo, Taobao and JD send people who aren't signed in there).
             if PageText.isGate(title: view.title) || PageText.isSignInPage(view.url) {
                 break
+            }
+            // A banner urging the shop's app over the page (Best Buy's): its "Continue in
+            // browser", once.
+            if !continued, await ShopBrowser.continueInBrowser(in: view) {
+                continued = true
+                try? await Task.sleep(for: .seconds(2))
+                continue
             }
             // Sent to a page urging the shop's app (JD's): the product's own page instead.
             if !followed, let product = ProductPage.productLink(behind: view.url) {
@@ -197,18 +207,34 @@ enum WebPagePriceReader {
         #endif
     }
 
-    /// Notes a page that failed to load, so the reader stops waiting for it.
+    /// Notes a page that failed to load, so the reader stops waiting for it; opens in place
+    /// what the page would open in a new window (a "Continue in browser" link).
     @MainActor
-    private final class Loader: NSObject, WKNavigationDelegate {
+    private final class Loader: NSObject, WKNavigationDelegate, WKUIDelegate {
         var failed = false
 
-        // A load that another replaced (a retry, a followed link) is cancelled, not failed.
+        func webView(
+            _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+            for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures
+        ) -> WKWebView? {
+            if navigationAction.targetFrame == nil, navigationAction.navigationType == .linkActivated {
+                webView.load(navigationAction.request)
+            }
+            return nil
+        }
+
+        // A load that another replaced (a retry, a followed link) is cancelled, not failed;
+        // so is one to the shop's own app, which a browser doesn't open.
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
-            if (error as? URLError)?.code != .cancelled { failed = true }
+            if !ShopBrowser.isQuietFailure(error) { failed = true }
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
-            if (error as? URLError)?.code != .cancelled { failed = true }
+            if !ShopBrowser.isQuietFailure(error) { failed = true }
+        }
+
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+            ShopBrowser.isWebAddress(navigationAction.request.url) ? .allow : .cancel
         }
     }
 

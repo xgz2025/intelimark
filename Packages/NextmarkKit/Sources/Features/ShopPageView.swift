@@ -66,6 +66,43 @@ public enum ShopBrowser {
         return result.flatMap { ShownPrice(script: $0) }
     }
 
+    /// An address a browser opens: not a shop app's own ("bestbuy://", "openapp.jdmobile://").
+    public static func isWebAddress(_ url: URL?) -> Bool {
+        guard let scheme = url?.scheme?.lowercased() else { return true }
+        return ["http", "https", "about", "data", "blob", "javascript"].contains(scheme)
+    }
+
+    /// A load that didn't fail for the shop: replaced by another (cancelled), stopped
+    /// because it wasn't a web address, or one a browser can't open.
+    public static func isQuietFailure(_ error: any Error) -> Bool {
+        let error = error as NSError
+        if error.domain == NSURLErrorDomain, [NSURLErrorCancelled, NSURLErrorUnsupportedURL].contains(error.code) { return true }
+        // WebKit's "Frame load interrupted": a navigation stopped by the policy above.
+        return error.domain == "WebKitErrorDomain" && error.code == 102
+    }
+
+    /// Taps a banner's "Continue in browser" (or the like), where a shop urges its app over
+    /// its page: true when one was tapped. Only such words, on a button or link in sight.
+    @MainActor
+    public static func continueInBrowser(in view: WKWebView) async -> Bool {
+        let script = """
+            var words = /^(continue|stay|keep browsing|use)( (to|in|on|with))?( the)? (mobile )?(browser|website|web site|web|site)$|^(continue|stay|keep browsing) (in|on) (safari|mobile web)$|^继续(访问|浏览)(网页|网站)?$|^留在网页$|^(在)?浏览器(中)?继续$|^ブラウザで(続ける|見る)$/i;
+            var all = document.querySelectorAll("button, a, [role='button']");
+            for (var i = 0; i < all.length && i < 2000; i++) {
+              var element = all[i];
+              var text = (element.innerText || element.textContent || "").replace(/\\s+/g, " ").trim();
+              if (text.length === 0 || text.length > 40 || !words.test(text)) continue;
+              var box = element.getBoundingClientRect();
+              if (box.width === 0 || box.height === 0) continue;
+              element.click();
+              return true;
+            }
+            return false;
+            """
+        let tapped = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
+        return tapped as? Bool == true
+    }
+
     /// The page's description tags as the browser got them. Not on a page titled only by
     /// the shop's name (a signed-in Pinduoduo page is "拼多多"): its description is the
     /// shop's.
@@ -657,6 +694,25 @@ struct ShopPageSheet: View {
                 }
             }
         }
+        .sheet(isPresented: Binding(get: { page?.popup != nil }, set: { if !$0 { page?.closePopup() } })) {
+            if let popup = page?.popup {
+                NavigationStack {
+                    ShopWebView(view: popup)
+                        .navigationTitle(popup.url?.host() ?? "")
+                        #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                        #endif
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Close") { page?.closePopup() }
+                            }
+                        }
+                }
+                #if os(macOS)
+                .frame(minWidth: 520, minHeight: 640)
+                #endif
+            }
+        }
         .onChange(of: page?.price) { _, shown in
             if let shown, !typedByPerson { priceText = ProductPriceSection.text(for: shown.price) }
         }
@@ -825,9 +881,17 @@ final class ShopPage {
     /// Next, a dropped connection at Best Buy), even as WebKit's own: Safari, which it
     /// lets in, is the way to the page.
     private(set) var isBlocked = false
+    /// A window the page opened: a sign-in with Google, Apple or another account, shown
+    /// over the page until it closes itself (or the person closes it).
+    private(set) var popup: WKWebView?
     @ObservationIgnored private let failures = LoadFailures()
+    @ObservationIgnored private let windows = Windows()
     @ObservationIgnored private var triedOwnIdentity = false
     @ObservationIgnored private var url: URL?
+    /// The page that sent the person to sign in, to come back to after.
+    @ObservationIgnored private var beforeSignIn: URL?
+    /// Pages whose "Continue in browser" was tapped.
+    @ObservationIgnored private var continuedOn: Set<String> = []
 
     init() {
         view = WKWebView(frame: .zero, configuration: ShopBrowser.configuration())
@@ -838,9 +902,48 @@ final class ShopPage {
         #endif
         view.allowsBackForwardNavigationGestures = true
         view.navigationDelegate = failures
+        view.uiDelegate = windows
+        windows.page = self
+    }
+
+    func closePopup() {
+        popup?.stopLoading()
+        popup = nil
+    }
+
+    /// New windows the page asks for. A link to open in a new tab opens here, in place;
+    /// a window a script opens (a sign-in with Google or Apple, which tells the page when
+    /// it's done) opens over it, with the page's own settings, as Safari's would.
+    @MainActor
+    private final class Windows: NSObject, WKUIDelegate {
+        weak var page: ShopPage?
+
+        func webView(
+            _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+            for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures
+        ) -> WKWebView? {
+            guard navigationAction.targetFrame == nil else { return nil }
+            if navigationAction.navigationType == .linkActivated || page == nil {
+                webView.load(navigationAction.request)
+                return nil
+            }
+            let popup = WKWebView(frame: .zero, configuration: configuration)
+            popup.customUserAgent = ShopBrowser.userAgent
+            popup.uiDelegate = self
+            #if DEBUG
+            popup.isInspectable = true
+            #endif
+            page?.popup = popup
+            return popup
+        }
+
+        func webViewDidClose(_ webView: WKWebView) {
+            if webView === page?.popup { page?.popup = nil }
+        }
     }
 
     /// Notes a page that didn't load at all (a connection the shop dropped).
+    @MainActor
     private final class LoadFailures: NSObject, WKNavigationDelegate {
         var failed = false
 
@@ -849,7 +952,13 @@ final class ShopPage {
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
-            if (error as? URLError)?.code != .cancelled { failed = true }
+            if !ShopBrowser.isQuietFailure(error) { failed = true }
+        }
+
+        /// A link to the shop's own app ("bestbuy://…", from a banner urging it) isn't for a
+        /// browser: not followed, and not taken for the shop turning the page away.
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+            ShopBrowser.isWebAddress(navigationAction.request.url) ? .allow : .cancel
         }
     }
 
@@ -887,6 +996,25 @@ final class ShopPage {
             if let product = ProductPage.productLink(behind: view.url), product != followed {
                 followed = product
                 view.load(URLRequest(url: product))
+                continue
+            }
+            // Signed in, the shop may land on its home page (JD's) rather than the product:
+            // back to the page that asked for the sign-in.
+            if PageText.isSignInPage(view.url) || PageText.isGate(title: view.title) {
+                if beforeSignIn == nil { beforeSignIn = view.backForwardList.backItem?.url ?? url }
+            } else if let product = beforeSignIn, popup == nil {
+                beforeSignIn = nil
+                if let current = view.url, current.path() != product.path() {
+                    view.load(URLRequest(url: product))
+                    continue
+                }
+            }
+            // A banner urging the shop's app over the page (Best Buy's): its "Continue in
+            // browser", as the person would tap it.
+            // Once a page: a banner that stays after its tap isn't tapped again.
+            let address = view.url?.absoluteString ?? ""
+            if !continuedOn.contains(address), await ShopBrowser.continueInBrowser(in: view) {
+                continuedOn.insert(address)
                 continue
             }
             if let found = await ShopBrowser.price(in: view) {

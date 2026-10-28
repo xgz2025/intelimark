@@ -12,6 +12,7 @@ import Foundation
 import Security
 import WebKit
 import Extraction
+import Model
 
 /// Sign-ins to shops, kept across launches. WebKit keeps a page's cookies on disk, but
 /// not the ones a site sets to last only "for the session" (no expiry), which many shops
@@ -57,6 +58,21 @@ public enum ShopSession {
         }
         guard let data = try? PropertyListSerialization.data(fromPropertyList: lists, format: .binary, options: 0) else { return }
         write(data)
+    }
+
+    /// Whether Laterwise's browser is signed in to the shop, where its cookies tell:
+    /// Pinduoduo keeps its sign-in in `PDDAccessToken`. Nil for a shop Laterwise can't tell
+    /// of.
+    public static func isSignedIn(
+        to url: URL, store: WKHTTPCookieStore = WKWebsiteDataStore.default().httpCookieStore, now: Date = Date()
+    ) async -> Bool? {
+        guard ShopLink.sharesItsLogo(url) else { return nil }
+        await restore(into: store)
+        return await store.allCookies().contains { cookie in
+            cookie.name == "PDDAccessToken" && !cookie.value.isEmpty
+                && (cookie.domain.hasSuffix("yangkeduo.com") || cookie.domain.hasSuffix("pinduoduo.com"))
+                && (cookie.expiresDate.map { $0 > now } ?? true)
+        }
     }
 
     /// Forgets every kept sign-in (with the shops' website data).

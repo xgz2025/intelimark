@@ -132,11 +132,18 @@ struct PastedShopLinkSheet: View {
     /// first reading, which can take a while: a page read that still shows no price at
     /// the end wants a sign-in (these shops show prices only to people signed in).
     private func watch() async {
+        // Not signed in to Pinduoduo here: its page shows nothing without it, so the
+        // sign-in is offered at once, not after the page has been read in vain.
+        let signedIn = await ShopSession.isSignedIn(to: link.url)
         var last: ItemRecord?
         for _ in 0..<90 {
             guard !Task.isCancelled else { return }
             if let item = try? await services.items.item(id: link.id) {
                 last = item
+                if signedIn == false, item.typedFields?.product?.price == nil {
+                    state = .signIn(item)
+                    return
+                }
                 let product = item.typedFields?.product
                 if item.typedFields?.needsSignIn == true, product?.price == nil {
                     state = .signIn(item)
