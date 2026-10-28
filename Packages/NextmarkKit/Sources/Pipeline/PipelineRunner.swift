@@ -351,13 +351,13 @@ public actor PipelineRunner {
             )
             #if DEBUG && canImport(os)
             let extractStarted = ContinuousClock.now
-            let queued = Int(Date().timeIntervalSince(item.createdAt))
+            let sinceSaving = Int(Date().timeIntervalSince(item.createdAt))
             #endif
             let extraction = try await extractor.extract(input)
             #if DEBUG && canImport(os)
             DebugTiming.log(
                 "extract", input.url, since: extractStarted,
-                "queued \(queued)s, price \(extraction.typedFields?.product?.price != nil ? "found" : "none")"
+                "\(sinceSaving)s after saving, price \(extraction.typedFields?.product?.price != nil ? "found" : "none")"
             )
             #endif
             // The preview first: saving the extraction updates the item, which redraws it.

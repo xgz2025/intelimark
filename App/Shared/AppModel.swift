@@ -44,6 +44,8 @@ final class AppModel {
     /// in-memory library would lose them) and the app says so.
     private(set) var startupError: String?
     @ObservationIgnored private var hasStarted = false
+    /// Launch's work is done (`start`): coming to the front after this is coming back.
+    @ObservationIgnored private var hasLaunched = false
     @ObservationIgnored private var widgetFeed: Task<Void, Never>?
     @ObservationIgnored private var reminderWatch: Task<Void, Never>?
     @ObservationIgnored private var isRescheduling = false
@@ -247,6 +249,7 @@ final class AppModel {
             watcher.start()
             self.watcher = watcher
         }
+        hasLaunched = true
         await processInbox()
         // Price Watch while Laterwise stays open (the Mac, mostly): every few hours.
         priceWatchLoop = Task { [weak self] in
@@ -310,7 +313,14 @@ final class AppModel {
 
     /// Back in the foreground: new screenshots (once a rescue has run), new captures.
     func becameActive() async {
+        #if DEBUG && canImport(os)
+        DebugTiming.event("Laterwise came to the front")
+        #endif
         ReviewPrompt.noteActiveDay()
+        // Back from another app: what was shared there while Laterwise was suspended is
+        // what the person came to see, so it's taken in and read first, not after
+        // Photos' new screenshots and the rest below (which join the same pass).
+        let shared: Task<Void, Never>? = hasLaunched ? Task { await self.processInbox() } : nil
         // A subscription can lapse while the app runs; StoreKit sends no update for that.
         await pro.refresh()
         guard startupError == nil else { return }
@@ -320,6 +330,8 @@ final class AppModel {
         // Smart groups whose items were all taken out or trashed leave the lists.
         _ = try? await services.groups.retireEmptySmartGroups()
         await processInbox()
+        // Watched products' pages are read after the new saves', not in their way.
+        await shared?.value
         await checkProductPrices()
     }
 

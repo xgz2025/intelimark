@@ -59,6 +59,10 @@ public struct Ingestor: Sendable {
             // the next pass; it doesn't hold up the others.
             do {
                 let result = try await ingest(capture, now: now)
+                #if DEBUG && canImport(os)
+                // Saved while Laterwise was in the background, it waits here for the app.
+                DebugTiming.log("ingest", capture.envelope.url, after: capture.envelope.capturedAt, "after saving")
+                #endif
                 ingested.append(result.id)
                 if let again = result.alreadySaved { alreadySaved.append(again) }
             } catch {

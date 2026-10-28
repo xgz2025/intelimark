@@ -26,5 +26,18 @@ public enum DebugTiming {
         let line = "⏱ \(step) \(host) \(String(format: "%.1f", seconds))s \(detail)"
         logger.notice("\(line, privacy: .public)")
     }
+
+    /// A step that came this long after a moment on the clock: a save's ingest, after it
+    /// was saved ("⏱ ingest www.bestbuy.com 160s after saving").
+    public static func log(_ step: String, _ url: URL?, after date: Date, _ detail: String) {
+        let host = url?.host() ?? "-"
+        let line = "⏱ \(step) \(host) \(Int(Date().timeIntervalSince(date).rounded()))s \(detail)"
+        logger.notice("\(line, privacy: .public)")
+    }
+
+    /// Something that sets when the steps can run: the app coming to the front.
+    public static func event(_ what: String) {
+        logger.notice("⏱ \(what, privacy: .public)")
+    }
 }
 #endif

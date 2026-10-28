@@ -130,7 +130,10 @@ Writing `envelope.json` last (atomic rename) makes the operation
 crash-safe: the ingestor ignores directories without it and garbage-collects
 them after 24 h. The extension posts a Darwin notification so a running app
 ingests immediately; otherwise ingestion happens on the next launch,
-foreground, or background task.
+foreground, or background task. iOS suspends the app while another is in front,
+so what's shared from that app waits for Laterwise to come back; it's then taken
+in and read first, before the rest of coming back (new screenshots from Photos, Price
+Watch's checks).
 
 ### 3.2 Surfaces → envelope
 
