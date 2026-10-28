@@ -380,8 +380,9 @@ Embed stage rules:
   from the text's dominant language. Each vector is stored with its model ID
   (`identifier#revision`) and is only compared with vectors from the same model, so
   semantic search works within a script; full-text search covers the rest.
-- Model assets download on demand. Until they arrive, Embed jobs back off and
-  retry; text in an unsupported script is skipped (no retry). At launch, items
+- Model assets download on demand, in the background: an Embed job never waits for
+  the download (on a slow network it would hold the queue for minutes), it fails at
+  once and, until the assets arrive, Embed jobs back off and retry; text in an unsupported script is skipped (no retry). At launch, items
   without a vector, or with one from a model an OS update replaced, are queued again.
 - Vectors are local only (`embedding` table, never synced) and are recomputed
   whenever Understand runs again.
