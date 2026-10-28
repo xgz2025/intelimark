@@ -35,9 +35,22 @@ public struct ProPaywallView: View {
     @State private var isPurchasing = false
     /// The yearly plan's free trial ("14 days"), for someone who can still take it.
     @State private var trialLength: String?
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
 
     public init(feature: ProFeature? = nil) {
         self.feature = feature
+    }
+
+    /// Too little height to keep the plans in sight (a phone on its side): they scroll
+    /// with the rest, below what Pro adds.
+    private var plansScroll: Bool {
+        #if os(iOS)
+        verticalSizeClass == .compact
+        #else
+        false
+        #endif
     }
 
     /// The feature asked about first, then the rest in their order.
@@ -76,6 +89,9 @@ public struct ProPaywallView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    if plansScroll {
+                        purchaseControls
+                    }
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
@@ -83,7 +99,9 @@ public struct ProPaywallView: View {
                 .frame(maxWidth: .infinity)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                purchasePanel
+                if !plansScroll {
+                    purchasePanel
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -110,6 +128,10 @@ public struct ProPaywallView: View {
         }
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 640)
+        #else
+        // Where it's a card over the app (an open iPhone Duo, an iPad), one tall enough
+        // for what Pro adds and its plans together, not the small form card.
+        .presentationSizing(.page)
         #endif
     }
 
@@ -134,8 +156,18 @@ public struct ProPaywallView: View {
     // MARK: Plans
 
     /// The plans to choose from, the button that buys the one chosen, and what it costs
-    /// in words: always in sight.
+    /// in words: always in sight, in a bar at the bottom.
     private var purchasePanel: some View {
+        purchaseControls
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
+    }
+
+    private var purchaseControls: some View {
         VStack(spacing: 12) {
             if products.isEmpty {
                 if loadFailed {
@@ -188,12 +220,6 @@ public struct ProPaywallView: View {
             }
             .font(.caption)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 14)
-        .padding(.bottom, 10)
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
     }
 
     private var chosenProduct: Product? {

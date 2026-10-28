@@ -88,6 +88,11 @@ comparing before buying.
      the full price set small and gray beside it is kept as the product's full price,
      shown struck through beside the price. Both are read from their text, as is a
      price the person taps, unless that text is in JD's price font (then a picture).
+     Amazon's phone pages are titled "Amazon.com" alone, with no `og:title`: Safari's
+     share (and the Laterwise button) sends the name the page shows (`#productTitle`,
+     as `laterwise:name`), which titles the item; a shop's bare name ("Amazon.com",
+     "Walmart.com") is no product's name (`PageText.namesOnlyTheShop`), so the name a
+     page read later shows takes its place.
      A plain request for a JD item lands on JD's home page: its slogan title
      ("京东(JD.COM)-正品低价…") and its own description are no item's, and give way to
      the product page's name and description, and its picture (`og:image`, Amazon's

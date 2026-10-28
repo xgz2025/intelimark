@@ -92,6 +92,12 @@ public enum PageText {
             "拼多多", "拼多多商城", "淘宝", "淘宝网", "手机淘宝", "手机淘宝网", "天猫", "天猫tmall", "天猫tmallcom", "tmall",
             "天猫商城", "京东", "京东商城", "京东jd", "jd", "jdcom", "京东jdcom", "商品详情", "商品详情页", "宝贝详情",
             "pinduoduo", "taobao", "taobaocom", "temu", "shein",
+            // Amazon's phone pages are titled "Amazon.com" alone; other shops' names, as a
+            // page that isn't the product's has them.
+            "amazon", "amazoncom", "amazoncouk", "amazonca", "amazoncomau", "amazonde", "amazonfr", "amazones",
+            "amazonit", "amazoncojp", "amazonin", "amazoncn", "walmart", "walmartcom", "bestbuy", "bestbuycom",
+            "target", "targetcom", "etsy", "etsycom", "ebay", "ebaycom", "costco", "costcocom", "aliexpress",
+            "aliexpresscom", "temucom", "sheincom",
             // Its slogan, as JD's home page has it: "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！".
             "正品低价品质保障配送及时轻松购物", "多快好省", "理想生活上天猫",
         ]

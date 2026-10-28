@@ -285,6 +285,10 @@ function laterwisePrice() {
     const currency = document.querySelector('[itemprop="priceCurrency"]');
     const code = currency && (currency.getAttribute("content") || currency.textContent);
     if (code) meta["itemprop:priceCurrency"] = code.trim().slice(0, 10);
+    // The product's name as its page shows it: Amazon's phone pages are titled "Amazon.com".
+    const named = document.querySelector(/(^|\.)amazon\./.test(location.hostname) ? "#productTitle, #title" : "#productTitle");
+    const name = named ? (named.textContent || "").replace(/\s+/g, " ").trim() : "";
+    if (name.length >= 4 && name.length <= 400) meta["laterwise:name"] = name;
     try {
       const shown = laterwisePrice();
       if (shown) {

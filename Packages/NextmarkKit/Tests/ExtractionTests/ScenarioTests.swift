@@ -37,6 +37,19 @@ struct ScenarioTests {
         #expect(product.origin == .page)
     }
 
+    /// Amazon's phone page has no "og:title": the product is named as the page shows it.
+    @Test func amazonsPhonePageFromSafariIsNamedAsItShowsIt() async throws {
+        let extraction = try await extract(ExtractionInput(
+            kind: .link, url: URL(string: "https://www.amazon.com/dp/B0ABC12345"),
+            pageContext: page([
+                "laterwise:name": "HydroJug Ease2o 32oz Insulated Water Bottle", "laterwise:price": "$39.99", "laterwise:priceSource": "selector",
+            ])
+        ))
+        let product = try #require(extraction.typedFields?.product)
+        #expect(product.name == "HydroJug Ease2o 32oz Insulated Water Bottle")
+        #expect(product.price == 39.99)
+    }
+
     @Test func ebayFromItsAppHasThePageDataAndDescription() async throws {
         let html = """
             <html><head><title>HydroJug ease2o 32 oz | eBay</title>

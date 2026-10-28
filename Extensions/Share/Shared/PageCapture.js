@@ -305,6 +305,10 @@ function nextmarkMeta() {
     var code = currency.getAttribute("content") || currency.textContent;
     if (code) meta["itemprop:priceCurrency"] = code.trim().slice(0, 10);
   }
+  // The product's name as its page shows it: Amazon's phone pages are titled "Amazon.com".
+  var named = document.querySelector(/(^|\.)amazon\./.test(location.hostname) ? "#productTitle, #title" : "#productTitle");
+  var name = named ? (named.textContent || "").replace(/\s+/g, " ").trim() : "";
+  if (name.length >= 4 && name.length <= 400) meta["laterwise:name"] = name;
   try {
     var shown = laterwisePrice();
     if (shown) {

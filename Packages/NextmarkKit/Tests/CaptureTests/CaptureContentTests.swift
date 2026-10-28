@@ -76,6 +76,24 @@ struct SharedContentTests {
         #expect(content.text == "https://b.example")
     }
 
+    /// Amazon's phone page shared from Safari is titled "Amazon.com": the product's name,
+    /// as the page shows it, is the title; a page's own title stays.
+    @Test func aShopPageTitledWithTheShopsNameIsTitledByItsProduct() {
+        let name = "Apple AirPods Pro 2 Wireless Earbuds, Active Noise Cancellation"
+        var amazon = SharedContent()
+        amazon.apply(PageCapture(dictionary: [
+            "url": "https://www.amazon.com/dp/B0D1XD1ZV3", "title": "Amazon.com", "meta": ["laterwise:name": name],
+        ]))
+        #expect(amazon.title == name)
+        #expect(amazon.page?.meta?["laterwise:name"] == name)
+
+        var titled = SharedContent()
+        titled.apply(PageCapture(dictionary: [
+            "url": "https://www.amazon.com/dp/B0D1XD1ZV3", "title": "Amazon.com: Apple AirPods Pro 2", "meta": ["laterwise:name": name],
+        ]))
+        #expect(titled.title == "Amazon.com: Apple AirPods Pro 2")
+    }
+
     @Test func textSelectedOnAPageBecomesAQuote() {
         var content = SharedContent(url: URL(string: "https://example.com"), text: "open until midnight")
         content.quoteTextFromPage()

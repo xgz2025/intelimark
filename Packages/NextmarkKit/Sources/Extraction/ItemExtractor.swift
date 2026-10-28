@@ -118,8 +118,10 @@ public struct ItemExtractor: Sendable {
         if let page = input.pageContext, page.excerpt != nil || !page.jsonLD.isEmpty,
            input.url?.path().lowercased().hasSuffix(".pdf") != true {
             let tags = page.meta ?? [:]
+            // Named, without an "og:title", by the name the page shows (Amazon's).
             let tagged = ProductPage.product(
-                tags: tags, title: nil, description: tags["og:description"], imageURL: tags["og:image"], siteName: tags["og:site_name"]
+                tags: tags, title: tags["laterwise:name"], description: tags["og:description"], imageURL: tags["og:image"],
+                siteName: tags["og:site_name"]
             )
             let description = tags["description"] ?? tags["og:description"] ?? tags["twitter:description"]
             let article = ArticleTags.article(

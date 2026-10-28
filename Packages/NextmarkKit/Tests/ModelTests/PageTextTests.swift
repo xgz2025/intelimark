@@ -14,6 +14,15 @@ import Testing
 @testable import Model
 
 struct PageTextTests {
+    /// Amazon's phone pages are titled "Amazon.com" alone: no product's name.
+    @Test func aShopsBareNameIsNoProductsName() {
+        #expect(PageText.namesOnlyTheShop("Amazon.com"))
+        #expect(PageText.namesOnlyTheShop("Amazon.co.uk"))
+        #expect(PageText.namesOnlyTheShop("Walmart.com"))
+        #expect(!PageText.namesOnlyTheShop("Amazon.com: Apple AirPods Pro 2 Wireless Earbuds"))
+        #expect(!PageText.namesOnlyTheShop("Insignia 50-inch TV : Target"))
+    }
+
     @Test func skipLinksAndSignInPromptsAreLeftOut() {
         #expect(PageText.withoutFurniture("skip to main contentskip to footer\nApple MacBook Neo, 256GB") == "Apple MacBook Neo, 256GB")
         #expect(PageText.withoutFurniture("Skip to main content\nHi! Sign in or register\nHydroJug ease2o 32 oz") == "HydroJug ease2o 32 oz")
