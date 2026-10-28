@@ -166,6 +166,29 @@ and press pitch around. Each is demonstrable in under 10 seconds.
 | **Boomerang-style** (e.g. *Comeback*, *Returnly*) | Saves come back to you. | Strong match to Moments, weaker on "plans". *Boomerang* itself is taken (email). |
 | **Purpose / Why** coinages (e.g. *Whysave*) | The intent pillar. | Memorable but awkward to say. |
 
+### In Chinese and Japanese
+
+A Latin name is hard to remember, say and search in Chinese and Japanese, so the app
+has a name of its own there; German, French and Spanish keep Laterwise.
+
+| Language | Under the icon (display name) | App Store name (30 characters at most) | App Store subtitle |
+|---|---|---|---|
+| Simplified Chinese | 留一手 | 留一手：保存·整理·提醒 | 收藏网页、截屏和商品，到点提醒你 |
+| Japanese | あとで使う | あとで使う：保存・整理・通知 | 保存したものを、ちょうどいい時に |
+
+- **留一手** ("keep one in hand"): an everyday phrase for keeping something back for
+  later, short enough for the home screen and easy for Siri. It can also mean holding
+  back a trick, which reads as knowing, not sly, for an app that keeps things for you.
+- **提醒, not 通知**: 提醒 is *remind*, what the app does at the right moment; 通知 is a
+  system notice. **慢慢来** ("take your time") is a mood and says nothing of what the
+  app does: the subtitle should, since it's searched.
+- **あとで使う** ("to use later") matches the Later list's own name, あとで. In
+  Japanese sentences it's quoted, 「あとで使う」に保存, as a name made of words is.
+- The display names come from each target's `InfoPlist.strings`, and the apps' text from
+  the String Catalog. The App Store name and subtitle are set in App Store Connect.
+- Still to check: CNIPA and JPO trademark searches, and the App Store in China and Japan
+  for apps already named so.
+
 ### Before committing to a name
 - [ ] USPTO search (classes 9 and 42) plus EUIPO and CNIPA if launching in China
 - [ ] App Store Connect: reserve the name (create the app record)

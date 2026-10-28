@@ -1,6 +1,111 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ a month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/月"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/Monat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/mois"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/mes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/月"
+          }
+        }
+      }
+    },
+    "%@ a month, billed yearly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月 %@，按年付费"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ im Monat, jährlich abgerechnet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ par mois, facturé à l’année"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ al mes, facturado anualmente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月あたり%@、年払い"
+          }
+        }
+      }
+    },
+    "%@ a year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/年"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/Jahr"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/an"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/año"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/年"
+          }
+        }
+      }
+    },
     "%@ above your target." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42,7 +147,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 不允许 App 打开它的页面。请在 Safari 中打开，再分享到 Laterwise：价格会从你在那里看到的页面读取。"
+            "value" : "%@ 不允许 App 打开它的页面。请在 Safari 中打开，再分享到留一手：价格会从你在那里看到的页面读取。"
           }
         },
         "de" : {
@@ -66,7 +171,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@はアプリでページを開けません。Safariで開いてからLaterwiseに共有してください。価格はそこで表示されているページから読み取られます。"
+            "value" : "%@はアプリでページを開けません。Safariで開いてから「あとで使う」に共有してください。価格はそこで表示されているページから読み取られます。"
           }
         }
       }
@@ -106,13 +211,48 @@
         }
       }
     },
+    "%@ free, then %@ a month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@免费，之后每月 %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ gratis, dann %2$@ im Monat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ gratuits, puis %2$@ par mois"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ gratis, luego %2$@ al mes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@無料、その後は月あたり%2$@"
+          }
+        }
+      }
+    },
     "%@ shows this item only to people signed in. Sign in once on its page here: Laterwise remembers it for next time." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@只向已登录的人显示这件商品。在这里打开它的页面登录一次：Laterwise 下次会记住。"
+            "value" : "%@只向已登录的人显示这件商品。在这里打开它的页面登录一次：留一手下次会记住。"
           }
         },
         "de" : {
@@ -136,7 +276,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@はこの商品をサインインした人にのみ表示します。ここでそのページに一度サインインしてください。Laterwiseが次回のために記憶します。"
+            "value" : "%@はこの商品をサインインした人にのみ表示します。ここでそのページに一度サインインしてください。「あとで使う」が次回のために記憶します。"
           }
         }
       }
@@ -357,7 +497,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@：商店在你登录后才显示价格。请在 Laterwise 中打开其网页。"
+            "value" : "%@：商店在你登录后才显示价格。请在留一手中打开其网页。"
           }
         },
         "de" : {
@@ -381,7 +521,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@：サインインすると価格が表示されます。Laterwiseでページを開いてください。"
+            "value" : "%@：サインインすると価格が表示されます。「あとで使う」でページを開いてください。"
           }
         }
       }
@@ -1356,7 +1496,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在信息、邮件或聊天 App 中分享时，在后面附上一行，说明从哪里获取 Laterwise。复制链接、隔空投送或存储文件时不会附上。"
+            "value" : "在信息、邮件或聊天 App 中分享时，在后面附上一行，说明从哪里获取留一手。复制链接、隔空投送或存储文件时不会附上。"
           }
         },
         "de" : {
@@ -1380,7 +1520,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メッセージ、メール、チャットアプリで共有するとき、Laterwiseの入手先を1行添えます。リンクのコピーや、AirDropで送る・保存するファイルには付きません。"
+            "value" : "メッセージ、メール、チャットアプリで共有するとき、「あとで使う」の入手先を1行添えます。リンクのコピーや、AirDropで送る・保存するファイルには付きません。"
           }
         }
       }
@@ -1496,7 +1636,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在这里修正的价格会替换 Laterwise 读取的价格，不计为价格变动。"
+            "value" : "在这里修正的价格会替换留一手读取的价格，不计为价格变动。"
           }
         },
         "de" : {
@@ -1520,7 +1660,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ここで修正した価格はLaterwiseが読み取った価格を置き換えます。価格の変動としては扱われません。"
+            "value" : "ここで修正した価格は「あとで使う」が読み取った価格を置き換えます。価格の変動としては扱われません。"
           }
         }
       }
@@ -2406,7 +2546,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "附上“用 Laterwise 保存”"
+            "value" : "附上“用留一手保存”"
           }
         },
         "de" : {
@@ -2430,7 +2570,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「Laterwiseで保存」を添える"
+            "value" : "「あとで使うで保存」を添える"
           }
         }
       }
@@ -2581,7 +2721,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“系统设置”的“屏幕与系统录音”中允许 Laterwise，然后重试。"
+            "value" : "请在“系统设置”的“屏幕与系统录音”中允许留一手，然后重试。"
           }
         },
         "de" : {
@@ -2605,7 +2745,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "システム設定の「画面とシステムオーディオの録音」でLaterwiseを許可してから、もう一度お試しください。"
+            "value" : "システム設定の「画面とシステムオーディオの録音」で「あとで使う」を許可してから、もう一度お試しください。"
           }
         }
       }
@@ -2651,7 +2791,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在 Laterwise 中"
+            "value" : "已在留一手中"
           }
         },
         "de" : {
@@ -2675,7 +2815,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すでにLaterwiseにあります"
+            "value" : "すでに「あとで使う」にあります"
           }
         }
       }
@@ -2686,7 +2826,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在 Laterwise 中，保存于 %@。再次保存会把它放回“稍后”。"
+            "value" : "已在留一手中，保存于 %@。再次保存会把它放回“稍后”。"
           }
         },
         "de" : {
@@ -2710,7 +2850,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すでにLaterwiseにあります（%@に保存）。もう一度保存すると「あとで」に戻ります。"
+            "value" : "すでに「あとで使う」にあります（%@に保存）。もう一度保存すると「あとで」に戻ります。"
           }
         }
       }
@@ -2966,7 +3106,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 智能正在下载模型。就绪前由 Laterwise 的内置规则生成摘要，之后会自动改进。"
+            "value" : "Apple 智能正在下载模型。就绪前由留一手的内置规则生成摘要，之后会自动改进。"
           }
         },
         "de" : {
@@ -2990,7 +3130,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Intelligenceがモデルをダウンロード中です。準備ができるまではLaterwiseの内蔵ルールが要約を作成し、その後自動的に改善されます。"
+            "value" : "Apple Intelligenceがモデルをダウンロード中です。準備ができるまでは「あとで使う」の内蔵ルールが要約を作成し、その後自動的に改善されます。"
           }
         }
       }
@@ -3001,7 +3141,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备未开启 Apple 智能，因此由 Laterwise 的内置规则生成简报。以后开启后会自动改进。"
+            "value" : "此设备未开启 Apple 智能，因此由留一手的内置规则生成简报。以后开启后会自动改进。"
           }
         },
         "de" : {
@@ -3025,7 +3165,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスではApple Intelligenceがオンになっていないため、Laterwiseの内蔵ルールがブリーフを作成します。あとでオンにすると自動的に改善されます。"
+            "value" : "このデバイスではApple Intelligenceがオンになっていないため、「あとで使う」の内蔵ルールがブリーフを作成します。あとでオンにすると自動的に改善されます。"
           }
         }
       }
@@ -3281,7 +3421,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "随着你保存更多内容，Laterwise 会在这里建议相关项目的分组。"
+            "value" : "随着你保存更多内容，留一手会在这里建议相关项目的分组。"
           }
         },
         "de" : {
@@ -3305,7 +3445,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保存が増えるにつれて、Laterwiseが関連する項目のグループをここで提案します。"
+            "value" : "保存が増えるにつれて、「あとで使う」が関連する項目のグループをここで提案します。"
           }
         }
       }
@@ -4045,6 +4185,41 @@
         }
       }
     },
+    "Buy Once" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次买断"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einmal kaufen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acheter une fois"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprar una vez"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買い切りで購入"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4076,6 +4251,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "キャンセル"
+          }
+        }
+      }
+    },
+    "Cancel anytime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随时取消"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jederzeit kündbar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résiliable à tout moment"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancela cuando quieras"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつでも解約できます"
           }
         }
       }
@@ -4541,7 +4751,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择商品页面的截屏；Laterwise 会在这台 Mac 上读取其中的价格"
+            "value" : "选择商品页面的截屏；留一手会在这台 Mac 上读取其中的价格"
           }
         },
         "de" : {
@@ -4565,7 +4775,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "商品ページのスクリーンショットを選んでください。このMacでLaterwiseが価格を読み取ります"
+            "value" : "商品ページのスクリーンショットを選んでください。このMacで「あとで使う」が価格を読み取ります"
           }
         }
       }
@@ -4821,7 +5031,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点按 + 添加备注、链接、照片或文件。在其他 App 中，点按“共享”并选择 Laterwise，或从菜单栏使用“快速捕捉”。"
+            "value" : "点按 + 添加备注、链接、照片或文件。在其他 App 中，点按“共享”并选择留一手，或从菜单栏使用“快速捕捉”。"
           }
         },
         "de" : {
@@ -4845,7 +5055,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "＋をクリックしてメモ、リンク、写真、ファイルを追加します。ほかのアプリでは「共有」をクリックしてLaterwiseを選ぶか、メニューバーのクイックキャプチャを使います。"
+            "value" : "＋をクリックしてメモ、リンク、写真、ファイルを追加します。ほかのアプリでは「共有」をクリックして「あとで使う」を選ぶか、メニューバーのクイックキャプチャを使います。"
           }
         }
       }
@@ -5591,7 +5801,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法在此设备上保存来自 iCloud 的更改。Laterwise 会在下次打开时重试。%@"
+            "value" : "无法在此设备上保存来自 iCloud 的更改。留一手会在下次打开时重试。%@"
           }
         },
         "de" : {
@@ -5615,7 +5825,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloudからの変更をこのデバイスに保存できませんでした。次回Laterwiseを開いたときに再試行します。%@"
+            "value" : "iCloudからの変更をこのデバイスに保存できませんでした。次回「あとで使う」を開いたときに再試行します。%@"
           }
         }
       }
@@ -7265,6 +7475,41 @@
         }
       }
     },
+    "Each group summed up, with next steps." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个分组一目了然，附带下一步。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Gruppe zusammengefasst, mit nächsten Schritten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque groupe résumé, avec les prochaines étapes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada grupo resumido, con los siguientes pasos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループごとに要点と次の一歩をまとめます。"
+          }
+        }
+      }
+    },
     "Each group summed up: an overview, key points, open questions and next steps." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8076,7 +8321,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修正 Laterwise 读取的详细信息：时间、地点、价格"
+            "value" : "修正留一手读取的详细信息：时间、地点、价格"
           }
         },
         "de" : {
@@ -8100,7 +8345,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseが読み取った時刻、場所、価格を修正"
+            "value" : "「あとで使う」が読み取った時刻、場所、価格を修正"
           }
         }
       }
@@ -8111,7 +8356,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修正 Laterwise 读取的内容"
+            "value" : "修正留一手读取的内容"
           }
         },
         "de" : {
@@ -8135,7 +8380,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseが読み取った内容を修正"
+            "value" : "「あとで使う」が読み取った内容を修正"
           }
         }
       }
@@ -8385,6 +8630,41 @@
         }
       }
     },
+    "Free always keeps unlimited saving, search, sync and the Weekly Review." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费版始终可以无限保存、搜索、同步，并使用每周回顾。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenlos bleiben immer: unbegrenztes Sichern, Suche, Synchronisierung und der Wochenrückblick."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version gratuite garde toujours l’enregistrement illimité, la recherche, la synchronisation et le bilan de la semaine."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión gratuita mantiene siempre guardado ilimitado, búsqueda, sincronización y el Repaso semanal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料版でも、保存・検索・同期と週ごとのふり返りはずっと無制限です。"
+          }
+        }
+      }
+    },
     "Free always keeps unlimited saving, search, sync and the Weekly Review. Subscriptions renew until cancelled in your Apple Account settings." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8461,7 +8741,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "免费版同一时间可设一个阅读提醒。打开 Laterwise 升级 Pro 可设更多。"
+            "value" : "免费版同一时间可设一个阅读提醒。打开留一手升级 Pro 可设更多。"
           }
         },
         "de" : {
@@ -8485,7 +8765,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無料版では読書リマインダーを一度に1件設定できます。Laterwiseを開いてProでさらに使えます。"
+            "value" : "無料版では読書リマインダーを一度に1件設定できます。「あとで使う」を開いてProでさらに使えます。"
           }
         }
       }
@@ -8671,7 +8951,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "来自 Safari 浏览器？要把文字连同所在网页一起存下，并在打开时跳到原处，请在“设置”›“App”›“Safari 浏览器”›“扩展”中打开 Laterwise，并允许它在所有网站上运行。"
+            "value" : "来自 Safari 浏览器？要把文字连同所在网页一起存下，并在打开时跳到原处，请在“设置”›“App”›“Safari 浏览器”›“扩展”中打开留一手，并允许它在所有网站上运行。"
           }
         },
         "de" : {
@@ -8695,7 +8975,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Safari からですか？テキストをそのページと一緒に保存し、その位置で開けるようにするには、「設定」›「アプリ」›「Safari」›「機能拡張」で Laterwise をオンにして、すべての Web サイトで許可してください。"
+            "value" : "Safari からですか？テキストをそのページと一緒に保存し、その位置で開けるようにするには、「設定」›「アプリ」›「Safari」›「機能拡張」で「あとで使う」をオンにして、すべての Web サイトで許可してください。"
           }
         }
       }
@@ -9651,7 +9931,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloud 未接受此 Laterwise 副本，因此你的资料库保留在此设备上。更新 Laterwise 通常可以解决此问题。"
+            "value" : "iCloud 未接受此留一手副本，因此你的资料库保留在此设备上。更新留一手通常可以解决此问题。"
           }
         },
         "de" : {
@@ -9675,7 +9955,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloudがこのLaterwiseを受け付けなかったため、ライブラリはこのデバイスに保存されています。通常はLaterwiseをアップデートすると解決します。"
+            "value" : "iCloudがこの「あとで使う」を受け付けなかったため、ライブラリはこのデバイスに保存されています。通常は「あとで使う」をアップデートすると解決します。"
           }
         }
       }
@@ -9686,7 +9966,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloud 繁忙。Laterwise 稍后会重试。"
+            "value" : "iCloud 繁忙。留一手稍后会重试。"
           }
         },
         "de" : {
@@ -9710,7 +9990,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloudが混み合っています。Laterwiseはまもなく再試行します。"
+            "value" : "iCloudが混み合っています。「あとで使う」はまもなく再試行します。"
           }
         }
       }
@@ -9896,7 +10176,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Laterwise 中"
+            "value" : "在留一手中"
           }
         },
         "de" : {
@@ -9920,7 +10200,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseで"
+            "value" : "「あとで使う」で"
           }
         }
       }
@@ -10975,6 +11255,41 @@
         }
       }
     },
+    "Know when a saved product's price drops." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存的商品降价时，第一时间知道。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfahre, wenn ein gesichertes Produkt günstiger wird."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sachez quand le prix d’un produit enregistré baisse."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entérate cuando baje el precio de un producto guardado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存した商品の値下がりがすぐわかります。"
+          }
+        }
+      }
+    },
     "Kyoto trip, New desk…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11121,7 +11436,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise"
+            "value" : "留一手"
           }
         },
         "de" : {
@@ -11145,7 +11460,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise"
+            "value" : "あとで使う"
           }
         }
       }
@@ -11156,7 +11471,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise %@"
+            "value" : "留一手 %@"
           }
         },
         "de" : {
@@ -11180,7 +11495,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise %@"
+            "value" : "あとで使う %@"
           }
         }
       }
@@ -11191,7 +11506,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "首次捕捉截屏时，Laterwise 会请求屏幕录制权限。它自己的窗口永远不会被包含在内。"
+            "value" : "首次捕捉截屏时，留一手会请求屏幕录制权限。它自己的窗口永远不会被包含在内。"
           }
         },
         "de" : {
@@ -11215,7 +11530,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "初めてスクリーンショットを撮るときに、Laterwiseが画面収録の許可を求めます。Laterwise自身のウインドウは含まれません。"
+            "value" : "初めてスクリーンショットを撮るときに、「あとで使う」が画面収録の許可を求めます。「あとで使う」自身のウインドウは含まれません。"
           }
         }
       }
@@ -11226,7 +11541,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 现在无法保存：%@"
+            "value" : "留一手现在无法保存：%@"
           }
         },
         "de" : {
@@ -11250,7 +11565,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseは現在保存できません：%@"
+            "value" : "「あとで使う」は現在保存できません：%@"
           }
         }
       }
@@ -11261,7 +11576,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 无法访问你的照片。请在“设置”›“隐私”›“照片”中允许访问。"
+            "value" : "留一手无法访问你的照片。请在“设置”›“隐私”›“照片”中允许访问。"
           }
         },
         "de" : {
@@ -11285,7 +11600,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseは写真にアクセスできません。「設定」›「プライバシー」›「写真」でアクセスを許可してください。"
+            "value" : "「あとで使う」は写真にアクセスできません。「設定」›「プライバシー」›「写真」でアクセスを許可してください。"
           }
         }
       }
@@ -11296,7 +11611,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 无法打开你的资料库"
+            "value" : "留一手无法打开你的资料库"
           }
         },
         "de" : {
@@ -11320,7 +11635,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseはライブラリを開けませんでした"
+            "value" : "「あとで使う」はライブラリを開けませんでした"
           }
         }
       }
@@ -11331,7 +11646,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 无法读取该图片中的任何文字。"
+            "value" : "留一手无法读取该图片中的任何文字。"
           }
         },
         "de" : {
@@ -11355,7 +11670,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseはその画像から文字を読み取れませんでした。"
+            "value" : "「あとで使う」はその画像から文字を読み取れませんでした。"
           }
         }
       }
@@ -11366,7 +11681,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 帮你整理"
+            "value" : "留一手帮你整理"
           }
         },
         "de" : {
@@ -11390,7 +11705,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseが整理します"
+            "value" : "「あとで使う」が整理します"
           }
         }
       }
@@ -11401,7 +11716,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 找到 %lld 项似乎相关的保存内容。"
+            "value" : "留一手找到 %lld 项似乎相关的保存内容。"
           }
         },
         "en" : {
@@ -11490,7 +11805,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise Pro"
+            "value" : "留一手 Pro"
           }
         },
         "de" : {
@@ -11514,7 +11829,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise Pro"
+            "value" : "あとで使う Pro"
           }
         }
       }
@@ -11525,7 +11840,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已恢复 Laterwise Pro"
+            "value" : "已恢复留一手 Pro"
           }
         },
         "de" : {
@@ -11549,7 +11864,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise Proを復元しました"
+            "value" : "あとで使う Proを復元しました"
           }
         }
       }
@@ -11560,7 +11875,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "购买获批后会立即解锁 Laterwise Pro。"
+            "value" : "购买获批后会立即解锁留一手 Pro。"
           }
         },
         "de" : {
@@ -11584,7 +11899,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "購入が承認されるとすぐにLaterwise Proが利用可能になります。"
+            "value" : "購入が承認されるとすぐにあとで使う Proが利用可能になります。"
           }
         }
       }
@@ -11595,7 +11910,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 读错了：将其显示为普通保存项"
+            "value" : "留一手读错了：将其显示为普通保存项"
           }
         },
         "de" : {
@@ -11619,7 +11934,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseの読み取りが間違っています：通常の項目として表示"
+            "value" : "「あとで使う」の読み取りが間違っています：通常の項目として表示"
           }
         }
       }
@@ -11630,7 +11945,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这些信息由 Laterwise 从项目的文字中读取，使用前请核对。"
+            "value" : "这些信息由留一手从项目的文字中读取，使用前请核对。"
           }
         },
         "de" : {
@@ -11654,7 +11969,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseが項目の文章から読み取りました。頼る前に確認してください。"
+            "value" : "「あとで使う」が項目の文章から読み取りました。頼る前に確認してください。"
           }
         }
       }
@@ -11665,7 +11980,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 会读取每张截屏中的文字，整理出收据、票据、食谱和摘录。所有内容都保留在你的设备上。"
+            "value" : "留一手会读取每张截屏中的文字，整理出收据、票据、食谱和摘录。所有内容都保留在你的设备上。"
           }
         },
         "de" : {
@@ -11689,7 +12004,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseがそれぞれの文字を読み取り、レシート、チケット、レシピ、引用を仕分けます。すべてデバイス上に残ります。"
+            "value" : "「あとで使う」がそれぞれの文字を読み取り、レシート、チケット、レシピ、引用を仕分けます。すべてデバイス上に残ります。"
           }
         }
       }
@@ -11700,7 +12015,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 的内置规则会在此设备上生成标题、摘要和简报。保存、搜索、分组、提醒和同步均照常使用。"
+            "value" : "留一手的内置规则会在此设备上生成标题、摘要和简报。保存、搜索、分组、提醒和同步均照常使用。"
           }
         },
         "de" : {
@@ -11724,7 +12039,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseの内蔵ルールがこのデバイスでタイトル、要約、ブリーフを作成します。保存、検索、グループ、リマインダー、同期は同じように使えます。"
+            "value" : "「あとで使う」の内蔵ルールがこのデバイスでタイトル、要約、ブリーフを作成します。保存、検索、グループ、リマインダー、同期は同じように使えます。"
           }
         }
       }
@@ -11735,7 +12050,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "留空则使用 Laterwise 找到的标题。"
+            "value" : "留空则使用留一手找到的标题。"
           }
         },
         "de" : {
@@ -11759,7 +12074,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "空欄にするとLaterwiseが見つけたタイトルを使います。"
+            "value" : "空欄にすると「あとで使う」が見つけたタイトルを使います。"
           }
         }
       }
@@ -12050,7 +12365,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 的定位已关闭，无法列出附近的商店。"
+            "value" : "留一手的定位已关闭，无法列出附近的商店。"
           }
         },
         "de" : {
@@ -12074,7 +12389,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseの位置情報がオフのため、近くの店舗を表示できません。"
+            "value" : "「あとで使う」の位置情報がオフのため、近くの店舗を表示できません。"
           }
         }
       }
@@ -12425,6 +12740,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "手動で価格を確認"
+          }
+        }
+      }
+    },
+    "Many pages in one searchable PDF." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多页合成一份可搜索的 PDF。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viele Seiten in einem durchsuchbaren PDF."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs pages dans un seul PDF consultable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muchas páginas en un solo PDF con búsqueda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何ページでも、検索できる1つの PDF に。"
           }
         }
       }
@@ -12880,6 +13230,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "モーメント"
+          }
+        }
+      }
+    },
+    "Monthly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按月"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monatlich"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensuel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensual"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月額"
           }
         }
       }
@@ -14885,7 +15270,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有丢失任何内容：新的保存会安全等待，直到资料库打开。请退出并重新打开 Laterwise，如果问题持续出现，请联系支持。（%@）"
+            "value" : "没有丢失任何内容：新的保存会安全等待，直到资料库打开。请退出并重新打开留一手，如果问题持续出现，请联系支持。（%@）"
           }
         },
         "de" : {
@@ -14909,7 +15294,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "何も失われていません。新しい保存はライブラリが開くまで安全に待機しています。Laterwiseを終了して再度開き、繰り返し起きる場合はサポートにお問い合わせください。（%@）"
+            "value" : "何も失われていません。新しい保存はライブラリが開くまで安全に待機しています。「あとで使う」を終了して再度開き、繰り返し起きる場合はサポートにお問い合わせください。（%@）"
           }
         }
       }
@@ -15130,7 +15515,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwise 的通知已关闭，提醒无法送达。"
+            "value" : "留一手的通知已关闭，提醒无法送达。"
           }
         },
         "de" : {
@@ -15154,7 +15539,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseの通知がオフのため、リマインダーが届きません。"
+            "value" : "「あとで使う」の通知がオフのため、リマインダーが届きません。"
           }
         }
       }
@@ -15439,6 +15824,41 @@
         }
       }
     },
+    "One payment of %@. No subscription." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次付款 %@，无需订阅。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einmalig %@. Kein Abo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un seul paiement de %@. Sans abonnement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un solo pago de %@. Sin suscripción."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の1回払い。サブスクリプションではありません。"
+          }
+        }
+      }
+    },
     "Only the shop's app shows this item" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15480,7 +15900,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只有商店的 App 显示此商品（多多买菜），Laterwise 无法从网页读取。请在 App 中截图，再从截图读取价格。"
+            "value" : "只有商店的 App 显示此商品（多多买菜），留一手无法从网页读取。请在 App 中截图，再从截图读取价格。"
           }
         },
         "de" : {
@@ -15504,7 +15924,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この商品はショップのアプリでしか表示されないため（多多买菜）、Laterwiseはウェブから読み取れません。アプリでスクリーンショットを撮り、そこから価格を読み取ってください。"
+            "value" : "この商品はショップのアプリでしか表示されないため（多多买菜）、「あとで使う」はウェブから読み取れません。アプリでスクリーンショットを撮り、そこから価格を読み取ってください。"
           }
         }
       }
@@ -15690,7 +16110,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Laterwise"
+            "value" : "打开留一手"
           }
         },
         "de" : {
@@ -15714,7 +16134,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseを開く"
+            "value" : "「あとで使う」を開く"
           }
         }
       }
@@ -16419,6 +16839,41 @@
         }
       }
     },
+    "Pay once, keep Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付一次，永久使用 Pro"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einmal zahlen, Pro behalten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payez une fois, gardez Pro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paga una vez y quédate con Pro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一度の支払いでずっと Pro"
+          }
+        }
+      }
+    },
     "PDF Document" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16740,7 +17195,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择一个时间：Laterwise 会在那时提醒你"
+            "value" : "选择一个时间：留一手会在那时提醒你"
           }
         },
         "de" : {
@@ -16764,7 +17219,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "時刻を選ぶと、そのときにLaterwiseがお知らせします"
+            "value" : "時刻を選ぶと、そのときに「あとで使う」がお知らせします"
           }
         }
       }
@@ -16804,13 +17259,48 @@
         }
       }
     },
+    "Pick saves from Later right inside your groups." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在分组里直接从“稍后”挑选内容。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Gesichertes aus „Später“ direkt in deinen Gruppen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez des éléments de Plus tard directement dans vos groupes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige elementos de Más tarde directamente en tus grupos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループの中から「あとで」の項目を選べます。"
+          }
+        }
+      }
+    },
     "Picked from the page. Save, and Laterwise looks there first on this shop's pages." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已从页面点选。保存后，Laterwise 会先在这家商店页面的这个位置读取价格。"
+            "value" : "已从页面点选。保存后，留一手会先在这家商店页面的这个位置读取价格。"
           }
         },
         "de" : {
@@ -16975,6 +17465,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "場所"
+          }
+        }
+      }
+    },
+    "Plans couldn't be loaded." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入方案。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Angebote konnten nicht geladen werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les offres."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar los planes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プランを読み込めませんでした。"
           }
         }
       }
@@ -17160,7 +17685,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在任意 App 中按下 ⌥⌘S，选择“服务”›“保存到 Laterwise”，或使用“共享”。说明原因：阅读、购买、尝试或前往。"
+            "value" : "在任意 App 中按下 ⌥⌘S，选择“服务”›“保存到留一手”，或使用“共享”。说明原因：阅读、购买、尝试或前往。"
           }
         },
         "de" : {
@@ -17184,7 +17709,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任意のアプリで⌥⌘Sを押すか、「サービス」›「Laterwiseに保存」を選ぶか、「共有」を使います。読む、買う、試す、行くなど、理由も添えられます。"
+            "value" : "任意のアプリで⌥⌘Sを押すか、「サービス」›「あとで使うに保存」を選ぶか、「共有」を使います。読む、買う、試す、行くなど、理由も添えられます。"
           }
         }
       }
@@ -17895,7 +18420,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退出 Laterwise"
+            "value" : "退出留一手"
           }
         },
         "de" : {
@@ -17919,7 +18444,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseを終了"
+            "value" : "「あとで使う」を終了"
           }
         }
       }
@@ -18000,7 +18525,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 App Store 为 Laterwise 评分"
+            "value" : "在 App Store 为留一手评分"
           }
         },
         "de" : {
@@ -18024,7 +18549,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App StoreでLaterwiseを評価"
+            "value" : "App Storeで「あとで使う」を評価"
           }
         }
       }
@@ -19079,6 +19604,41 @@
         }
       }
     },
+    "Reminders at the right time: to read, before events, before sales end." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在合适的时候提醒你：该读了、活动前、促销结束前。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erinnerungen zur richtigen Zeit: zum Lesen, vor Terminen, vor dem Ende eines Angebots."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des rappels au bon moment : pour lire, avant un évènement, avant la fin d’une promo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordatorios en el momento justo: para leer, antes de eventos y antes de que acabe una oferta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ちょうどいい時に通知：読む時間、イベントの前、セール終了の前に。"
+          }
+        }
+      }
+    },
     "Reminders for shows and trips are off in Settings." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19464,6 +20024,41 @@
         }
       }
     },
+    "Renews automatically until you cancel in your Apple Account settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动续订，直到你在 Apple 账户设置中取消。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlängert sich automatisch, bis du es in den Einstellungen deines Apple Accounts kündigst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se renouvelle automatiquement jusqu’à résiliation dans les réglages de votre compte Apple."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se renueva automáticamente hasta que lo canceles en los ajustes de tu cuenta de Apple."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple アカウントの設定で解約するまで自動的に更新されます。"
+          }
+        }
+      }
+    },
     "Reopen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19779,6 +20374,41 @@
         }
       }
     },
+    "Save %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "省 %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sparen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−%@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahorra %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@お得"
+          }
+        }
+      }
+    },
     "Save a Passage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19960,7 +20590,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将剪贴板保存到 Laterwise"
+            "value" : "将剪贴板保存到留一手"
           }
         },
         "de" : {
@@ -19984,7 +20614,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クリップボードをLaterwiseに保存"
+            "value" : "クリップボードを「あとで使う」に保存"
           }
         }
       }
@@ -20030,7 +20660,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Safari 浏览器工具栏中的 Laterwise 按钮保存网页和高亮，或按住 Control 键点按网页并选择“保存到 Laterwise”。"
+            "value" : "使用 Safari 浏览器工具栏中的留一手按钮保存网页和高亮，或按住 Control 键点按网页并选择“保存到留一手”。"
           }
         },
         "de" : {
@@ -20054,7 +20684,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SafariのツールバーにあるLaterwiseボタンでページやハイライトを保存するか、ページをControlキーを押しながらクリックして「Laterwiseに保存」を選びます。"
+            "value" : "Safariのツールバーにある「あとで使う」ボタンでページやハイライトを保存するか、ページをControlキーを押しながらクリックして「あとで使うに保存」を選びます。"
           }
         }
       }
@@ -20135,7 +20765,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保存到 Laterwise"
+            "value" : "保存到留一手"
           }
         },
         "de" : {
@@ -20159,7 +20789,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseに保存"
+            "value" : "「あとで使う」に保存"
           }
         }
       }
@@ -20345,7 +20975,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已保存到 Laterwise"
+            "value" : "已保存到留一手"
           }
         },
         "de" : {
@@ -20369,7 +20999,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseに保存しました"
+            "value" : "「あとで使う」に保存しました"
           }
         }
       }
@@ -20380,7 +21010,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已保存到 Laterwise。"
+            "value" : "已保存到留一手。"
           }
         },
         "de" : {
@@ -20404,7 +21034,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseに保存しました。"
+            "value" : "「あとで使う」に保存しました。"
           }
         }
       }
@@ -20415,7 +21045,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用 Laterwise 保存"
+            "value" : "用留一手保存"
           }
         },
         "de" : {
@@ -20439,7 +21069,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseで保存"
+            "value" : "「あとで使う」で保存"
           }
         }
       }
@@ -20450,7 +21080,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将链接或文字保存到 Laterwise，就像分享过来一样。"
+            "value" : "将链接或文字保存到留一手，就像分享过来一样。"
           }
         },
         "de" : {
@@ -20474,7 +21104,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共有したときと同じように、リンクやテキストをLaterwiseに保存します。"
+            "value" : "共有したときと同じように、リンクやテキストを「あとで使う」に保存します。"
           }
         }
       }
@@ -20520,7 +21150,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将你拷贝的链接或文字保存到 Laterwise。"
+            "value" : "将你拷贝的链接或文字保存到留一手。"
           }
         },
         "de" : {
@@ -20544,7 +21174,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コピーしたリンクやテキストをLaterwiseに保存します。"
+            "value" : "コピーしたリンクやテキストを「あとで使う」に保存します。"
           }
         }
       }
@@ -21185,7 +21815,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在任意 App 中选择文本或链接，或在“访达”中选择文件，然后按住 Control 键点按并选择“服务”›“保存到 Laterwise”。"
+            "value" : "在任意 App 中选择文本或链接，或在“访达”中选择文件，然后按住 Control 键点按并选择“服务”›“保存到留一手”。"
           }
         },
         "de" : {
@@ -21209,7 +21839,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任意のアプリでテキストやリンクを、Finderでファイルを選択し、Controlキーを押しながらクリックして「サービス」›「Laterwiseに保存」を選びます。"
+            "value" : "任意のアプリでテキストやリンクを、Finderでファイルを選択し、Controlキーを押しながらクリックして「サービス」›「あとで使うに保存」を選びます。"
           }
         }
       }
@@ -21605,7 +22235,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分享 Laterwise"
+            "value" : "分享留一手"
           }
         },
         "de" : {
@@ -21629,7 +22259,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseを共有"
+            "value" : "「あとで使う」を共有"
           }
         }
       }
@@ -22509,6 +23139,41 @@
         }
       }
     },
+    "Subscribe" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’abonner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscribirse"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録する"
+          }
+        }
+      }
+    },
     "Suggested from Recent Saves" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23005,7 +23670,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轻点 + 添加备注、链接、照片或文件。在其他 App 中，轻点“共享”并选择 Laterwise。"
+            "value" : "轻点 + 添加备注、链接、照片或文件。在其他 App 中，轻点“共享”并选择留一手。"
           }
         },
         "de" : {
@@ -23029,7 +23694,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "＋をタップしてメモ、リンク、写真、ファイルを追加します。ほかのアプリでは「共有」をタップしてLaterwiseを選びます。"
+            "value" : "＋をタップしてメモ、リンク、写真、ファイルを追加します。ほかのアプリでは「共有」をタップして「あとで使う」を選びます。"
           }
         }
       }
@@ -23040,7 +23705,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在任意 App 中轻点“共享”并选择 Laterwise，或在“稍后”中轻点 +。在 Safari 浏览器中，从扩展菜单（拼图图标）打开 Laterwise 即可保存高亮。说明原因：阅读、购买、尝试或前往。"
+            "value" : "在任意 App 中轻点“共享”并选择留一手，或在“稍后”中轻点 +。在 Safari 浏览器中，从扩展菜单（拼图图标）打开留一手即可保存高亮。说明原因：阅读、购买、尝试或前往。"
           }
         },
         "de" : {
@@ -23064,7 +23729,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任意のアプリで「共有」をタップしてLaterwiseを選ぶか、「あとで」で＋をタップします。Safariでは機能拡張メニュー（パズルのピース）でLaterwiseをオンにするとハイライトを保存できます。読む、買う、試す、行くなど、理由も添えられます。"
+            "value" : "任意のアプリで「共有」をタップして「あとで使う」を選ぶか、「あとで」で＋をタップします。Safariでは機能拡張メニュー（パズルのピース）で「あとで使う」をオンにするとハイライトを保存できます。読む、買う、試す、行くなど、理由も添えられます。"
           }
         }
       }
@@ -23425,7 +24090,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这样，你在 Safari 浏览器中选中并分享到 Laterwise 的文字会连同所在网页一起存下，打开时直接跳到原处。扩展只在这台设备上记下你最后选中的文字，保留半小时。"
+            "value" : "这样，你在 Safari 浏览器中选中并分享到留一手的文字会连同所在网页一起存下，打开时直接跳到原处。扩展只在这台设备上记下你最后选中的文字，保留半小时。"
           }
         },
         "de" : {
@@ -23449,7 +24114,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Safari で選択して Laterwise に共有したテキストは、そのページと一緒に保存され、その位置で開きます。機能拡張が覚えるのは最後に選択したテキストだけで、このデバイス上に30分間です。"
+            "value" : "Safari で選択して「あとで使う」に共有したテキストは、そのページと一緒に保存され、その位置で開きます。機能拡張が覚えるのは最後に選択したテキストだけで、このデバイス上に30分間です。"
           }
         }
       }
@@ -23460,7 +24125,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "感谢支持 Laterwise。Pro 的所有功能均已解锁。"
+            "value" : "感谢支持留一手。Pro 的所有功能均已解锁。"
           }
         },
         "de" : {
@@ -23484,7 +24149,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseを応援いただきありがとうございます。Proのすべての機能が使えるようになりました。"
+            "value" : "「あとで使う」を応援いただきありがとうございます。Proのすべての機能が使えるようになりました。"
           }
         }
       }
@@ -23734,6 +24399,41 @@
         }
       }
     },
+    "The same product from several shops, side by side." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一件商品，多家店铺并排比价。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dasselbe Produkt aus mehreren Shops nebeneinander."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le même produit dans plusieurs boutiques, côte à côte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mismo producto en varias tiendas, lado a lado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ商品を複数のショップで並べて比較。"
+          }
+        }
+      }
+    },
     "The screenshot couldn't be saved." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23810,7 +24510,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "商店只向已登录的用户显示此商品。请在这里的商店页面登录一次：Laterwise 会记住登录状态并读取价格。"
+            "value" : "商店只向已登录的用户显示此商品。请在这里的商店页面登录一次：留一手会记住登录状态并读取价格。"
           }
         },
         "de" : {
@@ -23834,7 +24534,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この商品はサインインした人にのみ表示されます。ここでページに一度サインインしてください。Laterwiseが記憶して価格を読み取ります。"
+            "value" : "この商品はサインインした人にのみ表示されます。ここでページに一度サインインしてください。「あとで使う」が記憶して価格を読み取ります。"
           }
         }
       }
@@ -23880,7 +24580,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "商店网页没有向 Laterwise 显示价格；已保存的价格保持不变。请在 Laterwise 中打开商店网页（商店可能需要验证你是真人），或从截屏读取价格。"
+            "value" : "商店网页没有向留一手显示价格；已保存的价格保持不变。请在留一手中打开商店网页（商店可能需要验证你是真人），或从截屏读取价格。"
           }
         },
         "de" : {
@@ -23904,7 +24604,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ショップのページで価格が表示されなかったため、保存した価格はそのままです。Laterwiseでショップのページを開くか（人間かどうかの確認が求められる場合があります）、スクリーンショットから読み取ってください。"
+            "value" : "ショップのページで価格が表示されなかったため、保存した価格はそのままです。「あとで使う」でショップのページを開くか（人間かどうかの確認が求められる場合があります）、スクリーンショットから読み取ってください。"
           }
         }
       }
@@ -23985,7 +24685,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它们会保留在 Laterwise 中，可按其中文字搜索。“照片”会将删除的项目在“最近删除”中保留 30 天。"
+            "value" : "它们会保留在留一手中，可按其中文字搜索。“照片”会将删除的项目在“最近删除”中保留 30 天。"
           }
         },
         "de" : {
@@ -24009,7 +24709,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laterwiseに残り、テキストで検索できます。写真で削除した項目は「最近削除した項目」に30日間残ります。"
+            "value" : "「あとで使う」に残り、テキストで検索できます。写真で削除した項目は「最近削除した項目」に30日間残ります。"
           }
         }
       }
@@ -24125,7 +24825,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此 Apple 账户未购买 Laterwise Pro。如果你用其他账户购买过，请用该账户登录 App Store。"
+            "value" : "此 Apple 账户未购买留一手 Pro。如果你用其他账户购买过，请用该账户登录 App Store。"
           }
         },
         "de" : {
@@ -24149,7 +24849,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このAppleアカウントではLaterwise Proを購入していません。別のアカウントで購入した場合は、そのアカウントでApp Storeにサインインしてください。"
+            "value" : "このAppleアカウントではあとで使う Proを購入していません。別のアカウントで購入した場合は、そのアカウントでApp Storeにサインインしてください。"
           }
         }
       }
@@ -24300,7 +25000,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这家店的价格取决于你的门店或邮编。在这里打开它的页面并选择一次：Laterwise 会在每次检查时沿用。"
+            "value" : "这家店的价格取决于你的门店或邮编。在这里打开它的页面并选择一次：留一手会在每次检查时沿用。"
           }
         },
         "de" : {
@@ -24324,7 +25024,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このショップの価格は店舗や郵便番号によって変わります。ここでページを開いて一度選択すれば、Laterwiseが毎回の確認に使います。"
+            "value" : "このショップの価格は店舗や郵便番号によって変わります。ここでページを開いて一度選択すれば、「あとで使う」が毎回の確認に使います。"
           }
         }
       }
@@ -25379,6 +26079,41 @@
         }
       }
     },
+    "Try Free for %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费试用 %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gratis testen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essai gratuit de %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba gratis %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@無料で試す"
+          }
+        }
+      }
+    },
     "Try Pro free for %@, then %@ a year. Cancel before the trial ends and you won't be charged." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25420,7 +26155,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“设置”›“Apple 智能与 Siri”中打开 Apple 智能，可获得更丰富的摘要和简报。如果你所在的国家或地区未提供 Apple 智能，Laterwise 会改用内置规则生成，其他功能均照常使用。"
+            "value" : "在“设置”›“Apple 智能与 Siri”中打开 Apple 智能，可获得更丰富的摘要和简报。如果你所在的国家或地区未提供 Apple 智能，留一手会改用内置规则生成，其他功能均照常使用。"
           }
         },
         "de" : {
@@ -25444,7 +26179,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「設定」›「Apple IntelligenceとSiri」でApple Intelligenceをオンにすると、より充実した要約とブリーフが作成されます。お住まいの国や地域で提供されていない場合はLaterwiseの内蔵ルールが作成し、その他の機能は同じように使えます。"
+            "value" : "「設定」›「Apple IntelligenceとSiri」でApple Intelligenceをオンにすると、より充実した要約とブリーフが作成されます。お住まいの国や地域で提供されていない場合は「あとで使う」の内蔵ルールが作成し、その他の機能は同じように使えます。"
           }
         }
       }
@@ -25490,7 +26225,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“设置”›“App”›“Safari 浏览器”›“扩展”中打开 Laterwise，并允许它在所有网站上运行。"
+            "value" : "在“设置”›“App”›“Safari 浏览器”›“扩展”中打开留一手，并允许它在所有网站上运行。"
           }
         },
         "de" : {
@@ -25514,7 +26249,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「設定」›「アプリ」›「Safari」›「機能拡張」で Laterwise をオンにして、すべての Web サイトで許可してください。"
+            "value" : "「設定」›「アプリ」›「Safari」›「機能拡張」で「あとで使う」をオンにして、すべての Web サイトで許可してください。"
           }
         }
       }
@@ -27094,6 +27829,41 @@
         }
       }
     },
+    "Yearly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按年"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jährlich"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anual"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年額"
+          }
+        }
+      }
+    },
     "Yesterday" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27240,7 +28010,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你已离线。恢复联网后 Laterwise 会同步。"
+            "value" : "你已离线。恢复联网后留一手会同步。"
           }
         },
         "de" : {
@@ -27264,7 +28034,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オフラインです。オンラインに戻るとLaterwiseが同期します。"
+            "value" : "オフラインです。オンラインに戻ると「あとで使う」が同期します。"
           }
         }
       }
@@ -27380,7 +28150,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的资料库通过你的私有 iCloud 数据库同步，Laterwise 没有服务器。每项保存的文本均经过端到端加密，启用“高级数据保护”后文件也会加密。不同步原始文件时，标题、备注、文本和预览仍会同步，占用的 iCloud 空间很少。"
+            "value" : "你的资料库通过你的私有 iCloud 数据库同步，留一手没有服务器。每项保存的文本均经过端到端加密，启用“高级数据保护”后文件也会加密。不同步原始文件时，标题、备注、文本和预览仍会同步，占用的 iCloud 空间很少。"
           }
         },
         "de" : {
@@ -27404,7 +28174,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブラリはあなた専用のiCloudデータベースで同期されます。Laterwiseにはサーバがありません。各項目のテキストはエンドツーエンドで暗号化され、高度なデータ保護を使うとファイルも暗号化されます。元のファイルを同期しなくても、タイトル、メモ、テキスト、プレビューは同期され、iCloudの容量をほとんど使いません。"
+            "value" : "ライブラリはあなた専用のiCloudデータベースで同期されます。「あとで使う」にはサーバがありません。各項目のテキストはエンドツーエンドで暗号化され、高度なデータ保護を使うとファイルも暗号化されます。元のファイルを同期しなくても、タイトル、メモ、テキスト、プレビューは同期され、iCloudの容量をほとんど使いません。"
           }
         }
       }

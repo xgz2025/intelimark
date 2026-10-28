@@ -324,10 +324,21 @@ function laterwisePrice() {
     return result;
   }
 
+  // The note's words in the person's language; the app is named as it is there.
+  const notes = {
+    en: ["Saved to Laterwise", "Couldn't save to Laterwise"],
+    zh: ["已保存到留一手", "无法保存到留一手"],
+    ja: ["「あとで使う」に保存しました", "「あとで使う」に保存できませんでした"],
+    de: ["In Laterwise gesichert", "Konnte nicht in Laterwise sichern"],
+    fr: ["Enregistré dans Laterwise", "Impossible d’enregistrer dans Laterwise"],
+    es: ["Guardado en Laterwise", "No se pudo guardar en Laterwise"]
+  };
+
   // A brief note in the corner of the page: saved, or not.
   function showResult(ok) {
+    const words = notes[(navigator.language || "en").slice(0, 2).toLowerCase()] || notes.en;
     const note = document.createElement("div");
-    note.textContent = ok ? "Saved to Laterwise" : "Couldn't save to Laterwise";
+    note.textContent = ok ? words[0] : words[1];
     note.setAttribute("role", "status");
     note.style.cssText = "position:fixed;z-index:2147483647;right:16px;bottom:16px;padding:10px 14px;" +
       "border-radius:10px;font:600 13px -apple-system,system-ui,sans-serif;color:#fff;" +
