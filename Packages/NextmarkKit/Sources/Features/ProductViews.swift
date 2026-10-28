@@ -51,6 +51,7 @@ struct ProductPriceSection: View {
     @State private var showsShopPage = false
     @State private var showsWatchPaywall = false
     @Environment(\.rowSheets) private var rowSheets
+    @Environment(\.openURL) private var openURL
     @Environment(ProAccess.self) private var pro: ProAccess?
     #if os(iOS)
     @State private var picture: PhotosPickerItem?
@@ -120,6 +121,31 @@ struct ProductPriceSection: View {
                     .foregroundStyle(.orange)
                     if link != nil {
                         Button("Sign In on the Shop's Page", systemImage: "globe") { openShopPage() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                    }
+                }
+            } else if product?.price == nil, item.extractVersion > 0, let link {
+                // Read, and no price found: the way to it, right where the price would be.
+                VStack(alignment: .leading, spacing: 8) {
+                    if ShopLink.refusesAppBrowsers(link) {
+                        Label(
+                            "\(link.host() ?? "The shop") doesn't let apps open its pages. Open it in Safari, then share it to Laterwise: the price is read from the page you see there.",
+                            systemImage: "safari"
+                        )
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                        Button("Open in Safari", systemImage: "safari") { openInSafari(link) }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                    } else {
+                        Label(
+                            "Laterwise couldn't read the price on the shop's page by itself. Open the page here: answer any check the shop shows, or pick a size, and the price it shows is read.",
+                            systemImage: "tag"
+                        )
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                        Button("Open Shop Page", systemImage: "globe") { openShopPage() }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.small)
                     }
@@ -271,6 +297,15 @@ struct ProductPriceSection: View {
             return Text("Choose Default to follow its group “\(watching.group.displayTitle)”")
         }
         return item.targetPrice == nil ? Text("Off until you set a target price") : Text("Daily: it has a target price")
+    }
+
+    /// The page in Safari itself: a shop link opened plainly would open the shop's app.
+    private func openInSafari(_ link: URL) {
+        #if os(iOS)
+        openURL(URL(string: "x-safari-" + link.absoluteString) ?? link)
+        #else
+        openURL(link)
+        #endif
     }
 
     /// The shop's page in Laterwise's browser. From the window's root where there is

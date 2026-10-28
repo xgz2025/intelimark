@@ -671,7 +671,17 @@ struct ShopPageSheet: View {
     var body: some View {
         NavigationStack {
             Group {
-                if let page {
+                if let page, page.isBlocked, page.price == nil {
+                    // Turned away (Best Buy drops an app's connection): Safari is the way.
+                    ContentUnavailableView {
+                        Label("This Shop Doesn't Let Apps In", systemImage: "hand.raised")
+                    } description: {
+                        Text("\(url.host() ?? "The shop") doesn't let apps open its pages. Open it in Safari, then share it to Laterwise: the price is read from the page you see there.")
+                    } actions: {
+                        Button("Open in Safari", systemImage: "safari") { openInSafari() }
+                            .buttonStyle(.borderedProminent)
+                    }
+                } else if let page {
                     ShopWebView(view: page.view)
                 } else {
                     Color.clear
@@ -750,13 +760,9 @@ struct ShopPageSheet: View {
                     Image(systemName: "exclamationmark.circle").foregroundStyle(.orange)
                     Text("Couldn't read a price there. Tap the price itself, or type it.")
                 } else if page?.isBlocked == true, page?.price == nil {
+                    // Why, and Open in Safari, fill the page above.
                     Image(systemName: "hand.raised.fill").foregroundStyle(.orange)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("\(url.host() ?? "The shop") doesn't let apps open its pages. Open it in Safari, then share it to Laterwise: the price is read from the page you see there.")
-                        Button("Open in Safari", systemImage: "safari") { openInSafari() }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                    }
+                    Text("Or type the price you see in Safari here.")
                 } else if page?.price != nil {
                     Image(systemName: "tag.fill").foregroundStyle(.green)
                     Text("Read on this page. Pick a size or color first if the price depends on it; change it to what you'd pay.")

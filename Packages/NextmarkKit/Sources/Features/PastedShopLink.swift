@@ -136,10 +136,18 @@ struct PastedShopLinkSheet: View {
         // sign-in is offered at once, not after the page has been read in vain.
         let signedIn = await ShopSession.isSignedIn(to: link.url)
         var last: ItemRecord?
+        var checking: Task<Void, Never>?
+        defer { checking?.cancel() }
         for _ in 0..<90 {
             guard !Task.isCancelled else { return }
             if let item = try? await services.items.item(id: link.id) {
                 last = item
+                // Its page read now, for the person waiting: not after whatever the
+                // library was already reading (a fresh install's first saves).
+                if checking == nil, signedIn != false {
+                    let (checkPrices, id) = (services.checkPrices, link.id)
+                    checking = Task { _ = await checkPrices([id]) }
+                }
                 if signedIn == false, item.typedFields?.product?.price == nil {
                     state = .signIn(item)
                     return

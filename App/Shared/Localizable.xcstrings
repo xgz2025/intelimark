@@ -11710,6 +11710,41 @@
         }
       }
     },
+    "Laterwise couldn't read the price on the shop's page by itself. Open the page here: answer any check the shop shows, or pick a size, and the price it shows is read." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“留一手”没能自动读取商店网页上的价格。请在这里打开网页：完成商店的验证或选好规格后，就会读取页面上显示的价格。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise konnte den Preis auf der Shopseite nicht selbst lesen. Öffne die Seite hier: Beantworte eine Prüfung des Shops oder wähle eine Größe, dann wird der angezeigte Preis gelesen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise n’a pas pu lire seul le prix sur la page de la boutique. Ouvrez la page ici : répondez à la vérification de la boutique ou choisissez une taille, et le prix affiché sera lu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise no pudo leer por sí solo el precio en la página de la tienda. Abre la página aquí: responde a la comprobación de la tienda o elige una talla, y se leerá el precio que muestra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「あとで使う」はショップのページから価格を自動で読み取れませんでした。ここでページを開き、ショップの確認に答えるかサイズを選ぶと、表示された価格が読み取られます。"
+          }
+        }
+      }
+    },
     "Laterwise does the sorting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14564,6 +14599,41 @@
         }
       }
     },
+    "No Price" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无价格"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Preis"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans prix"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin precio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "価格なし"
+          }
+        }
+      }
+    },
     "No price drops." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16174,6 +16244,41 @@
         }
       }
     },
+    "Open it to get its price from the shop's page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开它，从商店网页获取价格"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne es, um den Preis von der Shopseite zu holen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez-le pour obtenir son prix sur la page de la boutique"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ábrelo para obtener su precio de la página de la tienda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開いてショップのページから価格を取得します"
+          }
+        }
+      }
+    },
     "Open Laterwise" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16345,6 +16450,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定を開く"
+          }
+        }
+      }
+    },
+    "Open Shop Page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开商店网页"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shopseite öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la page de la boutique"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la página de la tienda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショップのページを開く"
           }
         }
       }
@@ -16590,6 +16730,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "または、このパネルにリンク、ファイル、画像をドロップします。"
+          }
+        }
+      }
+    },
+    "Or type the price you see in Safari here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以在这里输入你在 Safari 浏览器中看到的价格。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder gib hier den Preis ein, den du in Safari siehst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou saisissez ici le prix affiché dans Safari."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O escribe aquí el precio que ves en Safari."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "または、Safari で表示される価格をここに入力してください。"
           }
         }
       }
@@ -25060,6 +25235,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このスクリーンショットはまだ写真にあります。写真で確認が求められ、30日間「最近削除した項目」に残ります。"
+          }
+        }
+      }
+    },
+    "This Shop Doesn't Let Apps In" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这家商店不允许 App 打开网页"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Shop lässt keine Apps zu"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette boutique refuse les apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta tienda no deja entrar a las apps"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このショップはアプリからの表示を許可していません"
           }
         }
       }

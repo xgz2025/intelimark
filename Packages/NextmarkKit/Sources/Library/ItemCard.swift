@@ -40,6 +40,8 @@ public struct ItemCard: Sendable, Equatable {
     public var needsSignIn = false
     /// Only the shop's app shows it (Pinduoduo's 多多买菜): no web page to read.
     public var opensOnlyInApp = false
+    /// A product whose page was read without a price: its shop's page shows it.
+    public var lacksPrice = false
     /// A product at or under the price the person wants it at.
     public var isUnderTarget = false
     /// What it is, in a line or two.
@@ -103,6 +105,10 @@ extension ItemRecord {
                 card.isDrop = change < 0
             }
             if let target = targetPrice, let price = product?.price, price <= target { card.isUnderTarget = true }
+            // Read, with no price found (and not for want of a sign-in, or only in the
+            // shop's app): the shop's page is the way to it.
+            card.lacksPrice = product?.price == nil && extractVersion > 0 && !card.needsSignIn && !card.opensOnlyInApp
+                && canonicalURL != nil
             card.deal = product?.deal.map { "\($0.label) \(Self.money($0.price, currency: product?.currency))" }
             if let full = product?.fullPrice, let price = product?.price, full > price + 0.005 {
                 card.fullPrice = Self.money(full, currency: product?.currency)

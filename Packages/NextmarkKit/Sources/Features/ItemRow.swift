@@ -103,6 +103,12 @@ struct ItemRow: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.orange)
                             .help(Text("The shop shows this only to people signed in"))
+                    } else if card.figure == nil, card.lacksPrice {
+                        Label("No Price", systemImage: "tag")
+                            .labelStyle(.titleAndIcon)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.orange)
+                            .help(Text("Open it to get its price from the shop's page"))
                     }
                     if let figure = card.figure {
                         VStack(alignment: .trailing, spacing: 1) {
