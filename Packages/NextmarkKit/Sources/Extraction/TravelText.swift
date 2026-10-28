@@ -63,6 +63,9 @@ public enum TravelText {
     static let notAirports: Set<String> = [
         "FOR", "NEW", "THE", "AND", "VIA", "PNR", "UTC", "GMT", "USD", "EUR", "CNY", "RMB", "JPY", "GBP", "AIR", "ETA", "ETD",
         "ARR", "DEP", "TBA", "TBD", "VAT", "TAX", "FEE", "PAX", "ADT", "CHD", "INF", "ONE", "WAY", "NON", "YES",
+        // A ticket's days and months: "SAT Nov 21".
+        "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN",
+        "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
     ]
 
     /// The first two airports given as a code with its city beside or under it, each

@@ -85,9 +85,9 @@ struct ReminderTimesMenu<MenuLabel: View>: View {
     }
 }
 
-/// A kind of reminder and its times, to change from a menu. On the Mac, the times on the
-/// row's trailing edge, as a pop-up; on iPhone and iPad, one time to a line on the
-/// right, the title on the left: never squeezed into a narrow column.
+/// A kind of reminder and its times. On the Mac, the times on the row's trailing edge,
+/// as a pop-up; on iPhone and iPad, a settings row (the title on the left, one time to a
+/// line on the right) that opens the times to choose from.
 struct ReminderTimesRow: View {
     let title: LocalizedStringKey
     let symbolName: String
@@ -105,15 +105,16 @@ struct ReminderTimesRow: View {
             Label(title, systemImage: symbolName)
         }
         #else
-        // The title on the left, on one line; each time on a line of its own on the
-        // right, wrapping in the room left: "Flights … 3 hours before / The evening before, 20:00".
-        ReminderTimesMenu(kind: kind, selection: $selection) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                label.fixedSize()
-                Spacer(minLength: 12)
+        // A settings row as iOS draws one: the title on the left, each time turned on a
+        // line of its own on the right; tapped, the times to choose from, checked.
+        NavigationLink {
+            ReminderTimesPicker(title: title, kind: kind, selection: $selection)
+        } label: {
+            LabeledContent {
                 times(alignment: .trailing)
+            } label: {
+                Label(title, systemImage: symbolName)
             }
-            .contentShape(.rect)
         }
         #endif
     }
@@ -121,11 +122,6 @@ struct ReminderTimesRow: View {
 
 #if os(iOS)
 extension ReminderTimesRow {
-    private var label: some View {
-        Label(title, systemImage: symbolName)
-            .foregroundStyle(.primary)
-    }
-
     /// The times turned on, one a line, in the menu's order whichever order they were
     /// turned on in.
     private func times(alignment: HorizontalAlignment) -> some View {
@@ -140,6 +136,47 @@ extension ReminderTimesRow {
         }
         .foregroundStyle(.secondary)
         .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
+    }
+}
+#endif
+
+#if os(iOS)
+/// A kind's reminder times to turn on and off, each a row checked when it's on, as
+/// Settings' choices are.
+struct ReminderTimesPicker: View {
+    let title: LocalizedStringKey
+    let kind: ReminderKind
+    @Binding var selection: [ReminderTime]
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(kind.options) { time in
+                    Button {
+                        if selection.contains(time) {
+                            selection.removeAll { $0 == time }
+                        } else {
+                            selection.append(time)
+                        }
+                    } label: {
+                        HStack {
+                            Text(time.title)
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            if selection.contains(time) {
+                                Image(systemName: "checkmark")
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .accessibilityAddTraits(selection.contains(time) ? .isSelected : [])
+                }
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 #endif

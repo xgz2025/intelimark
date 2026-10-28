@@ -138,8 +138,13 @@ function isDocument(url) {
 
 // With the PDF itself, fetched here where the person is signed in (a ticket's link may
 // need it), for the share sheet to keep.
+let lastNoted = { url: null, at: 0 };
+
 async function noteDocument(tab) {
   if (!tab || tab.incognito || !isDocument(tab.url)) return;
+  // A tab tells of its PDF several times as it loads: fetched once a minute at most.
+  if (lastNoted.url === tab.url && Date.now() - lastNoted.at < 60 * 1000) return;
+  lastNoted = { url: tab.url, at: Date.now() };
   const message = { type: "document", url: tab.url, title: tab.title || null };
   const pdf = await pdfOf(tab.url);
   if (pdf) message.pdf = pdf;
