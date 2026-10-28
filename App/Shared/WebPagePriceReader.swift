@@ -262,22 +262,32 @@ enum WebPagePriceReader {
         }
     }
 
-    /// One page at a time: a group's Check Prices would otherwise open a page per product.
+    /// Two pages at a time, not one per product (a group's Check Prices would open a page
+    /// for each): several products shared in a row don't each wait for the one before.
+    /// One at a time in Low Power Mode or when the device is hot.
     private actor Gate {
         static let shared = Gate()
-        private var busy = false
+        private var running = 0
         private var waiting: [CheckedContinuation<Void, Never>] = []
 
+        private var width: Int {
+            let info = ProcessInfo.processInfo
+            return info.isLowPowerModeEnabled || info.thermalState == .serious || info.thermalState == .critical ? 1 : 2
+        }
+
         func run<T: Sendable>(_ work: @Sendable () async -> T) async -> T {
-            if busy {
+            if running >= width {
+                // Woken with the place of the page that finished.
                 await withCheckedContinuation { waiting.append($0) }
-            }
-            busy = true
-            let result = await work()
-            if waiting.isEmpty {
-                busy = false
             } else {
+                running += 1
+            }
+            let result = await work()
+            // Its place to the next page waiting, unless the device now wants fewer at once.
+            if !waiting.isEmpty, running <= width {
                 waiting.removeFirst().resume()
+            } else {
+                running -= 1
             }
             return result
         }

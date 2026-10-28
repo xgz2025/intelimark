@@ -182,6 +182,37 @@ struct PipelineTests {
         #expect(item.sourceTitle == "My chair research")
     }
 
+    /// Two products shared in a row are read side by side, and still end up in one
+    /// comparison group, not one each.
+    @Test func productsReadSideBySideShareOneComparisonGroup() async throws {
+        let harness = try PipelineHarness()
+        let now = Date()
+        let first = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://one.example.com/aeron"))
+        let second = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://two.example.com/aeron"))
+        try await harness.capture(first, now: now)
+        try await harness.capture(second, now: now)
+        let page = """
+            <html lang="en"><head><title>Herman Miller Aeron Ergonomic Office Chair</title>
+            <script type="application/ld+json">{"@type":"Product","name":"Herman Miller Aeron Ergonomic Office Chair",\
+            "brand":{"@type":"Brand","name":"Herman Miller"},"offers":{"price":1395,"priceCurrency":"USD"}}</script>
+            </head><body><p>Twelve-year warranty.</p></body></html>
+            """
+        await harness.runner(fetcher: StubFetcher.html(page)).drain(now: now)
+
+        for id in [first.id.rawValue, second.id.rawValue] {
+            let item = try #require(try await harness.repository.item(id: id))
+            #expect(item.typedFields?.product?.price == 1395)
+        }
+        var previews: [SuggestionPreview] = []
+        for try await snapshot in GroupRepository(database: harness.database).suggestionPreviews() {
+            previews = snapshot
+            break
+        }
+        let both = Set([first.id.rawValue, second.id.rawValue])
+        #expect(previews.filter { Set($0.items.map(\.id)).isSuperset(of: both) }.count == 1)
+        #expect(previews.filter { !Set($0.items.map(\.id)).isDisjoint(with: both) }.count == 1)
+    }
+
     @Test func offlineExtractionRetriesThenFallsThroughToUnderstand() async throws {
         let harness = try PipelineHarness()
         var now = Date()

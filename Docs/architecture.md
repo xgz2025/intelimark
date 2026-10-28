@@ -321,7 +321,10 @@ enum Stage: Int, CaseIterable { case extract, prefilter, understand, digest, emb
 ```
 
 - Persisted in SQLite; a single `actor PipelineRunner` drains it with
-  bounded concurrency (2 for extraction, 1 for the model).
+  bounded concurrency (2 for extraction, 1 for the model). Two extracts claimed in a
+  row run side by side; grouping a product with similar ones stays one at a time, so
+  two never make a group each. Shop pages are read in the hidden browser two at a time
+  (one in Low Power Mode or when the device is hot).
 - Runs when: the app is in the foreground; `BGProcessingTask` (overnight,
   charging); `BGAppRefreshTask` (small batches); during
   `BGContinuedProcessingTask` for bulk imports. On the Mac it runs whenever

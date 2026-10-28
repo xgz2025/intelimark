@@ -51,6 +51,9 @@ public actor PipelineRunner {
     /// Comparison groups found for a product while comparing isn't on (Free): the
     /// app offers Pro for them.
     private var foundComparisons: Set<String> = []
+    /// A product being grouped with similar ones (`oneAtATime`), and who waits for it.
+    private var isGrouping = false
+    private var groupingWaiters: [CheckedContinuation<Void, Never>] = []
 
     /// The comparison groups found since last asked.
     public func takeFoundComparisons() -> Set<String> {
@@ -119,34 +122,70 @@ public actor PipelineRunner {
 
     /// Runs up to `limit` due jobs. Returns how many ran. Stops early when the queue
     /// can't be written (storage full), or the task is cancelled.
+    ///
+    /// Two extracts run side by side: one mostly waits on the network (a shop's page read
+    /// as a browser shows it), so several products shared in a row don't each wait for
+    /// the one before. Every other stage runs one at a time (understanding uses the
+    /// on-device model).
     @discardableResult
     public func drain(limit: Int = 25, now: Date = Date()) async -> Int {
         var processed = 0
         while processed < limit, !Task.isCancelled {
-            let job: JobRecord
-            do {
-                guard let claimed = try await queue.claimNext(now: now) else { break }
-                job = claimed
-            } catch {
-                break
-            }
+            guard let job = await claim(now: now) else { break }
             processed += 1
-            let lastAttempt = job.attempts >= Self.maxAttempts(for: job.stage)
-            if job.attempts > Self.maxAttempts(for: job.stage) {
-                // Claimed that often without finishing: it may be what ends the app.
-                await giveUp(on: job, now: now)
-                continue
-            }
-            do {
-                try await run(job, now: now)
-                try await queue.complete(job)
-            } catch {
-                // Cancelled from outside: the claim already put the job off; it runs later.
-                if Task.isCancelled { break }
-                if lastAttempt { await giveUp(on: job, now: now) }
+            if job.stage == .extract, processed < limit, let partner = await claim(now: now) {
+                processed += 1
+                if partner.stage == .extract {
+                    async let first = perform(job, now: now)
+                    async let second = perform(partner, now: now)
+                    let (firstDone, secondDone) = await (first, second)
+                    guard firstDone, secondDone else { break }
+                } else {
+                    guard await perform(job, now: now), await perform(partner, now: now) else { break }
+                }
+            } else {
+                guard await perform(job, now: now) else { break }
             }
         }
         return processed
+    }
+
+    /// The next due job, claimed; nil when none is due or the queue can't be written.
+    private func claim(now: Date) async -> JobRecord? {
+        try? await queue.claimNext(now: now)
+    }
+
+    /// Runs a claimed job. False when the task was cancelled from outside: draining
+    /// stops, and the claim already put the job off, so it runs later.
+    private func perform(_ job: JobRecord, now: Date) async -> Bool {
+        let lastAttempt = job.attempts >= Self.maxAttempts(for: job.stage)
+        if job.attempts > Self.maxAttempts(for: job.stage) {
+            // Claimed that often without finishing: it may be what ends the app.
+            await giveUp(on: job, now: now)
+            return true
+        }
+        do {
+            try await run(job, now: now)
+            try await queue.complete(job)
+        } catch {
+            if Task.isCancelled { return false }
+            if lastAttempt { await giveUp(on: job, now: now) }
+        }
+        return true
+    }
+
+    /// Runs `work` once no other is running: two extracts side by side mustn't each
+    /// group a product with the same others at once (each would make its own group).
+    private func oneAtATime<T>(_ work: () async throws -> T) async rethrows -> T {
+        while isGrouping {
+            await withCheckedContinuation { groupingWaiters.append($0) }
+        }
+        isGrouping = true
+        defer {
+            isGrouping = false
+            if !groupingWaiters.isEmpty { groupingWaiters.removeFirst().resume() }
+        }
+        return try await work()
     }
 
     private func giveUp(on job: JobRecord, now: Date) async {
@@ -376,7 +415,8 @@ public actor PipelineRunner {
             if let price, let priceObserver { await priceObserver(job.itemID, price) }
             // A product joins the similar ones already saved, to compare.
             if isProduct {
-                let found = try? await groups.groupSimilarProducts(itemID: job.itemID, autoAccept: comparesProductsAutomatically, now: now)
+                let (grouper, itemID, autoAccept) = (groups, job.itemID, comparesProductsAutomatically)
+                let found = await oneAtATime { try? await grouper.groupSimilarProducts(itemID: itemID, autoAccept: autoAccept, now: now) }
                 if let found, !comparesProductsAutomatically { foundComparisons.insert(found) }
             }
             try await queue.enqueue(.understand, itemID: job.itemID, notBefore: now)
