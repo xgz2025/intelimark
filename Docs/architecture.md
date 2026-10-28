@@ -327,7 +327,10 @@ enum Stage: Int, CaseIterable { case extract, prefilter, understand, digest, emb
   bounded concurrency (2 for extraction, 1 for the model). Two extracts claimed in a
   row run side by side; grouping a product with similar ones stays one at a time, so
   two never make a group each. Shop pages are read in the hidden browser two at a time
-  (one in Low Power Mode or when the device is hot).
+  (one in Low Power Mode or when the device is hot). A save that arrives while a pass
+  is busy (an embedding waiting for its model's download, a picture's analysis, group
+  upkeep) is read at once beside it (`readNewSaves`: extract jobs only); what follows
+  its read waits for the pass.
 - Runs when: the app is in the foreground; `BGProcessingTask` (overnight,
   charging); `BGAppRefreshTask` (small batches); during
   `BGContinuedProcessingTask` for bulk imports. On the Mac it runs whenever

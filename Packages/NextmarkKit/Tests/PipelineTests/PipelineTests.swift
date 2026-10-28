@@ -237,6 +237,32 @@ struct PipelineTests {
         #expect(try await harness.queue.count() == 0)
     }
 
+    /// A new save is read beside a busy pass: its extract, not the older jobs before it
+    /// (an embedding waiting for its model), nor what follows its own read.
+    @Test func newSavesAreReadAheadOfOtherWork() async throws {
+        let harness = try PipelineHarness()
+        let now = Date()
+        let older = CaptureEnvelope(id: ULID(), device: "d", surface: .services, text: "an older note")
+        try await harness.capture(older, now: now.addingTimeInterval(-60))
+        // Its extract is under way in the pass (claimed, so put off past now).
+        try #require(try await harness.queue.claimNext(now: now)?.stage == .extract)
+        try await harness.queue.enqueue(.embed, itemID: older.id.rawValue, notBefore: now.addingTimeInterval(-30))
+
+        let envelope = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://store.example.com/aeron"))
+        try await harness.capture(envelope, now: now)
+        // The queue's own order would give the older embedding first.
+        #expect(try await harness.queue.next(now: now)?.stage == .embed)
+
+        let ran = await harness.runner(fetcher: StubFetcher.html(Self.productPage)).readNewSaves(limit: 10, now: now)
+        #expect(ran == 1)
+        let item = try #require(try await harness.repository.item(id: envelope.id.rawValue))
+        #expect(item.extractVersion == PipelineRunner.extractVersion)
+        #expect(item.typedFields?.product?.price == 1395)
+        // The older embedding and the new save's understanding wait for the pass.
+        #expect(try await harness.queue.claimNext(now: now, stages: [.extract]) == nil)
+        #expect(try await harness.queue.next(now: now)?.stage == .embed)
+    }
+
     @Test func aJobThatNeverFinishesIsGivenUpNotReplayed() async throws {
         let harness = try PipelineHarness()
         var now = Date()

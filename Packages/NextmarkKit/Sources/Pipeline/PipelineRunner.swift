@@ -155,6 +155,23 @@ public actor PipelineRunner {
         try? await queue.claimNext(now: now)
     }
 
+    /// Reads new saves (their extract jobs only, up to `limit`) beside a drain that's
+    /// busy with something long: an embedding model's download, a picture's analysis.
+    /// A save shared now then shows its page's name and price in seconds, not once the
+    /// rest of the pass is done. Each claim is at the time it's made (`now` is for
+    /// tests), so a save arriving meanwhile is read too. Returns how many ran.
+    @discardableResult
+    public func readNewSaves(limit: Int, now: Date? = nil) async -> Int {
+        var processed = 0
+        while processed < limit, !Task.isCancelled {
+            let time = now ?? Date()
+            guard let job = try? await queue.claimNext(now: time, stages: [.extract]) else { break }
+            processed += 1
+            guard await perform(job, now: time) else { break }
+        }
+        return processed
+    }
+
     /// Runs a claimed job. False when the task was cancelled from outside: draining
     /// stops, and the claim already put the job off, so it runs later.
     private func perform(_ job: JobRecord, now: Date) async -> Bool {
@@ -455,6 +472,11 @@ public actor PipelineRunner {
 
         case .embed:
             guard let embedder, let item = try await repository.item(id: job.itemID) else { return }
+            #if DEBUG && canImport(os)
+            // Not logged otherwise: a model's download can hold the queue here.
+            let embedStarted = ContinuousClock.now
+            defer { DebugTiming.log("embed", item.canonicalURL.flatMap { URL(string: $0) }, since: embedStarted) }
+            #endif
             let text = Self.embeddingText(for: item)
             guard !text.isEmpty else {
                 try? await repository.database.recordModelSkip(.embed, subjectID: job.itemID)

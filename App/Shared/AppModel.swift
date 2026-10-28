@@ -65,6 +65,8 @@ final class AppModel {
     @ObservationIgnored private var notificationRouter: NotificationRouter?
     @ObservationIgnored private var watcher: InboxWatcher?
     @ObservationIgnored private var isProcessing = false
+    /// New saves read beside a busy pass (`readNewSaves`).
+    @ObservationIgnored private var newSavesLane: Task<Void, Never>?
     @ObservationIgnored private var needsAnotherPass = false
     @ObservationIgnored private var isIngesting = false
     @ObservationIgnored private var needsAnotherIngest = false
@@ -428,6 +430,9 @@ final class AppModel {
         await ingestNow()
         guard !isProcessing else {
             needsAnotherPass = true
+            // The pass may be busy with something long (a model's download, a picture's
+            // analysis): new saves are read beside it, not after it.
+            readNewSaves()
             return
         }
         isProcessing = true
@@ -451,14 +456,24 @@ final class AppModel {
             // A full batch means more is waiting (e.g. a screenshot rescue): go round again,
             // unless the device is hot or in Low Power Mode, when a few jobs at a time will do.
             let budget = PowerBudget.current
+            #if DEBUG && canImport(os)
+            let passStarted = ContinuousClock.now
+            #endif
             if budget.batchSize > 0, await pipeline.drain(limit: budget.batchSize) == budget.batchSize, budget == .full {
                 needsAnotherPass = true
             }
+            #if DEBUG && canImport(os)
+            DebugTiming.log("pass jobs", nil, since: passStarted)
+            let groupsStarted = ContinuousClock.now
+            #endif
             // Suggested groups and Briefs follow the items they're built from. Not while the
             // device is critically hot; no model-written Briefs while it's warm or saving power.
             if budget != .paused {
                 await pipeline.maintainGroups(writesBriefs: pro.isPro && budget == .full)
             }
+            #if DEBUG && canImport(os)
+            DebugTiming.log("pass groups", nil, since: groupsStarted)
+            #endif
             // The same product saved from another shop: saved all the same, as every save
             // is; comparing them is Pro, offered now and then, not at every match.
             let found = await pipeline.takeFoundComparisons()
@@ -482,6 +497,18 @@ final class AppModel {
         guard last == 0 || now.timeIntervalSinceReferenceDate - last >= 7 * 24 * 3600 else { return false }
         defaults.set(now.timeIntervalSinceReferenceDate, forKey: lastKey)
         return true
+    }
+
+    /// New saves' pages read now, beside the pass that's running: one lane at a time,
+    /// none while the device is critically hot. What follows a save's read (its
+    /// understanding, its vector) waits for the pass, folded into it already.
+    private func readNewSaves() {
+        let budget = PowerBudget.current
+        guard newSavesLane == nil, budget.batchSize > 0 else { return }
+        newSavesLane = Task {
+            await self.pipeline.readNewSaves(limit: budget.batchSize)
+            self.newSavesLane = nil
+        }
     }
 
     /// Moves committed captures into the library. Quick, and kept apart from enrichment
