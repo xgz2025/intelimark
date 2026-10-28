@@ -55,6 +55,28 @@ struct RecentDocumentTests {
         #expect(words.url == nil)
     }
 
+    /// Safari on iPad may share its Start Page, drawn as a PDF, for the PDF it shows.
+    @Test func safarisStartPageDrawnAsAPDFIsThePDFJustOpen() {
+        let ticket = URL(string: "https://keyflight.io/tickets/2026-10-23-bzmQ2PCgl.pdf")!
+        let startPage = PayloadFile(fileName: "0-Start Page.pdf", contentType: "com.adobe.pdf")
+        var content = SharedContent(title: "Start Page", files: [startPage])
+        content.dropStartPageTitle()
+        let dropped = content.useDocument(RecentDocument(url: ticket, title: nil))
+        #expect(dropped == startPage)
+        #expect(content.files.isEmpty)
+        #expect(content.url == ticket)
+        #expect(content.title == nil)
+
+        // Without a PDF just open, what came is kept.
+        var alone = SharedContent(files: [startPage])
+        #expect(alone.useDocument(nil) == nil)
+        #expect(alone.files == [startPage])
+
+        var chinese = SharedContent(files: [PayloadFile(fileName: "0-起始页.pdf", contentType: "com.adobe.pdf")])
+        #expect(chinese.useDocument(RecentDocument(url: ticket, title: nil)) != nil)
+        #expect(chinese.url == ticket)
+    }
+
     @Test func safarisStartPageIsNoTitle() {
         var content = SharedContent(url: paper, title: "Start Page")
         content.dropStartPageTitle()

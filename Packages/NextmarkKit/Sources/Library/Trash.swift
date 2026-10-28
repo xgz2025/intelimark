@@ -30,6 +30,17 @@ extension ItemRepository {
         }
     }
 
+    /// Live set of what's in the Trash, by id, with its items' actions: what reminders
+    /// are no longer for (a reminder is of an item, or of one of its actions).
+    public func trashedReminderTargets() -> AsyncThrowingStream<Set<String>, any Error> {
+        database.observe { db in
+            Set(try String.fetchAll(db, sql: """
+                SELECT id FROM item WHERE status = ?
+                UNION SELECT action.id FROM action JOIN item ON item.id = action.itemID WHERE item.status = ?
+                """, arguments: [ItemStatus.trashed.rawValue, ItemStatus.trashed.rawValue]))
+        }
+    }
+
     public func trashCount() -> AsyncThrowingStream<Int, any Error> {
         database.observe { db in
             try ItemRecord.filter(Column("status") == ItemStatus.trashed.rawValue).fetchCount(db)

@@ -70,6 +70,21 @@ struct TrashTests {
         #expect(try await repository.item(id: ticket.id)?.status == .inbox)
     }
 
+    /// What reminders are no longer for: a trashed item, and its actions (a reading reminder).
+    @Test func theTrashNamesWhatRemindersAreNoLongerFor() async throws {
+        let ids = try await importScreenshots(["a", "b"])
+        let actions = ActionRepository(database: database)
+        let reminder = try await actions.remind(itemID: ids[0], at: now.addingTimeInterval(3600), now: now)
+        let kept = try await actions.remind(itemID: ids[1], at: now.addingTimeInterval(3600), now: now)
+        try await repository.setStatus(.trashed, forItem: ids[0], now: now)
+
+        var targets = repository.trashedReminderTargets().makeAsyncIterator()
+        let trashed = try #require(try await targets.next())
+        #expect(trashed == [ids[0], reminder])
+        #expect(!trashed.contains(kept))
+        #expect(try await actions.openActions().map(\.action.id) == [kept])
+    }
+
     @Test func restoreBringsAnItemBack() async throws {
         let ids = try await importScreenshots(["a"])
         try await repository.setStatus(.trashed, forItem: ids[0], now: now)

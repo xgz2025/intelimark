@@ -56,7 +56,9 @@ final class ShareViewController: UIViewController {
             content.dropStartPageTitle()
             content.useArXivName()
             let recent = RecentDocument.take()
-            content.useDocument(recent)
+            if let startPage = content.useDocument(recent) {
+                try? FileManager.default.removeItem(at: payloadDirectory.appending(path: startPage.fileName))
+            }
             // With the PDF Safari fetched, signed in, when the link is that one: the app's own
             // fetch of a ticket's link may be turned away.
             if let recent, content.url == recent.url, content.files.isEmpty, let copy = RecentDocument.pdf(),

@@ -122,20 +122,25 @@ extension SharedContent {
 
     /// Nothing shared (Safari on iPad with a PDF), or the PDF alone with no link: the PDF
     /// just open in Safari, when the file is that one by its name. Saved as its link, the
-    /// file coming along.
-    public mutating func useDocument(_ recent: RecentDocument?) {
-        guard url == nil, let recent else { return }
+    /// file coming along. Safari on iPad may instead share its Start Page, drawn as a PDF
+    /// ("Start Page.pdf"): that file isn't what's shown, and is returned to be removed.
+    @discardableResult
+    public mutating func useDocument(_ recent: RecentDocument?) -> PayloadFile? {
+        guard url == nil, let recent else { return nil }
         // Names without ".pdf" ("2602.11106v1"): an arXiv name's dot isn't an extension's.
         func name(_ text: String) -> String {
             let lowered = text.lowercased()
             return lowered.hasSuffix(".pdf") ? String(lowered.dropLast(4)) : lowered
         }
-        let sameFile = files.count == 1 && text == nil
-            && files[0].displayName.map { name($0) == name(recent.url.lastPathComponent) } == true
-        guard isEmpty || sameFile else { return }
+        let lone = files.count == 1 && text == nil ? files[0].displayName.map(name) : nil
+        let sameFile = lone == name(recent.url.lastPathComponent)
+        let startPage = lone.map { Self.startPageTitles.contains($0.trimmingCharacters(in: .whitespaces)) } == true
+        guard isEmpty || sameFile || startPage else { return nil }
+        let dropped = startPage ? files.removeFirst() : nil
         url = recent.url
-        title = recent.title ?? title
+        title = recent.title ?? (startPage ? nil : title)
         sourceApp = "com.apple.Safari"
+        return dropped
     }
 
     /// Nothing but a name, an arXiv paper's file name ("2602.11106v1.pdf"): its PDF's link.

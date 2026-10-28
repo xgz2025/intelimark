@@ -120,6 +120,23 @@ struct MomentsEngineTests {
         #expect(await scheduler.snoozed.isEmpty)
     }
 
+    /// A trashed item's reminders, of its date and of its actions, aren't planned.
+    @Test func aTrashedItemIsNotRemindedOf() async throws {
+        let concert = item(
+            "Concert", dates: [ItemDate(date: clock.date(11, 19), hasTime: true, role: .eventStart, source: .structured)],
+            status: .active, createdAt: clock.now
+        )
+        try await insert(concert)
+        let reminder = try await ActionRepository(database: database).remind(itemID: concert.id, at: clock.date(13, 9), now: clock.now)
+        let before = try await engine.reschedule(settings: MomentSettings(), now: clock.now)
+        #expect(before.contains { $0.targetID == concert.id })
+        #expect(before.contains { $0.targetID == reminder })
+
+        try await ItemRepository(database: database).setStatus(.trashed, forItem: concert.id, now: clock.now)
+        let after = try await engine.reschedule(settings: MomentSettings(), now: clock.now)
+        #expect(!after.contains { $0.targetID == concert.id || $0.targetID == reminder })
+    }
+
     @Test func noSnoozePastTheEvent() async throws {
         // Tonight's concert can't wait until tomorrow morning.
         let response = MomentResponse(

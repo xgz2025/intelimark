@@ -90,6 +90,18 @@ public struct UserNotificationScheduler: MomentScheduling {
         try? await UNUserNotificationCenter.current().add(request)
     }
 
+    /// Takes the notifications already shown for these items or actions out of
+    /// Notification Center (moved to the Trash): what's still to ring goes when the
+    /// Moments are planned again.
+    public static func removeDelivered(for ids: Set<String>) async {
+        guard !ids.isEmpty else { return }
+        let center = UNUserNotificationCenter.current()
+        let shown = await center.deliveredNotifications()
+            .filter { ($0.request.content.userInfo["targetID"] as? String).map(ids.contains) == true }
+            .map(\.request.identifier)
+        center.removeDeliveredNotifications(withIdentifiers: shown)
+    }
+
     static let priceCheckPrefix = "pricecheck."
 
     /// Reminders to look at watched products' prices Laterwise can't read itself (Pro):
