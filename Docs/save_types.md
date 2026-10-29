@@ -42,7 +42,8 @@ The model's dates and places are kept only when the text supports them
 
 1. **Save** from Share, Safari, + in Later, Services, Quick Capture. From apps
    whose share panel has no system Share (Taobao, JD, Shein…): **Copy Link**, then
-   the "Copied a link?" Paste & Save button in Later (iPhone and iPad), or the **Save Clipboard
+   the "Copied a link?" banner's system Paste button in Later (iPhone and iPad; it never asks
+   "Allow Paste?", so it can't be refused), or the **Save Clipboard
    to Laterwise** shortcut (Back Tap, the Action Button, Siri). Shortcuts also has
    **Save to Laterwise** for a link or text. A screenshot of the product works too
    (Screenshot Rescue reads its price). A file of no known kind shared with a link

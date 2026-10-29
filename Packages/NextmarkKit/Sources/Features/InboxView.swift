@@ -11,6 +11,7 @@
 import SwiftUI
 #if os(iOS)
 import UIKit
+import UniformTypeIdentifiers
 #endif
 import Model
 import Capture
@@ -492,8 +493,9 @@ struct ListSearchField: View {
 #if os(iOS)
 /// Something copied in another app, ready to save with one tap: shopping apps whose
 /// share panel has no system Share (Taobao, JD, Shein…) all have "Copy Link". Whether
-/// there's something is asked without reading it; it's read only on the tap (iOS asks
-/// "Allow Paste?" unless the person chose Allow for Laterwise in Settings).
+/// there's something is asked without reading it; it's read only on a tap of the
+/// system's Paste button, which iOS always lets read (no "Allow Paste?", which, once
+/// declined, would refuse every read after).
 struct CopiedLinkBanner: View {
     let services: LibraryServices
     /// The clipboard's change count when its content was saved or dismissed.
@@ -513,14 +515,17 @@ struct CopiedLinkBanner: View {
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
-                        Button {
-                            paste()
-                        } label: {
-                            Label("Paste & Save", systemImage: "doc.on.clipboard")
-                                .labelStyle(.titleAndIcon)
-                                .lineLimit(1)
+                        // A link, or text with one in it (a shopping app's "Copy Link").
+                        PasteButton(supportedContentTypes: [.url, .plainText]) { providers in
+                            Task { @MainActor in
+                                var strings: [String] = []
+                                for provider in providers {
+                                    if let text = await Self.text(from: provider) { strings.append(text) }
+                                }
+                                save(strings)
+                            }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .labelStyle(.titleAndIcon)
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
                         .fixedSize()
@@ -557,10 +562,19 @@ struct CopiedLinkBanner: View {
         hasSomething = false
     }
 
-    private func paste() {
-        // One read (one "Allow Paste?"): copied links come with their text.
-        let board = UIPasteboard.general
-        save([board.string ?? board.url?.absoluteString].compactMap { $0 })
+    /// What was pasted: its text, which copied links come with (and a name or a price
+    /// with them), else the link alone.
+    private static func text(from provider: NSItemProvider) async -> String? {
+        if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
+            let text = await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+                _ = provider.loadObject(ofClass: String.self) { text, _ in continuation.resume(returning: text) }
+            }
+            if let text, !text.isEmpty { return text }
+        }
+        guard provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) else { return nil }
+        return await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url?.absoluteString) }
+        }
     }
 
     private func save(_ strings: [String]) {

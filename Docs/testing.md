@@ -86,7 +86,7 @@ from its page or shared text. On devices, check how it arrives and looks:
 |---|---|---|
 | Amazon, Target, Walmart, eBay, Best Buy (US) | Safari › Laterwise; the app's Share | Name, price, picture, description |
 | Amazon.de/.co.uk, Zalando, ASOS, IKEA (Europe) | Same | Price in € or £ |
-| Taobao, JD, Pinduoduo (China) | App › 分享 › 复制链接, then Paste & Save | Name from 「…」, shop (淘宝/京东); price via Open Shop Page in Laterwise (sign in there) or a screenshot |
+| Taobao, JD, Pinduoduo (China) | App › 分享 › 复制链接, then Paste in Later's "Copied a link?" | Name from 「…」, shop (淘宝/京东); price via Open Shop Page in Laterwise (sign in there) or a screenshot |
 | Any web page | Safari › Share › Laterwise | Its own description under the title, like a search result |
 | Xiaohongshu, Douyin, Bilibili, YouTube | Share or Copy Link | The post's title without the app's "复制本条信息…" lines |
 | PDF, Word document | Files › Share | Title, author, summary |
