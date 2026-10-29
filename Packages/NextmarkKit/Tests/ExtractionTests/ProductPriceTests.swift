@@ -22,15 +22,18 @@ struct ProductPriceTests {
             .deletingLastPathComponent()      // NextmarkKit
             .deletingLastPathComponent()      // Packages
             .deletingLastPathComponent()      // repository
-        func block(_ path: String) throws -> String {
+        func block(_ path: String, _ name: String = "laterwisePrice") throws -> String {
             let text = try String(contentsOf: repository.appending(path: path), encoding: .utf8)
-            let start = try #require(text.range(of: "// BEGIN laterwisePrice"))
-            let end = try #require(text.range(of: "// END laterwisePrice"))
+            let start = try #require(text.range(of: "// BEGIN \(name)"))
+            let end = try #require(text.range(of: "// END \(name)"))
             return String(text[start.lowerBound..<end.upperBound])
         }
         let canonical = try block("Extensions/Shared/ProductPrice.js")
         #expect(try block("Extensions/Share/Shared/PageCapture.js") == canonical)
         #expect(try block("Extensions/Safari/Resources/content.js") == canonical)
+        // And the product's name as the page shows it, in Share and in the Safari extension.
+        #expect(try block("Extensions/Share/Shared/PageCapture.js", "laterwiseShownName")
+            == block("Extensions/Safari/Resources/content.js", "laterwiseShownName"))
     }
 
     /// JD draws its price as a picture: a picture of the page, read on the device, shows it.

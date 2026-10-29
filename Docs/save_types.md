@@ -91,7 +91,8 @@ comparing before buying.
      price the person taps, unless that text is in JD's price font (then a picture).
      Amazon's phone pages are titled "Amazon.com" alone, with no `og:title`: Safari's
      share (and the Laterwise button) sends the name the page shows (`#productTitle`,
-     as `laterwise:name`), which titles the item; a shop's bare name ("Amazon.com",
+     as `laterwise:name`; Taobao's, Tmall's, JD's and Pinduoduo's phone pages, titled
+     "商品详情", by the elements `ShopPage.productName` reads), which titles the item; a shop's bare name ("Amazon.com",
      "Walmart.com") is no product's name (`PageText.namesOnlyTheShop`), so the name a
      page read later shows takes its place.
      A plain request for a JD item lands on JD's home page: its slogan title
@@ -119,7 +120,8 @@ comparing before buying.
      and `content.js`; a package test keeps the three the same. Safari on iPad may
      share a shop's page (Taobao's, JD's) as its words alone, with neither the script's
      results nor the link: the Safari extension's note of the page on screen
-     (`RecentPage`) gives the link when the words are its title or description, and
+     (`RecentPage`) gives the link when the words are its title or description (or,
+     within ten minutes of its showing, its whole title however short: "商品详情"), and
      the price is read in the app's WebKit page, as for a link shared from an app.
   3. The price in the text a shopping app shares, or in the link itself: Taobao and
      Tmall share links lead to an address with `price=` in it, the price when shared

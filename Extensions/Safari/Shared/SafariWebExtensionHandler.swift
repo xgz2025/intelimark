@@ -18,7 +18,7 @@ import Capture
 /// `{type: "save", …page capture…}` via `browser.runtime.sendNativeMessage`, and
 /// `{type: "selection", url, title, selection}` as text is selected, and
 /// `{type: "document", url, title}` for a tab showing a PDF, and
-/// `{type: "page", url, title, description}` for the page on screen.
+/// `{type: "page", url, title, description, name}` for the page on screen.
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {
         let request = context.inputItems.first as? NSExtensionItem
@@ -76,7 +76,7 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             (message[key] as? String).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
         }
         do {
-            try RecentPage(url: url, title: text("title"), summary: text("description")).write()
+            try RecentPage(url: url, title: text("title"), summary: text("description"), name: text("name")).write()
             return true
         } catch {
             return false

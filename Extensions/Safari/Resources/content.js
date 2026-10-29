@@ -229,6 +229,42 @@ function laterwisePrice() {
 }
 // END laterwisePrice
 
+// BEGIN laterwiseShownName
+// The product's name as its page shows it, for a page titled with its shop's name
+// alone: Amazon's phone pages ("Amazon.com"), Taobao's, Tmall's, JD's and
+// Pinduoduo's ("商品详情"). The elements and the rules are ShopPage.productName's.
+function laterwiseShownName() {
+  var host = location.hostname;
+  var selectors = ["#productTitle"];
+  if (/(^|\.)amazon\./.test(host)) {
+    selectors = ["#productTitle", "#title"];
+  } else if (/(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$/.test(host)) {
+    selectors = [".sku-title-name", ".sku-title", "[class*='mainTitle']", "[class*='MainTitle']", "h1", "span.enable-select",
+      "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
+      "[class*='goods-title']", "[class*='goodsTitle']", "[class*='item-title']", "[class*='itemTitle']",
+      "[class*='ItemTitle']", "[class*='product-name']", "[class*='productName']"];
+  }
+  var shopOnly = /^(拼多多|拼多多商城|淘宝|淘宝网|手机淘宝|天猫|京东|商品详情页?|宝贝详情|登录)$/;
+  // A price or a payment plan isn't a name ("￥10.80 x 3期"), nor a tab's label with its
+  // count ("用户评价·600+").
+  var priceLike = /[¥￥$€£]\s*\d|[x×*]\s*\d+\s*期/;
+  var tabLike = /[·•]\s*\d+\+?$|^(用户)?(评价|评论|问大家)/;
+  for (var i = 0; i < selectors.length; i++) {
+    var nodes = document.querySelectorAll(selectors[i]);
+    for (var j = 0; j < nodes.length && j < 10; j++) {
+      if (nodes[j].children.length > 6) continue;
+      var box = nodes[j].getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      var text = (nodes[j].getAttribute("title") || nodes[j].textContent || "").replace(/\s+/g, " ").trim();
+      if (text.length >= 6 && text.length <= 400 && !shopOnly.test(text) && !priceLike.test(text) && !tabLike.test(text)) {
+        return text;
+      }
+    }
+  }
+  return null;
+}
+// END laterwiseShownName
+
 (() => {
   const maxExact = 2000;
   const contextLength = 48;
@@ -285,10 +321,10 @@ function laterwisePrice() {
     const currency = document.querySelector('[itemprop="priceCurrency"]');
     const code = currency && (currency.getAttribute("content") || currency.textContent);
     if (code) meta["itemprop:priceCurrency"] = code.trim().slice(0, 10);
-    // The product's name as its page shows it: Amazon's phone pages are titled "Amazon.com".
-    const named = document.querySelector(/(^|\.)amazon\./.test(location.hostname) ? "#productTitle, #title" : "#productTitle");
-    const name = named ? (named.textContent || "").replace(/\s+/g, " ").trim() : "";
-    if (name.length >= 4 && name.length <= 400) meta["laterwise:name"] = name;
+    try {
+      const name = laterwiseShownName();
+      if (name) meta["laterwise:name"] = name;
+    } catch (error) {}
     try {
       const shown = laterwisePrice();
       if (shown) {
@@ -394,11 +430,16 @@ function laterwisePrice() {
   function notePage() {
     if (window.top !== window || document.visibilityState !== "visible" || !/^https?:/i.test(document.URL)) return;
     const tag = document.querySelector('meta[property="og:description"], meta[name="description"]');
+    let name = null;
+    try {
+      name = laterwiseShownName();
+    } catch (error) {}
     browser.runtime.sendMessage({
       type: "page",
       url: document.URL,
       title: document.title,
-      description: tag ? (tag.getAttribute("content") || "").trim().slice(0, 500) : ""
+      description: tag ? (tag.getAttribute("content") || "").trim().slice(0, 500) : "",
+      name: name || ""
     }).catch(() => {});
   }
   if (!(browser.extension && browser.extension.inIncognitoContext)) {

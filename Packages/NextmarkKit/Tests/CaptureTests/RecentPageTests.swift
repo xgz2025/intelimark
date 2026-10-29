@@ -49,6 +49,23 @@ struct RecentPageTests {
         #expect(titled.url == product)
     }
 
+    /// Taobao's phone page is titled "商品详情" alone, and Safari shares it as that title:
+    /// the page just shown, named by its product, but not a while later.
+    @Test func aShopsBareTitleSharedAMomentLaterIsThatPage() {
+        let taobao = URL(string: "https://pages-g.m.taobao.com/wow/z/app/detail-next/item/index?id=1081555706947")!
+        let shown = Date()
+        let page = RecentPage(url: taobao, title: "商品详情", summary: nil, name: "Apple/苹果 iPhone 17 Pro Max 256GB", shownAt: shown)
+
+        var shared = SharedContent(title: "商品详情")
+        shared.usePage(page, now: shown.addingTimeInterval(30))
+        #expect(shared.url == taobao)
+        #expect(shared.title == "Apple/苹果 iPhone 17 Pro Max 256GB")
+
+        var later = SharedContent(title: "商品详情")
+        later.usePage(page, now: shown.addingTimeInterval(20 * 60))
+        #expect(later.url == nil)
+    }
+
     /// Other words, nothing at all (a PDF Safari shares as nothing), or a link already
     /// shared: not the page.
     @Test func otherWordsOrNothingAreNotThePage() {

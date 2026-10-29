@@ -92,6 +92,14 @@ struct SharedContentTests {
             "url": "https://www.amazon.com/dp/B0D1XD1ZV3", "title": "Amazon.com: Apple AirPods Pro 2", "meta": ["laterwise:name": name],
         ]))
         #expect(titled.title == "Amazon.com: Apple AirPods Pro 2")
+
+        // Taobao's phone page: "商品详情".
+        var taobao = SharedContent()
+        taobao.apply(PageCapture(dictionary: [
+            "url": "https://pages-g.m.taobao.com/wow/z/app/detail-next/item/index?id=1081555706947", "title": "商品详情",
+            "meta": ["laterwise:name": "Apple/苹果 iPhone 17 Pro Max 256GB"],
+        ]))
+        #expect(taobao.title == "Apple/苹果 iPhone 17 Pro Max 256GB")
     }
 
     @Test func textSelectedOnAPageBecomesAQuote() {
