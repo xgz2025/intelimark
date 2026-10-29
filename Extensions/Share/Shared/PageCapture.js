@@ -290,10 +290,11 @@ function laterwisePrice() {
 // Pinduoduo's ("商品详情"). The elements and the rules are ShopPage.productName's.
 function laterwiseShownName() {
   var host = location.hostname;
+  var marketplace = /(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$/.test(host);
   var selectors = ["#productTitle"];
   if (/(^|\.)amazon\./.test(host)) {
     selectors = ["#productTitle", "#title"];
-  } else if (/(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$/.test(host)) {
+  } else if (marketplace) {
     selectors = [".sku-title-name", ".sku-title", "[class*='mainTitle']", "[class*='MainTitle']", "h1", "span.enable-select",
       "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
       "[class*='goods-title']", "[class*='goodsTitle']", "[class*='item-title']", "[class*='itemTitle']",
@@ -304,19 +305,33 @@ function laterwiseShownName() {
   // count ("用户评价·600+").
   var priceLike = /[¥￥$€£]\s*\d|[x×*]\s*\d+\s*期/;
   var tabLike = /[·•]\s*\d+\+?$|^(用户)?(评价|评论|问大家)/;
+  // The element's words, if they can be a name, shown and near the top of the page.
+  function said(node, shortest, longest, lowest) {
+    if (node.children.length > 6) return null;
+    var box = node.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0 || box.top + window.scrollY > lowest) return null;
+    var text = (node.getAttribute("title") || node.textContent || "").replace(/\s+/g, " ").trim();
+    return text.length >= shortest && text.length <= longest && !shopOnly.test(text) && !priceLike.test(text)
+      && !tabLike.test(text) ? text : null;
+  }
   for (var i = 0; i < selectors.length; i++) {
     var nodes = document.querySelectorAll(selectors[i]);
     for (var j = 0; j < nodes.length && j < 10; j++) {
-      if (nodes[j].children.length > 6) continue;
-      var box = nodes[j].getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) continue;
-      var text = (nodes[j].getAttribute("title") || nodes[j].textContent || "").replace(/\s+/g, " ").trim();
-      if (text.length >= 6 && text.length <= 400 && !shopOnly.test(text) && !priceLike.test(text) && !tabLike.test(text)) {
-        return text;
-      }
+      var text = said(nodes[j], 6, 400, Infinity);
+      if (text) return text;
     }
   }
-  return null;
+  if (!marketplace) return null;
+  // A marketplace's phone page whose classes change with each build: the longest words
+  // set as a title near the top. Its other titles are short ("商品详情", the shop's
+  // name, "评价"); the product's name is the long one.
+  var best = null;
+  var titled = document.querySelectorAll("[class*='title' i], h1, h2, [role='heading']");
+  for (var k = 0; k < titled.length && k < 400; k++) {
+    var candidate = said(titled[k], 8, 160, 1400);
+    if (candidate && (!best || candidate.length > best.length)) best = candidate;
+  }
+  return best;
 }
 // END laterwiseShownName
 

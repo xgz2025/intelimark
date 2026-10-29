@@ -92,7 +92,9 @@ comparing before buying.
      Amazon's phone pages are titled "Amazon.com" alone, with no `og:title`: Safari's
      share (and the Laterwise button) sends the name the page shows (`#productTitle`,
      as `laterwise:name`; Taobao's, Tmall's, JD's and Pinduoduo's phone pages, titled
-     "商品详情", by the elements `ShopPage.productName` reads), which titles the item; a shop's bare name ("Amazon.com",
+     "商品详情", by the elements `ShopPage.productName` reads, else the longest words
+     set as a title near the page's top: their class names change with each build),
+     which titles the item; a shop's bare name ("Amazon.com",
      "Walmart.com") is no product's name (`PageText.namesOnlyTheShop`), so the name a
      page read later shows takes its place.
      A plain request for a JD item lands on JD's home page: its slogan title

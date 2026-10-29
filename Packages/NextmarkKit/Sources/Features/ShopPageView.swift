@@ -272,6 +272,21 @@ public enum ShopBrowser {
                 if (found && found.length >= 8 && agrees(found)) return found;
               }
             }
+            // A marketplace's phone page whose classes change with each build (Taobao's):
+            // the longest words set as a title near the top. Its other titles are short
+            // ("商品详情", the shop's name, "评价"); the product's name is the long one.
+            if (/(^|\\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\\.com$/.test(location.hostname)) {
+              var best = null;
+              var titled = document.querySelectorAll("[class*='title' i], h1, h2, [role='heading']");
+              for (var k = 0; k < titled.length && k < 400; k++) {
+                if (titled[k].children.length > 6) continue;
+                var box = titled[k].getBoundingClientRect();
+                if (box.width === 0 || box.height === 0 || box.top + window.scrollY > 1400) continue;
+                var candidate = name(titled[k].getAttribute("title")) || name(titled[k].textContent);
+                if (candidate && candidate.length >= 8 && (!best || candidate.length > best.length)) best = candidate;
+              }
+              if (best) return best;
+            }
             return name(document.title);
             """
         let text = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
