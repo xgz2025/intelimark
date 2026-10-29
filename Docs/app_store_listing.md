@@ -890,6 +890,24 @@ footage: *同款商品 · 多家比价 · 最低价在前* → *任意网店 · 
 *保存机票 · 起飞前 · 准时提醒* → *现在划线 · 以后一键 · 回到原处* → *留一手 · 从保存到完成*.
 Poster frame at 0:01 too.
 
+## Header and search results (iOS 27)
+
+Optional creative assets, on the version page's **Header and Search Results** tab
+(or the Asset Library), shown on iOS and iPadOS 27 or later. Made by
+`scripts/app_store/creative.py` in all six languages, opaque PNG:
+
+| Asset | Size | What it shows |
+|---|---|---|
+| Product page header | 21:9, 3840 × 1646 | The brand's line (*From saved to done.*, 从保存到完成, 保存から完了まで…) over three phones fanned around the centre: the ticket, the price comparison, the highlight. |
+| Search results | 3:2, 3840 × 2560 | What the app is for in two short lines (*Save it now. / It comes back when it matters.*) over the same three screens side by side, so its purpose is clear at a glance. |
+
+Both follow Apple's asset guidance: one clear idea; the focal point centred, since
+each device crops and overlays the edges (the header's phones run off the bottom,
+under the product page's own title); a short phrase, localized; the app's real
+interface; no prices in the phrase, no URLs, awards or other platforms' marks. The
+Chinese set uses the Chinese interface. Check each in App Store Connect's Preview
+before submitting.
+
 Still to capture for the best set:
 - **Chinese iPhone screens** of the ticket, highlight, paper and Later list (Chinese
   now uses the iPhone Duo's outer display for three of them), and, if wanted, a
@@ -898,6 +916,6 @@ Still to capture for the best set:
   so their text is small at App Store size.
 - Japanese, German, French and Spanish screens (captions are ready for them).
 
-Regenerate with `python3 scripts/app_store/compose.py` and
-`python3 scripts/app_store/video.py`, given `SCREENSHOTS_DIR` (a clone of
+Regenerate with `python3 scripts/app_store/compose.py`,
+`python3 scripts/app_store/video.py` and `python3 scripts/app_store/creative.py`, given `SCREENSHOTS_DIR` (a clone of
 `xgz2025/Laterwise_screenshots`) and `CJK_DIR` (Noto Sans CJK).
