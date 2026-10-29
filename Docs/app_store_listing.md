@@ -723,13 +723,14 @@ No sign-in is required, so leave **Sign-in required** off. Attach the screen
 recordings of the test cases (App Review Information › Attachment takes one file:
 join them into one video, or put them on a page and give its link in the notes).
 
-### Notes for the iOS app (3200/4000)
+### Notes for the iOS app (3429/4000)
 
 ```text
 No sign-in is needed: Laterwise has no account and no server of its own.
 
 ABOUT THE APP
 Laterwise saves web pages, highlights, PDFs, tickets and products from the Share sheet, and brings them back at the right moment (reminders before a trip, a price that drops, a highlight opened at its place).
+Who it's for: anyone who saves things to act on later: shoppers comparing a product's price across shops, travellers keeping tickets and itineraries, and students and professionals saving articles, papers and highlights to read.
 
 NO SERVER, NO CHINA ICP FILING NEEDED
 Everything a user saves stays on their device and syncs only through their own iCloud (CloudKit private database). The app connects only to the web pages the user saves, to read their title, price and picture, and to Apple's services (iCloud, StoreKit, Apple Maps). It runs no server and provides no internet information service of its own, so it doesn't require an ICP filing for distribution in mainland China. No data is collected (privacy label: Data Not Collected). Understanding runs on the device, with Apple Intelligence where available; the app works fully without it.
@@ -762,13 +763,14 @@ CONTACT
 laterwise@veloworkspaces.com
 ```
 
-### Notes for the macOS app (2900/4000)
+### Notes for the macOS app (3129/4000)
 
 ```text
 No sign-in is needed: Laterwise has no account and no server of its own.
 
 ABOUT THE APP
 Laterwise saves web pages, highlights, PDFs, tickets and products from the Share sheet, and brings them back at the right moment (reminders before a trip, a price that drops, a highlight opened at its place).
+Who it's for: anyone who saves things to act on later: shoppers comparing a product's price across shops, travellers keeping tickets and itineraries, and students and professionals saving articles, papers and highlights to read.
 
 NO SERVER, NO CHINA ICP FILING NEEDED
 Everything a user saves stays on their device and syncs only through their own iCloud (CloudKit private database). The app connects only to the web pages the user saves, to read their title, price and picture, and to Apple's services (iCloud, StoreKit, Apple Maps). It runs no server and provides no internet information service of its own, so it doesn't require an ICP filing for distribution in mainland China. No data is collected (privacy label: Data Not Collected). Understanding runs on the device, with Apple Intelligence where available; the app works fully without it.
@@ -816,7 +818,11 @@ above add what a reviewer would otherwise get stuck on:
    later date.
 5. **That no account exists**, so no demo login is needed, and **why there's no
    ICP**.
-6. On iPhone and iPad, the **copied-link** case (the system Paste button), since
+6. **Who it's for, in one line.** Not a marketing persona: one sentence of who saves
+   what helps App Review see the app's purpose at once (it's what Guideline 4.2,
+   minimum functionality, and 4.3, spam, ask of an app), and points them at the
+   flows to try. More than a line adds nothing they check.
+7. On iPhone and iPad, the **copied-link** case (the system Paste button), since
    shopping apps without a share sheet rely on it.
 
 ## In-App Purchases
@@ -869,7 +875,7 @@ own screens are captured.
 | iPad 13" | 2048 × 2732 | 4 per language |
 | Mac | 2880 × 1800 | 4 per language (Chinese: 2) |
 
-**App Preview (iPhone, English):** `iphone_preview_en.mp4`, 27.7 s, 886 × 1920,
+**App Previews (iPhone):** English `iphone_preview_en.mp4`, 27.7 s, 886 × 1920,
 30 fps, H.264 with a silent stereo track (App Store Connect wants an audio track).
 It plays muted, so every cut has its caption: *Same watch. Five shops. Cheapest
 first.* (the hook, from the first frame) → *Share from any shop. Saved with its
@@ -877,11 +883,17 @@ price.* → *Save your flight. Get reminded in time.* → *Highlight it now. Jum
 back later.* → *Laterwise. From saved to done.* Set the **poster frame at 0:01**
 (the comparison), which tells the story even when it doesn't play.
 
+Simplified Chinese `iphone_preview_zh-Hans.mp4`, 27.2 s, landscape 1920 × 886 (the
+iPhone Duo's open display, which App Store Connect takes as an iPhone landscape
+preview), from the Duo's Chinese recordings, the caption in a column beside the
+footage: *同款商品 · 多家比价 · 最低价在前* → *任意网店 · 一键保存 · 价格自动记下* →
+*保存机票 · 起飞前 · 准时提醒* → *现在划线 · 以后一键 · 回到原处* → *留一手 · 从保存到完成*.
+Poster frame at 0:01 too.
+
 Still to capture for the best set:
 - **Chinese iPhone screens** of the ticket, highlight, paper and Later list (Chinese
-  now uses the iPhone Duo's outer display for three of them), and a Chinese preview:
-  the Chinese recordings show the old paste prompt, which the system Paste button
-  replaced.
+  now uses the iPhone Duo's outer display for three of them), and, if wanted, a
+  portrait Chinese preview to go with the landscape one.
 - **Mac windows at about 1440 × 900**: the current captures fill a 16-inch screen,
   so their text is small at App Store size.
 - Japanese, German, French and Spanish screens (captions are ready for them).

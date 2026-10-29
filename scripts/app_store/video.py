@@ -8,8 +8,9 @@
 #
 #  Created by Gaoliang Luo.
 #
-# The iPhone App Preview: cuts of the screen recordings, each under a caption, at
-# 886x1920, 30 fps, H.264 with a silent stereo track, under 30 seconds.
+# The iPhone App Previews: cuts of the screen recordings, each with its caption, at
+# 886x1920 (portrait, under the caption) or 1920x886 (landscape, the iPhone Duo's
+# open display, beside it), 30 fps, H.264 with a silent stereo track, under 30 seconds.
 import os
 import subprocess
 import sys
@@ -18,15 +19,33 @@ from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import compose as c
 
-SRC = os.path.join(c.ROOT, "iPhone")
 WORK = os.path.join(os.path.dirname(c.OUT), "video_work")
 OUT = os.path.join(os.path.dirname(c.OUT), "preview")
-W, H = 886, 1920
-VW = 700
-VH = round(VW * 1920 / 886)
-VX, VY = (W - VW) // 2, 360
 RADIUS = 44
 FADE = 0.3
+
+
+class Layout:
+    """Where the caption and the footage go, by orientation."""
+    def __init__(self, portrait):
+        self.portrait = portrait
+        if portrait:
+            self.W, self.H = 886, 1920
+            self.VW = 700
+            self.VH = round(self.VW * 1920 / 886)
+            self.VX, self.VY = (self.W - self.VW) // 2, 360
+        else:
+            self.W, self.H = 1920, 886
+            self.VW = 1300
+            self.VH = round(self.VW * 886 / 1920)
+            self.VX, self.VY = 1920 - self.VW - 40, (886 - self.VH) // 2
+
+
+# Each preview: its recordings' folder, its orientation, and its cuts.
+SOURCES = {
+    "en": ("iPhone", True),
+    "zh-Hans": ("iPhone_Duo/Chinese", False),
+}
 
 # (source, start, end, speed, caption): the hook first, the core loop after.
 CUTS = {
@@ -39,20 +58,35 @@ CUTS = {
         ("highlight.mov", 22.5, 32.5, 1.6, ("Highlight it now.", "Jump right back later.")),
         ("online_shopping_price_comparing.mov", 38.0, 40.5, 1.0, ("Laterwise", "From saved to done.")),
     ],
+    "zh-Hans": [
+        ("add_product_and_compare_price.mp4", 18.0, 21.5, 1.0, ("同款商品", "多家比价", "最低价在前")),
+        ("add_product_and_compare_price.mp4", 4.5, 13.0, 1.6, ("任意网店", "一键保存", "价格自动记下")),
+        ("airline_ticket.mp4", 4.0, 13.0, 2.0, ("保存机票", "起飞前", "准时提醒")),
+        ("airline_ticket.mp4", 15.5, 19.5, 1.0, ("保存机票", "起飞前", "准时提醒")),
+        ("highlight.mp4", 9.0, 22.0, 2.6, ("现在划线", "以后一键", "回到原处")),
+        ("highlight.mp4", 30.0, 36.7, 1.5, ("现在划线", "以后一键", "回到原处")),
+        ("highlight.mp4", 0.0, 2.2, 1.0, ("留一手", "从保存到完成")),
+    ],
 }
 
 
-def frame(lang, lines, path):
+def frame(lang, lines, path, at):
     """The background, caption and shadow, with a clear rounded window for the video."""
+    W, H, VX, VY, VW, VH = at.W, at.H, at.VX, at.VY, at.VW, at.VH
     canvas = c.background(W, H).convert("RGBA")
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(shadow).rounded_rectangle((VX, VY + 14, VX + VW, VY + VH + 14), RADIUS, fill=(120, 40, 20, 70))
     canvas.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(22)))
     draw = ImageDraw.Draw(canvas)
-    head = c.fitted(lang, "bold", 64, list(lines), W - 90)
-    y = 92
+    if at.portrait:
+        head = c.fitted(lang, "bold", 64, list(lines), W - 90)
+        x, y = W // 2, 92
+    else:
+        # Beside the footage: the scene above, its payoff below it, in the left column.
+        head = c.fitted(lang, "bold", 76, list(lines), VX - 80)
+        x, y = VX // 2, (H - int(head.size * 1.2) * len(lines)) // 2
     for i, line in enumerate(lines):
-        draw.text((W // 2, y), line, font=head, fill=c.INK if i == 0 else c.CORAL, anchor="ma")
+        draw.text((x, y), line, font=head, fill=c.INK if i == 0 else c.CORAL, anchor="ma")
         y += int(head.size * 1.2)
     hole = Image.new("L", (W, H), 255)
     ImageDraw.Draw(hole).rounded_rectangle((VX, VY, VX + VW - 1, VY + VH - 1), RADIUS, fill=0)
@@ -67,12 +101,15 @@ def run(args):
 def build(lang):
     os.makedirs(WORK, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
+    folder, portrait = SOURCES[lang]
+    at = Layout(portrait)
+    W, H, VX, VY, VW, VH = at.W, at.H, at.VX, at.VY, at.VW, at.VH
     clips = []
     for i, (source, start, end, speed, lines) in enumerate(CUTS[lang]):
         png = os.path.join(WORK, f"{lang}_{i}.png")
-        frame(lang, lines, png)
+        frame(lang, lines, png, at)
         clip = os.path.join(WORK, f"{lang}_{i}.mp4")
-        run(["ffmpeg", "-y", "-v", "error", "-ss", str(start), "-to", str(end), "-i", os.path.join(SRC, source), "-i", png,
+        run(["ffmpeg", "-y", "-v", "error", "-ss", str(start), "-to", str(end), "-i", os.path.join(c.ROOT, folder, source), "-i", png,
              "-filter_complex",
              f"[0:v]setpts=(PTS-STARTPTS)/{speed},fps=30,scale={VW}:{VH}:flags=lanczos,setsar=1[v];"
              f"color=c=white:s={W}x{H}:r=30[bg];[bg][v]overlay={VX}:{VY}:shortest=1[b];"

@@ -110,7 +110,11 @@ above add what a reviewer would otherwise get stuck on:
    later date.
 5. **That no account exists**, so no demo login is needed, and **why there's no
    ICP**.
-6. On iPhone and iPad, the **copied-link** case (the system Paste button), since
+6. **Who it's for, in one line.** Not a marketing persona: one sentence of who saves
+   what helps App Review see the app's purpose at once (it's what Guideline 4.2,
+   minimum functionality, and 4.3, spam, ask of an app), and points them at the
+   flows to try. More than a line adds nothing they check.
+7. On iPhone and iPad, the **copied-link** case (the system Paste button), since
    shopping apps without a share sheet rely on it.
 """)
 
@@ -159,7 +163,7 @@ w("| iPhone 6.9\" | 1290 × 2796 | 5 per language (Chinese: 4) |")
 w("| iPad 13\" | 2048 × 2732 | 4 per language |")
 w("| Mac | 2880 × 1800 | 4 per language (Chinese: 2) |")
 w("""
-**App Preview (iPhone, English):** `iphone_preview_en.mp4`, 27.7 s, 886 × 1920,
+**App Previews (iPhone):** English `iphone_preview_en.mp4`, 27.7 s, 886 × 1920,
 30 fps, H.264 with a silent stereo track (App Store Connect wants an audio track).
 It plays muted, so every cut has its caption: *Same watch. Five shops. Cheapest
 first.* (the hook, from the first frame) → *Share from any shop. Saved with its
@@ -167,11 +171,17 @@ price.* → *Save your flight. Get reminded in time.* → *Highlight it now. Jum
 back later.* → *Laterwise. From saved to done.* Set the **poster frame at 0:01**
 (the comparison), which tells the story even when it doesn't play.
 
+Simplified Chinese `iphone_preview_zh-Hans.mp4`, 27.2 s, landscape 1920 × 886 (the
+iPhone Duo's open display, which App Store Connect takes as an iPhone landscape
+preview), from the Duo's Chinese recordings, the caption in a column beside the
+footage: *同款商品 · 多家比价 · 最低价在前* → *任意网店 · 一键保存 · 价格自动记下* →
+*保存机票 · 起飞前 · 准时提醒* → *现在划线 · 以后一键 · 回到原处* → *留一手 · 从保存到完成*.
+Poster frame at 0:01 too.
+
 Still to capture for the best set:
 - **Chinese iPhone screens** of the ticket, highlight, paper and Later list (Chinese
-  now uses the iPhone Duo's outer display for three of them), and a Chinese preview:
-  the Chinese recordings show the old paste prompt, which the system Paste button
-  replaced.
+  now uses the iPhone Duo's outer display for three of them), and, if wanted, a
+  portrait Chinese preview to go with the landscape one.
 - **Mac windows at about 1440 × 900**: the current captures fill a 16-inch screen,
   so their text is small at App Store size.
 - Japanese, German, French and Spanish screens (captions are ready for them).

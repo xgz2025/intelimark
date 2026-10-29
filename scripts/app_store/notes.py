@@ -15,6 +15,7 @@ COMMON_TOP = """No sign-in is needed: Laterwise has no account and no server of 
 
 ABOUT THE APP
 Laterwise saves web pages, highlights, PDFs, tickets and products from the Share sheet, and brings them back at the right moment (reminders before a trip, a price that drops, a highlight opened at its place).
+Who it's for: anyone who saves things to act on later: shoppers comparing a product's price across shops, travellers keeping tickets and itineraries, and students and professionals saving articles, papers and highlights to read.
 
 NO SERVER, NO CHINA ICP FILING NEEDED
 Everything a user saves stays on their device and syncs only through their own iCloud (CloudKit private database). The app connects only to the web pages the user saves, to read their title, price and picture, and to Apple's services (iCloud, StoreKit, Apple Maps). It runs no server and provides no internet information service of its own, so it doesn't require an ICP filing for distribution in mainland China. No data is collected (privacy label: Data Not Collected). Understanding runs on the device, with Apple Intelligence where available; the app works fully without it."""
