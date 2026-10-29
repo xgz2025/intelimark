@@ -29,3 +29,7 @@ fastlane/screenshots/**/*.png
 # Logs from CI-style local runs
 build.log
 test.log
+
+# App Store assets made by scripts/app_store
+scripts/app_store/out/
+__pycache__/
