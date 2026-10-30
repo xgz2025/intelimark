@@ -161,27 +161,35 @@ own screens are captured.
 w("| Device | Size | Sets |\n|---|---|---|")
 w("| iPhone 6.9\" | 1290 × 2796 | 5 per language (Chinese: 4) |")
 w("| iPad 13\" | 2048 × 2732 | 4 per language |")
-w("| Mac | 2880 × 1800 | 4 per language (Chinese: 2) |")
+w("| Mac | 2880 × 1800 | 5 per language: price comparison, ticket, highlight, PDF, Later list (Chinese: 4, no ticket) |")
 w("""
-**App Previews (iPhone):** English `iphone_preview_en.mp4`, 27.7 s, 886 × 1920,
-30 fps, H.264 with a silent stereo track (App Store Connect wants an audio track).
-It plays muted, so every cut has its caption: *Same watch. Five shops. Cheapest
-first.* (the hook, from the first frame) → *Share from any shop. Saved with its
-price.* → *Save your flight. Get reminded in time.* → *Highlight it now. Jump right
-back later.* → *Laterwise. From saved to done.* Set the **poster frame at 0:01**
-(the comparison), which tells the story even when it doesn't play.
+The Mac's PDF screenshot (*Save any PDF. Read or cite it later. / Find it again by
+the words inside.*) is the paper saved from a PDF, with its authors, publisher, date
+and abstract read from it, its reason to keep (Read, Reference) and its reminder.
+""")
+w("""
+**App Previews (iPhone).** App Store Connect takes 886 × 1920 or 1920 × 886 for every
+iPhone with Face ID, the iPhone Duo included, 15 to 30 s, at most 30 fps, H.264 High
+Profile up to Level 4.0 at 10 to 12 Mbps, with a stereo AAC track (here a silent
+one). All three are made that way (constant 10 Mbps, Level 4.0). They play muted, so
+every cut has its caption; set each **poster frame at 0:01**, the comparison, which
+tells the story even when it doesn't play.
 
-Simplified Chinese `iphone_preview_zh-Hans.mp4`, 27.2 s, landscape 1920 × 886 (the
-iPhone Duo's open display, which App Store Connect takes as an iPhone landscape
-preview), from the Duo's Chinese recordings, the caption in a column beside the
-footage: *同款商品 · 多家比价 · 最低价在前* → *任意网店 · 一键保存 · 价格自动记下* →
-*保存机票 · 起飞前 · 准时提醒* → *现在划线 · 以后一键 · 回到原处* → *留一手 · 从保存到完成*.
-Poster frame at 0:01 too.
+| File | Slot | Size | Cuts |
+|---|---|---|---|
+| `iphone_en.mp4` (27.7 s) | iPhone, English | 886 × 1920 | *Same watch. Five shops. Cheapest first.* → *Share from any shop. Saved with its price.* → *Save your flight. Get reminded in time.* → *Highlight it now. Jump right back later.* → *Laterwise. From saved to done.* |
+| `iphone_duo_en.mp4` (27.4 s) | iPhone Duo, English | 1920 × 886 | The same story from the Duo's English recordings; its comparison is the open display's screenshot (the recording has none). |
+| `iphone_duo_zh-Hans.mp4` (27.8 s) | iPhone Duo, Simplified Chinese | 1920 × 886 | *同款商品 · 多家比价 · 最低价在前* → *任意网店 · 一键保存 · 价格自动记下* → *保存机票 · 起飞前 · 准时提醒* → *现在划线 · 以后一键 · 回到原处* → *留一手 · 从保存到完成* |
+
+The Duo's open display records at 2852 × 2006, nearly square: stretched to 1920 × 886
+it would be distorted. The Duo previews keep the footage's own proportions, its
+height filling the frame, with the caption in a column beside it.
 
 ## Header and search results (iOS 27)
 
 Optional creative assets, on the version page's **Header and Search Results** tab
-(or the Asset Library), shown on iOS and iPadOS 27 or later. Made by
+(or the Asset Library), shown on iOS and iPadOS 27 or later. The Mac app has no such
+slots: its product page uses its previews and screenshots. Made by
 `scripts/app_store/creative.py` in all six languages, opaque PNG:
 
 | Asset | Size | What it shows |
@@ -201,7 +209,8 @@ Still to capture for the best set:
   now uses the iPhone Duo's outer display for three of them), and, if wanted, a
   portrait Chinese preview to go with the landscape one.
 - **Mac windows at about 1440 × 900**: the current captures fill a 16-inch screen,
-  so their text is small at App Store size.
+  so their text is small at App Store size. And the Chinese interface for the Mac's
+  highlight and PDF screenshots, which use the English one under Chinese captions.
 - Japanese, German, French and Spanish screens (captions are ready for them).
 
 Regenerate with `python3 scripts/app_store/compose.py`,

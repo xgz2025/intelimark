@@ -157,6 +157,14 @@ COPY = {
         "fr": ("Articles et publications,\nà lire quand vous voulez.", "Titre, auteurs, résumé, même d’un PDF."),
         "es": ("Artículos y papers,\npara leer cuando quieras.", "Título, autores y resumen, incluso de un PDF."),
     },
+    "pdf": {
+        "en": ("Save any PDF.\nRead or cite it later.", "Find it again by the words inside."),
+        "zh-Hans": ("保存 PDF\n随时阅读、引用", "按里面的内容就能搜到"),
+        "ja": ("PDF を保存\nあとで読む・引用する", "中身の言葉で見つけられる"),
+        "de": ("PDFs sichern.\nSpäter lesen und zitieren.", "Finde sie über ihren Inhalt."),
+        "fr": ("Enregistrez vos PDF.\nLisez-les, citez-les.", "Retrouvez-les par leur contenu."),
+        "es": ("Guarda tus PDF.\nLéelos o cítalos luego.", "Encuéntralos por su contenido."),
+    },
     "later": {
         "en": ("Everything you saved,\nin one calm list.", "Share from Safari or any app."),
         "zh-Hans": ("所有保存\n都在一个清单里", "从 Safari 或任意 App 分享即可"),
@@ -188,10 +196,13 @@ SETS = {
         ("article", {"zh-Hans": "ipad/Chinese/article.png"}),
         ("later", {"en": "ipad/English/Later_list.png"}),
     ],
+    # The Chinese set has no Chinese-interface highlight or PDF yet: theirs, in the
+    # English interface, under Chinese captions.
     "mac": [
         ("price", {"en": "Mac/Price_compare.png", "zh-Hans": "Mac/price_compare_Chinese.png"}),
         ("ticket", {"en": "Mac/Airline_ticket.png"}),
-        ("highlight", {"en": "Mac/Highlight.png"}),
+        ("highlight", {"en": "Mac/Highlight.png", "zh-Hans": "Mac/Highlight.png"}),
+        ("pdf", {"en": "Mac/Article.png", "zh-Hans": "Mac/Article.png"}),
         ("later", {"en": "Mac/Later_list.png", "zh-Hans": "Mac/Later_list_Chinese.png"}),
     ],
 }
