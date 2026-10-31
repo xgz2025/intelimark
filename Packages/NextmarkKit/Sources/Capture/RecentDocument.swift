@@ -63,7 +63,7 @@ public struct RecentDocument: Codable, Sendable, Equatable {
     /// The PDF kept with the link, if there is one.
     public static func pdf(beside file: URL = defaultURL) -> URL? {
         let copy = pdfURL(beside: file)
-        return FileManager.default.fileExists(atPath: copy.path()) ? copy : nil
+        return FileManager.default.fileExists(atPath: copy.path(percentEncoded: false)) ? copy : nil
     }
 
     /// The PDF's name from its link ("2026-10-23-bzmQ2PCgl.pdf"), for its file.
@@ -93,17 +93,19 @@ public struct RecentDocument: Codable, Sendable, Equatable {
 
 /// Whether Laterwise's Safari extension has ever run on this device: until it has, text
 /// shared from Safari comes without its page, and the share sheet says how to turn it on.
+/// Paths as the file system spells them: the Mac's App Group folder is in "Group
+/// Containers", whose space a URL's own path would spell "%20".
 public enum SafariExtensionUse {
     public static var defaultURL: URL { AppGroup.containerURL.appending(path: "safari-extension-used") }
 
     public static func markUsed(at file: URL = defaultURL) {
-        guard !FileManager.default.fileExists(atPath: file.path()) else { return }
+        guard !FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? Data().write(to: file, options: .atomic)
     }
 
     public static func hasBeenUsed(at file: URL = defaultURL) -> Bool {
-        FileManager.default.fileExists(atPath: file.path())
+        FileManager.default.fileExists(atPath: file.path(percentEncoded: false))
     }
 }
 

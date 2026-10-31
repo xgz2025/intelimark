@@ -25,32 +25,35 @@ struct RecentSelectionTests {
         ).write(to: file)
     }
 
-    /// Safari shares the words with its own line breaks and spaces.
-    @Test func theSameWordsFindTheirPageOnce() throws {
+    /// Safari shares the words with its own line breaks and spaces. Shared again (the
+    /// share sheet cancelled the first time), they find their page again.
+    @Test func theSameWordsFindTheirPageEachTimeTheyAreShared() throws {
         try noted("Attachment is a lasting\nbond between people.")
-        let found = RecentSelection.take(matching: "Attachment is a lasting bond between people. ", from: file, now: now.addingTimeInterval(20))
+        let found = RecentSelection.find(matching: "Attachment is a lasting bond between people. ", from: file, now: now.addingTimeInterval(20))
         #expect(found?.url == page)
         #expect(found?.quote.prefix == "Before")
-        #expect(RecentSelection.take(matching: "Attachment is a lasting bond between people.", from: file, now: now) == nil)
+        let again = RecentSelection.find(matching: "Attachment is a lasting bond between people.", from: file, now: now.addingTimeInterval(40))
+        #expect(again == found)
+        #expect(RecentSelection.selected(onPage: page, from: file, now: now.addingTimeInterval(40)) == found)
     }
 
     @Test func chineseWordsMatchWhateverTheirLineBreaks() throws {
         try noted("依恋是一种\n持久的情感联结")
-        #expect(RecentSelection.take(matching: "依恋是一种持久的情感联结", from: file, now: now) != nil)
+        #expect(RecentSelection.find(matching: "依恋是一种持久的情感联结", from: file, now: now) != nil)
     }
 
     /// A list across a page's section: Safari's words and the page's differ a little.
     @Test func aSectionWithListsMatchesByItsStartAndEnd() throws {
         try noted("Features\nUnified memory for arrays shared by the CPU and GPU.\nLazy computation of graphs.")
         let shared = "Features[edit]\n• Unified memory for arrays shared by the CPU and GPU.\n• Lazy computation of graphs."
-        #expect(RecentSelection.take(matching: shared, from: file, now: now) != nil)
+        #expect(RecentSelection.find(matching: shared, from: file, now: now) != nil)
     }
 
     @Test func otherWordsOrAnOldSelectionFindNothing() throws {
         try noted("Attachment is a lasting bond between people.")
-        #expect(RecentSelection.take(matching: "Something else entirely", from: file, now: now) == nil)
-        #expect(RecentSelection.take(matching: "Attachment", from: file, now: now) == nil)
-        #expect(RecentSelection.take(matching: "Attachment is a lasting bond between people.", from: file, now: now.addingTimeInterval(3600)) == nil)
+        #expect(RecentSelection.find(matching: "Something else entirely", from: file, now: now) == nil)
+        #expect(RecentSelection.find(matching: "Attachment", from: file, now: now) == nil)
+        #expect(RecentSelection.find(matching: "Attachment is a lasting bond between people.", from: file, now: now.addingTimeInterval(3600)) == nil)
     }
 
     /// Safari's Share button on the Mac shares the page alone: the words still selected
@@ -70,7 +73,7 @@ struct RecentSelectionTests {
 
         RecentSelection.clear(onPage: page, from: file, now: later)
         #expect(RecentSelection.selected(onPage: page, from: file, now: later) == nil)
-        #expect(RecentSelection.take(matching: "Attachment is a lasting bond between people.", from: file, now: later) != nil)
+        #expect(RecentSelection.find(matching: "Attachment is a lasting bond between people.", from: file, now: later) != nil)
     }
 
     @Test func aPageWithWordsOfItsOwnIsNotGivenTheSelection() {

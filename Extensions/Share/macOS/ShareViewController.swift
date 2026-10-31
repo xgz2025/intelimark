@@ -50,7 +50,7 @@ final class ShareViewController: NSViewController {
             // selected there, as Laterwise's Safari extension noted them with their page,
             // make either a highlight on the page, as the Laterwise button saves it.
             if content.url == nil, content.files.isEmpty, let text = content.text {
-                content.attachPage(from: RecentSelection.take(matching: text))
+                content.attachPage(from: RecentSelection.find(matching: text))
                 // Still no page, and the Safari extension has never run here: how to turn it on.
                 draft.suggestsSafariExtension = content.url == nil && !SafariExtensionUse.hasBeenUsed()
             } else if let url = content.url, content.selection == nil, content.text == nil, content.files.isEmpty {

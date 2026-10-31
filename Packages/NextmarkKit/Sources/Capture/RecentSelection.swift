@@ -16,6 +16,8 @@ import Model
 /// Laterwise's Safari extension notes the page as the text is selected, and the share
 /// sheet puts the two together, so the words are saved as a highlight that opens at
 /// its place. Only the latest is kept, on this device, for a short while; never synced.
+/// It stays while it lasts, whatever is done with it: the share sheet may be cancelled
+/// and the words shared again.
 public struct RecentSelection: Codable, Sendable, Equatable {
     public var url: URL
     public var title: String?
@@ -47,10 +49,9 @@ public struct RecentSelection: Codable, Sendable, Equatable {
     }
 
     /// The selection these shared words came from, if it was the last one made and it's
-    /// recent; it's used once, then gone.
-    public static func take(matching text: String, from file: URL = defaultURL, now: Date = Date()) -> RecentSelection? {
+    /// recent. Kept: the share sheet may be cancelled, and the same words shared again.
+    public static func find(matching text: String, from file: URL = defaultURL, now: Date = Date()) -> RecentSelection? {
         guard let recent = read(file, now: now), recent.matches(text) else { return nil }
-        try? FileManager.default.removeItem(at: file)
         return recent
     }
 

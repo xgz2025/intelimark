@@ -105,4 +105,15 @@ struct RecentDocumentTests {
         SafariExtensionUse.markUsed(at: marker)
         #expect(SafariExtensionUse.hasBeenUsed(at: marker))
     }
+
+    /// The Mac's App Group folder is in "Group Containers": a space in its path.
+    @Test func theSafariExtensionIsKnownToHaveRunWhereThePathHasASpace() throws {
+        let marker = folder.appending(path: "Group Containers/safari-extension-used")
+        #expect(!SafariExtensionUse.hasBeenUsed(at: marker))
+        SafariExtensionUse.markUsed(at: marker)
+        #expect(SafariExtensionUse.hasBeenUsed(at: marker))
+        let file = folder.appending(path: "Group Containers/recent-document.json")
+        try RecentDocument(url: paper, title: "A Paper", openedAt: now).write(to: file, pdf: Data("%PDF-1.7".utf8))
+        #expect(RecentDocument.pdf(beside: file) != nil)
+    }
 }
