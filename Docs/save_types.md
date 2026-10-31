@@ -97,6 +97,10 @@ comparing before buying.
      which titles the item; a shop's bare name ("Amazon.com",
      "Walmart.com") is no product's name (`PageText.namesOnlyTheShop`), so the name a
      page read later shows takes its place.
+     Amazon's pages name no picture in their tags either: Share and the Laterwise button
+     send the one the page shows (`laterwise:image`, Amazon's main picture in its largest
+     size from its `data-a-dynamic-image`, else the largest picture near the top), and the
+     app's own page read finds it the same way (`ShopPage.productImage`).
      A plain request for a JD item lands on JD's home page: its slogan title
      ("京东(JD.COM)-正品低价…") and its own description are no item's, and give way to
      the product page's name and description, and its picture (`og:image`, Amazon's

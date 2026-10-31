@@ -401,7 +401,7 @@ Save a page, a ticket or a product in one click. Laterwise brings it back when i
 bookmark,manager,save,link,article,pdf,safari,tracker,compare,deal,wishlist,flight,ticket,menu bar
 ```
 
-**Description** (2383/4000)
+**Description** (2514/4000)
 
 ```text
 Save it now. Act on it later.
@@ -410,6 +410,7 @@ Laterwise is the read-later app that brings your saves back when they matter. Sh
 
 SAVE FROM ANYWHERE
 • Share from Safari or any app, use the Laterwise button in Safari, press ⌥⌘S for Quick Capture, or use Services in any app
+• PDFs from Finder, Preview or Safari: kept with their words, so a search finds them by what they say, and opened again in a click
 • Highlights: select text in Safari and share it. Opening the save jumps straight back to your highlight on the page
 • Articles and papers: title, authors and abstract, even from a PDF, with math shown as real symbols
 • Tickets and itineraries: flights, trains and shows become trips with their dates and destination
@@ -456,7 +457,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,书签,剪藏,网页,链接,高亮,摘录,论文,文章,购物,降价,价格追踪,心愿单,机票,火车票,演出,待办,备忘,稍后读,阅读清单,PDF,Mac
 ```
 
-**Description** (1010/4000)
+**Description** (1061/4000)
 
 ```text
 现在存下，到时再用。
@@ -465,6 +466,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 
 随处保存
 • 在 Safari 或任意 App 中分享，使用 Safari 中的“留一手”按钮、⌥⌘S 快速保存，或任意 App 的“服务”菜单
+• 访达、预览或 Safari 中的 PDF：连同其中文字一起保存，按内容就能搜到，一点即可重新打开
 • 高亮摘录：在 Safari 中选中文字并分享，打开时直接跳回网页上的高亮位置
 • 文章与论文：自动识别标题、作者和摘要，PDF 也可以，数学公式显示为真正的符号
 • 机票与行程：机票、火车票和演出票自动变成行程，带上日期和目的地
@@ -511,7 +513,7 @@ Web ページ、PDF、航空券、商品をワンクリックで保存。出発�
 ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,価格,比較,値下げ,ほしいもの,航空券,チケット,旅程,リマインダー,Mac,メモ
 ```
 
-**Description** (1244/4000)
+**Description** (1306/4000)
 
 ```text
 いま保存して、あとで使う。
@@ -520,6 +522,7 @@ Web ページ、PDF、航空券、商品をワンクリックで保存。出発�
 
 どこからでも保存
 • Safari やどのアプリからでも共有。Safari の「あとで使う」ボタン、⌥⌘S のクイックキャプチャ、各アプリの「サービス」からも
+• Finder・プレビュー・Safari の PDF も：中の文字ごと保存。内容で検索でき、クリックひとつでまた開けます
 • ハイライト：Safari でテキストを選んで共有。開くと、ページのハイライト位置にそのまま戻ります
 • 記事と論文：タイトル、著者、概要を自動で。PDF でも OK、数式は正しい記号で表示
 • チケットと旅程：航空券、列車、公演のチケットが、日付と行き先つきの予定に
@@ -566,7 +569,7 @@ Seiten, Tickets und Produkte mit einem Klick sichern. Laterwise bringt sie zurü
 lesezeichen,merkliste,speichern,link,artikel,pdf,markierung,preis,vergleich,wunschliste,flug,safari
 ```
 
-**Description** (2755/4000)
+**Description** (2893/4000)
 
 ```text
 Jetzt sichern, später erledigen.
@@ -575,6 +578,7 @@ Laterwise ist die Später-lesen-App, die deine gesicherten Inhalte genau dann zu
 
 VON ÜBERALL SICHERN
 • Teilen aus Safari oder jeder App, mit der Laterwise-Taste in Safari, mit ⌥⌘S für die Schnellerfassung oder über die Dienste jeder App
+• PDFs aus dem Finder, aus Vorschau oder Safari: mit ihrem Text gesichert, über ihren Inhalt gefunden und mit einem Klick wieder geöffnet
 • Markierungen: Text in Safari auswählen und teilen. Beim Öffnen springst du direkt zu deiner Markierung auf der Seite
 • Artikel und Fachartikel: Titel, Autoren und Zusammenfassung, sogar aus PDFs, Formeln als echte Symbole
 • Tickets und Reisepläne: Flüge, Züge und Veranstaltungen werden zu Reisen mit Datum und Ziel
@@ -621,7 +625,7 @@ Enregistrez une page, un billet ou un produit d’un clic. Laterwise vous les ra
 favoris,signet,enregistrer,lien,article,pdf,surligner,comparateur,envies,vol,billet,safari,mémo
 ```
 
-**Description** (2879/4000)
+**Description** (2993/4000)
 
 ```text
 Enregistrez maintenant, agissez plus tard.
@@ -630,6 +634,7 @@ Laterwise est l’app « à lire plus tard » qui vous ramène vos enregistremen
 
 ENREGISTREZ DE PARTOUT
 • Partagez depuis Safari ou n’importe quelle app, avec le bouton Laterwise dans Safari, ⌥⌘S pour la capture rapide ou les Services de chaque app
+• PDF du Finder, d’Aperçu ou de Safari : gardés avec leur texte, retrouvés par leur contenu et rouverts d’un clic
 • Surlignages : sélectionnez du texte dans Safari et partagez-le. En l’ouvrant, vous revenez pile à votre surlignage sur la page
 • Articles et publications : titre, auteurs et résumé, même depuis un PDF, avec les formules en vrais symboles
 • Billets et itinéraires : vols, trains et spectacles deviennent des voyages avec leurs dates et leur destination
@@ -676,7 +681,7 @@ Guarda una página, un billete o un producto con un clic. Laterwise te lo devuel
 marcadores,guardar,enlace,artículo,pdf,resaltar,comparar,ofertas,vuelo,billete,safari,recordatorio
 ```
 
-**Description** (2657/4000)
+**Description** (2783/4000)
 
 ```text
 Guárdalo ahora. Úsalo después.
@@ -685,6 +690,7 @@ Laterwise es la app para leer más tarde que te devuelve lo que guardas justo cu
 
 GUARDA DESDE CUALQUIER LUGAR
 • Comparte desde Safari o cualquier app, con el botón de Laterwise en Safari, ⌥⌘S para la captura rápida o los Servicios de cualquier app
+• PDF del Finder, Vista Previa o Safari: guardados con su texto, encontrados por su contenido y abiertos de nuevo con un clic
 • Resaltados: selecciona texto en Safari y compártelo. Al abrirlo, vuelves directo a tu resaltado en la página
 • Artículos y papers: título, autores y resumen, incluso desde un PDF, con las fórmulas como símbolos reales
 • Billetes e itinerarios: vuelos, trenes y espectáculos se convierten en viajes con su fecha y destino
@@ -723,7 +729,7 @@ No sign-in is required, so leave **Sign-in required** off. Attach the screen
 recordings of the test cases (App Review Information › Attachment takes one file:
 join them into one video, or put them on a page and give its link in the notes).
 
-### Notes for the iOS app (3429/4000)
+### Notes for the iOS app (3430/4000)
 
 ```text
 No sign-in is needed: Laterwise has no account and no server of its own.
@@ -756,6 +762,7 @@ In Safari open https://www.apple.com/shop/buy-watch/apple-watch-ultra, then Shar
 
 5. In-App Purchases
 Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, Moments reminders, Briefs and unlimited smart groups.
+
 6. Save a copied link
 Copy any web link, open Laterwise: Later shows "Copied a link?" with the system Paste button. Tap it to save the link.
 
@@ -763,7 +770,7 @@ CONTACT
 laterwise@veloworkspaces.com
 ```
 
-### Notes for the macOS app (3129/4000)
+### Notes for the macOS app (3567/4000)
 
 ```text
 No sign-in is needed: Laterwise has no account and no server of its own.
@@ -775,8 +782,8 @@ Who it's for: anyone who saves things to act on later: shoppers comparing a prod
 NO SERVER, NO CHINA ICP FILING NEEDED
 Everything a user saves stays on their device and syncs only through their own iCloud (CloudKit private database). The app connects only to the web pages the user saves, to read their title, price and picture, and to Apple's services (iCloud, StoreKit, Apple Maps). It runs no server and provides no internet information service of its own, so it doesn't require an ICP filing for distribution in mainland China. No data is collected (privacy label: Data Not Collected). Understanding runs on the device, with Apple Intelligence where available; the app works fully without it.
 
-SETUP
-None needed for the Share menu. To use the Laterwise button in Safari's toolbar, turn on the extension in Safari › Settings › Extensions › Laterwise. Quick Capture: press ⌥⌘S in any app.
+SETUP FOR HIGHLIGHTS
+Safari's Share (right-click › Share, or the Share button) shares selected text without its page, and a page without its selection. To save a highlight with its page, turn on Laterwise's Safari extension once: Safari › Settings › Extensions › Laterwise › on, and allow it on all websites. It also adds the Laterwise button to Safari's toolbar. Quick Capture: press ⌥⌘S in any app.
 
 PERMISSIONS (each asked only when its feature is first used, all optional)
 Notifications: reminders.
@@ -796,6 +803,9 @@ In Safari open https://www.apple.com/shop/buy-watch/apple-watch-ultra, then the 
 
 5. In-App Purchases
 Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, Moments reminders, Briefs and unlimited smart groups.
+
+6. Save a PDF from Finder and find it by its words
+In Finder, Control-click any PDF › Share › Laterwise › Save. In Laterwise, search for a word from inside the PDF: the item is found by its content. Open it to see the PDF again.
 
 CONTACT
 laterwise@veloworkspaces.com
@@ -824,6 +834,30 @@ above add what a reviewer would otherwise get stuck on:
    flows to try. More than a line adds nothing they check.
 7. On iPhone and iPad, the **copied-link** case (the system Paste button), since
    shopping apps without a share sheet rely on it.
+
+### Before submitting
+
+- **The Privacy Policy and Support pages must be live** at
+  https://www.veloworkspaces.com/laterwise/privacy/ and …/support/ (App Review opens
+  both), and the privacy policy must say what the description says: no account, no
+  server of ours, nothing collected, saves kept on the device and in the person's own
+  iCloud.
+- **App Privacy:** *Data Not Collected*, on both platforms. True as built: the app
+  sends nothing to a server of its own, and location (for a price tag's nearby shops)
+  stays on the device.
+- **Export compliance:** both apps set `ITSAppUsesNonExemptEncryption` to NO (only
+  Apple's HTTPS), so there's no question to answer.
+- **China (ICP).** App Store Connect may ask for an ICP filing number for an app sold
+  in mainland China, unless it needs none. The review notes explain
+  why Laterwise needs none (no server, no internet information service of its own).
+  The Chinese description says so too, as asked; App Review may still ask for a
+  filing, and the line in the description can be dropped then without changing
+  anything else. If China is held up, the other storefronts aren't.
+- **The ticket test case** departs November 17, 2026. If review comes after that,
+  give a ticket for a later date.
+- **The screenshots and previews show other companies' pages** (Apple, Amazon, Best
+  Buy, Target, Taobao, JD) as the person sees them in Laterwise: that's the app's
+  real use, which App Review accepts; nothing in them claims a partnership.
 
 ## In-App Purchases
 
@@ -920,6 +954,10 @@ Still to capture for the best set:
 - **Chinese iPhone screens** of the ticket, highlight, paper and Later list (Chinese
   now uses the iPhone Duo's outer display for three of them), and, if wanted, a
   portrait Chinese preview to go with the landscape one.
+- **Mac recordings, and a Mac App Preview from them:** saving a local PDF from Finder
+  and finding it again by a word inside (the Mac's strongest scene), saving a
+  highlight from Safari's Share and opening it at its place, a product from two shops
+  compared. One 15 to 30 second preview, 1920 × 1080.
 - **Mac windows at about 1440 × 900**: the current captures fill a 16-inch screen,
   so their text is small at App Store size. And the Chinese interface for the Mac's
   highlight and PDF screenshots, which use the English one under Chinese captions.

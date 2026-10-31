@@ -180,9 +180,27 @@ public enum ShopBrowser {
               ? null : document.querySelector("meta[property='og:image'], meta[name='og:image']");
             var tagged = tag && absolute(tag.getAttribute("content"));
             if (tagged && !/logo|favicon|touch-icon|apple-icon|\\/icon/i.test(new URL(tagged).pathname)) return tagged;
-            var landing = document.querySelector("#landingImage, #imgBlkFront");
-            var main = landing && absolute(landing.getAttribute("data-old-hires") || landing.currentSrc || landing.src);
-            if (main) return main;
+            // Amazon's main picture, on the computer's page and the phone's: its largest size
+            // (its "data-a-dynamic-image" lists them), as laterwiseShownImage reads it.
+            var landing = document.querySelector("#landingImage, #imgBlkFront, #main-image, img[data-a-dynamic-image]");
+            if (landing) {
+              var largest = null;
+              var largestArea = 0;
+              try {
+                var sizes = JSON.parse(landing.getAttribute("data-a-dynamic-image") || "null") || {};
+                for (var address in sizes) {
+                  var size = sizes[address];
+                  var area = size && size.length === 2 ? size[0] * size[1] : 0;
+                  if (area > largestArea) {
+                    largestArea = area;
+                    largest = address;
+                  }
+                }
+              } catch (error) {}
+              var main = absolute(landing.getAttribute("data-old-hires")) || absolute(largest)
+                || absolute(landing.currentSrc || landing.src);
+              if (main && !/^data:/i.test(main)) return main;
+            }
             var best = null;
             var bestArea = 0;
             for (var i = 0; i < document.images.length && i < 400; i++) {

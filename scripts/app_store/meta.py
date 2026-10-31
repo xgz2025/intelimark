@@ -30,6 +30,7 @@ L["en"] = dict(
         ("SAVE FROM ANYWHERE", [
             ("ios", "Share from Safari or any app, or copy a link and tap Paste in Later"),
             ("mac", "Share from Safari or any app, use the Laterwise button in Safari, press ⌥⌘S for Quick Capture, or use Services in any app"),
+            ("mac", "PDFs from Finder, Preview or Safari: kept with their words, so a search finds them by what they say, and opened again in a click"),
             ("all", "Highlights: select text in Safari and share it. Opening the save jumps straight back to your highlight on the page"),
             ("all", "Articles and papers: title, authors and abstract, even from a PDF, with math shown as real symbols"),
             ("all", "Tickets and itineraries: flights, trains and shows become trips with their dates and destination"),
@@ -77,6 +78,7 @@ L["zh-Hans"] = dict(
         ("随处保存", [
             ("ios", "在 Safari 或任意 App 中分享；也可以复制链接，在“稍后”中轻点“粘贴”"),
             ("mac", "在 Safari 或任意 App 中分享，使用 Safari 中的“留一手”按钮、⌥⌘S 快速保存，或任意 App 的“服务”菜单"),
+            ("mac", "访达、预览或 Safari 中的 PDF：连同其中文字一起保存，按内容就能搜到，一点即可重新打开"),
             ("all", "高亮摘录：在 Safari 中选中文字并分享，打开时直接跳回网页上的高亮位置"),
             ("all", "文章与论文：自动识别标题、作者和摘要，PDF 也可以，数学公式显示为真正的符号"),
             ("all", "机票与行程：机票、火车票和演出票自动变成行程，带上日期和目的地"),
@@ -124,6 +126,7 @@ L["ja"] = dict(
         ("どこからでも保存", [
             ("ios", "Safari やどのアプリからでも共有。リンクをコピーして「あとで」で「ペースト」をタップしても保存できます"),
             ("mac", "Safari やどのアプリからでも共有。Safari の「あとで使う」ボタン、⌥⌘S のクイックキャプチャ、各アプリの「サービス」からも"),
+            ("mac", "Finder・プレビュー・Safari の PDF も：中の文字ごと保存。内容で検索でき、クリックひとつでまた開けます"),
             ("all", "ハイライト：Safari でテキストを選んで共有。開くと、ページのハイライト位置にそのまま戻ります"),
             ("all", "記事と論文：タイトル、著者、概要を自動で。PDF でも OK、数式は正しい記号で表示"),
             ("all", "チケットと旅程：航空券、列車、公演のチケットが、日付と行き先つきの予定に"),
@@ -171,6 +174,7 @@ L["de"] = dict(
         ("VON ÜBERALL SICHERN", [
             ("ios", "Teilen aus Safari oder jeder App, oder einen Link kopieren und in „Später“ auf „Einsetzen“ tippen"),
             ("mac", "Teilen aus Safari oder jeder App, mit der Laterwise-Taste in Safari, mit ⌥⌘S für die Schnellerfassung oder über die Dienste jeder App"),
+            ("mac", "PDFs aus dem Finder, aus Vorschau oder Safari: mit ihrem Text gesichert, über ihren Inhalt gefunden und mit einem Klick wieder geöffnet"),
             ("all", "Markierungen: Text in Safari auswählen und teilen. Beim Öffnen springst du direkt zu deiner Markierung auf der Seite"),
             ("all", "Artikel und Fachartikel: Titel, Autoren und Zusammenfassung, sogar aus PDFs, Formeln als echte Symbole"),
             ("all", "Tickets und Reisepläne: Flüge, Züge und Veranstaltungen werden zu Reisen mit Datum und Ziel"),
@@ -218,6 +222,7 @@ L["fr"] = dict(
         ("ENREGISTREZ DE PARTOUT", [
             ("ios", "Partagez depuis Safari ou n’importe quelle app, ou copiez un lien et touchez Coller dans Plus tard"),
             ("mac", "Partagez depuis Safari ou n’importe quelle app, avec le bouton Laterwise dans Safari, ⌥⌘S pour la capture rapide ou les Services de chaque app"),
+            ("mac", "PDF du Finder, d’Aperçu ou de Safari : gardés avec leur texte, retrouvés par leur contenu et rouverts d’un clic"),
             ("all", "Surlignages : sélectionnez du texte dans Safari et partagez-le. En l’ouvrant, vous revenez pile à votre surlignage sur la page"),
             ("all", "Articles et publications : titre, auteurs et résumé, même depuis un PDF, avec les formules en vrais symboles"),
             ("all", "Billets et itinéraires : vols, trains et spectacles deviennent des voyages avec leurs dates et leur destination"),
@@ -265,6 +270,7 @@ L["es"] = dict(
         ("GUARDA DESDE CUALQUIER LUGAR", [
             ("ios", "Comparte desde Safari o cualquier app, o copia un enlace y toca Pegar en Más tarde"),
             ("mac", "Comparte desde Safari o cualquier app, con el botón de Laterwise en Safari, ⌥⌘S para la captura rápida o los Servicios de cualquier app"),
+            ("mac", "PDF del Finder, Vista Previa o Safari: guardados con su texto, encontrados por su contenido y abiertos de nuevo con un clic"),
             ("all", "Resaltados: selecciona texto en Safari y compártelo. Al abrirlo, vuelves directo a tu resaltado en la página"),
             ("all", "Artículos y papers: título, autores y resumen, incluso desde un PDF, con las fórmulas como símbolos reales"),
             ("all", "Billetes e itinerarios: vuelos, trenes y espectáculos se convierten en viajes con su fecha y destino"),

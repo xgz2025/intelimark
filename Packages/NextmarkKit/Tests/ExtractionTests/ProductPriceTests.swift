@@ -34,6 +34,8 @@ struct ProductPriceTests {
         // And the product's name as the page shows it, in Share and in the Safari extension.
         #expect(try block("Extensions/Share/Shared/PageCapture.js", "laterwiseShownName")
             == block("Extensions/Safari/Resources/content.js", "laterwiseShownName"))
+        #expect(try block("Extensions/Share/Shared/PageCapture.js", "laterwiseShownImage")
+            == block("Extensions/Safari/Resources/content.js", "laterwiseShownImage"))
     }
 
     /// JD draws its price as a picture: a picture of the page, read on the device, shows it.

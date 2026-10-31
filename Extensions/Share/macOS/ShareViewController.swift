@@ -44,7 +44,19 @@ final class ShareViewController: NSViewController {
         let inputItems = extensionContext?.inputItems ?? []
         do {
             let payloadDirectory = try store.makePayloadDirectory(for: captureID)
-            draft.content = await ShareItemLoader.load(inputItems: inputItems, payloadDirectory: payloadDirectory)
+            var content = await ShareItemLoader.load(inputItems: inputItems, payloadDirectory: payloadDirectory)
+            // Safari's own Share shares a selection as its words alone (right-click ›
+            // Share), and a page as its link alone (the Share button): the words just
+            // selected there, as Laterwise's Safari extension noted them with their page,
+            // make either a highlight on the page, as the Laterwise button saves it.
+            if content.url == nil, content.files.isEmpty, let text = content.text {
+                content.attachPage(from: RecentSelection.take(matching: text))
+                // Still no page, and the Safari extension has never run here: how to turn it on.
+                draft.suggestsSafariExtension = content.url == nil && !SafariExtensionUse.hasBeenUsed()
+            } else if let url = content.url, content.selection == nil, content.text == nil, content.files.isEmpty {
+                content.attachSelection(RecentSelection.selected(onPage: url))
+            }
+            draft.content = content
         } catch {
             // Without the shared folder nothing can reach the app; say so rather than pretend.
             draft.error = String(localized: "Laterwise can't save right now: \(error.localizedDescription)")

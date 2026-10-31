@@ -118,6 +118,31 @@ above add what a reviewer would otherwise get stuck on:
    shopping apps without a share sheet rely on it.
 """)
 
+w("""### Before submitting
+
+- **The Privacy Policy and Support pages must be live** at
+  https://www.veloworkspaces.com/laterwise/privacy/ and …/support/ (App Review opens
+  both), and the privacy policy must say what the description says: no account, no
+  server of ours, nothing collected, saves kept on the device and in the person's own
+  iCloud.
+- **App Privacy:** *Data Not Collected*, on both platforms. True as built: the app
+  sends nothing to a server of its own, and location (for a price tag's nearby shops)
+  stays on the device.
+- **Export compliance:** both apps set `ITSAppUsesNonExemptEncryption` to NO (only
+  Apple's HTTPS), so there's no question to answer.
+- **China (ICP).** App Store Connect may ask for an ICP filing number for an app sold
+  in mainland China, unless it needs none. The review notes explain
+  why Laterwise needs none (no server, no internet information service of its own).
+  The Chinese description says so too, as asked; App Review may still ask for a
+  filing, and the line in the description can be dropped then without changing
+  anything else. If China is held up, the other storefronts aren't.
+- **The ticket test case** departs November 17, 2026. If review comes after that,
+  give a ticket for a later date.
+- **The screenshots and previews show other companies' pages** (Apple, Amazon, Best
+  Buy, Target, Taobao, JD) as the person sees them in Laterwise: that's the app's
+  real use, which App Review accepts; nothing in them claims a partnership.
+""")
+
 w("## In-App Purchases\n")
 w("""Subscription group **Laterwise Pro** (its display name localized below); the
 yearly plan has a 14-day free trial as its introductory offer. Prices as in the
@@ -208,6 +233,10 @@ Still to capture for the best set:
 - **Chinese iPhone screens** of the ticket, highlight, paper and Later list (Chinese
   now uses the iPhone Duo's outer display for three of them), and, if wanted, a
   portrait Chinese preview to go with the landscape one.
+- **Mac recordings, and a Mac App Preview from them:** saving a local PDF from Finder
+  and finding it again by a word inside (the Mac's strongest scene), saving a
+  highlight from Safari's Share and opening it at its place, a product from two shops
+  compared. One 15 to 30 second preview, 1920 × 1080.
 - **Mac windows at about 1440 × 900**: the current captures fill a 16-inch screen,
   so their text is small at App Store size. And the Chinese interface for the Mac's
   highlight and PDF screenshots, which use the English one under Chinese captions.

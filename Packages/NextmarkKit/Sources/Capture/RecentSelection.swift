@@ -21,12 +21,17 @@ public struct RecentSelection: Codable, Sendable, Equatable {
     public var title: String?
     public var quote: TextQuote
     public var selectedAt: Date
+    /// When the words stopped being selected (the page's text deselected, or the page
+    /// loaded again). The words shared alone still find them; the page shared isn't
+    /// given them any more.
+    public var clearedAt: Date?
 
-    public init(url: URL, title: String?, quote: TextQuote, selectedAt: Date = Date()) {
+    public init(url: URL, title: String?, quote: TextQuote, selectedAt: Date = Date(), clearedAt: Date? = nil) {
         self.url = url
         self.title = title
         self.quote = quote
         self.selectedAt = selectedAt
+        self.clearedAt = clearedAt
     }
 
     public static var defaultURL: URL { AppGroup.containerURL.appending(path: "recent-selection.json") }
@@ -44,15 +49,46 @@ public struct RecentSelection: Codable, Sendable, Equatable {
     /// The selection these shared words came from, if it was the last one made and it's
     /// recent; it's used once, then gone.
     public static func take(matching text: String, from file: URL = defaultURL, now: Date = Date()) -> RecentSelection? {
+        guard let recent = read(file, now: now), recent.matches(text) else { return nil }
+        try? FileManager.default.removeItem(at: file)
+        return recent
+    }
+
+    /// The words selected on this page and still selected, for the page shared with no
+    /// words (Safari's Share button on the Mac, which shares the link alone): it's saved
+    /// as a highlight there, as the Laterwise button saves it. Kept: still selected, they
+    /// may be shared again.
+    public static func selected(onPage page: URL, from file: URL = defaultURL, now: Date = Date()) -> RecentSelection? {
+        guard let recent = read(file, now: now), recent.clearedAt == nil, samePage(recent.url, page) else { return nil }
+        return recent
+    }
+
+    /// The words on this page are no longer selected (or the page loaded again).
+    public static func clear(onPage page: URL, from file: URL = defaultURL, now: Date = Date()) {
+        guard var recent = read(file, now: now), recent.clearedAt == nil, samePage(recent.url, page) else { return }
+        recent.clearedAt = now
+        try? recent.write(to: file)
+    }
+
+    private static func read(_ file: URL, now: Date) -> RecentSelection? {
         guard let data = try? Data(contentsOf: file) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         guard let recent = try? decoder.decode(RecentSelection.self, from: data),
-              now.timeIntervalSince(recent.selectedAt) < lifetime, now >= recent.selectedAt.addingTimeInterval(-60),
-              recent.matches(text)
+              now.timeIntervalSince(recent.selectedAt) < lifetime, now >= recent.selectedAt.addingTimeInterval(-60)
         else { return nil }
-        try? FileManager.default.removeItem(at: file)
         return recent
+    }
+
+    /// The same page, whatever its fragment (a highlight's "#:~:text=…").
+    static func samePage(_ a: URL, _ b: URL) -> Bool {
+        func key(_ url: URL) -> String? {
+            guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+            parts.fragment = nil
+            parts.host = parts.host?.lowercased()
+            return parts.string
+        }
+        return key(a) != nil && key(a) == key(b)
     }
 
     /// The same words, whatever spaces and line breaks each side put between them. A long
@@ -79,6 +115,15 @@ public struct RecentSelection: Codable, Sendable, Equatable {
 }
 
 extension SharedContent {
+    /// A page shared with no words (Safari's Share button on the Mac), whose words are
+    /// still selected there: a highlight on it.
+    public mutating func attachSelection(_ recent: RecentSelection?) {
+        guard let url, selection == nil, text == nil, let recent, RecentSelection.samePage(url, recent.url) else { return }
+        selection = recent.quote
+        title = title ?? recent.title
+        sourceApp = sourceApp ?? "com.apple.Safari"
+    }
+
     /// Words shared with no link, that were just selected on a page in Safari: a
     /// highlight on that page.
     public mutating func attachPage(from recent: RecentSelection?) {

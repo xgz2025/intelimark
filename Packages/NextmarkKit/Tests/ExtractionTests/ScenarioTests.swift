@@ -50,6 +50,20 @@ struct ScenarioTests {
         #expect(product.price == 39.99)
     }
 
+    /// Amazon's pages have no "og:image": the picture the page shows is the item's.
+    @Test func amazonFromSafariHasThePictureItShows() async throws {
+        let picture = "https://m.media-amazon.com/images/I/61abcDEF+gL._AC_SL1500_.jpg"
+        let extraction = try await extract(ExtractionInput(
+            kind: .link, url: URL(string: "https://www.amazon.com/dp/B0ABC12345"),
+            pageContext: page([
+                "laterwise:name": "HydroJug Ease2o 32oz", "laterwise:price": "$39.99", "laterwise:priceSource": "selector",
+                "laterwise:image": picture,
+            ])
+        ))
+        #expect(extraction.heroImageURL?.absoluteString == picture)
+        #expect(extraction.typedFields?.product?.imageURL == picture)
+    }
+
     @Test func ebayFromItsAppHasThePageDataAndDescription() async throws {
         let html = """
             <html><head><title>HydroJug ease2o 32 oz | eBay</title>

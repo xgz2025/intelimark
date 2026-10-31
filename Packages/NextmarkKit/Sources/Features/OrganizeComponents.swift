@@ -239,6 +239,52 @@ struct NewActionSheet: View {
 /// Emoji offered for new groups; any emoji can be typed instead.
 let groupEmoji = ["🧳", "🍜", "🛒", "🏠", "🎁", "📚", "💼", "🎟️", "🍳", "💡", "🎯", "🌿"]
 
+/// A group's icon: one of the emoji offered, or one typed. What's typed keeps its last
+/// emoji and nothing else (`EmojiText`): an icon isn't text.
+struct GroupEmojiPicker: View {
+    @Binding var emoji: String
+    @State private var typed = ""
+
+    var body: some View {
+        Section {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {
+                ForEach(groupEmoji, id: \.self) { candidate in
+                    Button {
+                        emoji = candidate
+                        typed = ""
+                    } label: {
+                        Text(candidate)
+                            .font(.title2)
+                            .frame(width: 40, height: 40)
+                            .background(candidate == emoji ? AnyShapeStyle(.tint.opacity(0.25)) : AnyShapeStyle(.clear), in: .circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(candidate == emoji ? .isSelected : [])
+                }
+            }
+            TextField("Emoji", text: $typed)
+                .onChange(of: typed) { _, text in
+                    let picked = EmojiText.lastEmoji(in: text) ?? ""
+                    if text != picked { typed = picked }
+                    if !picked.isEmpty {
+                        emoji = picked
+                    } else if !groupEmoji.contains(emoji) {
+                        // The typed one taken out: no icon.
+                        emoji = ""
+                    }
+                }
+        } header: {
+            Text("Icon")
+        } footer: {
+            Text("Or type one emoji.")
+        }
+        .onAppear {
+            // An icon not among those offered was typed: it's shown where it was typed.
+            if !emoji.isEmpty, !groupEmoji.contains(emoji) { typed = emoji }
+        }
+    }
+}
+
 /// A new manual group, optionally with items in it (PRD G1).
 struct NewGroupSheet: View {
     var itemIDs: [String] = []
@@ -252,22 +298,7 @@ struct NewGroupSheet: View {
         NavigationStack {
             Form {
                 TextField("Name", text: $title, prompt: Text("Kyoto trip, New desk…"))
-                Section("Icon") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {
-                        ForEach(groupEmoji, id: \.self) { candidate in
-                            Button {
-                                emoji = candidate
-                            } label: {
-                                Text(candidate)
-                                    .font(.title2)
-                                    .frame(width: 40, height: 40)
-                                    .background(candidate == emoji ? AnyShapeStyle(.tint.opacity(0.25)) : AnyShapeStyle(.clear), in: .circle)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(candidate == emoji ? .isSelected : [])
-                        }
-                    }
-                }
+                GroupEmojiPicker(emoji: $emoji)
             }
             .formStyle(.grouped)
             .navigationTitle("New Group")

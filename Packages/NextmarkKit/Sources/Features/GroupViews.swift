@@ -516,14 +516,22 @@ struct RenameGroupSheet: View {
     let group: GroupRecord
     let services: LibraryServices
     @Environment(\.dismiss) private var dismiss
-    @State private var title = ""
-    @State private var emoji = ""
+    @State private var title: String
+    @State private var emoji: String
+
+    // Set before the sheet first draws, so the icon picker starts on the group's icon.
+    init(group: GroupRecord, services: LibraryServices) {
+        self.group = group
+        self.services = services
+        _title = State(initialValue: group.displayTitle)
+        _emoji = State(initialValue: group.emoji ?? "")
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 TextField("Name", text: $title)
-                TextField("Emoji", text: $emoji)
+                GroupEmojiPicker(emoji: $emoji)
             }
             .formStyle(.grouped)
             .navigationTitle("Rename Group")
@@ -533,19 +541,15 @@ struct RenameGroupSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        let (groups, id, title, emoji) = (services.groups, group.id, title, String(emoji.prefix(2)))
+                        let (groups, id, title, emoji) = (services.groups, group.id, title, EmojiText.lastEmoji(in: emoji) ?? "")
                         performEdit { try await groups.rename(id, to: title, emoji: emoji) }
                         dismiss()
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-            .onAppear {
-                title = group.displayTitle
-                emoji = group.emoji ?? ""
-            }
         }
-        .frame(minWidth: 340, minHeight: 200)
+        .frame(minWidth: 380, minHeight: 360)
     }
 }
 

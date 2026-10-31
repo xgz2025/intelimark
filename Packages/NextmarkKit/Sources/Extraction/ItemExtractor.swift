@@ -118,9 +118,11 @@ public struct ItemExtractor: Sendable {
         if let page = input.pageContext, page.excerpt != nil || !page.jsonLD.isEmpty,
            input.url?.path().lowercased().hasSuffix(".pdf") != true {
             let tags = page.meta ?? [:]
-            // Named, without an "og:title", by the name the page shows (Amazon's).
+            // Named and pictured, without an "og:title" or "og:image", by the name and the
+            // picture the page shows (Amazon's).
+            let picture = tags["og:image"] ?? tags["laterwise:image"]
             let tagged = ProductPage.product(
-                tags: tags, title: tags["laterwise:name"], description: tags["og:description"], imageURL: tags["og:image"],
+                tags: tags, title: tags["laterwise:name"], description: tags["og:description"], imageURL: picture,
                 siteName: tags["og:site_name"]
             )
             let description = tags["description"] ?? tags["og:description"] ?? tags["twitter:description"]
@@ -131,7 +133,7 @@ public struct ItemExtractor: Sendable {
                 siteName: tags["og:site_name"],
                 language: page.language,
                 canonicalURL: page.canonicalURL,
-                heroImageURL: tags["og:image"].flatMap { URL(string: $0) },
+                heroImageURL: picture.flatMap { URL(string: $0) },
                 contentText: page.excerpt.map(PageText.withoutFurniture),
                 structured: Self.withArticle(ProductPage.withDeal(ProductPage.described(
                     ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: page.jsonLD), with: tagged), by: description

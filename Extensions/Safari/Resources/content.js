@@ -280,6 +280,55 @@ function laterwiseShownName() {
 }
 // END laterwiseShownName
 
+// BEGIN laterwiseShownImage
+// The product's picture as its page shows it, for a page whose tags name none
+// (Amazon's): Amazon's main picture in its largest size (its "data-a-dynamic-image"
+// lists them), else the largest picture near the top. ShopPage.productImage reads it
+// the same way. An absolute web address, or null.
+function laterwiseShownImage() {
+  function absolute(source) {
+    if (!source || /^data:/i.test(source)) return null;
+    try {
+      var address = new URL(source, location.href).href;
+      return /^https?:/.test(address) ? address : null;
+    } catch (error) { return null; }
+  }
+  var main = document.querySelector("#landingImage, #imgBlkFront, #main-image, img[data-a-dynamic-image]");
+  if (main) {
+    var largest = null;
+    var largestArea = 0;
+    try {
+      var sizes = JSON.parse(main.getAttribute("data-a-dynamic-image") || "null") || {};
+      for (var address in sizes) {
+        var size = sizes[address];
+        var area = size && size.length === 2 ? size[0] * size[1] : 0;
+        if (area > largestArea) {
+          largestArea = area;
+          largest = address;
+        }
+      }
+    } catch (error) {}
+    var found = absolute(main.getAttribute("data-old-hires")) || absolute(largest) || absolute(main.currentSrc || main.src);
+    if (found) return found;
+  }
+  var best = null;
+  var bestArea = 0;
+  for (var i = 0; i < document.images.length && i < 400; i++) {
+    var image = document.images[i];
+    var box = image.getBoundingClientRect();
+    if (box.top + window.scrollY > 1400 || box.width < 160 || box.height < 160) continue;
+    var shape = box.width / box.height;
+    if (shape > 2.2 || shape < 0.45) continue;
+    var source = absolute(image.currentSrc || image.src);
+    if (source && box.width * box.height > bestArea) {
+      bestArea = box.width * box.height;
+      best = source;
+    }
+  }
+  return best;
+}
+// END laterwiseShownImage
+
 (() => {
   const maxExact = 2000;
   const contextLength = 48;
@@ -340,6 +389,13 @@ function laterwiseShownName() {
       const name = laterwiseShownName();
       if (name) meta["laterwise:name"] = name;
     } catch (error) {}
+    // No picture in its tags (Amazon's pages): the one it shows.
+    if (!meta["og:image"]) {
+      try {
+        const picture = laterwiseShownImage();
+        if (picture) meta["laterwise:image"] = picture.slice(0, 1000);
+      } catch (error) {}
+    }
     try {
       const shown = laterwisePrice();
       if (shown) {
@@ -410,8 +466,13 @@ function laterwiseShownName() {
   function noteSelection() {
     const selection = window.getSelection();
     let exact = selection ? selection.toString().trim() : "";
-    if (!exact) noted = "";
-    if (!exact || exact === noted) return;
+    if (!exact) {
+      // Deselected: the page shared now (the Mac's Share button) isn't given these words.
+      if (noted) browser.runtime.sendMessage({ type: "selection", url: document.URL, cleared: true }).catch(() => {});
+      noted = "";
+      return;
+    }
+    if (exact === noted) return;
     noted = exact;
     const truncated = exact.length > maxExact;
     if (truncated) exact = exact.slice(0, maxExact).replace(/\s+\S*$/, "");
@@ -442,8 +503,13 @@ function laterwiseShownName() {
   // ran in another page, or not in time on a big shop's page). The page on screen is
   // noted, its link, title and description, for the share sheet to find: the top page
   // only, as it's shown or shown again; the latest only; never in a private window.
-  function notePage() {
-    if (window.top !== window || document.visibilityState !== "visible" || !/^https?:/i.test(document.URL)) return true;
+  // `loaded`: the page has just loaded, so nothing selected on it before still is.
+  function notePage(loaded) {
+    if (window.top !== window || !/^https?:/i.test(document.URL)) return true;
+    if (document.visibilityState !== "visible") {
+      if (loaded) browser.runtime.sendMessage({ type: "selection", url: document.URL, cleared: true }).catch(() => {});
+      return true;
+    }
     const tag = document.querySelector('meta[property="og:description"], meta[name="description"]');
     let name = null;
     try {
@@ -454,14 +520,15 @@ function laterwiseShownName() {
       url: document.URL,
       title: document.title,
       description: tag ? (tag.getAttribute("content") || "").trim().slice(0, 500) : "",
-      name: name || ""
+      name: name || "",
+      loaded: Boolean(loaded)
     }).catch(() => {});
     return Boolean(name);
   }
   if (!(browser.extension && browser.extension.inIncognitoContext)) {
     try {
       // A shop's page may draw its product's name a moment after it loads: noted again then.
-      if (!notePage() && /(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$|(^|\.)amazon\./.test(location.hostname)) {
+      if (!notePage(true) && /(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$|(^|\.)amazon\./.test(location.hostname)) {
         setTimeout(() => {
           try {
             notePage();

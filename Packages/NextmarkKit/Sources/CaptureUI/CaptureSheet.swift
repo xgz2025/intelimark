@@ -71,6 +71,15 @@ public struct CaptureSheet<Accessory: View>: View {
         self.accessory = accessory()
     }
 
+    /// How to turn on Laterwise's Safari extension, where it's done on this device.
+    private static var safariExtensionNote: LocalizedStringKey {
+        #if os(macOS)
+        "From Safari? To save the page with the words and open it at their place, turn on Laterwise in Safari › Settings › Extensions, and allow it on every website."
+        #else
+        "From Safari? To save the page with the words and open it at their place, turn on Laterwise in Settings › Apps › Safari › Extensions, and allow it on every website."
+        #endif
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             header
@@ -104,10 +113,7 @@ public struct CaptureSheet<Accessory: View>: View {
                 }
                 if draft.suggestsSafariExtension {
                     Section {
-                        Label(
-                            "From Safari? To save the page with the words and open it at their place, turn on Laterwise in Settings › Apps › Safari › Extensions, and allow it on every website.",
-                            systemImage: "safari"
-                        )
+                        Label(Self.safariExtensionNote, systemImage: "safari")
                         .labelStyle(.note)
                         .font(.caption)
                         .foregroundStyle(.secondary)

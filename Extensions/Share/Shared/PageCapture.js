@@ -335,6 +335,55 @@ function laterwiseShownName() {
 }
 // END laterwiseShownName
 
+// BEGIN laterwiseShownImage
+// The product's picture as its page shows it, for a page whose tags name none
+// (Amazon's): Amazon's main picture in its largest size (its "data-a-dynamic-image"
+// lists them), else the largest picture near the top. ShopPage.productImage reads it
+// the same way. An absolute web address, or null.
+function laterwiseShownImage() {
+  function absolute(source) {
+    if (!source || /^data:/i.test(source)) return null;
+    try {
+      var address = new URL(source, location.href).href;
+      return /^https?:/.test(address) ? address : null;
+    } catch (error) { return null; }
+  }
+  var main = document.querySelector("#landingImage, #imgBlkFront, #main-image, img[data-a-dynamic-image]");
+  if (main) {
+    var largest = null;
+    var largestArea = 0;
+    try {
+      var sizes = JSON.parse(main.getAttribute("data-a-dynamic-image") || "null") || {};
+      for (var address in sizes) {
+        var size = sizes[address];
+        var area = size && size.length === 2 ? size[0] * size[1] : 0;
+        if (area > largestArea) {
+          largestArea = area;
+          largest = address;
+        }
+      }
+    } catch (error) {}
+    var found = absolute(main.getAttribute("data-old-hires")) || absolute(largest) || absolute(main.currentSrc || main.src);
+    if (found) return found;
+  }
+  var best = null;
+  var bestArea = 0;
+  for (var i = 0; i < document.images.length && i < 400; i++) {
+    var image = document.images[i];
+    var box = image.getBoundingClientRect();
+    if (box.top + window.scrollY > 1400 || box.width < 160 || box.height < 160) continue;
+    var shape = box.width / box.height;
+    if (shape > 2.2 || shape < 0.45) continue;
+    var source = absolute(image.currentSrc || image.src);
+    if (source && box.width * box.height > bestArea) {
+      bestArea = box.width * box.height;
+      best = source;
+    }
+  }
+  return best;
+}
+// END laterwiseShownImage
+
 function nextmarkMeta() {
   var meta = {};
   NEXTMARK_META_KEYS.forEach(function (key) {
@@ -360,6 +409,13 @@ function nextmarkMeta() {
     var name = laterwiseShownName();
     if (name) meta["laterwise:name"] = name;
   } catch (error) {}
+  // No picture in its tags (Amazon's pages): the one it shows.
+  if (!meta["og:image"]) {
+    try {
+      var picture = laterwiseShownImage();
+      if (picture) meta["laterwise:image"] = picture.slice(0, 1000);
+    } catch (error) {}
+  }
   try {
     var shown = laterwisePrice();
     if (shown) {

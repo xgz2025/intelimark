@@ -53,6 +53,36 @@ struct RecentSelectionTests {
         #expect(RecentSelection.take(matching: "Attachment is a lasting bond between people.", from: file, now: now.addingTimeInterval(3600)) == nil)
     }
 
+    /// Safari's Share button on the Mac shares the page alone: the words still selected
+    /// on it make it a highlight; once deselected, or the page loaded again, they don't,
+    /// though the words shared alone still find their page.
+    @Test func thePageSharedAloneTakesTheWordsStillSelectedOnIt() throws {
+        try noted("Attachment is a lasting bond between people.")
+        let later = now.addingTimeInterval(20)
+        let found = try #require(RecentSelection.selected(onPage: URL(string: "https://example.com/essay#top")!, from: file, now: later))
+        #expect(found.quote.exact == "Attachment is a lasting bond between people.")
+        #expect(RecentSelection.selected(onPage: URL(string: "https://example.com/other")!, from: file, now: later) == nil)
+
+        var content = SharedContent(url: page)
+        content.attachSelection(found)
+        #expect(content.selection?.exact == "Attachment is a lasting bond between people.")
+        #expect(content.title == "An Essay")
+
+        RecentSelection.clear(onPage: page, from: file, now: later)
+        #expect(RecentSelection.selected(onPage: page, from: file, now: later) == nil)
+        #expect(RecentSelection.take(matching: "Attachment is a lasting bond between people.", from: file, now: later) != nil)
+    }
+
+    @Test func aPageWithWordsOfItsOwnIsNotGivenTheSelection() {
+        let recent = RecentSelection(url: page, title: "An Essay", quote: TextQuote(exact: "Attachment"))
+        var other = SharedContent(url: URL(string: "https://example.com/other")!)
+        other.attachSelection(recent)
+        #expect(other.selection == nil)
+        var quoted = SharedContent(url: page, text: "Something else")
+        quoted.attachSelection(recent)
+        #expect(quoted.selection == nil)
+    }
+
     @Test func sharedWordsBecomeAHighlightOnThePage() {
         var content = SharedContent(text: "Attachment is a lasting bond")
         let recent = RecentSelection(url: page, title: "An Essay", quote: TextQuote(exact: "Attachment is a lasting bond", prefix: "Before"))

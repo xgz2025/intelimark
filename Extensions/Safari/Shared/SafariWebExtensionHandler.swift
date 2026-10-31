@@ -38,8 +38,14 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     }
 
     /// Text just selected on a page: kept, with the page, for the share sheet to find
-    /// when Safari shares it as words alone (`RecentSelection`).
+    /// when Safari shares it as words alone, or the page as its link alone
+    /// (`RecentSelection`). `cleared`: the page's text is no longer selected.
     private func note(_ message: [String: Any]) -> Bool {
+        if message["cleared"] as? Bool == true {
+            guard let url = (message["url"] as? String).flatMap({ URL(string: $0) }) else { return false }
+            RecentSelection.clear(onPage: url)
+            return true
+        }
         let page = PageCapture(dictionary: message)
         guard let url = page.url, let scheme = url.scheme?.lowercased(), ["http", "https", "file"].contains(scheme),
               let quote = page.selection
@@ -74,6 +80,10 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         guard let url, let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme) else { return false }
         func text(_ key: String) -> String? {
             (message[key] as? String).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        // Loaded again: what was selected on it before isn't any more.
+        if message["loaded"] as? Bool == true {
+            RecentSelection.clear(onPage: url)
         }
         do {
             try RecentPage(url: url, title: text("title"), summary: text("description"), name: text("name")).write()

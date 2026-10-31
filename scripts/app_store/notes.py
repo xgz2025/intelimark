@@ -26,8 +26,8 @@ Safari shares selected text without its page link. To let Laterwise keep the pag
 PERMISSIONS (each asked only when its feature is first used, all optional)
 Notifications: reminders. Photos: Screenshot Rescue. Camera: price tags and book pages. Location: nearby shops for a price tag, only while the app is open."""
 
-MAC_SETUP = """SETUP
-None needed for the Share menu. To use the Laterwise button in Safari's toolbar, turn on the extension in Safari › Settings › Extensions › Laterwise. Quick Capture: press ⌥⌘S in any app.
+MAC_SETUP = """SETUP FOR HIGHLIGHTS
+Safari's Share (right-click › Share, or the Share button) shares selected text without its page, and a page without its selection. To save a highlight with its page, turn on Laterwise's Safari extension once: Safari › Settings › Extensions › Laterwise › on, and allow it on all websites. It also adds the Laterwise button to Safari's toolbar. Quick Capture: press ⌥⌘S in any app.
 
 PERMISSIONS (each asked only when its feature is first used, all optional)
 Notifications: reminders."""
@@ -55,8 +55,14 @@ In Safari open https://www.apple.com/shop/buy-watch/apple-watch-ultra, then {sha
 Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, Moments reminders, Briefs and unlimited smart groups."""
 
 IOS_EXTRA = """
+
 6. Save a copied link
 Copy any web link, open Laterwise: Later shows "Copied a link?" with the system Paste button. {tap} it to save the link."""
+
+MAC_EXTRA = """
+
+6. Save a PDF from Finder and find it by its words
+In Finder, Control-click any PDF › Share › Laterwise › Save. In Laterwise, search for a word from inside the PDF: the item is found by its content. Open it to see the PDF again."""
 
 CONTACT = """CONTACT
 laterwise@veloworkspaces.com"""
@@ -65,6 +71,8 @@ def notes(platform):
     parts = [COMMON_TOP, IOS_SETUP if platform == "ios" else MAC_SETUP, cases(platform)]
     if platform == "ios":
         parts[-1] += IOS_EXTRA.replace("{tap}", "Tap")
+    else:
+        parts[-1] += MAC_EXTRA
     parts.append(CONTACT)
     return "\n\n".join(parts)
 
