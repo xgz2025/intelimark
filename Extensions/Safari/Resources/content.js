@@ -368,14 +368,28 @@ function laterwiseShownImage() {
     "citation_publisher", "dc.title", "dc.creator", "dc.date", "prism.publicationname", "article:published_time", "og:article:author", "author"
   ];
 
-  function pageMeta() {
+  // A site that changes pages without loading them (dev.to's articles) may leave the
+  // head as the first page had it: its link, title tags and description are that
+  // page's. Known by the address having changed while the head hasn't.
+  function headSignature() {
+    return Array.from(document.querySelectorAll(
+      'link[rel="canonical"], meta[property="og:url"], meta[property="og:title"], meta[name="description"], meta[property="og:description"]'
+    )).map((tag) => tag.getAttribute("href") || tag.getAttribute("content") || "").join("\n");
+  }
+  const firstPage = { url: document.URL.split("#")[0], head: headSignature() };
+  function headIsStale() {
+    return firstPage.head !== "" && document.URL.split("#")[0] !== firstPage.url && headSignature() === firstPage.head;
+  }
+
+  function pageMeta(stale) {
     const meta = {};
-    for (const key of metaKeys) {
+    // A head left from another page tells nothing of this one.
+    for (const key of stale ? [] : metaKeys) {
       const tag = document.querySelector(`meta[property="${key}"], meta[name="${key}"]`);
       const value = tag && tag.getAttribute("content");
       if (value) meta[key] = value.trim().slice(0, key === "citation_abstract" ? 4000 : 1000);
     }
-    const authors = Array.from(document.querySelectorAll('meta[name="citation_author"]'))
+    const authors = stale ? [] : Array.from(document.querySelectorAll('meta[name="citation_author"]'))
       .map((tag) => (tag.getAttribute("content") || "").trim())
       .filter((name) => name);
     if (authors.length) meta["citation_authors"] = authors.slice(0, 60).join("; ").slice(0, 3000);
@@ -413,17 +427,21 @@ function laterwiseShownImage() {
     // A long selection is cut at a word; the text after the cut isn't its suffix.
     const truncated = exact.length > maxExact;
     if (truncated) exact = exact.slice(0, maxExact).replace(/\s+\S*$/, "");
-    const canonical = document.querySelector('link[rel="canonical"]');
+    const stale = headIsStale();
+    const canonical = stale ? null : document.querySelector('link[rel="canonical"]');
+    // The page's own structured data: in its body, where the head is another page's.
+    const scripts = (stale ? document.body || document.createElement("div") : document)
+      .querySelectorAll('script[type="application/ld+json"]');
     const result = {
       url: document.URL,
       title: document.title,
       lang: document.documentElement.lang || null,
       canonical: canonical ? canonical.href : null,
       excerpt: document.body ? document.body.innerText.slice(0, 4000) : null,
-      jsonLD: Array.from(document.querySelectorAll('script[type="application/ld+json"]'))
+      jsonLD: Array.from(scripts)
         .slice(0, 5)
         .map((script) => script.textContent.slice(0, 20000)),
-      meta: pageMeta()
+      meta: pageMeta(stale)
     };
     if (exact) {
       result.selection = {
@@ -526,9 +544,17 @@ function laterwiseShownImage() {
     return Boolean(name);
   }
   if (!(browser.extension && browser.extension.inIncognitoContext)) {
+    // Run on a page open before (the extension was updated or allowed since, and its
+    // button ran it now): what's selected there still is, and is noted.
+    let selectedNow = false;
+    try {
+      const selection = window.getSelection();
+      selectedNow = Boolean(selection && selection.toString().trim());
+      if (selectedNow) noteSelection();
+    } catch (error) {}
     try {
       // A shop's page may draw its product's name a moment after it loads: noted again then.
-      if (!notePage(true) && /(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$|(^|\.)amazon\./.test(location.hostname)) {
+      if (!notePage(!selectedNow) && /(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$|(^|\.)amazon\./.test(location.hostname)) {
         setTimeout(() => {
           try {
             notePage();

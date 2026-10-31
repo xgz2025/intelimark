@@ -384,14 +384,39 @@ function laterwiseShownImage() {
 }
 // END laterwiseShownImage
 
-function nextmarkMeta() {
+// A site that changes pages without loading them (dev.to's articles) may leave the
+// head as the page it loaded had it: its link, title tags and description are that
+// page's. Known when the address has changed since the page loaded and the head's own
+// address (og:url, or its canonical link) is still the one it loaded at.
+function nextmarkHeadIsStale() {
+  var entries = performance && performance.getEntriesByType ? performance.getEntriesByType("navigation") : [];
+  if (!entries.length || !entries[0].name) return false;
+  function page(address) {
+    try {
+      var link = new URL(address, document.URL);
+      return link.host.replace(/^www\./, "") + link.pathname.replace(/\/$/, "") + link.search;
+    } catch (error) {
+      return null;
+    }
+  }
+  var loaded = page(entries[0].name);
+  if (!loaded || loaded === page(document.URL)) return false;
+  var tags = [document.querySelector('meta[property="og:url"]'), document.querySelector('link[rel="canonical"]')];
+  return tags.some(function (tag) {
+    var address = tag && (tag.getAttribute("content") || tag.getAttribute("href"));
+    return Boolean(address) && page(address) === loaded;
+  });
+}
+
+function nextmarkMeta(stale) {
   var meta = {};
-  NEXTMARK_META_KEYS.forEach(function (key) {
+  // A head left from another page tells nothing of this one.
+  (stale ? [] : NEXTMARK_META_KEYS).forEach(function (key) {
     var tag = document.querySelector('meta[property="' + key + '"], meta[name="' + key + '"]');
     var value = tag && tag.getAttribute("content");
     if (value) meta[key] = value.trim().slice(0, key === "citation_abstract" ? 4000 : 1000);
   });
-  var authors = Array.prototype.map.call(document.querySelectorAll('meta[name="citation_author"]'), function (tag) {
+  var authors = Array.prototype.map.call(stale ? [] : document.querySelectorAll('meta[name="citation_author"]'), function (tag) {
     return (tag.getAttribute("content") || "").trim();
   }).filter(function (name) { return name; });
   if (authors.length) meta["citation_authors"] = authors.slice(0, 60).join("; ").slice(0, 3000);
@@ -433,7 +458,14 @@ function nextmarkCapturePage() {
   // A long selection is cut at a word; the text after the cut isn't its suffix.
   var truncated = exact.length > NEXTMARK_MAX_EXACT;
   if (truncated) exact = exact.slice(0, NEXTMARK_MAX_EXACT).replace(/\s+\S*$/, "");
-  var canonical = document.querySelector('link[rel="canonical"]');
+  var stale = false;
+  try {
+    stale = nextmarkHeadIsStale();
+  } catch (error) {}
+  var canonical = stale ? null : document.querySelector('link[rel="canonical"]');
+  // The page's own structured data: in its body, where the head is another page's.
+  var scripts = (stale ? document.body || document.createElement("div") : document)
+    .querySelectorAll('script[type="application/ld+json"]');
   var result = {
     url: document.URL,
     title: document.title,
@@ -441,9 +473,9 @@ function nextmarkCapturePage() {
     canonical: canonical ? canonical.href : null,
     excerpt: document.body ? document.body.innerText.slice(0, 4000) : null,
     jsonLD: Array.prototype.slice
-      .call(document.querySelectorAll('script[type="application/ld+json"]'), 0, 5)
+      .call(scripts, 0, 5)
       .map(function (script) { return script.textContent.slice(0, 20000); }),
-    meta: nextmarkMeta()
+    meta: nextmarkMeta(stale)
   };
   if (exact) {
     result.selection = {

@@ -96,6 +96,17 @@ public struct ItemRecord: Codable, Sendable, Identifiable, Hashable, FetchableRe
 }
 
 extension ItemRecord {
+    /// Where the page says it lives, else its own link. Not its site's front page when the
+    /// page is deeper (a site naming its home as every page's): unrelated pages would be
+    /// taken for one, and the saved link would lose the page.
+    public static func canonicalLink(_ canonical: URL?, of page: URL?) -> URL? {
+        guard let canonical else { return page }
+        guard let page else { return canonical }
+        let pageIsDeeper = page.path().count > 1 || page.query() != nil
+        let canonicalIsFront = canonical.path().count <= 1 && canonical.query() == nil
+        return pageIsDeeper && canonicalIsFront ? page : canonical
+    }
+
     /// A new inbox item from a committed capture. The item ID is the envelope ID,
     /// which makes ingestion idempotent.
     public init(envelope: CaptureEnvelope, now: Date = Date()) {
@@ -107,7 +118,7 @@ extension ItemRecord {
         surface = envelope.surface
         sourceApp = envelope.sourceApp
         capturedOn = envelope.device
-        canonicalURL = (envelope.pageContext?.canonicalURL ?? envelope.url)?.absoluteString
+        canonicalURL = Self.canonicalLink(envelope.pageContext?.canonicalURL, of: envelope.url)?.absoluteString
         contentHash = nil
 
         // A file shared on its own (no page, no link) is titled by its file name.

@@ -28,5 +28,5 @@
       "matches": ["<all_urls>"]
     }
   ],
-  "permissions": ["contextMenus", "nativeMessaging", "activeTab"]
+  "permissions": ["contextMenus", "nativeMessaging", "activeTab", "scripting"]
 }

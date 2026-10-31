@@ -94,16 +94,30 @@ async function pdfOf(url) {
   }
 }
 
+// The page as content.js reads it, with its selection; null where none can run (the
+// start page, a PDF). A page open before the extension was updated, or allowed on its
+// site, has no content.js running, or one Safari no longer answers: it's run there now,
+// as this click allows, so the words selected are still saved with it.
+async function capture(tabID) {
+  try {
+    const page = await browser.tabs.sendMessage(tabID, { type: "capture" });
+    if (page) return page;
+  } catch (error) {}
+  if (!browser.scripting) return null;
+  try {
+    await browser.scripting.executeScript({ target: { tabId: tabID }, files: ["content.js"] });
+    return (await browser.tabs.sendMessage(tabID, { type: "capture" })) || null;
+  } catch (error) {
+    return null;
+  }
+}
+
 // The page, with its selection as a highlight.
 async function savePage(tab, selectionText) {
-  let page = {};
-  let scripted = false;
-  try {
-    page = (await browser.tabs.sendMessage(tab.id, { type: "capture" })) || {};
-    scripted = true;
-  } catch (error) {
-    // Pages where content scripts can't run (e.g. the start page, a PDF): fall back to tab info.
-  }
+  const captured = await capture(tab.id);
+  // Pages where content scripts can't run: fall back to tab info.
+  const scripted = captured !== null;
+  const page = captured || {};
   const payload = Object.assign({ url: tab.url, title: tab.title }, page, { type: "save" });
   // Text selected inside a frame the content script doesn't run in.
   if (!payload.selection && selectionText) {

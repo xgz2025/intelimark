@@ -145,6 +145,34 @@ struct LibraryTests {
         #expect(try await ingestor.ingestPending() == [highlight.id.rawValue])
     }
 
+    /// Pages naming their site's front page as where they live: each is its own item, at
+    /// its own link. A page naming another of its own is known by that one.
+    @Test func aPageNamingItsSitesFrontPageKeepsItsOwnLink() async throws {
+        let front = PageContext(canonicalURL: URL(string: "https://www.example.com/"))
+        let first = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .safariExtension, url: URL(string: "https://dev.to/someone/first"), pageContext: front
+        )
+        try store.commit(first)
+        try await ingestor.ingestPending()
+        let second = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .safariExtension, url: URL(string: "https://dev.to/someone/second"), pageContext: front
+        )
+        try store.commit(second)
+        let report = try await ingestor.ingestPendingReportingFailures()
+        #expect(report.ingested == [second.id.rawValue])
+        #expect(report.alreadySaved.isEmpty)
+        let repository = ItemRepository(database: database)
+        #expect(try await repository.item(id: second.id.rawValue)?.canonicalURL == "https://dev.to/someone/second")
+
+        #expect(ItemRecord.canonicalLink(URL(string: "https://www.example.com/a"), of: URL(string: "https://dev.to/a"))
+            == URL(string: "https://www.example.com/a"))
+        #expect(ItemRecord.canonicalLink(URL(string: "https://example.com"), of: URL(string: "https://example.com/?p=12"))
+            == URL(string: "https://example.com/?p=12"))
+        #expect(ItemRecord.canonicalLink(URL(string: "https://example.com/"), of: URL(string: "https://www.example.com/"))
+            == URL(string: "https://example.com/"))
+        #expect(ItemRecord.canonicalLink(nil, of: URL(string: "https://example.com/a")) == URL(string: "https://example.com/a"))
+    }
+
     /// A scanned book page: titled by its book and page, and kept in the book's group,
     /// the same one for every page of that book.
     @Test func aBookPageIsKeptInItsBooksGroup() async throws {

@@ -137,7 +137,8 @@ public struct Ingestor: Sendable {
     /// same, said once.
     func bringBack(savedAgain envelope: CaptureEnvelope, now: Date) async throws -> AlreadySaved? {
         guard envelope.selection == nil, envelope.userNote == nil, envelope.surface != .screenshotImport else { return nil }
-        let keys = Set([envelope.url, envelope.pageContext?.canonicalURL].compactMap { Self.linkKey($0) })
+        let canonical = ItemRecord.canonicalLink(envelope.pageContext?.canonicalURL, of: envelope.url)
+        let keys = Set([envelope.url, canonical].compactMap { Self.linkKey($0) })
         let file = envelope.url == nil && envelope.payloadFiles.count == 1 ? envelope.payloadFiles.first : nil
         guard !keys.isEmpty || file?.byteSize != nil else { return nil }
         return try await database.writer.write { db -> AlreadySaved? in
