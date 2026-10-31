@@ -42,8 +42,10 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Send
             body: content.body
         ) else { return }
         #if os(iOS)
-        let target = response.targetScene
-        let scene = await MainActor.run { target?.session.persistentIdentifier }
+        // The window the tap opened: UIKit's, so read on the main thread. This method runs
+        // off it, and reading `targetScene` there ends the app ("Call must be made on main
+        // thread").
+        let scene = await MainActor.run { response.targetScene?.session.persistentIdentifier }
         #else
         let scene: String? = nil
         #endif
