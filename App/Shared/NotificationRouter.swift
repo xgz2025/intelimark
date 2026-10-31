@@ -44,8 +44,10 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Send
         #if os(iOS)
         // The window the tap opened: UIKit's, so read on the main thread. This method runs
         // off it, and reading `targetScene` there ends the app ("Call must be made on main
-        // thread").
-        let scene = await MainActor.run { response.targetScene?.session.persistentIdentifier }
+        // thread"). The response isn't marked Sendable, but nothing changes it once handed
+        // over, and only this one read happens on the main thread.
+        nonisolated(unsafe) let tapped = response
+        let scene = await MainActor.run { tapped.targetScene?.session.persistentIdentifier }
         #else
         let scene: String? = nil
         #endif
