@@ -143,6 +143,21 @@ browser.runtime.onMessage.addListener((message) => {
   browser.runtime.sendNativeMessage("application.id", message).catch(() => {});
 });
 
+// A page's saved highlights, to draw them on it, and whether it draws them at all (Pro);
+// and a selection marked in a colour on the page, saved as a highlight in it.
+browser.runtime.onMessage.addListener((message, sender) => {
+  if (!message) return;
+  if (message.type === "highlights" && isSavable(message.url)) {
+    return browser.runtime.sendNativeMessage("application.id", { type: "highlights", url: message.url })
+      .catch(() => ({ pro: false, highlights: [] }));
+  }
+  if (message.type === "mark" && message.page && message.page.selection && sender && sender.tab) {
+    const payload = Object.assign({}, message.page, { type: "save", color: message.color });
+    if (!isSavable(payload.url)) return;
+    return save(sender.tab.id, payload);
+  }
+});
+
 // A tab showing a PDF (an arXiv paper's): its link, noted on this device, since Safari on
 // iPad can share a PDF it shows with no link at all. Only PDFs, only the latest.
 function isDocument(url) {

@@ -417,7 +417,7 @@ extension ProPaywallView {
             }
         case .highlights:
             ProFeatureRow(symbol: "highlighter", title: "All your highlights together") {
-                Text("Every highlight on a page in one item, in your colors. Free keeps \(HighlightRecord.freeLimitPerPage) per page.")
+                Text("Every highlight on a page in one item, in your colors, and on the page again in Safari. Free keeps \(HighlightRecord.freeLimitPerPage) per page.")
             }
         case .briefs:
             ProFeatureRow(symbol: "doc.text.magnifyingglass", title: "Briefs") {

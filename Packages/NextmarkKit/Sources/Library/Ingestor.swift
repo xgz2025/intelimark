@@ -237,7 +237,12 @@ public struct Ingestor: Sendable {
         return try await database.writer.write { db -> HighlightOutcome? in
             guard var item = try Self.pageItem(keys: keys, db: db) else { return nil }
             let existing = try HighlightRecord.filter(Column("itemID") == item.id).fetchAll(db)
-            if existing.contains(where: { $0.hasSameWords(as: quote.exact) }) {
+            if var same = existing.first(where: { $0.hasSameWords(as: quote.exact) }) {
+                // Marked again in another colour on the page: that colour now.
+                if let color = envelope.highlightColor, HighlightRecord.storedColor(color) != same.color {
+                    same.color = HighlightRecord.storedColor(color)
+                    try same.update(db)
+                }
                 Self.resurface(&item, with: envelope, now: now)
                 try item.update(db)
                 try Self.addReminder(from: envelope, to: item.id, now: now, db: db)

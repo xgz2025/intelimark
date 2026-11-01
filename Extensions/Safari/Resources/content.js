@@ -513,6 +513,9 @@ function laterwiseShownImage() {
         try {
           noteSelection();
         } catch (error) {}
+        try {
+          updateMarkBar();
+        } catch (error) {}
       }, 400);
     });
   }
@@ -567,6 +570,225 @@ function laterwiseShownImage() {
         notePage();
       } catch (error) {}
     });
+  }
+
+  // On the page (Pro; Docs/highlights.md): the highlights saved on it drawn again, each
+  // in its colour, and a bar of colours under a selection that saves it as a highlight
+  // in the one chosen. Never in a private window; never on Free.
+  const highlightColors = {
+    yellow: "rgba(255, 204, 0, 0.42)", green: "rgba(52, 199, 89, 0.34)", blue: "rgba(10, 132, 255, 0.3)",
+    pink: "rgba(255, 45, 85, 0.28)", purple: "rgba(175, 82, 222, 0.3)"
+  };
+  const colorNames = {
+    en: { yellow: "Highlight in yellow", green: "Highlight in green", blue: "Highlight in blue", pink: "Highlight in pink", purple: "Highlight in purple" },
+    zh: { yellow: "黄色高亮", green: "绿色高亮", blue: "蓝色高亮", pink: "粉色高亮", purple: "紫色高亮" },
+    ja: { yellow: "イエローでハイライト", green: "グリーンでハイライト", blue: "ブルーでハイライト", pink: "ピンクでハイライト", purple: "パープルでハイライト" },
+    de: { yellow: "Gelb markieren", green: "Grün markieren", blue: "Blau markieren", pink: "Rosa markieren", purple: "Lila markieren" },
+    fr: { yellow: "Surligner en jaune", green: "Surligner en vert", blue: "Surligner en bleu", pink: "Surligner en rose", purple: "Surligner en violet" },
+    es: { yellow: "Resaltar en amarillo", green: "Resaltar en verde", blue: "Resaltar en azul", pink: "Resaltar en rosa", purple: "Resaltar en morado" }
+  };
+  let marksOnPage = false;
+
+  // The page's text without its spaces and line breaks, each letter with the text node and
+  // offset it's at: a highlight's words are found whatever spaces and blocks Safari put
+  // between them, in any language.
+  function letterIndex() {
+    const letters = [];
+    const nodeOf = [];
+    const offsetOf = [];
+    const nodes = [];
+    const skipped = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|INPUT|SELECT|OPTION|TEMPLATE|SVG)$/i;
+    const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent || skipped.test(parent.tagName) || parent.closest("[data-laterwise-ui]")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    for (let node = walker.nextNode(); node && letters.length < 2000000; node = walker.nextNode()) {
+      const data = node.data;
+      let added = false;
+      for (let i = 0; i < data.length; i++) {
+        if (/\s/.test(data[i])) continue;
+        if (!added) {
+          nodes.push(node);
+          added = true;
+        }
+        letters.push(data[i]);
+        nodeOf.push(nodes.length - 1);
+        offsetOf.push(i);
+      }
+    }
+    return { text: letters.join(""), nodeOf, offsetOf, nodes };
+  }
+
+  function lettersOf(text) {
+    return (text || "").replace(/\s+/g, "");
+  }
+
+  // Where a highlight's words are: the place whose letters before and after are most like
+  // the ones saved with it, else the first.
+  function findHighlight(index, highlight) {
+    const exact = lettersOf(highlight.exact);
+    if (!exact) return null;
+    const prefix = lettersOf(highlight.prefix);
+    const suffix = lettersOf(highlight.suffix);
+    let best = -1;
+    let bestScore = -1;
+    for (let at = index.text.indexOf(exact), tries = 0; at >= 0 && tries < 50; at = index.text.indexOf(exact, at + 1), tries++) {
+      let score = 0;
+      if (prefix) {
+        const before = index.text.slice(Math.max(0, at - prefix.length), at);
+        while (score < before.length && before[before.length - 1 - score] === prefix[prefix.length - 1 - score]) score++;
+      }
+      if (suffix) {
+        const after = index.text.slice(at + exact.length, at + exact.length + suffix.length);
+        let same = 0;
+        while (same < after.length && after[same] === suffix[same]) same++;
+        score += same;
+      }
+      if (score > bestScore) {
+        best = at;
+        bestScore = score;
+      }
+    }
+    return best < 0 ? null : { start: best, end: best + exact.length - 1 };
+  }
+
+  function markStyle(color) {
+    return "background-color:" + (highlightColors[color] || highlightColors.yellow) + " !important;color:inherit !important;" +
+      "border-radius:2px !important;padding:0 !important;margin:0 !important;box-shadow:none !important;";
+  }
+
+  // Wraps the letters from `start` to `end` (the index's) in marks, one per text node.
+  function wrap(index, start, end, id, color) {
+    const first = index.nodeOf[start];
+    const last = index.nodeOf[end];
+    for (let n = last; n >= first; n--) {
+      const node = index.nodes[n];
+      const from = n === first ? index.offsetOf[start] : 0;
+      const to = n === last ? index.offsetOf[end] + 1 : node.data.length;
+      if (to <= from || !node.parentNode || !/\S/.test(node.data.slice(from, to))) continue;
+      if (to < node.data.length) node.splitText(to);
+      const middle = from > 0 ? node.splitText(from) : node;
+      const mark = document.createElement("mark");
+      mark.setAttribute("data-laterwise-highlight", id);
+      mark.style.cssText = markStyle(color);
+      middle.parentNode.insertBefore(mark, middle);
+      mark.appendChild(middle);
+    }
+  }
+
+  function drawHighlights(highlights) {
+    for (const highlight of highlights || []) {
+      if (!highlight || !highlight.id || document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(highlight.id) + '"]')) continue;
+      // Made again for each: drawing one splits the text nodes the next is found in.
+      const index = letterIndex();
+      const found = findHighlight(index, highlight);
+      if (found) wrap(index, found.start, found.end, highlight.id, highlight.color);
+    }
+  }
+
+  // The bar of colours, in a shadow root so the page's styles don't reach it.
+  let markBar = null;
+  let markShown = false;
+  function makeMarkBar() {
+    const host = document.createElement("div");
+    host.setAttribute("data-laterwise-ui", "");
+    host.style.cssText = "position:absolute;z-index:2147483647;top:0;left:0;display:none;";
+    const root = host.attachShadow({ mode: "open" });
+    const bar = document.createElement("div");
+    bar.style.cssText = "display:flex;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(30,30,30,.9);" +
+      "box-shadow:0 4px 16px rgba(0,0,0,.25);-webkit-user-select:none;user-select:none;";
+    const names = colorNames[(navigator.language || "en").slice(0, 2).toLowerCase()] || colorNames.en;
+    for (const color of Object.keys(highlightColors)) {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.title = names[color];
+      dot.setAttribute("aria-label", names[color]);
+      dot.style.cssText = "width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.85);padding:0;margin:0;" +
+        "cursor:pointer;background:" + highlightColors[color].replace(/[\d.]+\)$/, "1)") + ";";
+      // On pointerdown: a tap elsewhere would end the selection before a click.
+      dot.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        markSelection(color);
+      });
+      bar.appendChild(dot);
+    }
+    root.appendChild(bar);
+    (document.body || document.documentElement).appendChild(host);
+    return host;
+  }
+
+  function hideMarkBar() {
+    if (markBar) markBar.style.display = "none";
+    markShown = false;
+  }
+
+  function updateMarkBar() {
+    if (!marksOnPage) return;
+    const selection = window.getSelection();
+    const exact = selection ? selection.toString().trim() : "";
+    if (!exact || exact.length < 2 || !selection.rangeCount) return hideMarkBar();
+    const range = selection.getRangeAt(0);
+    const container = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+      ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+    // Not in a field being typed in, nor on the bar itself.
+    if (!container || container.closest("input, textarea, [contenteditable=''], [contenteditable='true'], [data-laterwise-ui]")) {
+      return hideMarkBar();
+    }
+    const rect = range.getBoundingClientRect();
+    if (!rect.width && !rect.height) return hideMarkBar();
+    markBar = markBar || makeMarkBar();
+    markShown = true;
+    markBar.style.display = "block";
+    const width = 160;
+    const left = Math.min(Math.max(rect.left + rect.width / 2 - width / 2, 8), document.documentElement.clientWidth - width - 8);
+    markBar.style.left = left + window.scrollX + "px";
+    markBar.style.top = rect.bottom + window.scrollY + 10 + "px";
+  }
+
+  // Saves the selection as a highlight in this colour, drawn on the page at once.
+  function markSelection(color) {
+    if (!markShown) return;
+    let page;
+    try {
+      page = capturePage();
+    } catch (error) {
+      page = { url: document.URL, title: document.title };
+    }
+    if (!page.selection) return hideMarkBar();
+    browser.runtime.sendMessage({ type: "mark", color: color, page: page }).catch(() => showResult(false));
+    hideMarkBar();
+    try {
+      const quote = page.selection;
+      drawHighlights([{ id: "new-" + Date.now(), exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: color }]);
+    } catch (error) {}
+    const selection = window.getSelection();
+    if (selection) selection.removeAllRanges();
+  }
+
+  if (!(browser.extension && browser.extension.inIncognitoContext) && window.top === window && /^https?:/i.test(document.URL)) {
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") hideMarkBar();
+    });
+    window.addEventListener("resize", hideMarkBar);
+    browser.runtime.sendMessage({ type: "highlights", url: document.URL }).then((reply) => {
+      if (!reply || !reply.pro) return;
+      marksOnPage = true;
+      const highlights = reply.highlights || [];
+      if (!highlights.length) return;
+      try {
+        drawHighlights(highlights);
+      } catch (error) {}
+      // A page may draw its article a moment after it loads: what wasn't found yet, then.
+      setTimeout(() => {
+        try {
+          drawHighlights(highlights);
+        } catch (error) {}
+      }, 2500);
+    }).catch(() => {});
   }
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {

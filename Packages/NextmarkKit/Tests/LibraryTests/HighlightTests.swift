@@ -277,4 +277,48 @@ struct HighlightTests {
 
             """)
     }
+
+    /// Marked in a colour on the page (Pro): the highlight has it; the same words marked
+    /// again in another take that one.
+    @Test func aColourMarkedOnThePageIsTheHighlights() async throws {
+        var first = highlight("The first passage.")
+        first.highlightColor = "green"
+        try await save(first, keepsAll: true)
+        #expect(try await repository.highlights(forItem: first.id.rawValue).first?.color == "green")
+        var again = highlight("The first passage.", at: 10)
+        again.highlightColor = "yellow"
+        try await save(again, keepsAll: true, at: 10)
+        #expect(try await repository.highlights(forItem: first.id.rawValue).map(\.color) == [nil])
+        // Not a colour Laterwise has: none.
+        let odd = CaptureEnvelope(id: ULID(), device: "d", surface: .safariExtension, url: page, highlightColor: "red")
+        #expect(odd.highlightColor == nil)
+    }
+
+    /// What the Safari extension draws: each page's highlights, in a file for its site.
+    @Test func eachSitesHighlightsAreKeptForTheExtension() async throws {
+        let first = highlight("The first passage.")
+        try await save(first)
+        try await save(highlight("A second passage.", at: 10), at: 10)
+        let other = highlight("Elsewhere.", on: URL(string: "https://news.example.org/story"), at: 20)
+        try await save(other, at: 20)
+        let index = try #require(try await firstValue(repository.highlightIndex()))
+        #expect(index["example.com/essay"]?.map(\.exact) == ["The first passage.", "A second passage."])
+        #expect(index["news.example.org/story"]?.map(\.id) == [other.id.rawValue])
+
+        let directory = FileManager.default.temporaryDirectory.appending(path: "HighlightIndex-\(UUID().uuidString)")
+        try HighlightIndex.write(index, to: directory)
+        #expect(HighlightIndex.highlights(for: URL(string: "https://example.com/essay#top"), in: directory).count == 2)
+        #expect(HighlightIndex.highlights(for: URL(string: "https://example.com/other"), in: directory).isEmpty)
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false)).sorted()
+        #expect(names == ["example.com.json", "news.example.org.json"])
+        // A site left without highlights loses its file; Pro ended, all go.
+        try HighlightIndex.write(index.filter { $0.key.hasPrefix("example.com") }, to: directory)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false)) == ["example.com.json"])
+        HighlightIndex.clear(directory)
+        #expect(HighlightIndex.highlights(for: page, in: directory).isEmpty)
+
+        // In the Trash: not drawn.
+        try await repository.setStatus(.trashed, forItem: other.id.rawValue)
+        #expect(try await firstValue(repository.highlightIndex())?["news.example.org/story"] == nil)
+    }
 }

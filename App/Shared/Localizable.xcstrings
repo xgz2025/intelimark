@@ -10940,37 +10940,37 @@
         }
       }
     },
-    "Every highlight on a page in one item, in your colors. Free keeps %lld per page." : {
+    "Every highlight on a page in one item, in your colors, and on the page again in Safari. Free keeps %lld per page." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同一网页的所有高亮归入一个项目，并可自选颜色。免费版每页保留 %lld 处。"
+            "value" : "同一网页的所有高亮归入一个项目，可自选颜色，并在 Safari 中重新显示在网页上。免费版每页保留 %lld 处。"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同じページのハイライトを1つの項目にまとめ、好きな色に。無料版は1ページ%lld件までです。"
+            "value" : "同じページのハイライトを1つの項目にまとめ、好きな色で、Safariのページ上にも表示します。無料版は1ページ%lld件までです。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle Markierungen einer Seite in einem Objekt, in deinen Farben. Free behält %lld pro Seite."
+            "value" : "Alle Markierungen einer Seite in einem Objekt, in deinen Farben, und in Safari wieder auf der Seite. Free behält %lld pro Seite."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tous les surlignages d’une page dans un seul élément, à vos couleurs. La version gratuite en garde %lld par page."
+            "value" : "Tous les surlignages d’une page dans un seul élément, à vos couleurs, et de nouveau sur la page dans Safari. La version gratuite en garde %lld par page."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todos los resaltados de una página en un solo elemento, con tus colores. La versión gratuita mantiene %lld por página."
+            "value" : "Todos los resaltados de una página en un solo elemento, con tus colores, y de nuevo en la página en Safari. La versión gratuita mantiene %lld por página."
           }
         }
       }

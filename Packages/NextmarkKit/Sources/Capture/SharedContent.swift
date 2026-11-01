@@ -20,6 +20,8 @@ public struct SharedContent: Sendable, Equatable {
     public var page: PageContext?
     public var files: [PayloadFile]
     public var sourceApp: String?
+    /// The colour the selection was marked in, on the page (Pro).
+    public var highlightColor: String?
 
     public init(
         url: URL? = nil,
@@ -169,7 +171,8 @@ extension CaptureEnvelope {
             payloadFiles: content.files,
             userIntent: intent,
             userNote: note,
-            remindAt: remindAt
+            remindAt: remindAt,
+            highlightColor: content.highlightColor
         )
     }
 }

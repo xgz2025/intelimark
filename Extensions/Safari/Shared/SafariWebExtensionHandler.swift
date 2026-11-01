@@ -18,23 +18,36 @@ import Capture
 /// `{type: "save", …page capture…}` via `browser.runtime.sendNativeMessage`, and
 /// `{type: "selection", url, title, selection}` as text is selected, and
 /// `{type: "document", url, title}` for a tab showing a PDF, and
-/// `{type: "page", url, title, description, name}` for the page on screen.
+/// `{type: "page", url, title, description, name}` for the page on screen, and
+/// `{type: "highlights", url}` for the highlights saved on a page, to draw them (Pro).
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {
         let request = context.inputItems.first as? NSExtensionItem
         let message = request?.userInfo?[SFExtensionMessageKey] as? [String: Any] ?? [:]
         SafariExtensionUse.markUsed()
-        let saved = switch message["type"] as? String {
-        case "save": save(message)
-        case "selection": note(message)
-        case "document": noteDocument(message)
-        case "page": notePage(message)
-        default: false
+        var reply: [String: Any] = [:]
+        switch message["type"] as? String {
+        case "save": reply["ok"] = save(message)
+        case "selection": reply["ok"] = note(message)
+        case "document": reply["ok"] = noteDocument(message)
+        case "page": reply["ok"] = notePage(message)
+        case "highlights": reply = highlights(message)
+        default: reply["ok"] = false
         }
 
         let response = NSExtensionItem()
-        response.userInfo = [SFExtensionMessageKey: ["ok": saved]]
+        response.userInfo = [SFExtensionMessageKey: reply]
         context.completeRequest(returningItems: [response], completionHandler: nil)
+    }
+
+    /// The highlights saved on this page, as the app last wrote them, and whether they're
+    /// drawn, and marked on the page, at all (Pro; `HighlightIndex`).
+    private func highlights(_ message: [String: Any]) -> [String: Any] {
+        let isPro = SavedHighlights.keepsAll()
+        guard isPro, let url = (message["url"] as? String).flatMap({ URL(string: $0) }) else {
+            return ["ok": true, "pro": isPro, "highlights": [Any]()]
+        }
+        return ["ok": true, "pro": true, "highlights": HighlightIndex.highlights(for: url).map(\.dictionary)]
     }
 
     /// Text just selected on a page: kept, with the page, for the share sheet to find
@@ -101,6 +114,10 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             content.url = nil
         }
         content.sourceApp = "com.apple.Safari"
+        // Marked on the page in a colour (Pro).
+        if content.selection != nil, let color = message["color"] as? String, SavedHighlights.colors.contains(color) {
+            content.highlightColor = color
+        }
         guard !content.isEmpty else { return false }
         let id = ULID()
         let store = EnvelopeStore()

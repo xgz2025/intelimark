@@ -101,9 +101,21 @@ own highlight.
    - the notice after a pass (added, the same words, or kept apart with Upgrade to
      Pro);
    - search across highlights (`highlight_fts`, migration v7);
-   - Copy All (Pro).
-
-   Still to do: AI and vectors read only the highlight an item was saved with.
-4. On the page (Safari extension, Pro): a Mark button with colours, and saved
-   highlights drawn again on revisit (PRD C7), from a per-site index in the App
-   Group.
+   - Copy All (Pro);
+   - the AI and the item's vector read every highlight with its note. A highlight
+     added has the item understood again; a note changed or a highlight deleted
+     makes its vector again.
+4. Done. On the page (Safari extension, Pro):
+   - **Drawn again.** The app keeps each site's highlights in a file in the App Group
+     (`HighlightIndex`: `Highlights/<host>.json`, by page link key; none without Pro).
+     On load, the content script asks for its page's highlights and draws each in its
+     colour. Each is found by its letters (spaces and line breaks aside, so across
+     blocks and in any language); where its words appear more than once, the place
+     whose letters before and after are most like the ones saved with it is chosen.
+     A page that draws its article late is tried again after 2.5 seconds.
+   - **Marked.** A selection shows a bar of the five colours under it (not in a
+     field being typed in). Tapping one saves the selection as a highlight in that
+     colour (`color` on the save, `CaptureEnvelope.highlightColor`) and draws it at
+     once. The same words marked again in another colour take that one.
+   - Free sees neither: the extension's buttons, menu and Share still save
+     highlights as before.

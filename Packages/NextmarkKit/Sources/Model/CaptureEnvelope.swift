@@ -93,6 +93,8 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
     /// What the person confirmed it is as they saved it (a price tag's product, price
     /// and shop): kept as theirs, never replaced by what's read later.
     public var userFields: TypedFields?
+    /// The colour the person marked the selection in, on the page (Pro).
+    public var highlightColor: String?
 
     public init(
         id: ULID,
@@ -111,7 +113,8 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
         userGroupID: String? = nil,
         remindAt: Date? = nil,
         userTitle: String? = nil,
-        userFields: TypedFields? = nil
+        userFields: TypedFields? = nil,
+        highlightColor: String? = nil
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.id = id
@@ -131,5 +134,6 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
         self.remindAt = remindAt
         self.userTitle = userTitle
         self.userFields = userFields
+        self.highlightColor = highlightColor.flatMap { SavedHighlights.colors.contains($0) ? $0 : nil }
     }
 }

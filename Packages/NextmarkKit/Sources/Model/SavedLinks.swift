@@ -62,6 +62,8 @@ public enum SavedHighlights {
     static let keepsAllKey = "highlights.keepsAll"
     /// How many Free keeps together on one page (`HighlightRecord.freeLimitPerPage`).
     public static let freeLimitPerPage = 3
+    /// The colours a highlight can have (`HighlightColor`); the first is the default.
+    public static let colors = ["yellow", "green", "blue", "pink", "purple"]
 
     /// Each page's link key (`SavedLinks.key`), and how many highlights its item has.
     public static func write(_ counts: [String: Int], to url: URL = defaultURL) throws {
@@ -82,5 +84,85 @@ public enum SavedHighlights {
 
     public static func setKeepsAll(_ value: Bool, defaults: UserDefaults? = UserDefaults(suiteName: AppGroup.identifier)) {
         (defaults ?? .standard).set(value, forKey: keepsAllKey)
+    }
+}
+
+/// A saved highlight as Laterwise's Safari extension draws it on its page (Pro): its
+/// words with their context, and its colour.
+public struct PageHighlight: Codable, Sendable, Equatable {
+    public var id: String
+    public var exact: String
+    public var prefix: String?
+    public var suffix: String?
+    /// Nil for the default (yellow).
+    public var color: String?
+
+    public init(id: String, exact: String, prefix: String? = nil, suffix: String? = nil, color: String? = nil) {
+        self.id = id
+        self.exact = exact
+        self.prefix = prefix
+        self.suffix = suffix
+        self.color = color
+    }
+
+    public var dictionary: [String: Any] {
+        var values: [String: Any] = ["id": id, "exact": exact, "color": color ?? SavedHighlights.colors[0]]
+        if let prefix { values["prefix"] = prefix }
+        if let suffix { values["suffix"] = suffix }
+        return values
+    }
+}
+
+/// The saved highlights of each page, for the Safari extension to draw them when the page
+/// is open again (Pro; Docs/highlights.md): the app keeps a file for each site in the
+/// App Group, by the pages' link keys, and none without Pro. Only on this device.
+public enum HighlightIndex {
+    public static var defaultDirectory: URL { AppGroup.containerURL.appending(path: "Highlights", directoryHint: .isDirectory) }
+
+    /// A site's file: its host as link keys name it ("example.com").
+    static func file(forHost host: String, in directory: URL) -> URL {
+        directory.appending(path: host + ".json")
+    }
+
+    static func host(ofKey key: String) -> String? {
+        key.split(separator: "/", maxSplits: 1).first.map(String.init)
+    }
+
+    /// Every page's highlights, by link key: one file per site, sites without any removed.
+    public static func write(_ pages: [String: [PageHighlight]], to directory: URL = defaultDirectory) throws {
+        var sites: [String: [String: [PageHighlight]]] = [:]
+        for (key, highlights) in pages where !highlights.isEmpty {
+            guard let host = host(ofKey: key), host.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == ":" })
+            else { continue }
+            sites[host, default: [:]][key] = highlights
+        }
+        let manager = FileManager.default
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        for (host, pages) in sites {
+            let data = try encoder.encode(pages)
+            let file = file(forHost: host, in: directory)
+            // Unchanged sites aren't written again.
+            if (try? Data(contentsOf: file)) != data { try data.write(to: file, options: .atomic) }
+        }
+        let kept = Set(sites.keys.map { $0 + ".json" })
+        for name in (try? manager.contentsOfDirectory(atPath: directory.path(percentEncoded: false))) ?? [] where !kept.contains(name) {
+            try? manager.removeItem(at: directory.appending(path: name))
+        }
+    }
+
+    /// No highlights drawn (Pro has ended): the files go.
+    public static func clear(_ directory: URL = defaultDirectory) {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    /// The highlights saved on this page.
+    public static func highlights(for page: URL?, in directory: URL = defaultDirectory) -> [PageHighlight] {
+        guard let key = SavedLinks.key(page), let host = host(ofKey: key),
+              let data = try? Data(contentsOf: file(forHost: host, in: directory)),
+              let pages = try? JSONDecoder().decode([String: [PageHighlight]].self, from: data)
+        else { return [] }
+        return pages[key] ?? []
     }
 }

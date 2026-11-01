@@ -51,8 +51,20 @@ public struct HighlightRecord: Codable, Sendable, Identifiable, Hashable, Fetcha
         self.init(
             id: envelope.id.rawValue, itemID: itemID,
             anchor: .web(textFragmentURL: TextFragment.url(for: url, quote: quote) ?? url, quote: quote),
-            quote: quote.exact, note: envelope.userNote, createdAt: envelope.capturedAt
+            quote: quote.exact, color: Self.storedColor(envelope.highlightColor), note: envelope.userNote,
+            createdAt: envelope.capturedAt
         )
+    }
+
+    /// A colour as it's kept: nil for the default, yellow.
+    static func storedColor(_ color: String?) -> String? {
+        color == SavedHighlights.colors.first ? nil : color
+    }
+
+    /// As the Safari extension draws it on its page.
+    public var pageHighlight: PageHighlight? {
+        guard let quote = textQuote else { return nil }
+        return PageHighlight(id: id, exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: color)
     }
 
     /// The highlight's words with their context, to open the page at them.

@@ -48,6 +48,9 @@ final class AppModel {
     @ObservationIgnored private var hasLaunched = false
     @ObservationIgnored private var widgetFeed: Task<Void, Never>?
     @ObservationIgnored private var reminderWatch: Task<Void, Never>?
+    /// Keeps the highlights the Safari extension draws on their pages (Pro) current.
+    @ObservationIgnored private var highlightIndexFeed: Task<Void, Never>?
+    @ObservationIgnored private var highlightIndex: [String: [PageHighlight]] = [:]
     @ObservationIgnored private var isRescheduling = false
     @ObservationIgnored private var reschedulesAgain = false
     @ObservationIgnored private var priceWatchLoop: Task<Void, Never>?
@@ -142,6 +145,9 @@ final class AppModel {
         pro.onChange = { [weak self] _ in
             guard let self else { return }
             Task { await self.processInbox() }
+            // On the page with Pro only: drawn from now, or no more.
+            SavedHighlights.setKeepsAll(self.pro.isPro)
+            self.writeHighlightIndex()
         }
     }
 
@@ -244,6 +250,7 @@ final class AppModel {
         watchNetwork()
         watchPower()
         feedWidget()
+        feedHighlightIndex()
         watchFinishedItems()
         if watcher == nil {
             let watcher = InboxWatcher(url: store.inboxURL) { [weak self] in
@@ -290,6 +297,33 @@ final class AppModel {
             } catch {
                 // The observation ended; the widget keeps its last snapshot.
             }
+        }
+    }
+
+    /// The saved highlights of each page, for Laterwise's Safari extension to draw when the
+    /// page is open again (Pro; Docs/highlights.md): it never opens the database, it reads
+    /// these files. Rewritten as highlights change, here or on another device.
+    private func feedHighlightIndex() {
+        guard highlightIndexFeed == nil else { return }
+        let pages = repository.highlightIndex()
+        highlightIndexFeed = Task { [weak self] in
+            do {
+                for try await index in pages {
+                    guard let self else { return }
+                    self.highlightIndex = index
+                    self.writeHighlightIndex()
+                }
+            } catch {
+                // The observation ended; the files stay as last written.
+            }
+        }
+    }
+
+    private func writeHighlightIndex() {
+        if pro.isPro {
+            try? HighlightIndex.write(highlightIndex)
+        } else {
+            HighlightIndex.clear()
         }
     }
 

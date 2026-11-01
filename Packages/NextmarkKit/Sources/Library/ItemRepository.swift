@@ -81,6 +81,23 @@ public struct ItemRepository: Sendable {
     }
 
     /// Its item's vector is made again without it.
+    /// Live: every saved page's highlights, by link key, for the Safari extension to draw
+    /// (`HighlightIndex`). Not those of items in the Trash.
+    public func highlightIndex() -> AsyncThrowingStream<[String: [PageHighlight]], any Error> {
+        database.observe { db in
+            let rows = try HighlightRecord
+                .filter(sql: "itemID IN (SELECT id FROM item WHERE status NOT IN ('trashed', 'log'))")
+                .order(Column("createdAt"), Column("id"))
+                .fetchAll(db)
+            var pages: [String: [PageHighlight]] = [:]
+            for highlight in rows {
+                guard let key = SavedLinks.key(highlight.pageURL), let drawn = highlight.pageHighlight else { continue }
+                pages[key, default: []].append(drawn)
+            }
+            return pages
+        }
+    }
+
     public func deleteHighlight(_ id: String, now: Date = Date()) async throws {
         try await database.writer.write { db in
             guard let highlight = try HighlightRecord.fetchOne(db, key: id) else { return }
