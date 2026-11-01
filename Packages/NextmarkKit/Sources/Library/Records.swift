@@ -24,6 +24,8 @@ public struct ItemRecord: Codable, Sendable, Identifiable, Hashable, FetchableRe
     public var status: ItemStatus
     public var createdAt: Date
     public var updatedAt: Date
+    /// When it came back to the top of Later: a highlight added to it, or saved again.
+    public var resurfacedAt: Date?
     public var surface: CaptureSurface
     public var sourceApp: String?
     public var capturedOn: String
@@ -115,6 +117,7 @@ extension ItemRecord {
         status = .inbox
         createdAt = envelope.capturedAt
         updatedAt = now
+        resurfacedAt = nil
         surface = envelope.surface
         sourceApp = envelope.sourceApp
         capturedOn = envelope.device

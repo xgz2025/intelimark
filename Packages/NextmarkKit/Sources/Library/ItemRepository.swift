@@ -37,14 +37,22 @@ public struct ItemRepository: Sendable {
     }
 
     /// The Inbox: items in play, without the older screenshots a rescue brought in
-    /// (they have their own screen, and would bury new saves).
+    /// (they have their own screen, and would bury new saves). Newest first, an item
+    /// given a highlight or saved again counting from then.
     public func inboxItems() -> AsyncThrowingStream<[ItemRecord], any Error> {
         database.observe { db in
             try ItemRecord
                 .filter([ItemStatus.inbox.rawValue, ItemStatus.active.rawValue].contains(Column("status")))
                 .filter(!(Column("surface") == CaptureSurface.screenshotImport.rawValue && Column("status") == ItemStatus.active.rawValue))
-                .order(Column("createdAt").desc)
+                .order(sql: "COALESCE(resurfacedAt, createdAt) DESC")
                 .fetchAll(db)
+        }
+    }
+
+    /// An item's highlights, in the order they were saved (Docs/highlights.md).
+    public func highlights(forItem id: String) async throws -> [HighlightRecord] {
+        try await database.writer.read { db in
+            try HighlightRecord.filter(Column("itemID") == id).order(Column("createdAt"), Column("id")).fetchAll(db)
         }
     }
 

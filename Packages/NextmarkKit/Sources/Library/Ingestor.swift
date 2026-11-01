@@ -27,6 +27,26 @@ public struct AlreadySaved: Sendable, Equatable {
     public var isProduct: Bool
 }
 
+/// A highlight that joined the item already saved for its page (Docs/highlights.md).
+public struct AddedHighlight: Sendable, Equatable {
+    public var itemID: String
+    public var title: String
+    /// How many highlights the item has now.
+    public var count: Int
+}
+
+/// What a pass of `Ingestor` did.
+public struct IngestReport: Sendable {
+    /// The items the captures became, or joined, or refreshed.
+    public var ingested: [String] = []
+    public var alreadySaved: [AlreadySaved] = []
+    public var addedHighlights: [AddedHighlight] = []
+    /// Highlights saved as items of their own: their page already had as many as Free
+    /// keeps together.
+    public var overHighlightLimit: [String] = []
+    public var lastFailure: (any Error)?
+}
+
 public struct Ingestor: Sendable {
     public let store: EnvelopeStore
     public let database: LibraryDatabase
@@ -42,36 +62,43 @@ public struct Ingestor: Sendable {
 
     /// Ingests every committed capture, oldest first. Returns the new item IDs.
     @discardableResult
-    public func ingestPending(now: Date = Date()) async throws -> [String] {
-        try await ingestPendingReportingFailures(now: now).ingested
+    public func ingestPending(now: Date = Date(), keepsAllHighlights: Bool = false) async throws -> [String] {
+        try await ingestPendingReportingFailures(now: now, keepsAllHighlights: keepsAllHighlights).ingested
     }
 
-    /// Like `ingestPending`, and says which saves were already there and why the last
-    /// capture that couldn't be added failed.
-    public func ingestPendingReportingFailures(
-        now: Date = Date()
-    ) async throws -> (ingested: [String], alreadySaved: [AlreadySaved], lastFailure: (any Error)?) {
-        var ingested: [String] = []
-        var alreadySaved: [AlreadySaved] = []
-        var lastFailure: (any Error)?
+    /// Like `ingestPending`, and says which saves were already there, which highlights
+    /// joined their page's item, and why the last capture that couldn't be added failed.
+    /// `keepsAllHighlights` (Pro): any number of highlights on a page are kept together;
+    /// otherwise `HighlightRecord.freeLimitPerPage`.
+    public func ingestPendingReportingFailures(now: Date = Date(), keepsAllHighlights: Bool = false) async throws -> IngestReport {
+        var report = IngestReport()
         for capture in try store.committedCaptures() {
             // One capture that fails (e.g. its files can't be moved) stays in the Inbox for
             // the next pass; it doesn't hold up the others.
             do {
-                let result = try await ingest(capture, now: now)
+                let result = try await ingest(capture, keepsAllHighlights: keepsAllHighlights, now: now)
                 #if DEBUG && canImport(os)
                 // Saved while Laterwise was in the background, it waits here for the app.
                 DebugTiming.log("ingest", capture.envelope.url, after: capture.envelope.capturedAt, "after saving")
                 #endif
-                ingested.append(result.id)
-                if let again = result.alreadySaved { alreadySaved.append(again) }
+                report.ingested.append(result.id)
+                if let again = result.alreadySaved { report.alreadySaved.append(again) }
+                if let added = result.addedHighlight { report.addedHighlights.append(added) }
+                if result.isOverHighlightLimit { report.overHighlightLimit.append(result.id) }
             } catch {
                 Self.logger.error("Couldn't add capture \(capture.envelope.id.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
-                lastFailure = error
+                report.lastFailure = error
             }
         }
         try store.collectGarbage(now: now)
-        return (ingested, alreadySaved, lastFailure)
+        return report
+    }
+
+    struct Ingested {
+        var id: String
+        var alreadySaved: AlreadySaved?
+        var addedHighlight: AddedHighlight?
+        var isOverHighlightLimit = false
     }
 
     /// Saves still waiting in the Inbox after a pass: the ones that couldn't be added.
@@ -82,10 +109,9 @@ public struct Ingestor: Sendable {
         return captures.filter { now.timeIntervalSince($0.envelope.id.date) > 60 }.count
     }
 
-    /// Returns the ID of the item the capture became, or refreshed, and whether it was
-    /// already saved.
+    /// The item the capture became, joined or refreshed, and whether it was already saved.
     @discardableResult
-    func ingest(_ capture: CommittedCapture, now: Date) async throws -> (id: String, alreadySaved: AlreadySaved?) {
+    func ingest(_ capture: CommittedCapture, keepsAllHighlights: Bool = false, now: Date) async throws -> Ingested {
         let envelope = Self.droppingCompanionData(of: capture.envelope)
         if let refreshed = try await refreshProduct(with: envelope, now: now) {
             try store.discard(envelope.id)
@@ -95,11 +121,24 @@ public struct Ingestor: Sendable {
                 envelope.id.date.timeIntervalSince(item.createdAt) > 60
                     ? AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, isProduct: true) : nil
             }
-            return (refreshed, again)
+            return Ingested(id: refreshed, alreadySaved: again)
         }
         if let existing = try await bringBack(savedAgain: envelope, now: now) {
             try store.discard(envelope.id)
-            return (existing.itemID, existing)
+            return Ingested(id: existing.itemID, alreadySaved: existing)
+        }
+        var isOverLimit = false
+        switch try await addHighlight(from: envelope, keepsAll: keepsAllHighlights, now: now) {
+        case .added(let added):
+            try store.discard(envelope.id)
+            return Ingested(id: added.itemID, addedHighlight: added)
+        case .alreadyThere(let saved):
+            try store.discard(envelope.id)
+            return Ingested(id: saved.itemID, alreadySaved: saved)
+        case .overLimit:
+            isOverLimit = true
+        case .none:
+            break
         }
         var firstID: String?
         for part in Self.separateFiles(of: envelope) {
@@ -111,6 +150,12 @@ public struct Ingestor: Sendable {
                 try item.insert(db)
                 for attachment in attachments {
                     try attachment.insert(db)
+                }
+                // Saved with a highlight: its first, under the item's own ID.
+                // Its note is the item's ("Why You Saved It").
+                if part.id == envelope.id, item.anchor != nil, var highlight = HighlightRecord(envelope: part, itemID: itemID) {
+                    highlight.note = nil
+                    try highlight.insert(db)
                 }
                 var job = JobRecord(itemID: itemID, stage: .extract, notBefore: now)
                 try job.insert(db)
@@ -128,7 +173,89 @@ public struct Ingestor: Sendable {
             firstID = firstID ?? itemID
         }
         try store.discard(envelope.id)
-        return (firstID ?? envelope.id.rawValue, nil)
+        return Ingested(id: firstID ?? envelope.id.rawValue, isOverHighlightLimit: isOverLimit)
+    }
+
+    enum HighlightOutcome {
+        case added(AddedHighlight)
+        /// The same words are there already: the item comes back, as a page saved again.
+        case alreadyThere(AlreadySaved)
+        /// The page has as many as Free keeps together: saved as an item of its own.
+        case overLimit
+    }
+
+    /// A highlight on a page already saved joins that page's item, which comes back to
+    /// the top of Later (Docs/highlights.md). Nil when there's no such item, or the capture
+    /// isn't a highlight on a web page alone (a file or a group make it a save of its own).
+    func addHighlight(from envelope: CaptureEnvelope, keepsAll: Bool, now: Date) async throws -> HighlightOutcome? {
+        guard let quote = envelope.selection, let url = envelope.url, envelope.payloadFiles.isEmpty,
+              envelope.userGroupID == nil, envelope.surface != .screenshotImport,
+              let highlight = HighlightRecord(envelope: envelope, itemID: "")
+        else { return nil }
+        let canonical = ItemRecord.canonicalLink(envelope.pageContext?.canonicalURL, of: url)
+        let keys = Set([url, canonical].compactMap { Self.linkKey($0) })
+        guard !keys.isEmpty else { return nil }
+        return try await database.writer.write { db -> HighlightOutcome? in
+            guard var item = try Self.pageItem(keys: keys, db: db) else { return nil }
+            let existing = try HighlightRecord.filter(Column("itemID") == item.id).fetchAll(db)
+            if existing.contains(where: { $0.hasSameWords(as: quote.exact) }) {
+                Self.resurface(&item, with: envelope, now: now)
+                try item.update(db)
+                try Self.addReminder(from: envelope, to: item.id, now: now, db: db)
+                return .alreadyThere(AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, isProduct: false))
+            }
+            guard keepsAll || existing.count < HighlightRecord.freeLimitPerPage else { return .overLimit }
+            var added = highlight
+            added.itemID = item.id
+            try added.insert(db)
+            Self.resurface(&item, with: envelope, now: now)
+            try item.update(db)
+            try Self.addReminder(from: envelope, to: item.id, now: now, db: db)
+            return .added(AddedHighlight(itemID: item.id, title: item.card.title, count: existing.count + 1))
+        }
+    }
+
+    /// Saved again, or given a highlight: back in Later, at its top, with the intent just chosen.
+    static func resurface(_ item: inout ItemRecord, with envelope: CaptureEnvelope, now: Date) {
+        if item.status != .inbox && item.status != .active { item.status = .inbox }
+        if let intent = envelope.userIntent { item.intent = intent }
+        item.resurfacedAt = now
+        item.updatedAt = now
+    }
+
+    /// "Remind me to read it tonight", chosen as it was saved again.
+    static func addReminder(from envelope: CaptureEnvelope, to itemID: String, now: Date, db: Database) throws {
+        guard let remindAt = envelope.remindAt else { return }
+        try ActionRecord(
+            title: ReadReminder.actionTitle, dueAt: remindAt, itemID: itemID, origin: .user, remindAt: remindAt, now: now
+        ).insert(db)
+    }
+
+    /// The item saved for a page (`keys`: its link keys), by its link or the page of a
+    /// highlight on it; the one most recently brought back where there are several (each
+    /// highlight was an item of its own before). Not one in the Trash.
+    static func pageItem(keys: Set<String>, db: Database) throws -> ItemRecord? {
+        let hosts = Set(keys.compactMap { $0.split(separator: "/").first.map(String.init) })
+        guard !hosts.isEmpty else { return nil }
+        var request = ItemRecord
+            .filter(Column("status") != ItemStatus.trashed.rawValue && Column("status") != ItemStatus.log.rawValue)
+        // The site's items only: a link key's host, with "www." and "m." taken off, is in
+        // the stored link.
+        let sites = hosts.map { Column("canonicalURL").like("%\($0)%") }
+        request = request.filter(sites.joined(operator: .or))
+        return try request.fetchAll(db)
+            .filter { item in
+                let links = [item.canonicalURL.flatMap { URL(string: $0) }, pageURL(of: item.anchor)]
+                return links.contains { linkKey($0).map(keys.contains) == true }
+            }
+            .max { ($0.resurfacedAt ?? $0.createdAt) < ($1.resurfacedAt ?? $1.createdAt) }
+    }
+
+    /// The page a web highlight is on, without its text fragment.
+    static func pageURL(of anchor: SelectionAnchor?) -> URL? {
+        guard case .web(let url, _) = anchor, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        parts.fragment = nil
+        return parts.url
     }
 
     /// A link or a file saved again, with nothing new (no highlight, no note): the one
@@ -143,14 +270,9 @@ public struct Ingestor: Sendable {
         guard !keys.isEmpty || file?.byteSize != nil else { return nil }
         return try await database.writer.write { db -> AlreadySaved? in
             var found: ItemRecord?
-            if !keys.isEmpty, let host = keys.first?.split(separator: "/").first.map(String.init) {
-                found = try ItemRecord
-                    .filter(Column("status") != ItemStatus.trashed.rawValue && Column("status") != ItemStatus.log.rawValue)
-                    .filter(Column("canonicalURL").like("%\(host)%"))
-                    .fetchAll(db)
-                    .first { item in
-                        item.anchor == nil && Self.linkKey(item.canonicalURL.flatMap { URL(string: $0) }).map(keys.contains) == true
-                    }
+            if !keys.isEmpty {
+                // The page's item, with its highlights if it has any.
+                found = try Self.pageItem(keys: keys, db: db)
             } else if let file, let size = file.byteSize {
                 let name = Self.originalName(file.fileName)
                 let match = try AttachmentRecord
@@ -162,15 +284,9 @@ public struct Ingestor: Sendable {
                 }
             }
             guard var item = found else { return nil }
-            if item.status != .inbox && item.status != .active { item.status = .inbox }
-            if let intent = envelope.userIntent { item.intent = intent }
-            item.updatedAt = now
+            Self.resurface(&item, with: envelope, now: now)
             try item.update(db)
-            if let remindAt = envelope.remindAt {
-                try ActionRecord(
-                    title: ReadReminder.actionTitle, dueAt: remindAt, itemID: item.id, origin: .user, remindAt: remindAt, now: now
-                ).insert(db)
-            }
+            try Self.addReminder(from: envelope, to: item.id, now: now, db: db)
             return AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, isProduct: false)
         }
     }

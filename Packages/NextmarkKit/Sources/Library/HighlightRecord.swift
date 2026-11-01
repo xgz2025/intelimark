@@ -1,0 +1,81 @@
+//
+//  Copyright © 2026 Gaoliang Luo. All rights reserved.
+//
+//  This software and associated documentation are proprietary
+//  and confidential. Unauthorized copying, modification,
+//  distribution, or use of this software is strictly prohibited.
+//
+//  Created by Gaoliang Luo.
+//
+
+import Foundation
+import GRDB
+import Model
+import Capture
+
+/// One highlight on a saved page (Docs/highlights.md). A page's highlights are kept
+/// together on its item; the one it was saved with has the item's own ID, each one
+/// added later the ID of the capture that brought it.
+public struct HighlightRecord: Codable, Sendable, Identifiable, Hashable, FetchableRecord, PersistableRecord {
+    public static let databaseTableName = "highlight"
+
+    public var id: String
+    public var itemID: String
+    /// `.web(textFragmentURL:quote:)`: where it is on the page.
+    public var anchor: SelectionAnchor?
+    /// The words, for search.
+    public var quote: String
+    /// Nil for the default colour (Pro chooses others).
+    public var color: String?
+    public var note: String?
+    public var createdAt: Date
+
+    public init(
+        id: String, itemID: String, anchor: SelectionAnchor?, quote: String,
+        color: String? = nil, note: String? = nil, createdAt: Date
+    ) {
+        self.id = id
+        self.itemID = itemID
+        self.anchor = anchor
+        self.quote = quote
+        self.color = color
+        self.note = note
+        self.createdAt = createdAt
+    }
+
+    /// The highlight a capture brings: its words on its page, or nil for one that has none.
+    public init?(envelope: CaptureEnvelope, itemID: String) {
+        guard let quote = envelope.selection, let url = envelope.url, url.scheme == "https" || url.scheme == "http" else {
+            return nil
+        }
+        self.init(
+            id: envelope.id.rawValue, itemID: itemID,
+            anchor: .web(textFragmentURL: TextFragment.url(for: url, quote: quote) ?? url, quote: quote),
+            quote: quote.exact, note: envelope.userNote, createdAt: envelope.capturedAt
+        )
+    }
+
+    /// The highlight's words with their context, to open the page at them.
+    public var textQuote: TextQuote? {
+        if case .web(_, let quote) = anchor { return quote }
+        return nil
+    }
+
+    /// The page it's on, without the text fragment.
+    public var pageURL: URL? {
+        guard case .web(let url, _) = anchor, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        parts.fragment = nil
+        return parts.url
+    }
+
+    /// The same words, whatever spaces and line breaks were around them.
+    func hasSameWords(as words: String) -> Bool {
+        func letters(_ text: String) -> String { text.filter { !$0.isWhitespace } }
+        return letters(quote) == letters(words)
+    }
+}
+
+extension HighlightRecord {
+    /// How many highlights Free keeps together on one page; any number with Pro.
+    public static let freeLimitPerPage = 3
+}

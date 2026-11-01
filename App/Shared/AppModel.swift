@@ -523,7 +523,8 @@ final class AppModel {
         repeat {
             needsAnotherIngest = false
             do {
-                let report = try await ingestor.ingestPendingReportingFailures()
+                // Pro keeps any number of a page's highlights together (Docs/highlights.md).
+                let report = try await ingestor.ingestPendingReportingFailures(keepsAllHighlights: pro.isPro)
                 lastError = report.lastFailure?.localizedDescription
                 // Saved again: said so, at the top of the window.
                 AlreadySavedNotice.shared.announce(report.alreadySaved)

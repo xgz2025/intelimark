@@ -52,7 +52,8 @@ struct LibraryTests {
         let jobs = try await database.writer.read { db in try JobRecord.filter(Column("itemID") == first.id.rawValue).fetchCount(db) }
         #expect(jobs == 1)
 
-        // A highlight on the same page is a new save.
+        // A highlight is never taken for the product saved again: on a link of its own
+        // (no product key matching), it's a save of its own.
         let highlight = CaptureEnvelope(
             id: ULID(), device: "d", surface: .safariExtension,
             url: URL(string: "https://amazon.com/dp/B0ABC12345"), title: "Wool Coat", selection: TextQuote(exact: "100% wool")
@@ -141,8 +142,10 @@ struct LibraryTests {
             id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://example.com/essay"),
             selection: TextQuote(exact: "a line")
         )
+        // A highlight on it joins it (Docs/highlights.md).
         try store.commit(highlight)
-        #expect(try await ingestor.ingestPending() == [highlight.id.rawValue])
+        #expect(try await ingestor.ingestPending() == [first.id.rawValue])
+        #expect(try await repository.highlights(forItem: first.id.rawValue).map(\.quote) == ["a line"])
     }
 
     /// Pages naming their site's front page as where they live: each is its own item, at

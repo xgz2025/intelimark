@@ -95,7 +95,7 @@ public enum SyncCatalog {
                     "keywords", "dates", "places", "derivedVersion",
                 ]),
             ],
-            latestColumns: ["updatedAt", "lastOpenedAt"],
+            latestColumns: ["updatedAt", "lastOpenedAt", "resurfacedAt"],
             // Photos identifiers differ from device to device.
             localColumns: ["sourceAssetID"],
             sendCondition: "syncScope = 'cloud'",
@@ -120,6 +120,16 @@ public enum SyncCatalog {
             recordType: "Attachment", table: "attachment", keyColumns: ["id"],
             parents: [.init(column: "itemID", recordType: "Item")],
             userColumns: [], derivedLayers: [], latestColumns: [], localColumns: [],
+            sendCondition: "itemID IN (\(cloudItems))",
+            keepCondition: nil,
+            stampOnInsert: nil
+        ),
+        // A page's highlights (Docs/highlights.md): its words and place written once, the
+        // person's colour and note the later edit's.
+        SyncTable(
+            recordType: "Highlight", table: "highlight", keyColumns: ["id"],
+            parents: [.init(column: "itemID", recordType: "Item")],
+            userColumns: ["color", "note"], derivedLayers: [], latestColumns: [], localColumns: [],
             sendCondition: "itemID IN (\(cloudItems))",
             keepCondition: nil,
             stampOnInsert: nil

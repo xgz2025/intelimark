@@ -204,7 +204,7 @@ erDiagram
 - **User layer:** `userTitle`, `note`, `intent`, `status` (`inbox · active · done · faded · trashed`), `pinned`, `editedFields` (bitset), `lastOpenedAt`
 - **Trash:** a trashed item stays restorable for 30 days (counted from its last change), then is deleted at launch; "Delete Permanently" and "Empty Trash" do it at once. Deleting removes the row (attachments, memberships, actions and vectors cascade), its jobs and its files, and syncs as a deletion. A Photos screenshot deleted this way goes into the local `ignoredAsset` table so Screenshot Rescue doesn't import it again. An item moved to the Trash, on any device, takes its reminders with it at once (its date's and its actions'), as does an item marked Done (its date's and the reminders set for it; its other actions are still to do): the app watches for both, plans its notifications again and clears those already shown; restored or marked not done, it gets them back. Free's one reminder counts only one that still rings.
 
-**Highlight**: `itemID`, `anchor`, `quote`, `color`, `note`
+**Highlight** (synced): `itemID`, `anchor`, `quote`, `color`, `note`, `createdAt`. A page's highlights are kept together on its item; Free keeps 3 per page, Pro any number (Docs/highlights.md). `Item.resurfacedAt` brings an item given a highlight, or saved again, to the top of Later.
 
 **Attachment**: `itemID`, `role` (`original · thumbnail · archive`), `uti`, `byteSize`, `localPath`, `syncPolicy` (`always · ifEnabled · never`)
 
