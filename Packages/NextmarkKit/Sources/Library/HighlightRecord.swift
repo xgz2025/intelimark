@@ -78,4 +78,29 @@ public struct HighlightRecord: Codable, Sendable, Identifiable, Hashable, Fetcha
 extension HighlightRecord {
     /// How many highlights Free keeps together on one page; any number with Pro.
     public static let freeLimitPerPage = 3
+
+    /// The page opened at this highlight, the item's others marked too: this one first
+    /// (Safari scrolls to it), then the rest in the order they were saved.
+    public func pageLink(with others: [HighlightRecord]) -> URL? {
+        guard let page = pageURL, let quote = textQuote else { return nil }
+        // All on the same page (by its link key), whatever its address's small differences.
+        let rest = others.filter { $0.id != id }.compactMap(\.textQuote)
+        return TextFragment.url(for: page, quotes: [quote] + rest)
+    }
+
+    /// The page with all of an item's highlights marked, at the first saved.
+    public static func pageLink(for highlights: [HighlightRecord]) -> URL? {
+        highlights.first?.pageLink(with: highlights)
+    }
+}
+
+/// A highlight's colour (Pro). Nil, the default, is yellow.
+public enum HighlightColor: String, CaseIterable, Sendable {
+    case yellow, green, blue, pink, purple
+}
+
+/// How many highlights an item has and the latest one's words, for its row in Later.
+public struct HighlightSummary: Sendable, Equatable {
+    public var count: Int
+    public var latest: String
 }

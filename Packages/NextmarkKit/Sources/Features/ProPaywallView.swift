@@ -12,10 +12,11 @@ import SwiftUI
 import StoreKit
 import Store
 import Intelligence
+import Library
 
 /// What Pro adds, one line each on the paywall.
 public enum ProFeature: CaseIterable, Sendable {
-    case priceWatch, moments, briefs, smartGroups, groupPrices, addFromLater, bookScans
+    case priceWatch, moments, highlights, briefs, smartGroups, groupPrices, addFromLater, bookScans
 }
 
 /// Laterwise Pro (PRD P4): what it adds, the three ways to get it, and Restore.
@@ -413,6 +414,10 @@ extension ProPaywallView {
         case .moments:
             ProFeatureRow(symbol: "bell.badge", title: "Moments") {
                 Text("Reminders at the right time: to read, before events, before sales end.")
+            }
+        case .highlights:
+            ProFeatureRow(symbol: "highlighter", title: "All your highlights together") {
+                Text("Every highlight on a page in one item, in your colors. Free keeps \(HighlightRecord.freeLimitPerPage) per page.")
             }
         case .briefs:
             ProFeatureRow(symbol: "doc.text.magnifyingglass", title: "Briefs") {

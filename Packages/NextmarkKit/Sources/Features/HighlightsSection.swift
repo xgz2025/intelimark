@@ -1,0 +1,227 @@
+//
+//  Copyright © 2026 Gaoliang Luo. All rights reserved.
+//
+//  This software and associated documentation are proprietary
+//  and confidential. Unauthorized copying, modification,
+//  distribution, or use of this software is strictly prohibited.
+//
+//  Created by Gaoliang Luo.
+//
+
+import SwiftUI
+import Model
+import Library
+import Store
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
+
+/// An item's highlights (Docs/highlights.md): a card each, in the order they were saved,
+/// with its note. Each opens the page at itself, the others marked too.
+struct HighlightsSection: View {
+    let highlights: [HighlightRecord]
+    let services: LibraryServices
+    @Environment(ProAccess.self) private var pro: ProAccess?
+    @Environment(\.openURL) private var openURL
+    @State private var showsAll = false
+    @State private var editing: HighlightRecord?
+    @State private var showsPaywall = false
+
+    /// Cards shown before "Show All".
+    static let shownAtFirst = 5
+
+    var body: some View {
+        Section {
+            ForEach(showsAll ? highlights : Array(highlights.prefix(Self.shownAtFirst))) { highlight in
+                HStack(alignment: .top, spacing: 8) {
+                    HighlightCard(highlight: highlight)
+                    Spacer(minLength: 0)
+                    Menu {
+                        actions(for: highlight)
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
+                            .labelStyle(.iconOnly)
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.borderless)
+                    .fixedSize()
+                    .help(Text("Open, copy, note or delete this highlight"))
+                }
+                .contextMenu { actions(for: highlight) }
+                #if os(iOS)
+                .swipeActions {
+                    Button(role: .destructive) {
+                        delete(highlight)
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                }
+                #endif
+            }
+            if !showsAll, highlights.count > Self.shownAtFirst {
+                Button("Show All \(highlights.count) Highlights") { showsAll = true }
+            }
+        } header: {
+            if highlights.count > 1 { Text("Highlights") } else { Text("Highlight") }
+        }
+        .sheet(item: $editing) { highlight in
+            HighlightNoteEditor(highlight: highlight) { note in
+                Task { try? await services.items.setNote(note, forHighlight: highlight.id) }
+            }
+        }
+        .sheet(isPresented: $showsPaywall) {
+            ProPaywallView(feature: .highlights)
+        }
+    }
+
+    @ViewBuilder
+    private func actions(for highlight: HighlightRecord) -> some View {
+        if let link = highlight.pageLink(with: highlights) {
+            Button("Open at Highlight", systemImage: "safari") { openURL(link) }
+        }
+        Button("Copy", systemImage: "doc.on.doc") { Self.copy(highlight.quote) }
+        Button(highlight.note == nil ? LocalizedStringKey("Add Note…") : "Edit Note…", systemImage: "square.and.pencil") {
+            editing = highlight
+        }
+        Menu {
+            ForEach(HighlightColor.allCases, id: \.self) { color in
+                Button {
+                    if pro?.isPro == true {
+                        Task { try? await services.items.setColor(color, forHighlight: highlight.id) }
+                    } else {
+                        showsPaywall = true
+                    }
+                } label: {
+                    Label(color.title, systemImage: (highlight.color ?? HighlightColor.yellow.rawValue) == color.rawValue
+                        ? "checkmark.circle.fill" : "circle.fill")
+                }
+            }
+        } label: {
+            Label("Color", systemImage: "paintpalette")
+        }
+        Divider()
+        Button("Delete Highlight", systemImage: "trash", role: .destructive) { delete(highlight) }
+    }
+
+    private func delete(_ highlight: HighlightRecord) {
+        Task { try? await services.items.deleteHighlight(highlight.id) }
+    }
+
+    static func copy(_ text: String) {
+        #if os(iOS)
+        UIPasteboard.general.string = text
+        #elseif os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #endif
+    }
+}
+
+/// One highlight: a bar in its colour, its words, and the person's note under them.
+struct HighlightCard: View {
+    let highlight: HighlightRecord
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            RoundedRectangle(cornerRadius: 1.5)
+                .fill(HighlightColor.of(highlight).tint)
+                .frame(width: 3)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(highlight.quote)
+                    .italic()
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let note = highlight.note {
+                    Text(note)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// The note on one highlight, typed or changed.
+private struct HighlightNoteEditor: View {
+    let highlight: HighlightRecord
+    let save: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: String
+    @FocusState private var isFocused: Bool
+
+    init(highlight: HighlightRecord, save: @escaping (String) -> Void) {
+        self.highlight = highlight
+        self.save = save
+        _draft = State(initialValue: highlight.note ?? "")
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(highlight.quote)
+                        .italic()
+                        .lineLimit(4)
+                        .foregroundStyle(.secondary)
+                }
+                Section("Note") {
+                    TextField("Note", text: $draft, prompt: Text("Why it matters"), axis: .vertical)
+                        .lineLimit(3...8)
+                        .focused($isFocused)
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Note on Highlight")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        save(draft)
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear { isFocused = true }
+        }
+        #if os(macOS)
+        .frame(minWidth: 380, minHeight: 300)
+        #endif
+    }
+}
+
+extension HighlightColor {
+    static func of(_ highlight: HighlightRecord) -> HighlightColor {
+        highlight.color.flatMap(HighlightColor.init(rawValue:)) ?? .yellow
+    }
+
+    var tint: Color {
+        switch self {
+        case .yellow: .yellow
+        case .green: .green
+        case .blue: .blue
+        case .pink: .pink
+        case .purple: .purple
+        }
+    }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .yellow: "Yellow"
+        case .green: "Green"
+        case .blue: "Blue"
+        case .pink: "Pink"
+        case .purple: "Purple"
+        }
+    }
+}

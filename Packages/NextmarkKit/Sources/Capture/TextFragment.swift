@@ -37,6 +37,25 @@ public enum TextFragment {
         return URL(string: base + separator + parts.joined(separator: ","))
     }
 
+    /// One link to several quotes on a page: Safari scrolls to the first and marks every
+    /// one. It's kept under `limit` characters, the last quotes left out first.
+    public static func url(for pageURL: URL, quotes: [TextQuote], limit: Int = 8_000) -> URL? {
+        var link: String?
+        for quote in quotes {
+            guard let single = url(for: pageURL, quote: quote)?.absoluteString, let directive = single.range(of: ":~:text=") else {
+                continue
+            }
+            guard let current = link else {
+                link = single
+                continue
+            }
+            let longer = current + "&text=" + single[directive.upperBound...]
+            if longer.count > limit { break }
+            link = longer
+        }
+        return link.flatMap { URL(string: $0) }
+    }
+
     /// Words apart: the quote, or its first and last words, with the words around it.
     private static func spacedParts(_ quote: TextQuote, words: [String]) -> [String] {
         var parts: [String] = []

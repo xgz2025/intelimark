@@ -41,6 +41,7 @@ public struct RootView: View {
     @State private var laterCount = 0
     /// Products Auto Price Watch checks, for rows to mark (Pro).
     @State private var watchedIDs: Set<String> = []
+    @State private var highlightSummaries: [String: HighlightSummary] = [:]
     @State private var rowSheets = RowSheets()
     @State private var showsNewGroup = false
     @State private var showsNewNote = false
@@ -85,6 +86,7 @@ public struct RootView: View {
         .environment(\.rowSheets, rowSheets)
         .environment(\.screenshotRescue, rescue)
         .environment(\.watchedItemIDs, pro?.isPro == true ? watchedIDs : [])
+        .environment(\.highlightSummaries, highlightSummaries)
         .sheet(item: Binding(get: { rowSheets.addToGroup }, set: { rowSheets.addToGroup = $0 })) { link in
             AddToGroupSheet(itemIDs: [link.id], services: services)
         }
@@ -187,6 +189,11 @@ public struct RootView: View {
             .task {
                 for await ids in services.items.watchedProductIDs().ignoringErrors() {
                     watchedIDs = ids
+                }
+            }
+            .task {
+                for await summaries in services.items.highlightSummaries().ignoringErrors() {
+                    highlightSummaries = summaries
                 }
             }
             .recentChangeBanner(items: services.items)

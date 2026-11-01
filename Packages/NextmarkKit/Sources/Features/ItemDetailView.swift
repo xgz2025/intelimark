@@ -26,6 +26,8 @@ struct ItemDetailView: View {
     let services: LibraryServices
     @Environment(\.dismiss) private var dismiss
     @State private var item: ItemRecord?
+    /// Its highlights (Docs/highlights.md), once read.
+    @State private var highlights: [HighlightRecord] = []
     @State private var context = ItemContext()
     @State private var newAction = ""
     @State private var showsAddToGroup = false
@@ -71,6 +73,11 @@ struct ItemDetailView: View {
             }
         }
         .task(id: itemID) {
+            for await value in services.items.observeHighlights(forItem: itemID).ignoringErrors() {
+                highlights = value
+            }
+        }
+        .task(id: itemID) {
             original = await originalFile()
         }
         .task(id: itemID) {
@@ -100,9 +107,13 @@ struct ItemDetailView: View {
                 CorrectionBanner(item: item, services: services) { showsFieldsEditor = true }
             }
 
-            // An app's share text around the link ("【京东】https://… 「…」") is how it
-            // arrived, not something to read: the title already names it.
-            if let quote = item.text, !quote.isEmpty, item.anchor != nil || !(item.kind == .link && quote.contains("http")) {
+            // The page's highlights, each its own card. A mail message's quote, or text an
+            // app shared, as it came; an app's share text around a link ("【京东】https://…
+            // 「…」") is how it arrived, not something to read: the title names it.
+            if !highlights.isEmpty {
+                HighlightsSection(highlights: highlights, services: services)
+            } else if let quote = item.text, !quote.isEmpty, !item.hasWebHighlight,
+                      item.anchor != nil || !(item.kind == .link && quote.contains("http")) {
                 Section {
                     longText(quote)
                         .italic(item.anchor != nil)
@@ -563,7 +574,10 @@ struct ItemDetailView: View {
     /// Back to the thing itself: the page (at the highlight), or the saved file.
     @ViewBuilder
     private func openButtons(_ item: ItemRecord) -> some View {
-        let link = item.anchorURL ?? item.canonicalURL.flatMap { URL(string: $0) }
+        // With every highlight marked, at the first; a mail message at its place.
+        let link = HighlightRecord.pageLink(for: highlights)
+            ?? (item.hasWebHighlight ? nil : item.anchorURL)
+            ?? item.canonicalURL.flatMap { URL(string: $0) }
         let shared = [original ?? link].compactMap { $0 }
         if link != nil || original != nil {
             // One row while the labels fit, else stacked: never squeezed or cut, in any
@@ -571,7 +585,7 @@ struct ItemDetailView: View {
             ButtonRow(spacing: 10) {
                 if let link {
                     Link(destination: link) {
-                        Label(item.anchor == nil ? LocalizedStringKey("Open Page") : "Open at Highlight", systemImage: "safari")
+                        Label(highlights.count == 1 ? LocalizedStringKey("Open at Highlight") : "Open Page", systemImage: "safari")
                             .lineLimit(1)
                     }
                     .buttonStyle(.borderedProminent)
@@ -907,6 +921,13 @@ extension ItemPlace {
 }
 
 extension ItemRecord {
+    /// Saved with a highlight on a web page: its highlights are its own records, which
+    /// may since have been deleted, so they're what's shown and opened.
+    var hasWebHighlight: Bool {
+        if case .web = anchor { return true }
+        return false
+    }
+
     /// The text-fragment or message link that returns to the exact place (PRD F5).
     var anchorURL: URL? {
         switch anchor {

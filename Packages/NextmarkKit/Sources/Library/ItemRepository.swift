@@ -51,8 +51,51 @@ public struct ItemRepository: Sendable {
 
     /// An item's highlights, in the order they were saved (Docs/highlights.md).
     public func highlights(forItem id: String) async throws -> [HighlightRecord] {
-        try await database.writer.read { db in
-            try HighlightRecord.filter(Column("itemID") == id).order(Column("createdAt"), Column("id")).fetchAll(db)
+        try await database.writer.read { db in try Self.highlights(forItem: id, db: db) }
+    }
+
+    /// Live: an item's highlights, in the order they were saved.
+    public func observeHighlights(forItem id: String) -> AsyncThrowingStream<[HighlightRecord], any Error> {
+        database.observe { db in try Self.highlights(forItem: id, db: db) }
+    }
+
+    static func highlights(forItem id: String, db: Database) throws -> [HighlightRecord] {
+        try HighlightRecord.filter(Column("itemID") == id).order(Column("createdAt"), Column("id")).fetchAll(db)
+    }
+
+    /// Live: each item with two highlights or more, how many and the latest one's words.
+    public func highlightSummaries() -> AsyncThrowingStream<[String: HighlightSummary], any Error> {
+        database.observe { db in
+            var summaries: [String: HighlightSummary] = [:]
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT itemID, COUNT(*) AS count,
+                       (SELECT latest.quote FROM highlight AS latest WHERE latest.itemID = highlight.itemID
+                        ORDER BY latest.createdAt DESC, latest.id DESC LIMIT 1) AS latest
+                FROM highlight GROUP BY itemID HAVING COUNT(*) > 1
+                """)
+            for row in rows {
+                summaries[row["itemID"]] = HighlightSummary(count: row["count"], latest: row["latest"])
+            }
+            return summaries
+        }
+    }
+
+    public func deleteHighlight(_ id: String) async throws {
+        try await database.writer.write { db in _ = try HighlightRecord.deleteOne(db, key: id) }
+    }
+
+    /// The person's note on a highlight; empty removes it.
+    public func setNote(_ note: String, forHighlight id: String) async throws {
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE highlight SET note = ? WHERE id = ?", arguments: [trimmed.isEmpty ? nil : trimmed, id])
+        }
+    }
+
+    /// A highlight's colour (Pro); nil for the default.
+    public func setColor(_ color: HighlightColor?, forHighlight id: String) async throws {
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE highlight SET color = ? WHERE id = ?", arguments: [color == .yellow ? nil : color?.rawValue, id])
         }
     }
 

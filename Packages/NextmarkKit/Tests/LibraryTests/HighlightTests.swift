@@ -169,4 +169,49 @@ struct HighlightTests {
         }
         #expect(queued == [first.id.rawValue])
     }
+
+    /// One link marks every highlight; the chosen one comes first, where Safari scrolls.
+    @Test func aHighlightOpensThePageWithTheOthersMarked() async throws {
+        let first = highlight("The first passage.")
+        try await save(first)
+        try await save(highlight("A second passage.", at: 10), at: 10)
+        let highlights = try await repository.highlights(forItem: first.id.rawValue)
+        let all = try #require(HighlightRecord.pageLink(for: highlights)).absoluteString
+        #expect(all == "https://www.example.com/essay#:~:text=The%20first%20passage.&text=A%20second%20passage.")
+        let second = try #require(highlights.last?.pageLink(with: highlights)).absoluteString
+        #expect(second == "https://www.example.com/essay#:~:text=A%20second%20passage.&text=The%20first%20passage.")
+
+        // A link too long leaves the last ones out, never the chosen one.
+        let quotes = (0..<40).map { TextQuote(exact: "Passage number \($0) of many on this page.") }
+        let capped = try #require(TextFragment.url(for: page, quotes: quotes, limit: 400)).absoluteString
+        #expect(capped.count <= 400)
+        #expect(capped.contains("text=Passage%20number%200%20"))
+        #expect(!capped.contains("number%2039"))
+    }
+
+    @Test func notesColorsAndDeletingAreThePersons() async throws {
+        let first = highlight("The first passage.")
+        try await save(first)
+        let second = highlight("A second passage.", at: 10)
+        try await save(second, at: 10)
+        try await repository.setNote("  keep this  ", forHighlight: second.id.rawValue)
+        try await repository.setColor(.green, forHighlight: second.id.rawValue)
+        var highlights = try await repository.highlights(forItem: first.id.rawValue)
+        #expect(highlights.last?.note == "keep this")
+        #expect(highlights.last?.color == "green")
+        try await repository.setNote("", forHighlight: second.id.rawValue)
+        try await repository.setColor(.yellow, forHighlight: second.id.rawValue)
+        highlights = try await repository.highlights(forItem: first.id.rawValue)
+        #expect(highlights.last?.note == nil)
+        #expect(highlights.last?.color == nil)
+
+        #expect(try await firstValue(repository.highlightSummaries()) == [
+            first.id.rawValue: HighlightSummary(count: 2, latest: "A second passage."),
+        ])
+        try await repository.deleteHighlight(first.id.rawValue)
+        #expect(try await repository.highlights(forItem: first.id.rawValue).map(\.quote) == ["A second passage."])
+        #expect(try await firstValue(repository.highlightSummaries())?.isEmpty == true)
+        // The item stays, its page saved.
+        #expect(try await repository.item(id: first.id.rawValue) != nil)
+    }
 }

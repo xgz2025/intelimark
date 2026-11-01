@@ -66,12 +66,15 @@ extension ItemRecord {
 extension EnvironmentValues {
     /// Items Auto Price Watch checks; empty without Pro, so rows show no badge.
     @Entry var watchedItemIDs: Set<String> = []
+    /// Items with two highlights or more: how many, and the latest's words for their row.
+    @Entry var highlightSummaries: [String: HighlightSummary] = [:]
 }
 
 struct ItemRow: View {
     let item: ItemRecord
     @Environment(\.itemsDirectory) private var itemsDirectory
     @Environment(\.watchedItemIDs) private var watchedItemIDs
+    @Environment(\.highlightSummaries) private var highlightSummaries
 
     var body: some View {
         let card = item.card
@@ -156,7 +159,14 @@ struct ItemRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 }
-                if let snippet = card.snippet {
+                // A page with several highlights: the latest one's words.
+                if let latest = highlightSummaries[item.id]?.latest {
+                    Text("“\(latest)”")
+                        .font(.subheadline)
+                        .italic()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                } else if let snippet = card.snippet {
                     Text(snippet)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -165,6 +175,12 @@ struct ItemRow: View {
                 HStack(spacing: 8) {
                     Text("Saved \(Self.savedTime(item.createdAt))")
                         .foregroundStyle(.tertiary)
+                    if let count = highlightSummaries[item.id]?.count {
+                        Label("\(count) highlights", systemImage: "highlighter")
+                            .labelStyle(BylineLabelStyle())
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.secondary)
+                    }
                     if watchedItemIDs.contains(item.id) {
                         Label("Watching", systemImage: "eye")
                             .labelStyle(BylineLabelStyle())
