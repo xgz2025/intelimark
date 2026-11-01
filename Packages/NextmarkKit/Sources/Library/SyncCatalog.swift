@@ -226,10 +226,15 @@ extension SyncCatalog {
             t.column("value", .blob).notNull()
         }
 
-        for table in tables {
+        for table in tables where !laterTables.contains(table.table) {
             try createTriggers(for: table, columns: db.columns(in: table.table).map(\.name), in: db)
         }
     }
+
+    /// Tables that began to sync in a later migration, which makes their triggers. Made
+    /// here too, v1 would make a schema other than the one devices have, and debug builds
+    /// erase a database whose migrations no longer make its schema.
+    static let laterTables: Set<String> = ["highlight"]
 
     /// After a migration adds a column to a synced table: its triggers are made again
     /// with the new column list.
