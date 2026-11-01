@@ -30,7 +30,7 @@ struct TokenBudgetTests {
 
 struct DateFinderTests {
     @Test func detectsDatesAndWhetherATimeWasGiven() throws {
-        let matches = DateFinder.matches(in: "Doors open Nov 21, 2026 at 7:30 PM. Refunds until November 1, 2026.")
+        let matches = DateFinder.matches(in: "Doors open Nov 21, 2030 at 7:30 PM. Refunds until November 1, 2030.")
         #expect(matches.count == 2)
         #expect(matches.first?.hasTime == true)
         #expect(matches.first?.isUntil == false)
@@ -39,12 +39,13 @@ struct DateFinderTests {
 
     @Test func openEndedRangesResolveToTheirEnd() throws {
         // NSDataDetector returns "until …" as a range starting now; the named date is its end.
+        // A date years ahead: one that's today or past is no range.
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
-        let match = try #require(DateFinder.matches(in: "Refunds until November 1, 2026.").first)
+        let match = try #require(DateFinder.matches(in: "Refunds until November 1, 2030.").first)
         let parts = calendar.dateComponents([.year, .month, .day], from: match.date)
         #expect(match.isUntil)
-        #expect([parts.year, parts.month, parts.day] == [2026, 11, 1])
+        #expect([parts.year, parts.month, parts.day] == [2030, 11, 1])
     }
 
     @Test func openEndedStartsAreNowOrNoonToday() throws {

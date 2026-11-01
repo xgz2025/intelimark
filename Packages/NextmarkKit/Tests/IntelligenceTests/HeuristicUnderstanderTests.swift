@@ -59,12 +59,13 @@ struct HeuristicUnderstanderTests {
         #expect(prompt.contains("Item type: photo or screenshot"))
     }
 
+    /// Years ahead, so the sale is still to come whenever the tests run.
     @Test func findsUpcomingDatesButNotPastOnes() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
-        let saved = calendar.date(from: DateComponents(year: 2026, month: 10, day: 9, hour: 9))!
+        let saved = calendar.date(from: DateComponents(year: 2030, month: 10, day: 9, hour: 9))!
         let input = UnderstandingInput(
-            text: "Published January 2, 2020. The sale ends October 31, 2026 at 11:59 PM.",
+            text: "Published January 2, 2020. The sale ends October 31, 2030 at 11:59 PM.",
             capturedAt: saved
         )
         let dates = HeuristicUnderstander.dates(for: input)
@@ -72,7 +73,7 @@ struct HeuristicUnderstanderTests {
         let date = try #require(dates.first, "detector matches: \(detected)")
         #expect(dates.count == 1, "detector matches: \(detected)")
         let parts = calendar.dateComponents([.year, .month, .day], from: date.date)
-        #expect([parts.year, parts.month, parts.day] == [2026, 10, 31], "detector matches: \(detected)")
+        #expect([parts.year, parts.month, parts.day] == [2030, 10, 31], "detector matches: \(detected)")
         #expect(date.hasTime)
         #expect(date.role == .deadline)    // "ends …" is a deadline
         #expect(date.source == .detector)
