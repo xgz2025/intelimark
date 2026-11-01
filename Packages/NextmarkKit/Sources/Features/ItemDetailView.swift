@@ -28,6 +28,8 @@ struct ItemDetailView: View {
     @State private var item: ItemRecord?
     /// Its highlights (Docs/highlights.md), once read.
     @State private var highlights: [HighlightRecord] = []
+    @State private var editingHighlight: HighlightRecord?
+    @State private var showsHighlightPaywall = false
     @State private var context = ItemContext()
     @State private var newAction = ""
     @State private var showsAddToGroup = false
@@ -111,7 +113,10 @@ struct ItemDetailView: View {
             // app shared, as it came; an app's share text around a link ("【京东】https://…
             // 「…」") is how it arrived, not something to read: the title names it.
             if !highlights.isEmpty {
-                HighlightsSection(item: item, highlights: highlights, services: services)
+                HighlightsSection(
+                    item: item, highlights: highlights, services: services,
+                    editing: $editingHighlight, showsPaywall: $showsHighlightPaywall
+                )
             } else if let quote = item.text, !quote.isEmpty, !item.hasWebHighlight,
                       item.anchor != nil || !(item.kind == .link && quote.contains("http")) {
                 Section {
@@ -251,6 +256,7 @@ struct ItemDetailView: View {
         .sheet(isPresented: $showsPassage) {
             PassageSheet(item: item, groups: context.groups, services: services)
         }
+        .highlightSheets(editing: $editingHighlight, showsPaywall: $showsHighlightPaywall, services: services)
         .readReminderSheets(
             itemID: item.id, title: Self.isToRead(item) ? ReadReminder.actionTitle : String(localized: "Come back to it"),
             services: services, isPresented: $showsReminder, showsPaywall: $showsReminderPaywall

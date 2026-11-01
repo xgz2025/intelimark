@@ -389,4 +389,26 @@ struct PipelineTests {
         #expect(Array(lines.prefix(5)) == ["Aeron Chair", "for the new desk", "An office chair.", "Twelve-year warranty", "chair, office"])
         #expect(lines.last?.count == 1_000)
     }
+
+    /// Every highlight of a page, with its note, is what the AI reads and what its vector
+    /// stands for (Docs/highlights.md).
+    @Test func allOfAPagesHighlightsAreUnderstoodAndEmbedded() throws {
+        let envelope = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .safariExtension, url: URL(string: "https://example.com/essay"),
+            title: "An Essay", selection: TextQuote(exact: "The first passage.")
+        )
+        var item = ItemRecord(envelope: envelope)
+        item.contentText = "The whole essay."
+        let highlights = [
+            HighlightRecord(id: envelope.id.rawValue, itemID: item.id, anchor: nil, quote: "The first passage.", createdAt: Date()),
+            HighlightRecord(id: "b", itemID: item.id, anchor: nil, quote: "A second passage.", note: "why it matters", createdAt: Date()),
+        ]
+        let input = PipelineRunner.understandingInput(for: item, highlights: highlights)
+        #expect(input.text == "The whole essay.")
+        #expect(input.highlight == "The first passage.\n\nA second passage.\nwhy it matters")
+        let text = PipelineRunner.embeddingText(for: item, highlights: highlights)
+        #expect(text.contains("A second passage.\nwhy it matters"))
+        // Without highlight records, the text it was saved with.
+        #expect(PipelineRunner.understandingInput(for: item).highlight == "The first passage.")
+    }
 }

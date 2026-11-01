@@ -249,6 +249,8 @@ public struct Ingestor: Sendable {
             try added.insert(db)
             Self.resurface(&item, with: envelope, now: now)
             try item.update(db)
+            // Understood again with it (its vector after), unless that's on its way.
+            try ItemRepository.queue(.understand, forItem: item.id, now: now, db: db)
             try Self.addReminder(from: envelope, to: item.id, now: now, db: db)
             return .added(AddedHighlight(itemID: item.id, title: item.card.title, count: existing.count + 1))
         }

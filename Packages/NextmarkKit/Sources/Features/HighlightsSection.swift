@@ -19,16 +19,18 @@ import AppKit
 #endif
 
 /// An item's highlights (Docs/highlights.md): a card each, in the order they were saved,
-/// with its note. Each opens the page at itself, the others marked too.
+/// with its note. Each opens the page at itself, the others marked too. The note editor
+/// and the paywall are the item screen's (`highlightSheets`): presented from a list's
+/// row, a sheet comes back each time the list redraws it as it closes.
 struct HighlightsSection: View {
     let item: ItemRecord
     let highlights: [HighlightRecord]
     let services: LibraryServices
+    @Binding var editing: HighlightRecord?
+    @Binding var showsPaywall: Bool
     @Environment(ProAccess.self) private var pro: ProAccess?
     @Environment(\.openURL) private var openURL
     @State private var showsAll = false
-    @State private var editing: HighlightRecord?
-    @State private var showsPaywall = false
 
     /// Cards shown before "Show All".
     static let shownAtFirst = 5
@@ -77,14 +79,6 @@ struct HighlightsSection: View {
         } header: {
             if highlights.count > 1 { Text("Highlights") } else { Text("Highlight") }
         }
-        .sheet(item: $editing) { highlight in
-            HighlightNoteEditor(highlight: highlight) { note in
-                Task { try? await services.items.setNote(note, forHighlight: highlight.id) }
-            }
-        }
-        .sheet(isPresented: $showsPaywall) {
-            ProPaywallView(feature: .highlights)
-        }
     }
 
     @ViewBuilder
@@ -127,6 +121,21 @@ struct HighlightsSection: View {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
         #endif
+    }
+}
+
+extension View {
+    /// The highlight note editor and the highlights paywall, for `HighlightsSection`.
+    /// Attached outside the list.
+    func highlightSheets(editing: Binding<HighlightRecord?>, showsPaywall: Binding<Bool>, services: LibraryServices) -> some View {
+        sheet(item: editing) { highlight in
+            HighlightNoteEditor(highlight: highlight) { note in
+                Task { try? await services.items.setNote(note, forHighlight: highlight.id) }
+            }
+        }
+        .sheet(isPresented: showsPaywall) {
+            ProPaywallView(feature: .highlights)
+        }
     }
 }
 

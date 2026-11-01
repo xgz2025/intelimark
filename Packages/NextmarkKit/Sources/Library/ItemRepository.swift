@@ -80,16 +80,35 @@ public struct ItemRepository: Sendable {
         }
     }
 
-    public func deleteHighlight(_ id: String) async throws {
-        try await database.writer.write { db in _ = try HighlightRecord.deleteOne(db, key: id) }
+    /// Its item's vector is made again without it.
+    public func deleteHighlight(_ id: String, now: Date = Date()) async throws {
+        try await database.writer.write { db in
+            guard let highlight = try HighlightRecord.fetchOne(db, key: id) else { return }
+            try highlight.delete(db)
+            try Self.queue(.embed, forItem: highlight.itemID, now: now, db: db)
+        }
     }
 
-    /// The person's note on a highlight; empty removes it.
-    public func setNote(_ note: String, forHighlight id: String) async throws {
+    /// The person's note on a highlight; empty removes it. Its item's vector is made again.
+    public func setNote(_ note: String, forHighlight id: String, now: Date = Date()) async throws {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         try await database.writer.write { db in
-            try db.execute(sql: "UPDATE highlight SET note = ? WHERE id = ?", arguments: [trimmed.isEmpty ? nil : trimmed, id])
+            guard var highlight = try HighlightRecord.fetchOne(db, key: id) else { return }
+            highlight.note = trimmed.isEmpty ? nil : trimmed
+            try highlight.update(db)
+            try Self.queue(.embed, forItem: highlight.itemID, now: now, db: db)
         }
+    }
+
+    /// A stage for an item, unless it, or a stage before it, is already waiting: those
+    /// run this one after them.
+    static func queue(_ stage: PipelineStage, forItem id: String, now: Date, db: Database) throws {
+        let waiting = try JobRecord
+            .filter(Column("itemID") == id && Column("stage") <= stage.rawValue)
+            .fetchCount(db)
+        guard waiting == 0 else { return }
+        var job = JobRecord(itemID: id, stage: stage, notBefore: now)
+        try job.insert(db)
     }
 
     /// A highlight's colour (Pro); nil for the default.

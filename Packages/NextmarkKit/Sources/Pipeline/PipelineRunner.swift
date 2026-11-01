@@ -311,12 +311,15 @@ public actor PipelineRunner {
         return queued
     }
 
-    static func understandingInput(for item: ItemRecord) -> UnderstandingInput {
+    /// `highlights`: the item's highlights (Docs/highlights.md), which stand for its one
+    /// saved text when there are any.
+    static func understandingInput(for item: ItemRecord, highlights: [HighlightRecord] = []) -> UnderstandingInput {
         let pageText = item.contentText ?? item.pageContext?.excerpt
+        let highlighted = highlightText(highlights, limit: 1_500) ?? item.text
         return UnderstandingInput(
             title: item.userTitle ?? item.sourceTitle,
-            text: pageText ?? item.text,
-            highlight: pageText == nil ? nil : item.text,
+            text: pageText ?? highlighted,
+            highlight: pageText == nil ? nil : highlighted,
             url: item.canonicalURL.flatMap { URL(string: $0) },
             note: item.note,
             ocrText: item.ocrText,
@@ -328,7 +331,7 @@ public actor PipelineRunner {
 
     /// What an item's vector stands for, most telling parts first; the embedder cuts
     /// the end off if it's too long. User words (title, note) come before derived ones.
-    static func embeddingText(for item: ItemRecord) -> String {
+    static func embeddingText(for item: ItemRecord, highlights: [HighlightRecord] = []) -> String {
         var parts: [String] = []
         func add(_ text: String?, limit: Int = 600) {
             guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
@@ -337,13 +340,24 @@ public actor PipelineRunner {
         add(item.userTitle ?? item.aiTitle ?? item.sourceTitle)
         add(item.note)
         add(item.summary)
-        add(item.text)                    // the highlight, or the saved text
+        // The highlights and their notes, or the saved text.
+        add(highlightText(highlights, limit: 1_000) ?? item.text, limit: 1_000)
         add(item.imageDescription)
         add(item.keywords.joined(separator: ", "))
         add(item.siteName)
         add(item.ocrText, limit: 400)
         add(item.contentText, limit: 1_000)
         return parts.joined(separator: "\n")
+    }
+
+    /// An item's highlights, each with its note, newest last, cut to `limit` characters;
+    /// nil without any.
+    static func highlightText(_ highlights: [HighlightRecord], limit: Int) -> String? {
+        guard !highlights.isEmpty else { return nil }
+        let text = highlights.map { highlight in
+            [highlight.quote, highlight.note].compactMap { $0 }.joined(separator: "\n")
+        }.joined(separator: "\n\n")
+        return String(text.prefix(limit))
     }
 
     private func run(_ job: JobRecord, now: Date) async throws {
@@ -447,7 +461,8 @@ public actor PipelineRunner {
             let understanding: Understanding
             var declined = false
             do {
-                understanding = try await understander.understand(Self.understandingInput(for: item))
+                let highlights = (try? await repository.highlights(forItem: job.itemID)) ?? []
+                understanding = try await understander.understand(Self.understandingInput(for: item, highlights: highlights))
             } catch let failure as ModelFailure<Understanding> {
                 switch failure {
                 case .temporary(let fallback):
@@ -477,7 +492,7 @@ public actor PipelineRunner {
             let embedStarted = ContinuousClock.now
             defer { DebugTiming.log("embed", item.canonicalURL.flatMap { URL(string: $0) }, since: embedStarted) }
             #endif
-            let text = Self.embeddingText(for: item)
+            let text = Self.embeddingText(for: item, highlights: (try? await repository.highlights(forItem: job.itemID)) ?? [])
             guard !text.isEmpty else {
                 try? await repository.database.recordModelSkip(.embed, subjectID: job.itemID)
                 return
