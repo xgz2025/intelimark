@@ -59,6 +59,10 @@ public struct ActionRepository: Sendable {
         }
     }
 
+    public func action(id: String) async throws -> ActionRecord? {
+        try await database.writer.read { db in try ActionRecord.fetchOne(db, key: id) }
+    }
+
     /// A reminder to come back to an item at `date`.
     @discardableResult
     public func remind(itemID: String, at date: Date, title: String = ReadReminder.actionTitle, now: Date = Date()) async throws -> String {

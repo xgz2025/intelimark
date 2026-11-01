@@ -563,7 +563,7 @@ flowchart LR
   notifications per app; the planner keeps the nearest 40 and recomputes as
   they fire. Moment notifications have stable identifiers (`moment.<reason>.<id>`),
   so a reschedule replaces rather than duplicates them; snoozed ones are kept.
-- **Answers:** Open (goes to the item, group, Next Actions or the review),
+- **Answers:** Open (goes to the item, group, Next Actions or the review; an action's reminder opens the item or group it's for, and Next Actions when it's for neither or its item is in the Trash),
   Mark as Done (action, item or group), Remind Me Tomorrow (9:00 the next day)
   and Not Interested; swiping a notification away counts as dismissed. Each
   answer is written to the local `notificationLedger`.

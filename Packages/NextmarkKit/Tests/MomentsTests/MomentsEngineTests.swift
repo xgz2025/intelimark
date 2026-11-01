@@ -183,6 +183,26 @@ struct MomentsEngineTests {
         #expect(try await engine.handle(open(.review), now: clock.now) == .weeklyReview)
     }
 
+    /// A reminder set for an item opens the item; one for a group, the group; one whose
+    /// item is in the Trash, or on its own, Next Actions.
+    @Test func openingAnActionsReminderLeadsToWhatItIsFor() async throws {
+        let actions = ActionRepository(database: database)
+        let paper = item("A paper", createdAt: clock.now)
+        let gone = item("Gone", status: .trashed, createdAt: clock.now)
+        try await insert(paper)
+        try await insert(gone)
+        let groupID = try await GroupRepository(database: database).createGroup(title: "Trip", now: clock.now)
+        let read = try await actions.remind(itemID: paper.id, at: clock.date(12, 20), now: clock.now)
+        let trashed = try await actions.remind(itemID: gone.id, at: clock.date(12, 20), now: clock.now)
+        let pack = try await actions.add(title: "Pack", dueAt: clock.date(12), groupID: groupID, now: clock.now)
+        let errand = try await actions.add(title: "Errand", dueAt: clock.date(12), now: clock.now)
+        let open = { (id: String) in MomentResponse(action: .open, reason: .actionDue, targetID: id, targetKind: .action) }
+        #expect(try await engine.handle(open(read), now: clock.now) == .item(paper.id))
+        #expect(try await engine.handle(open(pack), now: clock.now) == .group(groupID))
+        #expect(try await engine.handle(open(trashed), now: clock.now) == .nextActions)
+        #expect(try await engine.handle(open(errand), now: clock.now) == .nextActions)
+    }
+
     @Test func responsesAreReadFromNotifications() {
         let moment = MomentCandidate(targetID: "abc", targetKind: .item, fireDate: clock.now, reason: .deadline, title: "T", body: "B")
         let userInfo: [AnyHashable: Any] = MomentResponse.userInfo(for: moment)

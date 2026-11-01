@@ -138,7 +138,7 @@ public struct MomentsEngine: Sendable {
         switch response.action {
         case .open:
             outcome = .opened
-            destination = Self.destination(for: response)
+            destination = try await destination(for: response)
         case .done:
             outcome = .done
             switch response.targetKind {
@@ -162,6 +162,20 @@ public struct MomentsEngine: Sendable {
         }
         try await ledger.record(reason: response.reason.rawValue, targetID: response.targetID, outcome: outcome, now: now)
         return destination
+    }
+
+    /// Where Open leads. A reminder set for an item ("Read it tonight") opens the item, to
+    /// read or do it from there; one for a group, the group; any other, or one whose item
+    /// is in the Trash or gone, Next Actions.
+    func destination(for response: MomentResponse) async throws -> MomentDestination {
+        guard response.targetKind == .action else { return Self.destination(for: response) }
+        guard let action = try await actions.action(id: response.targetID) else { return .nextActions }
+        if let itemID = action.itemID {
+            if let item = try await items.item(id: itemID), item.status != .trashed { return .item(itemID) }
+        } else if let groupID = action.groupID, try await groups.group(id: groupID) != nil {
+            return .group(groupID)
+        }
+        return .nextActions
     }
 
     static func destination(for response: MomentResponse) -> MomentDestination {
