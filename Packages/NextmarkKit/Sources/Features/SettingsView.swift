@@ -34,6 +34,8 @@ public struct SettingsView: View {
     @AppStorage(SyncSettings.Key.lastSyncedAt) private var lastSyncedAt: Double = 0
     @AppStorage(SyncSettings.Key.status) private var syncStatus = ""
     @AppStorage(SharedFrom.attributionKey) private var addsSharedFrom = true
+    /// In the App Group: Laterwise's Safari extension reads it.
+    @AppStorage(SavedHighlights.colorBarKey, store: UserDefaults(suiteName: AppGroup.identifier)) private var showsColorBar = true
     @State private var isSyncing = false
     @State private var showsPaywall = false
     @State private var showsAcknowledgements = false
@@ -71,7 +73,7 @@ public struct SettingsView: View {
                 Text("Laterwise Pro")
             } footer: {
                 if pro?.isPro != true {
-                    Text("Pro adds Moments, Briefs and unlimited smart groups. Saving, search, sync and the Weekly Review are always free.")
+                    Text("Pro adds Moments, Briefs, unlimited smart groups and all your highlights together, in color on the page. Saving, search, sync and the Weekly Review are always free.")
                 } else if pro?.hasLifetime == true, pro?.hasSubscription == true {
                     Text("You own Pro for life, so you can cancel your subscription in Manage Subscription.")
                 }
@@ -175,6 +177,16 @@ public struct SettingsView: View {
                 }
             }
             #endif
+            // Pro: highlights drawn on their pages in Safari, and the bar of colours.
+            if pro?.isPro == true {
+                Section {
+                    Toggle("Show Colors When I Select Text", isOn: $showsColorBar)
+                } header: {
+                    Text("Highlights in Safari")
+                } footer: {
+                    Text("A bar of colors appears under text you select in Safari: tap one to save it as a highlight in that color. Your highlights show on their pages again either way.")
+                }
+            }
             Section {
                 Toggle("Add “Saved with Laterwise”", isOn: $addsSharedFrom)
             } header: {

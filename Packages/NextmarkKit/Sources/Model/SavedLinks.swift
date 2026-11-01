@@ -85,6 +85,14 @@ public enum SavedHighlights {
     public static func setKeepsAll(_ value: Bool, defaults: UserDefaults? = UserDefaults(suiteName: AppGroup.identifier)) {
         (defaults ?? .standard).set(value, forKey: keepsAllKey)
     }
+
+    /// Whether Safari shows the bar of colours under selected text (Pro; a setting, on by
+    /// default). Highlights saved are drawn on their pages either way.
+    public static let colorBarKey = "highlights.colorBar"
+
+    public static func showsColorBar(defaults: UserDefaults? = UserDefaults(suiteName: AppGroup.identifier)) -> Bool {
+        (defaults ?? .standard).object(forKey: colorBarKey) as? Bool ?? true
+    }
 }
 
 /// A saved highlight as Laterwise's Safari extension draws it on its page (Pro): its

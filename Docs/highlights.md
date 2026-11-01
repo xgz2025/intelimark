@@ -117,5 +117,7 @@ own highlight.
      field being typed in). Tapping one saves the selection as a highlight in that
      colour (`color` on the save, `CaptureEnvelope.highlightColor`) and draws it at
      once. The same words marked again in another colour take that one.
+   - Settings › Highlights in Safari › Show Colors When I Select Text (Pro, on by
+     default) turns the bar off. Highlights are still drawn on their pages.
    - Free sees neither: the extension's buttons, menu and Share still save
      highlights as before.

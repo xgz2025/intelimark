@@ -11010,6 +11010,111 @@
         }
       }
     },
+    "Show Colors When I Select Text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中文字时显示颜色"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストを選んだ時に色を表示"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farben beim Auswählen von Text zeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les couleurs quand je sélectionne du texte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar colores al seleccionar texto"
+          }
+        }
+      }
+    },
+    "Highlights in Safari" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari 中的高亮"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari のハイライト"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markierungen in Safari"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surlignages dans Safari"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resaltados en Safari"
+          }
+        }
+      }
+    },
+    "A bar of colors appears under text you select in Safari: tap one to save it as a highlight in that color. Your highlights show on their pages again either way." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Safari 中选中文字时，下方会出现一排颜色：轻点一种，即以该颜色保存为高亮。无论是否开启，你的高亮都会在网页上重新显示。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari でテキストを選ぶと、下に色のバーが表示されます。色をタップすると、その色のハイライトとして保存されます。どちらの場合も、ハイライトはページ上に再び表示されます。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unter Text, den du in Safari auswählst, erscheint eine Leiste mit Farben: Tippe auf eine, um ihn als Markierung in dieser Farbe zu sichern. Deine Markierungen erscheinen so oder so wieder auf ihren Seiten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une barre de couleurs apparaît sous le texte que vous sélectionnez dans Safari : touchez-en une pour l’enregistrer comme surlignage de cette couleur. Vos surlignages réapparaissent sur leurs pages dans tous les cas."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajo el texto que selecciones en Safari aparece una barra de colores: toca uno para guardarlo como resaltado de ese color. Tus resaltados vuelven a verse en sus páginas en cualquier caso."
+          }
+        }
+      }
+    },
     "iCloud didn't accept this copy of Laterwise, so your library stays on this device. Updating Laterwise usually fixes this." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19254,37 +19359,37 @@
         }
       }
     },
-    "Pro adds Moments, Briefs and unlimited smart groups. Saving, search, sync and the Weekly Review are always free." : {
+    "Pro adds Moments, Briefs, unlimited smart groups and all your highlights together, in color on the page. Saving, search, sync and the Weekly Review are always free." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro 增加适时提醒、简报和无限智能分组。保存、搜索、同步和每周回顾始终免费。"
+            "value" : "Pro 增加适时提醒、简报、无限智能分组，并把高亮集中保存、在网页上彩色显示。保存、搜索、同步和每周回顾始终免费。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro bietet Momente, Briefings und unbegrenzte intelligente Gruppen. Speichern, Suche, Synchronisierung und der Wochenrückblick sind immer kostenlos."
+            "value" : "Pro bietet Momente, Briefings, unbegrenzte intelligente Gruppen und alle Markierungen beisammen, farbig auf der Seite. Speichern, Suche, Synchronisierung und der Wochenrückblick sind immer kostenlos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro ajoute les Moments, les synthèses et des groupes intelligents illimités. L’enregistrement, la recherche, la synchronisation et la revue hebdomadaire sont toujours gratuits."
+            "value" : "Pro ajoute les Moments, les synthèses, des groupes intelligents illimités et tous vos surlignages réunis, en couleur sur la page. L’enregistrement, la recherche, la synchronisation et la revue hebdomadaire sont toujours gratuits."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro añade Momentos, Resúmenes y grupos inteligentes ilimitados. El guardado, la búsqueda, la sincronización y la Revisión semanal siempre son gratis."
+            "value" : "Pro añade Momentos, Resúmenes, grupos inteligentes ilimitados y todos tus resaltados juntos, en color en la página. El guardado, la búsqueda, la sincronización y la Revisión semanal siempre son gratis."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proではモーメント、ブリーフ、無制限のスマートグループが使えます。保存、検索、同期、週次レビューはいつでも無料です。"
+            "value" : "Proではモーメント、ブリーフ、無制限のスマートグループに加え、ハイライトをひとまとめにしてページ上にカラーで表示できます。保存、検索、同期、週次レビューはいつでも無料です。"
           }
         }
       }

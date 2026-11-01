@@ -588,6 +588,8 @@ function laterwiseShownImage() {
     es: { yellow: "Resaltar en amarillo", green: "Resaltar en verde", blue: "Resaltar en azul", pink: "Resaltar en rosa", purple: "Resaltar en morado" }
   };
   let marksOnPage = false;
+  // The bar of colours under a selection: a setting in Laterwise, on by default.
+  let colorBar = false;
 
   // The page's text without its spaces and line breaks, each letter with the text node and
   // offset it's at: a highlight's words are found whatever spaces and blocks Safari put
@@ -727,7 +729,7 @@ function laterwiseShownImage() {
   }
 
   function updateMarkBar() {
-    if (!marksOnPage) return;
+    if (!marksOnPage || !colorBar) return;
     const selection = window.getSelection();
     const exact = selection ? selection.toString().trim() : "";
     if (!exact || exact.length < 2 || !selection.rangeCount) return hideMarkBar();
@@ -777,6 +779,7 @@ function laterwiseShownImage() {
     browser.runtime.sendMessage({ type: "highlights", url: document.URL }).then((reply) => {
       if (!reply || !reply.pro) return;
       marksOnPage = true;
+      colorBar = reply.bar !== false;
       const highlights = reply.highlights || [];
       if (!highlights.length) return;
       try {

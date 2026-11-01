@@ -47,7 +47,10 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         guard isPro, let url = (message["url"] as? String).flatMap({ URL(string: $0) }) else {
             return ["ok": true, "pro": isPro, "highlights": [Any]()]
         }
-        return ["ok": true, "pro": true, "highlights": HighlightIndex.highlights(for: url).map(\.dictionary)]
+        return [
+            "ok": true, "pro": true, "bar": SavedHighlights.showsColorBar(),
+            "highlights": HighlightIndex.highlights(for: url).map(\.dictionary),
+        ]
     }
 
     /// Text just selected on a page: kept, with the page, for the share sheet to find
