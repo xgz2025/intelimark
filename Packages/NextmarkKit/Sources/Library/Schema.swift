@@ -8,6 +8,7 @@
 //  Created by Gaoliang Luo.
 //
 
+import Foundation
 import GRDB
 import Model
 
