@@ -156,7 +156,7 @@ for lang, d in meta.L.items():
 w("""
 Review notes for each purchase (one English text, the same for all three):
 """)
-w(block("Unlocks Laterwise Pro: Auto Price Watch, price comparison, Moments reminders, Briefs and unlimited smart groups. "
+w(block("Unlocks Laterwise Pro: Auto Price Watch, price comparison, any number of highlights per page in colors (shown on the page in Safari), Moments reminders, Briefs and unlimited smart groups. "
         "To find it: Settings › Laterwise Pro › Upgrade to Pro (or tap any Pro feature, such as comparing a group's prices). "
         "Restore Purchases is on the same screen. No account is needed.") + "\n")
 w("""Each purchase also needs a review screenshot: the paywall (`Mac/Paywall.png`, or

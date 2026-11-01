@@ -40,7 +40,7 @@ def cases(platform):
     tap = "Tap" if platform == "ios" else "Click"
     return f"""TEST CASES (a screen recording of each is attached)
 1. Save a highlight and open it at its place
-In Safari open https://machinelearning.apple.com/research/mlx-distributed-inference, {select}. In Laterwise, open the item in Later and {tap.lower()} Open at Highlight: Safari opens the page scrolled to the highlighted text.
+In Safari open https://machinelearning.apple.com/research/mlx-distributed-inference, {select}. In Laterwise, open the item in Later and {tap.lower()} Open at Highlight: Safari opens the page scrolled to the highlighted text. Save a second paragraph of the same page the same way: it joins the same item, which then shows both highlights (Free keeps 3 per page together; a 4th is saved on its own and Pro is offered).
 
 2. Save a paper (PDF)
 In Safari open https://arxiv.org/pdf/2602.11106, then {share} › Save. In Later, the item shows the paper's title, authors and abstract.
@@ -52,7 +52,7 @@ In Safari open https://keyflight.io/tickets/2026-10-27-rmPWYm9Nt.pdf, then {shar
 In Safari open https://www.apple.com/shop/buy-watch/apple-watch-ultra, then {share} › Save. The item shows the watch's name, price and picture. Save the same watch from a second shop (for example its page on amazon.com or bestbuy.com): Laterwise groups the two, and comparing their prices side by side is a Pro feature, so the paywall appears.
 
 5. In-App Purchases
-Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, Moments reminders, Briefs and unlimited smart groups."""
+Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, any number of highlights per page with colors (marked and shown again on the page by the Safari extension), Moments reminders, Briefs and unlimited smart groups."""
 
 IOS_EXTRA = """
 

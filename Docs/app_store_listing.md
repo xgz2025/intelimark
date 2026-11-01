@@ -57,7 +57,7 @@ Save a page, a ticket or a product in one tap. Laterwise brings it back when it 
 bookmark,save,link,article,pdf,paper,tracker,compare,deal,wishlist,flight,ticket,itinerary,clipper
 ```
 
-**Description** (2485/4000)
+**Description** (2728/4000)
 
 ```text
 Save it now. Act on it later.
@@ -66,7 +66,8 @@ Laterwise is the read-later app that brings your saves back when they matter. Sh
 
 SAVE FROM ANYWHERE
 • Share from Safari or any app, or copy a link and tap Paste in Later
-• Highlights: select text in Safari and share it. Opening the save jumps straight back to your highlight on the page
+• Highlights: select text in Safari and save it. A page's highlights stay together in one item, and each opens right at its place on the page
+• With Pro: any number of highlights per page, in five colors, marked right on the page in Safari and shown there again when you come back (Free keeps 3 per page)
 • Articles and papers: title, authors and abstract, even from a PDF, with math shown as real symbols
 • Tickets and itineraries: flights, trains and shows become trips with their dates and destination
 • Products: name, price and picture from online shops
@@ -92,7 +93,7 @@ PRIVATE BY DESIGN
 Laterwise has no servers and no accounts. Your saves stay on your devices and sync only through your own iCloud. Reading, sorting and search happen on your device, with Apple Intelligence where it's available. No data is collected.
 
 LATERWISE PRO
-Free always keeps unlimited saving, search, sync and the Weekly Review. Pro adds Auto Price Watch, price comparison, Moments, Briefs, unlimited smart groups and more.
+Free always keeps unlimited saving, search, sync and the Weekly Review. Pro adds Auto Price Watch, price comparison, all your highlights together and in color on the page, Moments, Briefs, unlimited smart groups and more.
 • Choose a monthly or yearly subscription (the yearly plan starts with a 14-day free trial), or buy Lifetime once.
 • Payment is charged to your Apple Account when you confirm. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel them in your Apple Account settings.
 
@@ -114,7 +115,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,书签,剪藏,网页,链接,高亮,摘录,论文,文章,购物,降价,价格追踪,心愿单,购物清单,机票,火车票,演出,旅行,待办,备忘,截图,稍后读,阅读清单,PDF
 ```
 
-**Description** (1038/4000)
+**Description** (1130/4000)
 
 ```text
 现在存下，到时再用。
@@ -123,7 +124,8 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 
 随处保存
 • 在 Safari 或任意 App 中分享；也可以复制链接，在“稍后”中轻点“粘贴”
-• 高亮摘录：在 Safari 中选中文字并分享，打开时直接跳回网页上的高亮位置
+• 高亮摘录：在 Safari 中选中文字即可保存。同一网页的高亮集中在一个项目里，每一处打开都直接回到网页上的位置
+• Pro：每页高亮不限数量，五种颜色，直接在 Safari 网页上标记，再次打开时仍会显示（免费版每页 3 处）
 • 文章与论文：自动识别标题、作者和摘要，PDF 也可以，数学公式显示为真正的符号
 • 机票与行程：机票、火车票和演出票自动变成行程，带上日期和目的地
 • 商品：从购物网站保存名称、价格和图片
@@ -149,7 +151,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 “留一手”没有自己的服务器，也无需注册账号。你保存的内容只留在你的设备上，并仅通过你自己的 iCloud 同步。识别、整理和搜索都在设备上完成（支持时使用 Apple 智能）。我们不收集任何数据。本 App 不提供互联网信息服务，无需 ICP 备案。
 
 留一手 Pro
-免费版始终可以无限保存、搜索、同步，并使用每周回顾。Pro 增加自动价格追踪、价格比较、适时提醒、简报、无限智能分组等功能。
+免费版始终可以无限保存、搜索、同步，并使用每周回顾。Pro 增加自动价格追踪、价格比较、高亮集中保存并在网页上彩色显示、适时提醒、简报、无限智能分组等功能。
 • 可选择按月或按年订阅（年度方案先享 14 天免费试用），或一次性购买终身版。
 • 确认购买后将从你的 Apple 账户扣款。订阅会自动续期，除非在当前周期结束前至少 24 小时取消。可在 Apple 账户设置中管理或取消订阅。
 
@@ -171,7 +173,7 @@ Web ページ、PDF、航空券、商品をワンタップで保存。出発前�
 ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,価格,比較,値下げ,ほしいもの,航空券,チケット,旅程,リマインダー,スクショ,メモ
 ```
 
-**Description** (1299/4000)
+**Description** (1423/4000)
 
 ```text
 いま保存して、あとで使う。
@@ -180,7 +182,8 @@ Web ページ、PDF、航空券、商品をワンタップで保存。出発前�
 
 どこからでも保存
 • Safari やどのアプリからでも共有。リンクをコピーして「あとで」で「ペースト」をタップしても保存できます
-• ハイライト：Safari でテキストを選んで共有。開くと、ページのハイライト位置にそのまま戻ります
+• ハイライト：Safari でテキストを選んで保存。同じページのハイライトは1つの項目にまとまり、どれを開いてもページのその位置に戻ります
+• Pro なら：1ページのハイライトは無制限、5色から選べ、Safari のページ上で直接マーク。次に開いた時もページに表示されます（無料版は1ページ3件まで）
 • 記事と論文：タイトル、著者、概要を自動で。PDF でも OK、数式は正しい記号で表示
 • チケットと旅程：航空券、列車、公演のチケットが、日付と行き先つきの予定に
 • 商品：ネットショップから商品名、価格、写真を保存
@@ -206,7 +209,7 @@ Web ページ、PDF、航空券、商品をワンタップで保存。出発前�
 「あとで使う」には独自のサーバーもアカウントもありません。保存したものはお使いのデバイスに保管され、ご自身の iCloud を通じてのみ同期されます。読み取り・整理・検索はデバイス上で行われます（対応デバイスでは Apple Intelligence を使用）。データは一切収集しません。
 
 あとで使う Pro
-無料版でも、保存・検索・同期と週次レビューはずっと無制限。Pro では自動価格チェック、価格比較、モーメント、ブリーフ、無制限のスマートグループなどが使えます。
+無料版でも、保存・検索・同期と週次レビューはずっと無制限。Pro では自動価格チェック、価格比較、ハイライトのまとめ保存とページ上のカラー表示、モーメント、ブリーフ、無制限のスマートグループなどが使えます。
 • 月額または年額のサブスクリプション（年額プランは 14 日間の無料トライアル付き）、または買い切りの Lifetime から選べます。
 • お支払いは購入確認時に Apple アカウントに請求されます。サブスクリプションは、現在の期間が終了する 24 時間前までにキャンセルしない限り自動更新されます。管理・キャンセルは Apple アカウントの設定から行えます。
 
@@ -228,7 +231,7 @@ Seiten, Tickets und Produkte mit einem Tipp sichern. Laterwise bringt sie zurüc
 lesezeichen,merkliste,speichern,link,artikel,pdf,markierung,preis,vergleich,wunschliste,flug,reise
 ```
 
-**Description** (2901/4000)
+**Description** (3175/4000)
 
 ```text
 Jetzt sichern, später erledigen.
@@ -237,7 +240,8 @@ Laterwise ist die Später-lesen-App, die deine gesicherten Inhalte genau dann zu
 
 VON ÜBERALL SICHERN
 • Teilen aus Safari oder jeder App, oder einen Link kopieren und in „Später“ auf „Einsetzen“ tippen
-• Markierungen: Text in Safari auswählen und teilen. Beim Öffnen springst du direkt zu deiner Markierung auf der Seite
+• Markierungen: Text in Safari auswählen und sichern. Alle Markierungen einer Seite bleiben in einem Objekt, und jede öffnet sich genau an ihrer Stelle auf der Seite
+• Mit Pro: beliebig viele Markierungen pro Seite, in fünf Farben, direkt auf der Seite in Safari gesetzt und beim nächsten Besuch wieder angezeigt (Free behält 3 pro Seite)
 • Artikel und Fachartikel: Titel, Autoren und Zusammenfassung, sogar aus PDFs, Formeln als echte Symbole
 • Tickets und Reisepläne: Flüge, Züge und Veranstaltungen werden zu Reisen mit Datum und Ziel
 • Produkte: Name, Preis und Bild aus Onlineshops
@@ -263,7 +267,7 @@ PRIVAT VON ANFANG AN
 Laterwise hat keine Server und keine Accounts. Deine Inhalte bleiben auf deinen Geräten und werden nur über dein eigenes iCloud synchronisiert. Erkennen, Ordnen und Suchen passieren auf dem Gerät, mit Apple Intelligence, wo verfügbar. Es werden keine Daten erfasst.
 
 LATERWISE PRO
-Kostenlos bleiben immer: unbegrenztes Sichern, Suche, Synchronisierung und der Wochenrückblick. Pro bietet automatische Preisbeobachtung, Preisvergleich, Momente, Briefings, unbegrenzte intelligente Gruppen und mehr.
+Kostenlos bleiben immer: unbegrenztes Sichern, Suche, Synchronisierung und der Wochenrückblick. Pro bietet automatische Preisbeobachtung, Preisvergleich, alle Markierungen beisammen und farbig auf der Seite, Momente, Briefings, unbegrenzte intelligente Gruppen und mehr.
 • Wähle ein Monats- oder Jahresabo (das Jahresabo beginnt mit 14 Tagen gratis) oder kaufe Lifetime einmalig.
 • Die Zahlung wird bei Bestätigung über deinen Apple Account abgerechnet. Abos verlängern sich automatisch, sofern sie nicht mindestens 24 Stunden vor Ende des aktuellen Zeitraums gekündigt werden. Verwalten oder kündigen kannst du sie in den Einstellungen deines Apple Accounts.
 
@@ -285,7 +289,7 @@ Enregistrez une page, un billet ou un produit d’un geste. Laterwise vous les r
 favoris,signet,enregistrer,lien,article,pdf,surligner,comparateur,envies,vol,billet,itinéraire,mémo
 ```
 
-**Description** (2994/4000)
+**Description** (3300/4000)
 
 ```text
 Enregistrez maintenant, agissez plus tard.
@@ -294,7 +298,8 @@ Laterwise est l’app « à lire plus tard » qui vous ramène vos enregistremen
 
 ENREGISTREZ DE PARTOUT
 • Partagez depuis Safari ou n’importe quelle app, ou copiez un lien et touchez Coller dans Plus tard
-• Surlignages : sélectionnez du texte dans Safari et partagez-le. En l’ouvrant, vous revenez pile à votre surlignage sur la page
+• Surlignages : sélectionnez du texte dans Safari et enregistrez-le. Les surlignages d’une page restent réunis dans un seul élément, et chacun s’ouvre pile à sa place sur la page
+• Avec Pro : autant de surlignages que vous voulez par page, en cinq couleurs, posés directement sur la page dans Safari et affichés de nouveau à votre retour (la version gratuite en garde 3 par page)
 • Articles et publications : titre, auteurs et résumé, même depuis un PDF, avec les formules en vrais symboles
 • Billets et itinéraires : vols, trains et spectacles deviennent des voyages avec leurs dates et leur destination
 • Produits : nom, prix et photo depuis les boutiques en ligne
@@ -320,7 +325,7 @@ CONFIDENTIEL PAR NATURE
 Laterwise n’a ni serveur ni compte. Vos enregistrements restent sur vos appareils et se synchronisent uniquement via votre propre iCloud. L’analyse, le tri et la recherche se font sur l’appareil, avec Apple Intelligence quand elle est disponible. Aucune donnée n’est collectée.
 
 LATERWISE PRO
-La version gratuite garde toujours l’enregistrement illimité, la recherche, la synchronisation et la revue hebdomadaire. Pro ajoute le suivi auto des prix, la comparaison des prix, les Moments, les synthèses, les groupes intelligents illimités et plus encore.
+La version gratuite garde toujours l’enregistrement illimité, la recherche, la synchronisation et la revue hebdomadaire. Pro ajoute le suivi auto des prix, la comparaison des prix, tous vos surlignages réunis et en couleur sur la page, les Moments, les synthèses, les groupes intelligents illimités et plus encore.
 • Abonnement mensuel ou annuel (l’annuel commence par 14 jours d’essai gratuit), ou achat unique à vie (Lifetime).
 • Le paiement est débité de votre compte Apple à la confirmation. L’abonnement se renouvelle automatiquement sauf annulation au moins 24 heures avant la fin de la période en cours. Gérez-le ou annulez-le dans les réglages de votre compte Apple.
 
@@ -342,7 +347,7 @@ Guarda una página, un billete o un producto con un toque. Laterwise te lo devue
 marcadores,guardar,enlace,artículo,pdf,resaltar,comparar,ofertas,vuelo,billete,boleto,recordatorio
 ```
 
-**Description** (2766/4000)
+**Description** (3062/4000)
 
 ```text
 Guárdalo ahora. Úsalo después.
@@ -351,7 +356,8 @@ Laterwise es la app para leer más tarde que te devuelve lo que guardas justo cu
 
 GUARDA DESDE CUALQUIER LUGAR
 • Comparte desde Safari o cualquier app, o copia un enlace y toca Pegar en Más tarde
-• Resaltados: selecciona texto en Safari y compártelo. Al abrirlo, vuelves directo a tu resaltado en la página
+• Resaltados: selecciona texto en Safari y guárdalo. Los resaltados de una página quedan juntos en un solo elemento, y cada uno se abre justo en su lugar de la página
+• Con Pro: resaltados ilimitados por página, en cinco colores, marcados directamente en la página en Safari y visibles de nuevo cuando vuelves (la versión gratuita mantiene 3 por página)
 • Artículos y papers: título, autores y resumen, incluso desde un PDF, con las fórmulas como símbolos reales
 • Billetes e itinerarios: vuelos, trenes y espectáculos se convierten en viajes con su fecha y destino
 • Productos: nombre, precio y foto de tiendas online
@@ -377,7 +383,7 @@ PRIVADO POR DISEÑO
 Laterwise no tiene servidores ni cuentas. Lo que guardas se queda en tus dispositivos y se sincroniza solo a través de tu propio iCloud. El análisis, la organización y la búsqueda se hacen en el dispositivo, con Apple Intelligence cuando está disponible. No se recopila ningún dato.
 
 LATERWISE PRO
-La versión gratuita mantiene siempre guardado ilimitado, búsqueda, sincronización y la Revisión semanal. Pro añade seguimiento automático de precios, comparación de precios, Momentos, Resúmenes, grupos inteligentes ilimitados y más.
+La versión gratuita mantiene siempre guardado ilimitado, búsqueda, sincronización y la Revisión semanal. Pro añade seguimiento automático de precios, comparación de precios, todos tus resaltados juntos y en color en la página, Momentos, Resúmenes, grupos inteligentes ilimitados y más.
 • Elige una suscripción mensual o anual (la anual empieza con 14 días de prueba gratis) o una compra única de por vida (Lifetime).
 • El pago se carga a tu cuenta de Apple al confirmar. La suscripción se renueva automáticamente salvo que se cancele al menos 24 horas antes del final del periodo actual. Gestiónala o cancélala en los ajustes de tu cuenta de Apple.
 
@@ -401,7 +407,7 @@ Save a page, a ticket or a product in one click. Laterwise brings it back when i
 bookmark,manager,save,link,article,pdf,safari,tracker,compare,deal,wishlist,flight,ticket,menu bar
 ```
 
-**Description** (2514/4000)
+**Description** (2757/4000)
 
 ```text
 Save it now. Act on it later.
@@ -411,7 +417,8 @@ Laterwise is the read-later app that brings your saves back when they matter. Sh
 SAVE FROM ANYWHERE
 • Share from Safari or any app, use the Laterwise button in Safari, press ⌥⌘S for Quick Capture, or use Services in any app
 • PDFs from Finder, Preview or Safari: kept with their words, so a search finds them by what they say, and opened again in a click
-• Highlights: select text in Safari and share it. Opening the save jumps straight back to your highlight on the page
+• Highlights: select text in Safari and save it. A page's highlights stay together in one item, and each opens right at its place on the page
+• With Pro: any number of highlights per page, in five colors, marked right on the page in Safari and shown there again when you come back (Free keeps 3 per page)
 • Articles and papers: title, authors and abstract, even from a PDF, with math shown as real symbols
 • Tickets and itineraries: flights, trains and shows become trips with their dates and destination
 • Products: name, price and picture from online shops
@@ -435,7 +442,7 @@ PRIVATE BY DESIGN
 Laterwise has no servers and no accounts. Your saves stay on your devices and sync only through your own iCloud. Reading, sorting and search happen on your device, with Apple Intelligence where it's available. No data is collected.
 
 LATERWISE PRO
-Free always keeps unlimited saving, search, sync and the Weekly Review. Pro adds Auto Price Watch, price comparison, Moments, Briefs, unlimited smart groups and more.
+Free always keeps unlimited saving, search, sync and the Weekly Review. Pro adds Auto Price Watch, price comparison, all your highlights together and in color on the page, Moments, Briefs, unlimited smart groups and more.
 • Choose a monthly or yearly subscription (the yearly plan starts with a 14-day free trial), or buy Lifetime once.
 • Payment is charged to your Apple Account when you confirm. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel them in your Apple Account settings.
 
@@ -457,7 +464,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,书签,剪藏,网页,链接,高亮,摘录,论文,文章,购物,降价,价格追踪,心愿单,机票,火车票,演出,待办,备忘,稍后读,阅读清单,PDF,Mac
 ```
 
-**Description** (1061/4000)
+**Description** (1153/4000)
 
 ```text
 现在存下，到时再用。
@@ -467,7 +474,8 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 随处保存
 • 在 Safari 或任意 App 中分享，使用 Safari 中的“留一手”按钮、⌥⌘S 快速保存，或任意 App 的“服务”菜单
 • 访达、预览或 Safari 中的 PDF：连同其中文字一起保存，按内容就能搜到，一点即可重新打开
-• 高亮摘录：在 Safari 中选中文字并分享，打开时直接跳回网页上的高亮位置
+• 高亮摘录：在 Safari 中选中文字即可保存。同一网页的高亮集中在一个项目里，每一处打开都直接回到网页上的位置
+• Pro：每页高亮不限数量，五种颜色，直接在 Safari 网页上标记，再次打开时仍会显示（免费版每页 3 处）
 • 文章与论文：自动识别标题、作者和摘要，PDF 也可以，数学公式显示为真正的符号
 • 机票与行程：机票、火车票和演出票自动变成行程，带上日期和目的地
 • 商品：从购物网站保存名称、价格和图片
@@ -491,7 +499,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 “留一手”没有自己的服务器，也无需注册账号。你保存的内容只留在你的设备上，并仅通过你自己的 iCloud 同步。识别、整理和搜索都在设备上完成（支持时使用 Apple 智能）。我们不收集任何数据。本 App 不提供互联网信息服务，无需 ICP 备案。
 
 留一手 Pro
-免费版始终可以无限保存、搜索、同步，并使用每周回顾。Pro 增加自动价格追踪、价格比较、适时提醒、简报、无限智能分组等功能。
+免费版始终可以无限保存、搜索、同步，并使用每周回顾。Pro 增加自动价格追踪、价格比较、高亮集中保存并在网页上彩色显示、适时提醒、简报、无限智能分组等功能。
 • 可选择按月或按年订阅（年度方案先享 14 天免费试用），或一次性购买终身版。
 • 确认购买后将从你的 Apple 账户扣款。订阅会自动续期，除非在当前周期结束前至少 24 小时取消。可在 Apple 账户设置中管理或取消订阅。
 
@@ -513,7 +521,7 @@ Web ページ、PDF、航空券、商品をワンクリックで保存。出発�
 ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,価格,比較,値下げ,ほしいもの,航空券,チケット,旅程,リマインダー,Mac,メモ
 ```
 
-**Description** (1306/4000)
+**Description** (1430/4000)
 
 ```text
 いま保存して、あとで使う。
@@ -523,7 +531,8 @@ Web ページ、PDF、航空券、商品をワンクリックで保存。出発�
 どこからでも保存
 • Safari やどのアプリからでも共有。Safari の「あとで使う」ボタン、⌥⌘S のクイックキャプチャ、各アプリの「サービス」からも
 • Finder・プレビュー・Safari の PDF も：中の文字ごと保存。内容で検索でき、クリックひとつでまた開けます
-• ハイライト：Safari でテキストを選んで共有。開くと、ページのハイライト位置にそのまま戻ります
+• ハイライト：Safari でテキストを選んで保存。同じページのハイライトは1つの項目にまとまり、どれを開いてもページのその位置に戻ります
+• Pro なら：1ページのハイライトは無制限、5色から選べ、Safari のページ上で直接マーク。次に開いた時もページに表示されます（無料版は1ページ3件まで）
 • 記事と論文：タイトル、著者、概要を自動で。PDF でも OK、数式は正しい記号で表示
 • チケットと旅程：航空券、列車、公演のチケットが、日付と行き先つきの予定に
 • 商品：ネットショップから商品名、価格、写真を保存
@@ -547,7 +556,7 @@ Web ページ、PDF、航空券、商品をワンクリックで保存。出発�
 「あとで使う」には独自のサーバーもアカウントもありません。保存したものはお使いのデバイスに保管され、ご自身の iCloud を通じてのみ同期されます。読み取り・整理・検索はデバイス上で行われます（対応デバイスでは Apple Intelligence を使用）。データは一切収集しません。
 
 あとで使う Pro
-無料版でも、保存・検索・同期と週次レビューはずっと無制限。Pro では自動価格チェック、価格比較、モーメント、ブリーフ、無制限のスマートグループなどが使えます。
+無料版でも、保存・検索・同期と週次レビューはずっと無制限。Pro では自動価格チェック、価格比較、ハイライトのまとめ保存とページ上のカラー表示、モーメント、ブリーフ、無制限のスマートグループなどが使えます。
 • 月額または年額のサブスクリプション（年額プランは 14 日間の無料トライアル付き）、または買い切りの Lifetime から選べます。
 • お支払いは購入確認時に Apple アカウントに請求されます。サブスクリプションは、現在の期間が終了する 24 時間前までにキャンセルしない限り自動更新されます。管理・キャンセルは Apple アカウントの設定から行えます。
 
@@ -569,7 +578,7 @@ Seiten, Tickets und Produkte mit einem Klick sichern. Laterwise bringt sie zurü
 lesezeichen,merkliste,speichern,link,artikel,pdf,markierung,preis,vergleich,wunschliste,flug,safari
 ```
 
-**Description** (2893/4000)
+**Description** (3167/4000)
 
 ```text
 Jetzt sichern, später erledigen.
@@ -579,7 +588,8 @@ Laterwise ist die Später-lesen-App, die deine gesicherten Inhalte genau dann zu
 VON ÜBERALL SICHERN
 • Teilen aus Safari oder jeder App, mit der Laterwise-Taste in Safari, mit ⌥⌘S für die Schnellerfassung oder über die Dienste jeder App
 • PDFs aus dem Finder, aus Vorschau oder Safari: mit ihrem Text gesichert, über ihren Inhalt gefunden und mit einem Klick wieder geöffnet
-• Markierungen: Text in Safari auswählen und teilen. Beim Öffnen springst du direkt zu deiner Markierung auf der Seite
+• Markierungen: Text in Safari auswählen und sichern. Alle Markierungen einer Seite bleiben in einem Objekt, und jede öffnet sich genau an ihrer Stelle auf der Seite
+• Mit Pro: beliebig viele Markierungen pro Seite, in fünf Farben, direkt auf der Seite in Safari gesetzt und beim nächsten Besuch wieder angezeigt (Free behält 3 pro Seite)
 • Artikel und Fachartikel: Titel, Autoren und Zusammenfassung, sogar aus PDFs, Formeln als echte Symbole
 • Tickets und Reisepläne: Flüge, Züge und Veranstaltungen werden zu Reisen mit Datum und Ziel
 • Produkte: Name, Preis und Bild aus Onlineshops
@@ -603,7 +613,7 @@ PRIVAT VON ANFANG AN
 Laterwise hat keine Server und keine Accounts. Deine Inhalte bleiben auf deinen Geräten und werden nur über dein eigenes iCloud synchronisiert. Erkennen, Ordnen und Suchen passieren auf dem Gerät, mit Apple Intelligence, wo verfügbar. Es werden keine Daten erfasst.
 
 LATERWISE PRO
-Kostenlos bleiben immer: unbegrenztes Sichern, Suche, Synchronisierung und der Wochenrückblick. Pro bietet automatische Preisbeobachtung, Preisvergleich, Momente, Briefings, unbegrenzte intelligente Gruppen und mehr.
+Kostenlos bleiben immer: unbegrenztes Sichern, Suche, Synchronisierung und der Wochenrückblick. Pro bietet automatische Preisbeobachtung, Preisvergleich, alle Markierungen beisammen und farbig auf der Seite, Momente, Briefings, unbegrenzte intelligente Gruppen und mehr.
 • Wähle ein Monats- oder Jahresabo (das Jahresabo beginnt mit 14 Tagen gratis) oder kaufe Lifetime einmalig.
 • Die Zahlung wird bei Bestätigung über deinen Apple Account abgerechnet. Abos verlängern sich automatisch, sofern sie nicht mindestens 24 Stunden vor Ende des aktuellen Zeitraums gekündigt werden. Verwalten oder kündigen kannst du sie in den Einstellungen deines Apple Accounts.
 
@@ -625,7 +635,7 @@ Enregistrez une page, un billet ou un produit d’un clic. Laterwise vous les ra
 favoris,signet,enregistrer,lien,article,pdf,surligner,comparateur,envies,vol,billet,safari,mémo
 ```
 
-**Description** (2993/4000)
+**Description** (3299/4000)
 
 ```text
 Enregistrez maintenant, agissez plus tard.
@@ -635,7 +645,8 @@ Laterwise est l’app « à lire plus tard » qui vous ramène vos enregistremen
 ENREGISTREZ DE PARTOUT
 • Partagez depuis Safari ou n’importe quelle app, avec le bouton Laterwise dans Safari, ⌥⌘S pour la capture rapide ou les Services de chaque app
 • PDF du Finder, d’Aperçu ou de Safari : gardés avec leur texte, retrouvés par leur contenu et rouverts d’un clic
-• Surlignages : sélectionnez du texte dans Safari et partagez-le. En l’ouvrant, vous revenez pile à votre surlignage sur la page
+• Surlignages : sélectionnez du texte dans Safari et enregistrez-le. Les surlignages d’une page restent réunis dans un seul élément, et chacun s’ouvre pile à sa place sur la page
+• Avec Pro : autant de surlignages que vous voulez par page, en cinq couleurs, posés directement sur la page dans Safari et affichés de nouveau à votre retour (la version gratuite en garde 3 par page)
 • Articles et publications : titre, auteurs et résumé, même depuis un PDF, avec les formules en vrais symboles
 • Billets et itinéraires : vols, trains et spectacles deviennent des voyages avec leurs dates et leur destination
 • Produits : nom, prix et photo depuis les boutiques en ligne
@@ -659,7 +670,7 @@ CONFIDENTIEL PAR NATURE
 Laterwise n’a ni serveur ni compte. Vos enregistrements restent sur vos appareils et se synchronisent uniquement via votre propre iCloud. L’analyse, le tri et la recherche se font sur l’appareil, avec Apple Intelligence quand elle est disponible. Aucune donnée n’est collectée.
 
 LATERWISE PRO
-La version gratuite garde toujours l’enregistrement illimité, la recherche, la synchronisation et la revue hebdomadaire. Pro ajoute le suivi auto des prix, la comparaison des prix, les Moments, les synthèses, les groupes intelligents illimités et plus encore.
+La version gratuite garde toujours l’enregistrement illimité, la recherche, la synchronisation et la revue hebdomadaire. Pro ajoute le suivi auto des prix, la comparaison des prix, tous vos surlignages réunis et en couleur sur la page, les Moments, les synthèses, les groupes intelligents illimités et plus encore.
 • Abonnement mensuel ou annuel (l’annuel commence par 14 jours d’essai gratuit), ou achat unique à vie (Lifetime).
 • Le paiement est débité de votre compte Apple à la confirmation. L’abonnement se renouvelle automatiquement sauf annulation au moins 24 heures avant la fin de la période en cours. Gérez-le ou annulez-le dans les réglages de votre compte Apple.
 
@@ -681,7 +692,7 @@ Guarda una página, un billete o un producto con un clic. Laterwise te lo devuel
 marcadores,guardar,enlace,artículo,pdf,resaltar,comparar,ofertas,vuelo,billete,safari,recordatorio
 ```
 
-**Description** (2783/4000)
+**Description** (3079/4000)
 
 ```text
 Guárdalo ahora. Úsalo después.
@@ -691,7 +702,8 @@ Laterwise es la app para leer más tarde que te devuelve lo que guardas justo cu
 GUARDA DESDE CUALQUIER LUGAR
 • Comparte desde Safari o cualquier app, con el botón de Laterwise en Safari, ⌥⌘S para la captura rápida o los Servicios de cualquier app
 • PDF del Finder, Vista Previa o Safari: guardados con su texto, encontrados por su contenido y abiertos de nuevo con un clic
-• Resaltados: selecciona texto en Safari y compártelo. Al abrirlo, vuelves directo a tu resaltado en la página
+• Resaltados: selecciona texto en Safari y guárdalo. Los resaltados de una página quedan juntos en un solo elemento, y cada uno se abre justo en su lugar de la página
+• Con Pro: resaltados ilimitados por página, en cinco colores, marcados directamente en la página en Safari y visibles de nuevo cuando vuelves (la versión gratuita mantiene 3 por página)
 • Artículos y papers: título, autores y resumen, incluso desde un PDF, con las fórmulas como símbolos reales
 • Billetes e itinerarios: vuelos, trenes y espectáculos se convierten en viajes con su fecha y destino
 • Productos: nombre, precio y foto de tiendas online
@@ -715,7 +727,7 @@ PRIVADO POR DISEÑO
 Laterwise no tiene servidores ni cuentas. Lo que guardas se queda en tus dispositivos y se sincroniza solo a través de tu propio iCloud. El análisis, la organización y la búsqueda se hacen en el dispositivo, con Apple Intelligence cuando está disponible. No se recopila ningún dato.
 
 LATERWISE PRO
-La versión gratuita mantiene siempre guardado ilimitado, búsqueda, sincronización y la Revisión semanal. Pro añade seguimiento automático de precios, comparación de precios, Momentos, Resúmenes, grupos inteligentes ilimitados y más.
+La versión gratuita mantiene siempre guardado ilimitado, búsqueda, sincronización y la Revisión semanal. Pro añade seguimiento automático de precios, comparación de precios, todos tus resaltados juntos y en color en la página, Momentos, Resúmenes, grupos inteligentes ilimitados y más.
 • Elige una suscripción mensual o anual (la anual empieza con 14 días de prueba gratis) o una compra única de por vida (Lifetime).
 • El pago se carga a tu cuenta de Apple al confirmar. La suscripción se renueva automáticamente salvo que se cancele al menos 24 horas antes del final del periodo actual. Gestiónala o cancélala en los ajustes de tu cuenta de Apple.
 
@@ -729,7 +741,7 @@ No sign-in is required, so leave **Sign-in required** off. Attach the screen
 recordings of the test cases (App Review Information › Attachment takes one file:
 join them into one video, or put them on a page and give its link in the notes).
 
-### Notes for the iOS app (3430/4000)
+### Notes for the iOS app (3730/4000)
 
 ```text
 No sign-in is needed: Laterwise has no account and no server of its own.
@@ -749,7 +761,7 @@ Notifications: reminders. Photos: Screenshot Rescue. Camera: price tags and book
 
 TEST CASES (a screen recording of each is attached)
 1. Save a highlight and open it at its place
-In Safari open https://machinelearning.apple.com/research/mlx-distributed-inference, select a paragraph, tap Share in the edit menu, choose Laterwise, then Save. In Laterwise, open the item in Later and tap Open at Highlight: Safari opens the page scrolled to the highlighted text.
+In Safari open https://machinelearning.apple.com/research/mlx-distributed-inference, select a paragraph, tap Share in the edit menu, choose Laterwise, then Save. In Laterwise, open the item in Later and tap Open at Highlight: Safari opens the page scrolled to the highlighted text. Save a second paragraph of the same page the same way: it joins the same item, which then shows both highlights (Free keeps 3 per page together; a 4th is saved on its own and Pro is offered).
 
 2. Save a paper (PDF)
 In Safari open https://arxiv.org/pdf/2602.11106, then Share › Laterwise › Save. In Later, the item shows the paper's title, authors and abstract.
@@ -761,7 +773,7 @@ In Safari open https://keyflight.io/tickets/2026-10-27-rmPWYm9Nt.pdf, then Share
 In Safari open https://www.apple.com/shop/buy-watch/apple-watch-ultra, then Share › Laterwise › Save. The item shows the watch's name, price and picture. Save the same watch from a second shop (for example its page on amazon.com or bestbuy.com): Laterwise groups the two, and comparing their prices side by side is a Pro feature, so the paywall appears.
 
 5. In-App Purchases
-Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, Moments reminders, Briefs and unlimited smart groups.
+Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, any number of highlights per page with colors (marked and shown again on the page by the Safari extension), Moments reminders, Briefs and unlimited smart groups.
 
 6. Save a copied link
 Copy any web link, open Laterwise: Later shows "Copied a link?" with the system Paste button. Tap it to save the link.
@@ -770,7 +782,7 @@ CONTACT
 laterwise@veloworkspaces.com
 ```
 
-### Notes for the macOS app (3567/4000)
+### Notes for the macOS app (3867/4000)
 
 ```text
 No sign-in is needed: Laterwise has no account and no server of its own.
@@ -790,7 +802,7 @@ Notifications: reminders.
 
 TEST CASES (a screen recording of each is attached)
 1. Save a highlight and open it at its place
-In Safari open https://machinelearning.apple.com/research/mlx-distributed-inference, select a paragraph, Control-click it, choose Share › Laterwise, then Save. In Laterwise, open the item in Later and click Open at Highlight: Safari opens the page scrolled to the highlighted text.
+In Safari open https://machinelearning.apple.com/research/mlx-distributed-inference, select a paragraph, Control-click it, choose Share › Laterwise, then Save. In Laterwise, open the item in Later and click Open at Highlight: Safari opens the page scrolled to the highlighted text. Save a second paragraph of the same page the same way: it joins the same item, which then shows both highlights (Free keeps 3 per page together; a 4th is saved on its own and Pro is offered).
 
 2. Save a paper (PDF)
 In Safari open https://arxiv.org/pdf/2602.11106, then the Share button › Laterwise › Save. In Later, the item shows the paper's title, authors and abstract.
@@ -802,7 +814,7 @@ In Safari open https://keyflight.io/tickets/2026-10-27-rmPWYm9Nt.pdf, then the S
 In Safari open https://www.apple.com/shop/buy-watch/apple-watch-ultra, then the Share button › Laterwise › Save. The item shows the watch's name, price and picture. Save the same watch from a second shop (for example its page on amazon.com or bestbuy.com): Laterwise groups the two, and comparing their prices side by side is a Pro feature, so the paywall appears.
 
 5. In-App Purchases
-Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, Moments reminders, Briefs and unlimited smart groups.
+Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, any number of highlights per page with colors (marked and shown again on the page by the Safari extension), Moments reminders, Briefs and unlimited smart groups.
 
 6. Save a PDF from Finder and find it by its words
 In Finder, Control-click any PDF › Share › Laterwise › Save. In Laterwise, search for a word from inside the PDF: the item is found by its content. Open it to see the PDF again.
@@ -877,7 +889,7 @@ StoreKit configuration: Monthly US$3.99, Yearly US$29.99, Lifetime US$79.99.
 Review notes for each purchase (one English text, the same for all three):
 
 ```text
-Unlocks Laterwise Pro: Auto Price Watch, price comparison, Moments reminders, Briefs and unlimited smart groups. To find it: Settings › Laterwise Pro › Upgrade to Pro (or tap any Pro feature, such as comparing a group's prices). Restore Purchases is on the same screen. No account is needed.
+Unlocks Laterwise Pro: Auto Price Watch, price comparison, any number of highlights per page in colors (shown on the page in Safari), Moments reminders, Briefs and unlimited smart groups. To find it: Settings › Laterwise Pro › Upgrade to Pro (or tap any Pro feature, such as comparing a group's prices). Restore Purchases is on the same screen. No account is needed.
 ```
 
 Each purchase also needs a review screenshot: the paywall (`Mac/Paywall.png`, or
