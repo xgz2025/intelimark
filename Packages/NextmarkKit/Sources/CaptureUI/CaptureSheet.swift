@@ -55,6 +55,8 @@ public struct CaptureSheet<Accessory: View>: View {
     @Bindable private var draft: CaptureDraft
     /// When this link was saved before, if it was: saving it again brings that one back.
     @State private var savedAt: Date?
+    /// How many highlights its page has already, for a highlight: it joins them.
+    @State private var highlightCount = 0
     private let onSave: () -> Void
     private let onCancel: () -> Void
     private let accessory: Accessory
@@ -97,7 +99,9 @@ public struct CaptureSheet<Accessory: View>: View {
                 }
                 Section {
                     preview
-                    if let savedAt {
+                    if draft.content?.selection != nil {
+                        highlightNote
+                    } else if let savedAt {
                         Label {
                             Text("Already in Laterwise, saved \(savedAt.formatted(date: .abbreviated, time: .omitted)). Saving it again brings it back to Later.")
                         } icon: {
@@ -109,7 +113,9 @@ public struct CaptureSheet<Accessory: View>: View {
                     }
                 }
                 .task(id: draft.content?.url) {
-                    savedAt = SavedLinks.savedAt(draft.content?.url ?? draft.content?.page?.canonicalURL)
+                    let link = draft.content?.url ?? draft.content?.page?.canonicalURL
+                    savedAt = SavedLinks.savedAt(link)
+                    highlightCount = max(SavedHighlights.count(for: draft.content?.url), SavedHighlights.count(for: draft.content?.page?.canonicalURL))
                 }
                 if draft.suggestsSafariExtension {
                     Section {
@@ -146,6 +152,31 @@ public struct CaptureSheet<Accessory: View>: View {
                 }
             }
             .formStyle(.grouped)
+        }
+    }
+
+    /// Where a highlight goes (Docs/highlights.md): with its page's others, or on its own
+    /// when the page has as many as Free keeps together.
+    @ViewBuilder
+    private var highlightNote: some View {
+        if highlightCount >= SavedHighlights.freeLimitPerPage, !SavedHighlights.keepsAll() {
+            Label(
+                "This page has \(highlightCount) highlights in Laterwise, as many as Free keeps together: this one is saved on its own. Pro keeps them all in one item.",
+                systemImage: "sparkles"
+            )
+            .labelStyle(.note)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        } else if highlightCount > 0 {
+            Label("Adds to this page's \(highlightCount) highlights in Laterwise.", systemImage: "highlighter")
+                .labelStyle(.note)
+                .font(.callout)
+                .foregroundStyle(.tint)
+        } else if savedAt != nil {
+            Label("This page is in Laterwise: the highlight is added to it.", systemImage: "highlighter")
+                .labelStyle(.note)
+                .font(.callout)
+                .foregroundStyle(.tint)
         }
     }
 

@@ -111,7 +111,7 @@ struct ItemDetailView: View {
             // app shared, as it came; an app's share text around a link ("【京东】https://…
             // 「…」") is how it arrived, not something to read: the title names it.
             if !highlights.isEmpty {
-                HighlightsSection(highlights: highlights, services: services)
+                HighlightsSection(item: item, highlights: highlights, services: services)
             } else if let quote = item.text, !quote.isEmpty, !item.hasWebHighlight,
                       item.anchor != nil || !(item.kind == .link && quote.contains("http")) {
                 Section {

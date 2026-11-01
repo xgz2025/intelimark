@@ -186,45 +186,48 @@ public final class AlreadySavedNotice {
 }
 
 extension View {
-    /// The "Already in Laterwise" banner. Attach once, at the root.
-    func alreadySavedBanner(open: @escaping (String) -> Void) -> some View {
+    /// The "Already in Laterwise" banner, also telling of a highlight added to its page,
+    /// or kept apart at Free's limit (with Pro offered). Attach once, at the root.
+    func alreadySavedBanner(open: @escaping (String) -> Void, offerPro: @escaping (ProFeature) -> Void) -> some View {
         overlay(alignment: .top) {
-            AlreadySavedBanner(open: open)
+            AlreadySavedBanner(open: open, offerPro: offerPro)
         }
     }
 }
 
 private struct AlreadySavedBanner: View {
     let open: (String) -> Void
+    let offerPro: (ProFeature) -> Void
     private var notice: AlreadySavedNotice { AlreadySavedNotice.shared }
 
     var body: some View {
         if let saved = notice.notice {
             HStack(spacing: 12) {
-                Image(systemName: "checkmark.seal")
+                Image(systemName: Self.symbol(saved.kind))
                     .foregroundStyle(.tint)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Already in Laterwise")
+                    Self.title(saved.kind)
                         .font(.callout.weight(.semibold))
-                    Group {
-                        let day = saved.savedAt.formatted(date: .abbreviated, time: .omitted)
-                        if saved.isProduct {
-                            Text("“\(saved.title)”, saved \(day). Its price is being checked again.")
-                        } else {
-                            Text("“\(saved.title)”, saved \(day). It's back in Later.")
-                        }
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    Self.detail(saved)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
                 }
                 Spacer(minLength: 8)
-                Button("Open") {
-                    notice.clear()
-                    open(saved.itemID)
+                if saved.kind == .highlightLimit {
+                    Button("Upgrade to Pro") {
+                        notice.clear()
+                        offerPro(.highlights)
+                    }
+                    .bold()
+                } else {
+                    Button("Open") {
+                        notice.clear()
+                        open(saved.itemID)
+                    }
+                    .bold()
                 }
-                .bold()
                 Button {
                     notice.clear()
                 } label: {
@@ -243,6 +246,34 @@ private struct AlreadySavedBanner: View {
             .padding(.top, 8)
             .transition(.move(edge: .top).combined(with: .opacity))
             .accessibilityElement(children: .contain)
+        }
+    }
+
+    static func symbol(_ kind: AlreadySaved.Kind) -> String {
+        switch kind {
+        case .savedAgain, .product, .sameHighlight: "checkmark.seal"
+        case .highlightAdded: "highlighter"
+        case .highlightLimit: "sparkles"
+        }
+    }
+
+    static func title(_ kind: AlreadySaved.Kind) -> Text {
+        switch kind {
+        case .savedAgain, .product, .sameHighlight: Text("Already in Laterwise")
+        case .highlightAdded: Text("Highlight Added")
+        case .highlightLimit: Text("Saved on Its Own")
+        }
+    }
+
+    static func detail(_ saved: AlreadySaved) -> Text {
+        let day = saved.savedAt.formatted(date: .abbreviated, time: .omitted)
+        switch saved.kind {
+        case .savedAgain: return Text("“\(saved.title)”, saved \(day). It's back in Later.")
+        case .product: return Text("“\(saved.title)”, saved \(day). Its price is being checked again.")
+        case .sameHighlight: return Text("“\(saved.title)” has this highlight already. It's back in Later.")
+        case .highlightAdded(let count): return Text("Added to “\(saved.title)”, now with \(count) highlights, at the top of Later.")
+        case .highlightLimit:
+            return Text("Its page has \(HighlightRecord.freeLimitPerPage) highlights, as many as Free keeps together. Pro keeps them all in one item.")
         }
     }
 }

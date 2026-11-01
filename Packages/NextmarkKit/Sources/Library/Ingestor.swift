@@ -20,11 +20,33 @@ import Capture
 /// A save that was already in the library, saved again: the person is told, and
 /// the one they have is brought back to Later rather than a second made.
 public struct AlreadySaved: Sendable, Equatable {
+    public enum Kind: Sendable, Equatable {
+        /// A link or file saved again: back in Later.
+        case savedAgain
+        /// A product saved again: its price is read again.
+        case product
+        /// A highlight whose words its page has already.
+        case sameHighlight
+        /// A highlight that joined its page's item, which has `count` now.
+        case highlightAdded(count: Int)
+        /// A highlight saved as an item of its own: its page has as many as Free keeps together.
+        case highlightLimit
+    }
+
     public var itemID: String
     public var title: String
     public var savedAt: Date
+    public var kind: Kind
+
+    public init(itemID: String, title: String, savedAt: Date, kind: Kind) {
+        self.itemID = itemID
+        self.title = title
+        self.savedAt = savedAt
+        self.kind = kind
+    }
+
     /// A product: saving it again reads its price again.
-    public var isProduct: Bool
+    public var isProduct: Bool { kind == .product }
 }
 
 /// A highlight that joined the item already saved for its page (Docs/highlights.md).
@@ -45,6 +67,9 @@ public struct IngestReport: Sendable {
     /// keeps together.
     public var overHighlightLimit: [String] = []
     public var lastFailure: (any Error)?
+    /// What to tell the person, in the order saved: saved again, a highlight added to its
+    /// page, or one kept apart (Free's limit).
+    public var notices: [AlreadySaved] = []
 }
 
 public struct Ingestor: Sendable {
@@ -82,9 +107,23 @@ public struct Ingestor: Sendable {
                 DebugTiming.log("ingest", capture.envelope.url, after: capture.envelope.capturedAt, "after saving")
                 #endif
                 report.ingested.append(result.id)
-                if let again = result.alreadySaved { report.alreadySaved.append(again) }
-                if let added = result.addedHighlight { report.addedHighlights.append(added) }
-                if result.isOverHighlightLimit { report.overHighlightLimit.append(result.id) }
+                if let again = result.alreadySaved {
+                    report.alreadySaved.append(again)
+                    report.notices.append(again)
+                }
+                if let added = result.addedHighlight {
+                    report.addedHighlights.append(added)
+                    report.notices.append(AlreadySaved(
+                        itemID: added.itemID, title: added.title, savedAt: capture.envelope.capturedAt, kind: .highlightAdded(count: added.count)
+                    ))
+                }
+                if result.isOverHighlightLimit {
+                    report.overHighlightLimit.append(result.id)
+                    let title = try? await database.writer.read { db in try ItemRecord.fetchOne(db, key: result.id)?.card.title }
+                    report.notices.append(AlreadySaved(
+                        itemID: result.id, title: title ?? "", savedAt: capture.envelope.capturedAt, kind: .highlightLimit
+                    ))
+                }
             } catch {
                 Self.logger.error("Couldn't add capture \(capture.envelope.id.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 report.lastFailure = error
@@ -119,7 +158,7 @@ public struct Ingestor: Sendable {
             // Only one the person saved before, not one saved twice in a row before being read.
             let again = item.flatMap { item in
                 envelope.id.date.timeIntervalSince(item.createdAt) > 60
-                    ? AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, isProduct: true) : nil
+                    ? AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, kind: .product) : nil
             }
             return Ingested(id: refreshed, alreadySaved: again)
         }
@@ -202,7 +241,7 @@ public struct Ingestor: Sendable {
                 Self.resurface(&item, with: envelope, now: now)
                 try item.update(db)
                 try Self.addReminder(from: envelope, to: item.id, now: now, db: db)
-                return .alreadyThere(AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, isProduct: false))
+                return .alreadyThere(AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, kind: .sameHighlight))
             }
             guard keepsAll || existing.count < HighlightRecord.freeLimitPerPage else { return .overLimit }
             var added = highlight
@@ -287,7 +326,7 @@ public struct Ingestor: Sendable {
             Self.resurface(&item, with: envelope, now: now)
             try item.update(db)
             try Self.addReminder(from: envelope, to: item.id, now: now, db: db)
-            return AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, isProduct: false)
+            return AlreadySaved(itemID: item.id, title: item.card.title, savedAt: item.createdAt, kind: .savedAgain)
         }
     }
 

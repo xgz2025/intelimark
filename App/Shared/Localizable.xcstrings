@@ -2820,6 +2820,286 @@
         }
       }
     },
+    "Highlight Added" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加高亮"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハイライトを追加しました"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markierung hinzugefügt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surlignage ajouté"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resaltado añadido"
+          }
+        }
+      }
+    },
+    "Saved on Its Own" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已单独保存"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の項目として保存しました"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einzeln gesichert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré à part"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado por separado"
+          }
+        }
+      }
+    },
+    "“%@” has this highlight already. It's back in Later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”中已有这处高亮。它已回到“稍后”。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」にはこのハイライトがすでにあります。「あとで」に戻しました。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ hat diese Markierung schon. Es ist wieder in „Später“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » a déjà ce surlignage. Il est de nouveau dans Plus tard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ya tiene este resaltado. Vuelve a estar en Más tarde."
+          }
+        }
+      }
+    },
+    "Added to “%@”, now with %lld highlights, at the top of Later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加到“%1$@”，现有 %2$lld 处高亮，位于“稍后”顶部。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」に追加しました。ハイライトは%2$lld件になり、「あとで」の一番上にあります。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „%1$@“ hinzugefügt, jetzt mit %2$lld Markierungen, ganz oben in „Später“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouté à « %1$@ », qui a maintenant %2$lld surlignages, en haut de Plus tard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadido a “%1$@”, que ahora tiene %2$lld resaltados, arriba en Más tarde."
+          }
+        }
+      }
+    },
+    "Its page has %lld highlights, as many as Free keeps together. Pro keeps them all in one item." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它所在的网页已有 %lld 处高亮，是免费版集中保存的上限。Pro 会把它们全部放在同一个项目里。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このページにはすでに%lld件のハイライトがあり、無料版でまとめられる上限です。Proならすべてを1つの項目にまとめます。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Seite hat %lld Markierungen, so viele, wie Free beisammen behält. Pro behält alle in einem Objekt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sa page a %lld surlignages, autant que la version gratuite en garde ensemble. Pro les garde tous dans un seul élément."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su página tiene %lld resaltados, tantos como la versión gratuita mantiene juntos. Pro los mantiene todos en un solo elemento."
+          }
+        }
+      }
+    },
+    "This page has %lld highlights in Laterwise, as many as Free keeps together: this one is saved on its own. Pro keeps them all in one item." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个网页在“留一手”中已有 %lld 处高亮，是免费版集中保存的上限：这一处将单独保存。Pro 会把它们全部放在同一个项目里。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このページは「あとで使う」にすでに%lld件のハイライトがあり、無料版でまとめられる上限です。これは別の項目として保存されます。Proならすべてを1つの項目にまとめます。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Seite hat %lld Markierungen in Laterwise, so viele, wie Free beisammen behält: Diese wird einzeln gesichert. Pro behält alle in einem Objekt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette page a %lld surlignages dans Laterwise, autant que la version gratuite en garde ensemble : celui-ci est enregistré à part. Pro les garde tous dans un seul élément."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta página tiene %lld resaltados en Laterwise, tantos como la versión gratuita mantiene juntos: este se guarda por separado. Pro los mantiene todos en un solo elemento."
+          }
+        }
+      }
+    },
+    "Adds to this page's %lld highlights in Laterwise." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将加入这个网页在“留一手”中的 %lld 处高亮。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「あとで使う」にあるこのページの%lld件のハイライトに追加されます。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommt zu den %lld Markierungen dieser Seite in Laterwise."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’ajoute aux %lld surlignages de cette page dans Laterwise."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se añade a los %lld resaltados de esta página en Laterwise."
+          }
+        }
+      }
+    },
+    "This page is in Laterwise: the highlight is added to it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个网页已在“留一手”中：高亮将添加到它里面。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このページは「あとで使う」にあります。ハイライトはそこに追加されます。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Seite ist in Laterwise: Die Markierung kommt zu ihr."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette page est dans Laterwise : le surlignage y est ajouté."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta página está en Laterwise: el resaltado se añade a ella."
+          }
+        }
+      }
+    },
     "Already in Laterwise, saved %@. Saving it again brings it back to Later." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10271,6 +10551,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copiar"
+          }
+        }
+      }
+    },
+    "Copy All Highlights" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝全部高亮"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのハイライトをコピー"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Markierungen kopieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier tous les surlignages"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar todos los resaltados"
           }
         }
       }

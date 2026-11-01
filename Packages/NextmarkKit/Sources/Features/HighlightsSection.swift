@@ -21,6 +21,7 @@ import AppKit
 /// An item's highlights (Docs/highlights.md): a card each, in the order they were saved,
 /// with its note. Each opens the page at itself, the others marked too.
 struct HighlightsSection: View {
+    let item: ItemRecord
     let highlights: [HighlightRecord]
     let services: LibraryServices
     @Environment(ProAccess.self) private var pro: ProAccess?
@@ -62,6 +63,16 @@ struct HighlightsSection: View {
             }
             if !showsAll, highlights.count > Self.shownAtFirst {
                 Button("Show All \(highlights.count) Highlights") { showsAll = true }
+            }
+            // All of them as Markdown, with the page's title and link (Pro).
+            if highlights.count > 1 {
+                Button("Copy All Highlights", systemImage: "doc.on.doc") {
+                    if pro?.isPro == true {
+                        Self.copy(HighlightRecord.markdown(title: item.card.title, link: item.canonicalURL, highlights: highlights))
+                    } else {
+                        showsPaywall = true
+                    }
+                }
             }
         } header: {
             if highlights.count > 1 { Text("Highlights") } else { Text("Highlight") }

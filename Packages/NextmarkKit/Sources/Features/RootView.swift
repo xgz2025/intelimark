@@ -197,7 +197,7 @@ public struct RootView: View {
                 }
             }
             .recentChangeBanner(items: services.items)
-            .alreadySavedBanner { id in navigator.open(.item(id)) }
+            .alreadySavedBanner(open: { id in navigator.open(.item(id)) }, offerPro: { navigator.offer($0) })
             // Something saved just showed a Pro feature (the same product from another shop).
             .onChange(of: navigator.paywall) { _, feature in
                 guard let feature else { return }

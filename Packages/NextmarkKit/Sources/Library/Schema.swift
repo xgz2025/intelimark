@@ -279,6 +279,16 @@ extension LibraryDatabase {
             try SyncCatalog.recreateTriggers(forTable: "highlight", in: db)
             try LibraryDatabase.backfillHighlights(db)
         }
+
+        // Search finds an item by any of its highlights' words and notes.
+        migrator.registerMigration("v7-highlight-search") { db in
+            try db.create(virtualTable: "highlight_fts", using: FTS5()) { t in
+                t.synchronize(withTable: "highlight")
+                t.tokenizer = .unicode61()
+                t.column("quote")
+                t.column("note")
+            }
+        }
         return migrator
     }
 

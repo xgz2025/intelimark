@@ -197,6 +197,8 @@ final class AppModel {
         // Whether Free's one reading reminder is free, for the share sheet to know.
         let reminders = (try? await services.actions.timedReminderCount()) ?? 0
         ReadReminder.setCanAddAnother(pro.isPro || reminders < ReadReminder.freeLimit)
+        // Whether a page's highlights are all kept together, for the share sheet to say.
+        SavedHighlights.setKeepsAll(pro.isPro)
         // A reminder set in the share sheet, which can't ask: asked here, once, as it's
         // the reason. Without permission it would never ring.
         if reminders > 0 { await NotificationAccess.request() }
@@ -526,11 +528,16 @@ final class AppModel {
                 // Pro keeps any number of a page's highlights together (Docs/highlights.md).
                 let report = try await ingestor.ingestPendingReportingFailures(keepsAllHighlights: pro.isPro)
                 lastError = report.lastFailure?.localizedDescription
-                // Saved again: said so, at the top of the window.
-                AlreadySavedNotice.shared.announce(report.alreadySaved)
+                // Saved again, or a highlight added to its page (or kept apart, at Free's
+                // limit): said so, at the top of the window.
+                AlreadySavedNotice.shared.announce(report.notices)
                 // What's saved, for the share sheet to say "Already in Laterwise" next time.
                 if let saved = try? await repository.savedLinkDates() {
                     try? SavedLinks.write(saved)
+                }
+                // And how many highlights each page has, for it to say where one goes.
+                if let counts = try? await repository.highlightCountsByLink() {
+                    try? SavedHighlights.write(counts)
                 }
             } catch {
                 lastError = error.localizedDescription

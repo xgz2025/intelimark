@@ -30,16 +30,27 @@ extension ItemRepository {
         return try await database.writer.read { db in
             guard let pattern = FTS5Pattern(matchingAllPrefixesIn: text) else { return [] }
             let filter = Self.filterSQL(query)
+            // The item's own text, or any of its highlights (Docs/highlights.md): its best match.
             return try String.fetchAll(
                 db,
                 sql: """
-                    SELECT item.id FROM item
-                    JOIN item_fts ON item_fts.rowid = item.rowid
-                    WHERE item_fts MATCH ? AND \(filter.sql)
-                    ORDER BY bm25(item_fts)
+                    SELECT id FROM (
+                        SELECT item.id AS id, bm25(item_fts) AS rank FROM item
+                        JOIN item_fts ON item_fts.rowid = item.rowid
+                        WHERE item_fts MATCH ? AND \(filter.sql)
+                        UNION ALL
+                        SELECT item.id AS id, bm25(highlight_fts) AS rank FROM highlight_fts
+                        JOIN highlight ON highlight.rowid = highlight_fts.rowid
+                        JOIN item ON item.id = highlight.itemID
+                        WHERE highlight_fts MATCH ? AND \(filter.sql)
+                    )
+                    GROUP BY id
+                    ORDER BY MIN(rank)
                     LIMIT ?
                     """,
-                arguments: StatementArguments([pattern.databaseValue] + filter.values + [limit.databaseValue])
+                arguments: StatementArguments(
+                    [pattern.databaseValue] + filter.values + [pattern.databaseValue] + filter.values + [limit.databaseValue]
+                )
             )
         }
     }

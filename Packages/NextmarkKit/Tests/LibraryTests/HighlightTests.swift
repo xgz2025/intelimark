@@ -214,4 +214,67 @@ struct HighlightTests {
         // The item stays, its page saved.
         #expect(try await repository.item(id: first.id.rawValue) != nil)
     }
+
+    /// What the person is told after a pass: a highlight added, the same one again, one
+    /// kept apart at Free's limit.
+    @Test func eachSaveSaysWhatBecameOfIt() async throws {
+        let first = highlight("One.")
+        try await save(first)
+        let added = try await save(highlight("Two.", at: 1), at: 1)
+        #expect(added.notices.map(\.kind) == [.highlightAdded(count: 2)])
+        let again = try await save(highlight("Two.", at: 2), at: 2)
+        #expect(again.notices.map(\.kind) == [.sameHighlight])
+        try await save(highlight("Three.", at: 3), at: 3)
+        let fourth = highlight("Four.", at: 4)
+        let limited = try await save(fourth, at: 4)
+        #expect(limited.notices.map(\.kind) == [.highlightLimit])
+        #expect(limited.notices.map(\.itemID) == [fourth.id.rawValue])
+        #expect(limited.notices.first?.title == "An Essay")
+    }
+
+    /// Search finds an item by any of its highlights, and by a highlight's note.
+    @Test func searchFindsAnyHighlight() async throws {
+        let first = highlight("Attachment theory began with Bowlby.")
+        try await save(first)
+        let second = highlight("Secure bases let children explore.", at: 10)
+        try await save(second, at: 10)
+        try await repository.setNote("ainsworth strange situation", forHighlight: second.id.rawValue)
+        #expect(try await repository.search("explore").map(\.id) == [first.id.rawValue])
+        #expect(try await repository.search("ainsworth").map(\.id) == [first.id.rawValue])
+        #expect(try await repository.search("bowlby").map(\.id) == [first.id.rawValue])
+        try await repository.deleteHighlight(second.id.rawValue)
+        #expect(try await repository.search("explore").isEmpty)
+    }
+
+    /// For the share sheet: each page's highlight count, as the page's item has it.
+    @Test func eachPageSaysHowManyHighlightsItHas() async throws {
+        let first = highlight("One.")
+        try await save(first)
+        try await save(highlight("Two.", on: URL(string: "https://example.com/essay#part-2"), at: 1), at: 1)
+        let counts = try await repository.highlightCountsByLink()
+        #expect(counts == ["example.com/essay": 2])
+        // Its item in the Trash: no page a highlight would join.
+        try await repository.setStatus(.trashed, forItem: first.id.rawValue)
+        #expect(try await repository.highlightCountsByLink().isEmpty)
+    }
+
+    @Test func allHighlightsCopyAsMarkdown() {
+        let highlights = [
+            HighlightRecord(id: "a", itemID: "i", anchor: nil, quote: "First line.\nSecond line.", createdAt: start),
+            HighlightRecord(id: "b", itemID: "i", anchor: nil, quote: "Another.", note: "Worth rereading.", createdAt: start),
+        ]
+        #expect(HighlightRecord.markdown(title: "An Essay", link: "https://example.com/essay", highlights: highlights) == """
+            ## An Essay
+
+            https://example.com/essay
+
+            > First line.
+            > Second line.
+
+            > Another.
+
+            Worth rereading.
+
+            """)
+    }
 }

@@ -107,7 +107,7 @@ public struct ItemRepository: Sendable {
             var dates: [String: Date] = [:]
             let rows = try Row.fetchAll(db, sql: """
                 SELECT canonicalURL, createdAt FROM item
-                WHERE kind = 'link' AND canonicalURL IS NOT NULL AND anchor IS NULL AND status NOT IN ('trashed', 'log')
+                WHERE kind = 'link' AND canonicalURL IS NOT NULL AND status NOT IN ('trashed', 'log')
                 """)
             for row in rows {
                 let link: String = row["canonicalURL"]
@@ -116,6 +116,35 @@ public struct ItemRepository: Sendable {
                 dates[key] = min(dates[key] ?? created, created)
             }
             return dates
+        }
+    }
+
+    /// How many highlights each saved page has, by link key: the page's item a highlight
+    /// would join (the one most recently brought back), as `Ingestor.pageItem` finds it.
+    /// Pages without any are left out.
+    public func highlightCountsByLink() async throws -> [String: Int] {
+        try await database.writer.read { db in
+            var counts: [String: Int] = [:]
+            var perItem: [String: Int] = [:]
+            var pages: [String: Set<String>] = [:]
+            for highlight in try HighlightRecord.fetchAll(db) {
+                perItem[highlight.itemID, default: 0] += 1
+                if let key = SavedLinks.key(highlight.pageURL) { pages[highlight.itemID, default: []].insert(key) }
+            }
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT id, canonicalURL FROM item
+                WHERE canonicalURL IS NOT NULL AND status NOT IN ('trashed', 'log')
+                ORDER BY COALESCE(resurfacedAt, createdAt)
+                """)
+            // Oldest first, so the latest item for a page has the last word.
+            for row in rows {
+                let id: String = row["id"]
+                let link: String = row["canonicalURL"]
+                var keys = pages[id] ?? []
+                if let key = SavedLinks.key(URL(string: link)) { keys.insert(key) }
+                for key in keys { counts[key] = perItem[id] ?? 0 }
+            }
+            return counts.filter { $0.value > 0 }
         }
     }
 

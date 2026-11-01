@@ -53,3 +53,34 @@ public enum SavedLinks {
         return (try? decoder.decode([String: Date].self, from: data))?[key]
     }
 }
+
+/// How many highlights each saved page has, for the share sheet to say where a highlight
+/// goes (Docs/highlights.md), and whether all of them are kept together (Pro): the app
+/// keeps both in the App Group after each pass. Only on this device; never synced.
+public enum SavedHighlights {
+    public static var defaultURL: URL { AppGroup.containerURL.appending(path: "saved-highlights.json") }
+    static let keepsAllKey = "highlights.keepsAll"
+    /// How many Free keeps together on one page (`HighlightRecord.freeLimitPerPage`).
+    public static let freeLimitPerPage = 3
+
+    /// Each page's link key (`SavedLinks.key`), and how many highlights its item has.
+    public static func write(_ counts: [String: Int], to url: URL = defaultURL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(counts).write(to: url, options: .atomic)
+    }
+
+    /// How many highlights this page has in Laterwise (as of the app's last pass).
+    public static func count(for link: URL?, in url: URL = defaultURL) -> Int {
+        guard let key = SavedLinks.key(link), let data = try? Data(contentsOf: url) else { return 0 }
+        return (try? JSONDecoder().decode([String: Int].self, from: data))?[key] ?? 0
+    }
+
+    /// Whether any number are kept together on a page (Pro), as the app last knew.
+    public static func keepsAll(defaults: UserDefaults? = UserDefaults(suiteName: AppGroup.identifier)) -> Bool {
+        (defaults ?? .standard).bool(forKey: keepsAllKey)
+    }
+
+    public static func setKeepsAll(_ value: Bool, defaults: UserDefaults? = UserDefaults(suiteName: AppGroup.identifier)) {
+        (defaults ?? .standard).set(value, forKey: keepsAllKey)
+    }
+}

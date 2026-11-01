@@ -77,7 +77,7 @@ public struct HighlightRecord: Codable, Sendable, Identifiable, Hashable, Fetcha
 
 extension HighlightRecord {
     /// How many highlights Free keeps together on one page; any number with Pro.
-    public static let freeLimitPerPage = 3
+    public static let freeLimitPerPage = SavedHighlights.freeLimitPerPage
 
     /// The page opened at this highlight, the item's others marked too: this one first
     /// (Safari scrolls to it), then the rest in the order they were saved.
@@ -86,6 +86,19 @@ extension HighlightRecord {
         // All on the same page (by its link key), whatever its address's small differences.
         let rest = others.filter { $0.id != id }.compactMap(\.textQuote)
         return TextFragment.url(for: page, quotes: [quote] + rest)
+    }
+
+    /// A page's highlights as Markdown, to paste into notes: its title and link, then each
+    /// highlight quoted, with its note under it.
+    public static func markdown(title: String, link: String?, highlights: [HighlightRecord]) -> String {
+        var parts = ["## " + title]
+        if let link { parts.append(link) }
+        for highlight in highlights {
+            var block = highlight.quote.split(whereSeparator: \.isNewline).map { "> " + $0 }.joined(separator: "\n")
+            if let note = highlight.note { block += "\n\n" + note }
+            parts.append(block)
+        }
+        return parts.joined(separator: "\n\n") + "\n"
     }
 
     /// The page with all of an item's highlights marked, at the first saved.

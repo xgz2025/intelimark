@@ -93,11 +93,17 @@ own highlight.
 
 ## Steps
 
-1. Data, sync, migration, ingest merge, resurfacing; tests.
-2. Item detail Highlights section, Later row, open with every highlight, note,
-   colour and delete; strings in the six languages.
-3. Save sheet line, the Pro offer at the limit, search across highlights, AI
-   input, Copy All.
+1. Done. Data, sync, migration, ingest merge, resurfacing; tests.
+2. Done. Item detail Highlights section, Later row, open with every highlight,
+   note, colour and delete; strings in the six languages.
+3. Done:
+   - the Save sheet line;
+   - the notice after a pass (added, the same words, or kept apart with Upgrade to
+     Pro);
+   - search across highlights (`highlight_fts`, migration v7);
+   - Copy All (Pro).
+
+   Still to do: AI and vectors read only the highlight an item was saved with.
 4. On the page (Safari extension, Pro): a Mark button with colours, and saved
    highlights drawn again on revisit (PRD C7), from a per-site index in the App
    Group.
