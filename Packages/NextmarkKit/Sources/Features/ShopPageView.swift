@@ -276,10 +276,13 @@ public enum ShopBrowser {
             // Pinduoduo's class names change with each build; its name is the text one may select.
             // JD's Mac page names its product in .sku-title-name (in .sku-title); Taobao and
             // Tmall's in a .mainTitle--… span, whose title holds the whole of it.
-            var selectors = [".sku-title-name", ".sku-title", "[class*='mainTitle']", "[class*='MainTitle']", "h1", "span.enable-select",
+            // Amazon names it in #productTitle (its phone page in #title), where its page's
+            // title is "Amazon.com" alone.
+            var selectors = (/(^|\\.)amazon\\./.test(location.hostname) ? ["#productTitle", "#title"] : []).concat([
+              ".sku-title-name", ".sku-title", "[class*='mainTitle']", "[class*='MainTitle']", "h1", "span.enable-select",
               "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
               "[class*='goods-title']", "[class*='goodsTitle']", "[class*='item-title']", "[class*='itemTitle']",
-              "[class*='ItemTitle']", "[class*='product-name']", "[class*='productName']"];
+              "[class*='ItemTitle']", "[class*='product-name']", "[class*='productName']"]);
             for (var i = 0; i < selectors.length; i++) {
               var nodes = document.querySelectorAll(selectors[i]);
               for (var j = 0; j < nodes.length && j < 10; j++) {
