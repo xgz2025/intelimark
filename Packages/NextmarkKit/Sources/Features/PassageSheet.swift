@@ -30,8 +30,10 @@ struct PassageSheet: View {
         NavigationStack {
             Form {
                 Section {
+                    // As tall as the sheet or window allows (an iPhone's, an iPad's, a Mac's),
+                    // the rest kept for its title and the words under it.
                     TextEditor(text: $passage)
-                        .frame(minHeight: 260)
+                        .containerRelativeFrame(.vertical) { length, _ in max(220, length - 240) }
                 } header: {
                     Text("Passage")
                 } footer: {

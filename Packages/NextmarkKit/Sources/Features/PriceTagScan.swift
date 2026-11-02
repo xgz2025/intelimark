@@ -328,23 +328,26 @@ struct PriceTagSheet: View {
             if !kept.contains(where: { $0.0.localizedCaseInsensitiveCompare(choice.0) == .orderedSame }) { kept.append(choice) }
         }
         locationStatus
-        if !unique.isEmpty {
-            FlowLayout(spacing: 8, lineSpacing: 8) {
-                ForEach(Array(unique.prefix(8)), id: \.0) { choice in
-                    Button {
-                        shop = choice.0
-                    } label: {
-                        Label(choice.0, systemImage: choice.1)
-                            .font(.callout)
-                            .lineLimit(1)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(Color.secondary.opacity(0.12), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
+        // A row each: its pin (a shop around) or clock (one scanned in before), and its
+        // name, whole. The icon and the words are set out explicitly: a list may otherwise
+        // draw a label in a button as its icon alone.
+        ForEach(Array(unique.prefix(6)), id: \.0) { choice in
+            Button {
+                shop = choice.0
+            } label: {
+                Label {
+                    Text(choice.0)
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                } icon: {
+                    Image(systemName: choice.1)
+                        .foregroundStyle(.tint)
                 }
+                .labelStyle(.titleAndIcon)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .padding(.vertical, 4)
+            .buttonStyle(.plain)
         }
     }
 

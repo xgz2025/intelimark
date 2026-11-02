@@ -23813,28 +23813,28 @@
             "value" : "演出"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公演"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einblenden"
+            "value" : "Vorstellung"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher"
+            "value" : "Spectacle"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "表示"
+            "value" : "Espectáculo"
           }
         }
       }
@@ -26499,37 +26499,37 @@
         }
       }
     },
-    "This shop's prices depend on your store or ZIP code. Open its page here and choose them there once: Laterwise keeps them for every check." : {
+    "This shop's prices depend on the store's location or your ZIP code. Open its page here and choose them there once: Laterwise keeps them for every check." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这家店的价格取决于你的门店或邮编。在这里打开它的页面并选择一次：“留一手”会在每次检查时沿用。"
+            "value" : "这家店的价格取决于门店的位置或你的邮编。在这里打开它的页面并选择一次：“留一手”会在每次检查时沿用。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Preise dieses Shops hängen von deiner Filiale oder Postleitzahl ab. Öffne die Seite hier und wähle sie dort einmal: Laterwise behält sie für jede Prüfung."
+            "value" : "Die Preise dieses Shops hängen vom Standort der Filiale oder deiner Postleitzahl ab. Öffne die Seite hier und wähle sie dort einmal: Laterwise behält sie für jede Prüfung."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les prix de cette boutique dépendent de votre magasin ou de votre code postal. Ouvrez sa page ici et choisissez-les une fois : Laterwise les garde pour chaque vérification."
+            "value" : "Les prix de cette boutique dépendent de l’emplacement du magasin ou de votre code postal. Ouvrez sa page ici et choisissez-les une fois : Laterwise les garde pour chaque vérification."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los precios de esta tienda dependen de tu tienda o código postal. Abre su página aquí y elígelos una vez: Laterwise los conserva para cada comprobación."
+            "value" : "Los precios de esta tienda dependen de la ubicación del local o de tu código postal. Abre su página aquí y elígelos una vez: Laterwise los conserva para cada comprobación."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このショップの価格は店舗や郵便番号によって変わります。ここでページを開いて一度選択すれば、「あとで使う」が毎回の確認に使います。"
+            "value" : "このショップの価格は、店舗の所在地や郵便番号によって変わります。ここでページを開いて一度選択すれば、「あとで使う」が毎回の確認に使います。"
           }
         }
       }
@@ -29995,6 +29995,82 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App Store aún no ha podido confirmar esta compra en este dispositivo. En un momento, toca Restaurar compras."
+          }
+        }
+      }
+    },
+    "Show Text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einblenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar"
+          }
+        }
+      }
+    },
+    "Done (button)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo"
           }
         }
       }

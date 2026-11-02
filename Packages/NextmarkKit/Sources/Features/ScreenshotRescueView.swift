@@ -431,7 +431,7 @@ private struct SearchResultsSelection: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("Done") {
+                Button(ButtonTitle.done) {
                     isSelecting = false
                     selected = []
                 }
@@ -463,7 +463,7 @@ private struct ScreenshotSelection: ViewModifier {
         content
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button(isSelecting ? LocalizedStringKey("Done") : "Select") {
+                    Button(isSelecting ? ButtonTitle.done : String(localized: "Select")) {
                         isSelecting.toggle()
                         selected = []
                     }

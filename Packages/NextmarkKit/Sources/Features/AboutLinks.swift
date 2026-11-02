@@ -101,7 +101,7 @@ struct AcknowledgementsView: View {
             .navigationTitle("Acknowledgements")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(ButtonTitle.done) { dismiss() }
                 }
             }
         }

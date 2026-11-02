@@ -248,7 +248,7 @@ struct ProductPriceSection: View {
                 // Its price is for a store or a ZIP code: set once on its page, kept for checks.
                 if ShopLink.pricesByPlace(link) {
                     Label(
-                        "This shop's prices depend on your store or ZIP code. Open its page here and choose them there once: Laterwise keeps them for every check.",
+                        "This shop's prices depend on the store's location or your ZIP code. Open its page here and choose them there once: Laterwise keeps them for every check.",
                         systemImage: "location"
                     )
                 }

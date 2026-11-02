@@ -193,7 +193,6 @@ struct BookPageSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(BookPage.lastBookKey) private var lastBook = ""
     @State private var book = ""
-    @State private var books: [String] = []
     @State private var intent: Intent? = .reference
     @State private var note = ""
     @State private var progress: Int?
@@ -248,27 +247,9 @@ struct BookPageSheet: View {
                     }
                 }
                 Section {
+                    // The last book is filled in already; another is typed, or read from its barcode.
                     TextField("Book Title", text: $book)
                         .textInputAutocapitalization(.words)
-                    let others = books.filter { $0.localizedCaseInsensitiveCompare(trimmedBook) != .orderedSame }.prefix(6)
-                    if !others.isEmpty {
-                        FlowLayout(spacing: 8, lineSpacing: 8) {
-                            ForEach(Array(others), id: \.self) { title in
-                                Button {
-                                    book = title
-                                } label: {
-                                    Label(title, systemImage: "book.closed")
-                                        .font(.callout)
-                                        .lineLimit(1)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 6)
-                                        .background(Color.secondary.opacity(0.12), in: Capsule())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
                     if ISBNScanner.isAvailable {
                         Button("Scan the Barcode", systemImage: "barcode.viewfinder") { scansBarcode = true }
                     }
@@ -321,7 +302,6 @@ struct BookPageSheet: View {
             }
             .task {
                 if book.isEmpty { book = lastBook }
-                books = (try? await services.groups.bookTitles()) ?? []
                 // A back cover among the pages scanned: its barcode names the book.
                 if lookup == nil, let isbn = await Self.isbn(in: pages) { lookUp(isbn) }
             }

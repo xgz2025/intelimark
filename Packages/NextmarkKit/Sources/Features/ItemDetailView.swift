@@ -186,7 +186,8 @@ struct ItemDetailView: View {
                     HStack {
                         Text(recognized.title)
                         Spacer()
-                        Button(showsRecognizedText ? LocalizedStringKey("Hide") : "Show") {
+                        // "Show Text": "Show" alone is also a ticket's show (a performance).
+                        Button(showsRecognizedText ? LocalizedStringKey("Hide") : "Show Text") {
                             withAnimation { showsRecognizedText.toggle() }
                         }
                         .buttonStyle(.borderless)
