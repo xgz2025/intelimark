@@ -334,8 +334,9 @@ struct HighlightTests {
     @Test func aPageHighlightedOnTwoDevicesBecomesOneItem() async throws {
         func item(_ words: String, at seconds: TimeInterval, note: String? = nil) async throws -> String {
             let envelope = highlight(words, at: seconds)
-            var record = ItemRecord(envelope: envelope, now: start.addingTimeInterval(seconds))
-            record.note = note
+            var made = ItemRecord(envelope: envelope, now: start.addingTimeInterval(seconds))
+            made.note = note
+            let record = made
             let row = HighlightRecord(envelope: envelope, itemID: record.id)
             try await database.writer.write { db in
                 try record.insert(db)
