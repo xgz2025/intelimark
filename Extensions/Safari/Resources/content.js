@@ -476,12 +476,27 @@ function laterwiseShownImage() {
     setTimeout(() => note.remove(), 2200);
   }
 
+  // A page opened at a highlight (a link with a text fragment, as Open at Highlight
+  // opens it): Safari may select the words itself. That's not the person's selection, so
+  // until they touch the page, click or type, nothing selected is noted or offered the
+  // bar. (Scripts don't see a link's text fragment, so it's known by this.)
+  let hasTouchedPage = false;
+  for (const kind of ["pointerdown", "keydown", "touchstart"]) {
+    document.addEventListener(kind, () => {
+      hasTouchedPage = true;
+    }, { capture: true, passive: true });
+  }
+  function isPersonsSelection() {
+    return hasTouchedPage;
+  }
+
   // Safari on iPhone and iPad shares selected text ("Share…" in its menu) without the
   // page's link. The selection, once it settles, is noted with its page for the share
   // sheet to find; never in a private window.
   let noted = "";
   let settle = null;
   function noteSelection() {
+    if (!isPersonsSelection()) return;
     const selection = window.getSelection();
     let exact = selection ? selection.toString().trim() : "";
     if (!exact) {
@@ -681,6 +696,23 @@ function laterwiseShownImage() {
     }
   }
 
+  // Safari marks the words a link's text fragment names in its own yellow: over a
+  // highlight drawn in its colour, that colour would look yellow. Once Laterwise has drawn
+  // the page's highlights, Safari's mark is cleared (and the selection it made, if any).
+  function hideFragmentHighlight() {
+    if (!document.querySelector("mark[data-laterwise-highlight]")) return;
+    if (!document.querySelector("style[data-laterwise-ui]")) {
+      const style = document.createElement("style");
+      style.setAttribute("data-laterwise-ui", "");
+      style.textContent = "::target-text { background-color: transparent !important; color: inherit !important; }";
+      (document.head || document.documentElement).appendChild(style);
+    }
+    if (!hasTouchedPage) {
+      const selection = window.getSelection();
+      if (selection && selection.rangeCount) selection.removeAllRanges();
+    }
+  }
+
   function drawHighlights(highlights) {
     for (const highlight of highlights || []) {
       if (!highlight || !highlight.id || document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(highlight.id) + '"]')) continue;
@@ -694,6 +726,8 @@ function laterwiseShownImage() {
   // The bar of colours, in a shadow root so the page's styles don't reach it.
   let markBar = null;
   let markShown = false;
+  // The selection the bar is for, as it was when the bar was shown.
+  let markQuote = null;
   function makeMarkBar() {
     const host = document.createElement("div");
     host.setAttribute("data-laterwise-ui", "");
@@ -710,8 +744,13 @@ function laterwiseShownImage() {
       dot.setAttribute("aria-label", names[color]);
       dot.style.cssText = "width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.85);padding:0;margin:0;" +
         "cursor:pointer;background:" + highlightColors[color].replace(/[\d.]+\)$/, "1)") + ";";
-      // On pointerdown: a tap elsewhere would end the selection before a click.
+      // Pressed, the selection stays (a press elsewhere would end it); saved only on a
+      // whole click or tap, not on a press that slides off.
       dot.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      dot.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
         markSelection(color);
@@ -726,10 +765,11 @@ function laterwiseShownImage() {
   function hideMarkBar() {
     if (markBar) markBar.style.display = "none";
     markShown = false;
+    markQuote = null;
   }
 
   function updateMarkBar() {
-    if (!marksOnPage || !colorBar) return;
+    if (!marksOnPage || !colorBar || !isPersonsSelection()) return hideMarkBar();
     const selection = window.getSelection();
     const exact = selection ? selection.toString().trim() : "";
     if (!exact || exact.length < 2 || !selection.rangeCount) return hideMarkBar();
@@ -742,6 +782,10 @@ function laterwiseShownImage() {
     }
     const rect = range.getBoundingClientRect();
     if (!rect.width && !rect.height) return hideMarkBar();
+    let quote = exact;
+    const truncated = quote.length > maxExact;
+    if (truncated) quote = quote.slice(0, maxExact).replace(/\s+\S*$/, "");
+    markQuote = { exact: quote, prefix: textAround(selection, true), suffix: truncated ? null : textAround(selection, false) };
     markBar = markBar || makeMarkBar();
     markShown = true;
     markBar.style.display = "block";
@@ -753,19 +797,21 @@ function laterwiseShownImage() {
 
   // Saves the selection as a highlight in this colour, drawn on the page at once.
   function markSelection(color) {
-    if (!markShown) return;
+    if (!markShown || !markQuote) return;
+    const quote = markQuote;
     let page;
     try {
       page = capturePage();
     } catch (error) {
       page = { url: document.URL, title: document.title };
     }
-    if (!page.selection) return hideMarkBar();
+    // The words the bar was shown for, even if a tap ended the selection meanwhile.
+    page.selection = quote;
     browser.runtime.sendMessage({ type: "mark", color: color, page: page }).catch(() => showResult(false));
     hideMarkBar();
     try {
-      const quote = page.selection;
       drawHighlights([{ id: "new-" + Date.now(), exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: color }]);
+      hideFragmentHighlight();
     } catch (error) {}
     const selection = window.getSelection();
     if (selection) selection.removeAllRanges();
@@ -784,11 +830,13 @@ function laterwiseShownImage() {
       if (!highlights.length) return;
       try {
         drawHighlights(highlights);
+        hideFragmentHighlight();
       } catch (error) {}
       // A page may draw its article a moment after it loads: what wasn't found yet, then.
       setTimeout(() => {
         try {
           drawHighlights(highlights);
+          hideFragmentHighlight();
         } catch (error) {}
       }, 2500);
     }).catch(() => {});

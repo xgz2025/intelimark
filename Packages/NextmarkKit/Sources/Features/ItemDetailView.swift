@@ -26,6 +26,8 @@ struct ItemDetailView: View {
     let services: LibraryServices
     @Environment(\.dismiss) private var dismiss
     @State private var item: ItemRecord?
+    /// Deleted before it could be shown.
+    @State private var isGone = false
     /// Its highlights (Docs/highlights.md), once read.
     @State private var highlights: [HighlightRecord] = []
     @State private var editingHighlight: HighlightRecord?
@@ -61,17 +63,27 @@ struct ItemDetailView: View {
         Group {
             if let item {
                 content(item)
+            } else if isGone {
+                ContentUnavailableView(
+                    "Not in Laterwise Anymore", systemImage: "trash",
+                    description: Text("It was deleted, perhaps on another device.")
+                )
             } else {
                 ProgressView()
             }
         }
         .task(id: itemID) {
             for await value in services.items.observeItem(id: itemID).ignoringErrors() {
+                let wasShown = item != nil
                 item = value
                 // Kept as typed while editing; otherwise follows the item (another device).
                 if !isEditingNote { noteDraft = value?.note ?? "" }
-                // Deleted for good (Empty Trash, another device): nothing left to show.
-                if value == nil { dismiss() }
+                guard value == nil else { continue }
+                // Deleted for good while shown (Empty Trash, another device): nothing left
+                // to show, so the screen closes. Gone before it was ever shown (opened from an
+                // old notification, a link): it says so instead. Closing a screen still being
+                // pushed ends the app.
+                if wasShown { dismiss() } else { isGone = true }
             }
         }
         .task(id: itemID) {

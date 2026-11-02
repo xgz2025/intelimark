@@ -153,8 +153,12 @@ final class AppModel {
 
     /// A notification answer: record it, carry it out, and go where Open leads.
     func handle(_ response: MomentResponse, scene: String? = nil) async {
-        if let destination = try? await moments.handle(response) {
+        let destination = try? await moments.handle(response)
+        if let destination {
             navigator.open(destination, scene: scene)
+        }
+        // Opened, the library shows, even when what it was about has gone since.
+        if response.action == .open {
             showLibrary?()
         }
         await rescheduleMoments()

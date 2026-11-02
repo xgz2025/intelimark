@@ -81,9 +81,16 @@ public struct HighlightRecord: Codable, Sendable, Identifiable, Hashable, Fetcha
     }
 
     /// The same words, whatever spaces and line breaks were around them.
+    /// The same passage, as a selection made again takes it: the same letters, whatever
+    /// the spaces and line breaks, or one within the other but for a few at its ends (a
+    /// word, or punctuation, more or less).
     func hasSameWords(as words: String) -> Bool {
-        func letters(_ text: String) -> String { text.filter { !$0.isWhitespace } }
-        return letters(quote) == letters(words)
+        func letters(_ text: String) -> String { text.filter { !$0.isWhitespace }.lowercased() }
+        let (saved, new) = (letters(quote), letters(words))
+        if saved == new { return true }
+        let (shorter, longer) = saved.count < new.count ? (saved, new) : (new, saved)
+        guard shorter.count >= 12, longer.contains(shorter) else { return false }
+        return shorter.count * 10 >= longer.count * 9
     }
 }
 

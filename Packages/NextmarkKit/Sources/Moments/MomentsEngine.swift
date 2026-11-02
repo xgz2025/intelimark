@@ -135,10 +135,16 @@ public struct MomentsEngine: Sendable {
     public func handle(_ response: MomentResponse, now: Date = Date()) async throws -> MomentDestination? {
         let outcome: NotificationOutcome
         var destination: MomentDestination?
+        // What it's about may have gone since it was shown: moved to the Trash or deleted,
+        // perhaps on another device. Then nothing is done to it (Done would bring an item
+        // back out of the Trash, a snooze would remind of it again) and Open leads nowhere.
+        let isGone = try await targetIsGone(response)
         switch response.action {
         case .open:
             outcome = .opened
-            destination = try await openDestination(for: response)
+            destination = isGone ? nil : try await openDestination(for: response)
+        case .done where isGone, .snooze where isGone:
+            outcome = .dismissed
         case .done:
             outcome = .done
             switch response.targetKind {
@@ -162,6 +168,21 @@ public struct MomentsEngine: Sendable {
         }
         try await ledger.record(reason: response.reason.rawValue, targetID: response.targetID, outcome: outcome, now: now)
         return destination
+    }
+
+    /// Its item or group is in the Trash or deleted, or its action is deleted.
+    func targetIsGone(_ response: MomentResponse) async throws -> Bool {
+        switch response.targetKind {
+        case .item:
+            guard let item = try await items.item(id: response.targetID) else { return true }
+            return item.status == .trashed
+        case .group:
+            return try await groups.group(id: response.targetID) == nil
+        case .action:
+            return try await actions.action(id: response.targetID) == nil
+        case .review:
+            return false
+        }
     }
 
     /// Where Open leads. A reminder set for an item ("Read it tonight") opens the item, to

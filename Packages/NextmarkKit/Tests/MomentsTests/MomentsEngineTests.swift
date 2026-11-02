@@ -86,7 +86,9 @@ struct MomentsEngineTests {
         #expect(try await engine.handle(done, now: clock.now) == nil)
         #expect(try await actions.openActions().isEmpty)
 
-        let snooze = MomentResponse(action: .snooze, reason: .eventStart, targetID: "item", targetKind: .item, title: "Concert", body: "Soon")
+        let concert = item("Concert", status: .active, createdAt: clock.now)
+        try await insert(concert)
+        let snooze = MomentResponse(action: .snooze, reason: .eventStart, targetID: concert.id, targetKind: .item, title: "Concert", body: "Soon")
         try await engine.handle(snooze, now: clock.now)
         let snoozed = try #require(await scheduler.snoozed.first)
         #expect(snoozed.fireDate == clock.date(11, 9))
@@ -155,8 +157,10 @@ struct MomentsEngineTests {
 
     @Test func noSnoozePastTheEvent() async throws {
         // Tonight's concert can't wait until tomorrow morning.
+        let concert = item("Concert", status: .active, createdAt: clock.now)
+        try await insert(concert)
         let response = MomentResponse(
-            action: .snooze, reason: .eventStart, targetID: "item", targetKind: .item, latest: clock.date(10, 20)
+            action: .snooze, reason: .eventStart, targetID: concert.id, targetKind: .item, latest: clock.date(10, 20)
         )
         try await engine.handle(response, now: clock.now)
         #expect(await scheduler.snoozed.isEmpty)
@@ -176,11 +180,34 @@ struct MomentsEngineTests {
     }
 
     @Test func openingLeadsToTheTarget() async throws {
-        let open = { (kind: MomentCandidate.TargetKind) in MomentResponse(action: .open, reason: .planDate, targetID: "g", targetKind: kind) }
-        #expect(try await engine.handle(open(.group), now: clock.now) == .group("g"))
-        #expect(try await engine.handle(open(.item), now: clock.now) == .item("g"))
-        #expect(try await engine.handle(open(.action), now: clock.now) == .nextActions)
-        #expect(try await engine.handle(open(.review), now: clock.now) == .weeklyReview)
+        let saved = item("A trip", createdAt: clock.now)
+        try await insert(saved)
+        let groupID = try await GroupRepository(database: database).createGroup(title: "Trip", now: clock.now)
+        let open = { (id: String, kind: MomentCandidate.TargetKind) in
+            MomentResponse(action: .open, reason: .planDate, targetID: id, targetKind: kind)
+        }
+        #expect(try await engine.handle(open(groupID, .group), now: clock.now) == .group(groupID))
+        #expect(try await engine.handle(open(saved.id, .item), now: clock.now) == .item(saved.id))
+        #expect(try await engine.handle(open("r", .review), now: clock.now) == .weeklyReview)
+    }
+
+    /// A notification about something deleted since, or moved to the Trash (perhaps on
+    /// another device): Open leads nowhere, and Done and Remind Me Tomorrow do nothing,
+    /// so an item isn't brought back out of the Trash nor reminded of again.
+    @Test func answersAboutWhatsGoneDoNothing() async throws {
+        let trashed = item("Gone", status: .trashed, createdAt: clock.now)
+        try await insert(trashed)
+        let respond = { (action: MomentResponse.Action, id: String, kind: MomentCandidate.TargetKind) in
+            MomentResponse(action: action, reason: .deadline, targetID: id, targetKind: kind)
+        }
+        #expect(try await engine.handle(respond(.open, trashed.id, .item), now: clock.now) == nil)
+        #expect(try await engine.handle(respond(.open, "deleted", .item), now: clock.now) == nil)
+        #expect(try await engine.handle(respond(.open, "deleted", .group), now: clock.now) == nil)
+        #expect(try await engine.handle(respond(.open, "deleted", .action), now: clock.now) == nil)
+        try await engine.handle(respond(.done, trashed.id, .item), now: clock.now)
+        #expect(try await ItemRepository(database: database).item(id: trashed.id)?.status == .trashed)
+        try await engine.handle(respond(.snooze, trashed.id, .item), now: clock.now)
+        #expect(await scheduler.snoozed.isEmpty)
     }
 
     /// A reminder set for an item opens the item; one for a group, the group; one whose

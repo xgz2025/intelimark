@@ -88,6 +88,12 @@ struct HighlightTests {
         #expect(report.alreadySaved.map(\.itemID) == [first.id.rawValue])
         #expect(report.addedHighlights.isEmpty)
         #expect(try await repository.highlights(forItem: first.id.rawValue).count == 1)
+        // Selected again a little differently at its ends: still that one.
+        try await save(highlight("the first passage", at: 40), at: 40)
+        #expect(try await repository.highlights(forItem: first.id.rawValue).count == 1)
+        // Part of it, or more of the page: a highlight of its own.
+        let longer = highlight("The first passage. And the next sentence after it.", at: 50)
+        #expect(try await save(longer, at: 50).addedHighlights.first?.count == 2)
     }
 
     /// Free keeps 3 together; a 4th is saved on its own, nothing lost. Pro keeps any number.
