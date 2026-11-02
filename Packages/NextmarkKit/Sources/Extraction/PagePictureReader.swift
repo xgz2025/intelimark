@@ -118,6 +118,23 @@ extension PagePictureReader {
 #endif
 
 extension PagePictureReader {
+    /// The digits in a picture of one part of a price (its yuan, or its decimals): nil when
+    /// anything but digits, a currency sign or a decimal point was read there.
+    public static func digits(inLines lines: [String]) -> String? {
+        let text = lines.joined().filter { !$0.isWhitespace }
+        let digits = text.filter(\.isASCII).filter(\.isNumber)
+        guard !digits.isEmpty, text.allSatisfy({ $0.isNumber || "¥￥.·,".contains($0) }) else { return nil }
+        return digits
+    }
+
+    /// A price from its yuan and its decimals, read apart: "1057" and "65" are ¥1057.65.
+    public static func price(yuan: String, decimals: String) -> ShownPrice? {
+        guard (1...7).contains(yuan.count), (1...2).contains(decimals.count), yuan.allSatisfy(\.isNumber),
+              decimals.allSatisfy(\.isNumber), let price = Double(yuan + "." + decimals), price > 0
+        else { return nil }
+        return ShownPrice(price: price, currency: "CNY", origin: .shown)
+    }
+
     /// The price in a price element's recognized lines: the first line with one ("¥1110
     /// 日常价"), and not the next line's digits ("$31.9 | 1마격" is 31.9), unless the
     /// next line is its cents ("¥ 1820 | .50"); else the lines read together without

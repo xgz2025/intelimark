@@ -295,4 +295,18 @@ struct ProductPriceTests {
         #expect(mentions.allSatisfy { $0.currency == "USD" })
         #expect(PriceText.all(in: "¥199 到手价 159元").map(\.price) == [199, 159])
     }
+
+    /// JD's phone page sets the yuan (in an <em>) and the decimals (span.price_decimals)
+    /// apart in its own font: each is read on its own, digits only, and put together, so
+    /// nothing beside them joins the digits (¥1057.65, not 1057651).
+    @Test func jdsYuanAndDecimalsReadApartMakeThePrice() {
+        #expect(PagePictureReader.digits(inLines: ["¥1057"]) == "1057")
+        #expect(PagePictureReader.digits(inLines: [".65"]) == "65")
+        #expect(PagePictureReader.digits(inLines: ["65起"]) == nil)
+        #expect(PagePictureReader.digits(inLines: []) == nil)
+        #expect(PagePictureReader.price(yuan: "1057", decimals: "65")?.price == 1057.65)
+        #expect(PagePictureReader.price(yuan: "1057", decimals: "65")?.currency == "CNY")
+        #expect(PagePictureReader.price(yuan: "1057", decimals: "651") == nil)
+        #expect(PagePictureReader.price(yuan: "", decimals: "65") == nil)
+    }
 }

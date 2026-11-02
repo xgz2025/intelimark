@@ -398,9 +398,15 @@ extension RootView {
         case .item(let id):
             if selection == nil {
                 // On iPhone the detail column isn't showing while the sidebar is. Choosing
-                // the Inbox resets the path, so the item goes on after that has happened.
+                // the Inbox resets the path, so the item goes on after that has happened,
+                // once Later has come in: pushed while it's still coming in, Later can be
+                // left without its bar (its title and the way back).
                 selection = .inbox
-                Task { @MainActor in path.append(ItemLink(id: id)) }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(450))
+                    guard selection == .inbox else { return }
+                    path.append(ItemLink(id: id))
+                }
             } else {
                 path.append(ItemLink(id: id))
             }

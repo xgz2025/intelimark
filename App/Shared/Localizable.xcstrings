@@ -29963,6 +29963,41 @@
           }
         }
       }
+    },
+    "The App Store couldn't confirm this purchase on this device yet. In a moment, tap Restore Purchases." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store 暂时无法在此设备上确认这笔购买。请稍后轻点“恢复购买”。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスでは、まだApp Storeでこの購入を確認できませんでした。少ししてから「購入を復元」をタップしてください。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der App Store konnte diesen Kauf auf diesem Gerät noch nicht bestätigen. Tippe gleich auf „Käufe wiederherstellen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’App Store n’a pas encore pu confirmer cet achat sur cet appareil. Dans un instant, touchez Restaurer les achats."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store aún no ha podido confirmar esta compra en este dispositivo. En un momento, toca Restaurar compras."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

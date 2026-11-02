@@ -26,6 +26,12 @@ public enum ProductName {
         var text = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let startedWithShop = text.firstMatch(of: #/(?i)^amazon\.[a-z.]+\s*:\s*/#) != nil
         text = text.replacing(#/(?i)^amazon\.[a-z.]+\s*:\s*/#, with: "")
+        // The shop's name before the product's, set apart by a bar or a dash ("Amazon.com |
+        // Wool Coat"): only a shop's name alone, not a brand's that has it ("Amazon Basics").
+        if let lead = text.firstMatch(of: #/^([^|\-–—_｜]{2,30}?)\s*[|\-–—_｜]\s*(.{4,})$/#),
+           PageText.namesOnlyTheShop(String(lead.output.1)) {
+            text = String(lead.output.2).trimmingCharacters(in: .whitespaces)
+        }
         text = text.replacing(#/【[^】]*(?:行情|报价|价格|评测)[^】]*】/#, with: "")
         let own = Set([store, host.map(Self.siteName)].compactMap { $0?.lowercased() })
         // Trailing parts that name the shop or are search words, one at a time.

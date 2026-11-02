@@ -332,17 +332,31 @@ public enum ShopBrowser {
               var box = element && element.getBoundingClientRect();
               return box && box.width > 0 && box.height > 0 ? box : null;
             }
+            function boxOf(element) {
+              var box = visible(element);
+              return box ? [box.left, box.top, box.width, box.height] : null;
+            }
             var element = document.querySelector("#main_price") || document.querySelector("#priceWrap .price")
               || document.querySelector(".product-price-panel");
+            // Its parts, where the page sets them apart: the yuan, and the decimals.
+            var yuan = null;
+            var cents = null;
             if (!visible(element)) {
               // The phone's page today: a div.price holding the yuan in an <em> and the
-              // jiao in span.price_decimals, set in JD's price font.
+              // decimals in span.price_decimals, set in JD's price font.
               element = null;
               var decimals = document.querySelectorAll(".price_decimals");
               for (var d = 0; d < decimals.length && !element; d++) {
                 var holder = decimals[d].parentElement && decimals[d].parentElement.closest(".price");
                 var held = visible(holder || decimals[d].parentElement);
-                if (held && held.top < 1600 && held.height < 90) element = holder || decimals[d].parentElement;
+                if (held && held.top < 1600 && held.height < 90) {
+                  element = holder || decimals[d].parentElement;
+                  var whole = element.querySelector("em");
+                  if (visible(whole) && visible(decimals[d]) && !whole.contains(decimals[d])) {
+                    yuan = whole;
+                    cents = decimals[d];
+                  }
+                }
               }
             }
             if (!visible(element)) {
@@ -378,15 +392,45 @@ public enum ShopBrowser {
                 element = element.parentElement;
               }
             }
-            var box = visible(element);
-            return box ? [box.left, box.top, box.width, box.height] : null;
+            var box = boxOf(element);
+            return box ? { box: box, yuan: yuan ? boxOf(yuan) : null, decimals: cents ? boxOf(cents) : null } : null;
             """
-        let box = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [Double]
+        let boxes = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [String: Any]
         var found: ShownPrice?
-        if let box { found = await picturePrice(of: box, in: view) }
+        // The yuan and the decimals each read on their own, digits only, then put together:
+        // read as one picture, what's beside them can join the digits ("1057.651").
+        if let yuan = boxes?["yuan"] as? [Double], let decimals = boxes?["decimals"] as? [Double] {
+            found = await splitPicturePrice(yuan: yuan, decimals: decimals, in: view)
+        }
+        if found == nil, let box = boxes?["box"] as? [Double] { found = await picturePrice(of: box, in: view) }
         // In yuan, whatever its small "¥" was read as ("$969").
         if found != nil { found?.currency = "CNY" }
         return found
+    }
+
+    /// A price whose yuan and decimals the page sets apart (JD's phone page): the digits
+    /// of each, read from a picture of each box. Nil unless both read as digits alone.
+    @MainActor
+    private static func splitPicturePrice(yuan: [Double], decimals: [Double], in view: WKWebView) async -> ShownPrice? {
+        guard let whole = await pictureDigits(of: yuan, in: view), let cents = await pictureDigits(of: decimals, in: view) else { return nil }
+        return PagePictureReader.price(yuan: whole, decimals: cents)
+    }
+
+    /// The digits read in a picture of a box, nothing else read there but a currency sign
+    /// or a decimal point.
+    @MainActor
+    private static func pictureDigits(of box: [Double], in view: WKWebView) async -> String? {
+        guard box.count == 4, box[2] > 0, box[3] > 0 else { return nil }
+        var offset = 0.0
+        #if os(iOS)
+        offset = view.scrollView.adjustedContentInset.top
+        #endif
+        let element = CGRect(x: box[0], y: box[1] + offset, width: box[2], height: box[3]).insetBy(dx: -4, dy: -6)
+        let rect = element.intersection(view.bounds)
+        guard !rect.isNull, rect.width > 0, rect.height > 0, let data = await picture(of: view, rect: rect, scale: 4) else {
+            return nil
+        }
+        return PagePictureReader.digits(inLines: await PagePictureReader.recognizedLines(picture: data))
     }
 
     /// The price in a picture of the page's box `[left, top, width, height]` (its

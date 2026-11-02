@@ -47,6 +47,10 @@ struct ProductNameTests {
         #expect(ProductName.cleaned("Amazon.com: HydroJug Ease2o 32oz Insulated Water Bottle : Home & Kitchen")
             == "HydroJug Ease2o 32oz Insulated Water Bottle")
         #expect(ProductName.cleaned("Wool Coat - Walmart.com") == "Wool Coat")
+        // The shop's name before the product's (Amazon's app shares it so).
+        #expect(ProductName.cleaned("Amazon.com | Stanley Quencher H2.0 Tumbler 40 oz") == "Stanley Quencher H2.0 Tumbler 40 oz")
+        // A brand that has the shop's name keeps it.
+        #expect(ProductName.cleaned("Amazon Basics - USB-C Cable") == "Amazon Basics - USB-C Cable")
         #expect(ProductName.cleaned("HydroJug ease2o 32 oz | eBay") == "HydroJug ease2o 32 oz")
         #expect(ProductName.cleaned("Hydrojug Sport 32oz Black : Target") == "Hydrojug Sport 32oz Black")
         #expect(ProductName.cleaned("普利司通防爆轮胎【行情 报价 价格 评测】-京东") == "普利司通防爆轮胎")

@@ -99,8 +99,11 @@ struct HighlightsSection: View {
                         showsPaywall = true
                     }
                 } label: {
-                    Label(color.title, systemImage: (highlight.color ?? HighlightColor.yellow.rawValue) == color.rawValue
-                        ? "checkmark.circle.fill" : "circle.fill")
+                    Label {
+                        Text(color.title)
+                    } icon: {
+                        color.menuDot(isChosen: HighlightColor.of(highlight) == color)
+                    }
                 }
             }
         } label: {
@@ -233,6 +236,25 @@ extension HighlightColor {
         case .pink: .pink
         case .purple: .purple
         }
+    }
+
+    /// A dot in this colour for a menu, with a check in it for the one chosen: a menu draws
+    /// its symbols in one plain colour (black dots), so the dot is an image coloured
+    /// already.
+    func menuDot(isChosen: Bool) -> Image {
+        let name = isChosen ? "checkmark.circle.fill" : "circle.fill"
+        #if os(iOS)
+        let symbol = UIImage(systemName: name)?.withTintColor(UIColor(tint), renderingMode: .alwaysOriginal)
+        return symbol.map { Image(uiImage: $0) } ?? Image(systemName: name)
+        #elseif os(macOS)
+        guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [NSColor(tint)]))
+        else { return Image(systemName: name) }
+        symbol.isTemplate = false
+        return Image(nsImage: symbol)
+        #else
+        return Image(systemName: name)
+        #endif
     }
 
     var title: LocalizedStringKey {

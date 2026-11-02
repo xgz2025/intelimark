@@ -309,7 +309,11 @@ public struct ProPaywallView: View {
     private func handle(_ result: Result<Product.PurchaseResult, any Error>) async {
         switch result {
         case .success(.success(let verification)):
-            await pro?.handle(verification)
+            // Charged, but this device couldn't confirm it with the App Store: say so, and
+            // how to get Pro, rather than nothing.
+            if await pro?.handle(verification) == false {
+                purchaseError = String(localized: "The App Store couldn't confirm this purchase on this device yet. In a moment, tap Restore Purchases.")
+            }
         case .success(.pending):
             // Ask to Buy, or the bank confirming: Pro arrives when it's approved.
             isAwaitingApproval = true

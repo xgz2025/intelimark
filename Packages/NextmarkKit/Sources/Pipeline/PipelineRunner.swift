@@ -350,6 +350,15 @@ public actor PipelineRunner {
         return parts.joined(separator: "\n")
     }
 
+    /// A name for the item other than its link's host or its shop's name.
+    static func hasName(_ item: ItemRecord, _ extraction: Extraction, host: String?) -> Bool {
+        let host = host?.lowercased()
+        return [item.userTitle, item.sourceTitle, extraction.title, extraction.typedFields?.product?.name].contains { title in
+            guard let title = title?.trimmingCharacters(in: .whitespacesAndNewlines), title.count >= 4 else { return false }
+            return title.lowercased() != host && !PageText.namesOnlyTheShop(title) && !PageText.isGate(title: title)
+        }
+    }
+
     /// An item's highlights, each with its note, newest last, cut to `limit` characters;
     /// nil without any.
     static func highlightText(_ highlights: [HighlightRecord], limit: Int) -> String? {
@@ -402,8 +411,11 @@ public actor PipelineRunner {
             // Or one the person said is a product as they saved it (a shelf's price tag).
             var isProduct = extraction.typedFields?.product != nil || item.typedFields?.product?.origin == .user
             let fewWords = (extraction.contentText?.count ?? 0) < Self.fewWords
+            // Named by nothing but its link or its shop ("a.co", "Amazon.com"): the page the
+            // person sees names it (Amazon's app shares a short link alone).
+            let unnamed = !Self.hasName(item, extraction, host: input.url?.host())
             // Not a link only the shop's app opens (多多买菜): its page is only a pointer to the app.
-            if price == nil || fewWords, let url = input.url, ProductPage.isShop(url), !ShopLink.opensOnlyInApp(url), let pageRenderer,
+            if price == nil || fewWords || unnamed, let url = input.url, ProductPage.isShop(url), !ShopLink.opensOnlyInApp(url), let pageRenderer,
                let page = await pageRenderer(url) {
                 if price == nil, let shown = page.price ?? page.linkPrice {
                     try await repository.recordPrice(shown.price, currency: shown.currency, origin: shown.origin, forItem: job.itemID, now: now)
