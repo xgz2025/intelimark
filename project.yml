@@ -33,6 +33,9 @@ settings:
     CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: YES
     # Strings are written as literals in the code; no generated symbols for the catalog.
     STRING_CATALOG_GENERATE_SYMBOLS: NO
+    # The asset catalog's colours as SwiftUI, UIKit and AppKit symbols (Color.accent):
+    # it holds only the app icon and the accent colour, so nothing in the code meets them.
+    ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOL_EXTENSIONS: YES
 
 packages:
   NextmarkKit:
