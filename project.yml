@@ -25,6 +25,14 @@ settings:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
     DEAD_CODE_STRIPPING: YES
+    # Xcode's recommended settings, kept here: the .xcodeproj is generated.
+    # The Mac targets' App Group ("group.com.veloworkspaces.nextmark") goes into their
+    # provisioning profiles, so macOS doesn't ask the person to allow access to it.
+    REGISTER_APP_GROUPS: YES
+    # The analyzer flags text shown without being localized.
+    CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: YES
+    # Strings are written as literals in the code; no generated symbols for the catalog.
+    STRING_CATALOG_GENERATE_SYMBOLS: NO
 
 packages:
   NextmarkKit:
