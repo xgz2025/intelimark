@@ -528,6 +528,9 @@ struct CopiedLinkBanner: View {
                         .labelStyle(.titleAndIcon)
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
+                        // The system draws this button, in its colours unless told: in a
+                        // list's row that's a gray that looks unavailable. The app's own.
+                        .tint(.accentColor)
                         .fixedSize()
                         Button {
                             dismissBanner()
