@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Laterwise",
   "description": "Save pages, links and highlights to Laterwise.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "icons": {
     "48": "toolbar-48.png",
     "96": "toolbar-96.png",
