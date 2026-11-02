@@ -73,8 +73,11 @@ struct ItemDetailView: View {
             }
         }
         .task(id: itemID) {
+            // Another item in the same screen (the Mac's detail column): shown afresh.
+            isGone = false
+            var wasShown = false
             for await value in services.items.observeItem(id: itemID).ignoringErrors() {
-                let wasShown = item != nil
+                defer { wasShown = value != nil }
                 item = value
                 // Kept as typed while editing; otherwise follows the item (another device).
                 if !isEditingNote { noteDraft = value?.note ?? "" }

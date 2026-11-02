@@ -714,13 +714,20 @@ function laterwiseShownImage() {
   }
 
   function drawHighlights(highlights) {
-    for (const highlight of highlights || []) {
-      if (!highlight || !highlight.id || document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(highlight.id) + '"]')) continue;
-      // Made again for each: drawing one splits the text nodes the next is found in.
-      const index = letterIndex();
-      const found = findHighlight(index, highlight);
-      if (found) wrap(index, found.start, found.end, highlight.id, highlight.color);
+    const waiting = (highlights || []).filter((highlight) => highlight && highlight.id &&
+      !document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(highlight.id) + '"]'));
+    if (!waiting.length) return;
+    // The page's text read once; each highlight found in it, then drawn from the last on
+    // the page to the first: drawing one splits only text at and after it, so the places
+    // found for those before it stay right.
+    const index = letterIndex();
+    const found = [];
+    for (const highlight of waiting) {
+      const place = findHighlight(index, highlight);
+      if (place) found.push({ start: place.start, end: place.end, id: highlight.id, color: highlight.color });
     }
+    found.sort((a, b) => b.start - a.start);
+    for (const place of found) wrap(index, place.start, place.end, place.id, place.color);
   }
 
   // The bar of colours, in a shadow root so the page's styles don't reach it.
