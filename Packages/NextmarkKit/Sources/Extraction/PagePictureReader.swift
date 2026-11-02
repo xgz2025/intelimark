@@ -143,10 +143,18 @@ extension PagePictureReader {
     /// that's only such a sign and an amount ("·28239") is the price when it comes before
     /// any other (JD's Mac panel: "·28239 | 国补领后价 | ¥29739", the full price small
     /// after it); failing all else, a line that's an amount with cents ("6989.00").
-    public static func price(inElementText lines: [String]) -> ShownPrice? {
+    /// `yuan`: a Chinese shop's page, where a point is always the decimal one: more than
+    /// two digits after it are something beside the price read with it ("1057.651" is
+    /// 1057.65, not 1,057,651).
+    public static func price(inElementText lines: [String], yuan: Bool = false) -> ShownPrice? {
         // Not a coupon's or a promotion's amount ("立减40元"), as everywhere prices are read.
         let skipped = #/券|减|返|红包|满|福利包|抽奖|年卡|赠品/#
-        let lines = lines.filter { $0.firstMatch(of: skipped) == nil }.map { $0.filter { !$0.isWhitespace } }
+        var lines = lines.filter { $0.firstMatch(of: skipped) == nil }.map { $0.filter { !$0.isWhitespace } }
+        if yuan {
+            lines = lines.map { line in
+                line.replacing(#/(\d)\.(\d{2})\d+/#) { match in "\(match.output.1).\(match.output.2)" }
+            }
+        }
         let joined = lines.joined()
         guard !joined.isEmpty, !joined.contains(where: { "?？\u{FFFD}".contains($0) }) else { return nil }
         let signed = #/^[^\w.,+\-]{1,2}(\d[\d,]*(?:\.\d{1,2})?)$/#

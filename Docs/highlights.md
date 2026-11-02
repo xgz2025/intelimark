@@ -91,6 +91,19 @@ own highlight.
 - **AI** reads all of an item's highlights, joined and capped, as its "highlight"
   input. It writes only the derived layer, as always.
 
+## Two devices
+
+- **The same item everywhere.** A new highlight joins the page's **oldest** item, so
+  every device picks the same one once both have synced.
+- **Items made before they met.** Each device may have saved its own item for the
+  page before either had the other's. Once both items are on a device, and the newer
+  has rested 10 minutes (so its highlights have arrived too), the newer one's
+  highlights join the oldest item and the newer item goes.
+  - Every device does the same, under the same IDs (`<highlight>~<item>`), so they
+    agree.
+  - An item holding anything else of the person's (a note, a title, a reminder, a
+    group of theirs, pinned) is left as it is.
+
 ## Steps
 
 1. Done. Data, sync, migration, ingest merge, resurfacing; tests.

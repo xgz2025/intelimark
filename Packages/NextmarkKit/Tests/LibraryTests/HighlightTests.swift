@@ -109,12 +109,12 @@ struct HighlightTests {
         #expect(try await repository.highlights(forItem: first.id.rawValue).count == 3)
         #expect(try await repository.highlights(forItem: fourth.id.rawValue).map(\.quote) == ["Four."])
 
-        // With Pro, the next joins the page's latest item.
+        // With Pro, the next joins the page's first item, the one every device picks.
         let fifth = highlight("Five.", at: 4)
         let pro = try await save(fifth, keepsAll: true, at: 4)
-        #expect(pro.ingested == [fourth.id.rawValue])
+        #expect(pro.ingested == [first.id.rawValue])
         #expect(pro.overHighlightLimit.isEmpty)
-        #expect(try await repository.highlights(forItem: fourth.id.rawValue).count == 2)
+        #expect(try await repository.highlights(forItem: first.id.rawValue).count == 4)
     }
 
     /// A page saved first, highlighted later: the highlight joins it. Saved again
@@ -326,5 +326,39 @@ struct HighlightTests {
         // In the Trash: not drawn.
         try await repository.setStatus(.trashed, forItem: other.id.rawValue)
         #expect(try await firstValue(repository.highlightIndex())?["news.example.org/story"] == nil)
+    }
+
+    /// A page highlighted on two devices before either had the other's item: once both are
+    /// here and the newer has rested, its highlights join the older, and it goes. Not one
+    /// with anything else of the person's in it.
+    @Test func aPageHighlightedOnTwoDevicesBecomesOneItem() async throws {
+        func item(_ words: String, at seconds: TimeInterval, note: String? = nil) async throws -> String {
+            let envelope = highlight(words, at: seconds)
+            var record = ItemRecord(envelope: envelope, now: start.addingTimeInterval(seconds))
+            record.note = note
+            let row = HighlightRecord(envelope: envelope, itemID: record.id)
+            try await database.writer.write { db in
+                try record.insert(db)
+                try row?.insert(db)
+            }
+            return record.id
+        }
+        let mac = try await item("Saved on the Mac.", at: 0)
+        let phone = try await item("Saved on the iPhone.", at: 30)
+        // Just arrived: left for its highlights to follow.
+        #expect(try await repository.mergeItemsOfSamePage(now: start.addingTimeInterval(60)) == 0)
+        #expect(try await repository.mergeItemsOfSamePage(now: start.addingTimeInterval(30 + 700)) == 1)
+        #expect(try await repository.item(id: phone) == nil)
+        let highlights = try await repository.highlights(forItem: mac)
+        #expect(highlights.map(\.quote) == ["Saved on the Mac.", "Saved on the iPhone."])
+        #expect(highlights.last?.id == phone + "~" + mac)
+        #expect(try await repository.item(id: mac)?.resurfacedAt == start.addingTimeInterval(30))
+        // Done again (the other device), nothing changes.
+        #expect(try await repository.mergeItemsOfSamePage(now: start.addingTimeInterval(2000)) == 0)
+
+        // One with the person's note stays.
+        let noted = try await item("Saved with a note.", at: 40, note: "mine")
+        #expect(try await repository.mergeItemsOfSamePage(now: start.addingTimeInterval(4000)) == 0)
+        #expect(try await repository.item(id: noted) != nil)
     }
 }

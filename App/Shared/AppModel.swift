@@ -569,6 +569,9 @@ final class AppModel {
                 // Saved again, or a highlight added to its page (or kept apart, at Free's
                 // limit): said so, at the top of the window.
                 AlreadySavedNotice.shared.announce(report.notices)
+                // A page's highlights saved on two devices before either had the other's
+                // item: together in one, as on every device.
+                _ = try? await repository.mergeItemsOfSamePage()
                 // What's saved, for the share sheet to say "Already in Laterwise" next time.
                 if let saved = try? await repository.savedLinkDates() {
                     try? SavedLinks.write(saved)

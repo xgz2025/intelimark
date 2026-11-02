@@ -308,5 +308,9 @@ struct ProductPriceTests {
         #expect(PagePictureReader.price(yuan: "1057", decimals: "65")?.currency == "CNY")
         #expect(PagePictureReader.price(yuan: "1057", decimals: "651") == nil)
         #expect(PagePictureReader.price(yuan: "", decimals: "65") == nil)
+        // The whole read as one picture on a Chinese shop's page: a digit beside the price
+        // that joined its decimals is dropped, the point being the decimal one.
+        #expect(PagePictureReader.price(inElementText: ["¥1057.651"], yuan: true)?.price == 1057.65)
+        #expect(PagePictureReader.price(inElementText: ["¥1057.65"], yuan: true)?.price == 1057.65)
     }
 }

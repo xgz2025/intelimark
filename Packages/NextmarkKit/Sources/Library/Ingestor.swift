@@ -278,8 +278,9 @@ public struct Ingestor: Sendable {
     }
 
     /// The item saved for a page (`keys`: its link keys), by its link or the page of a
-    /// highlight on it; the one most recently brought back where there are several (each
-    /// highlight was an item of its own before). Not one in the Trash.
+    /// highlight on it; the oldest where there are several (each highlight was an item of
+    /// its own before, and two devices may each have saved one): every device picks the
+    /// same, so its highlights meet there. Not one in the Trash.
     static func pageItem(keys: Set<String>, db: Database) throws -> ItemRecord? {
         let hosts = Set(keys.compactMap { $0.split(separator: "/").first.map(String.init) })
         guard !hosts.isEmpty else { return nil }
@@ -294,7 +295,7 @@ public struct Ingestor: Sendable {
                 let links = [item.canonicalURL.flatMap { URL(string: $0) }, pageURL(of: item.anchor)]
                 return links.contains { linkKey($0).map(keys.contains) == true }
             }
-            .max { ($0.resurfacedAt ?? $0.createdAt) < ($1.resurfacedAt ?? $1.createdAt) }
+            .min { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
     }
 
     /// The page a web highlight is on, without its text fragment.

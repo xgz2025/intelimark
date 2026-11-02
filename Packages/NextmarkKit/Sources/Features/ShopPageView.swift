@@ -454,7 +454,9 @@ public enum ShopBrowser {
         guard !rect.isNull, rect.width > 0, rect.height > 0, let data = await picture(of: view, rect: rect, scale: 3) else {
             return nil
         }
-        return PagePictureReader.price(inElementText: await PagePictureReader.recognizedLines(picture: data))
+        // In yuan on a Chinese shop's page, a point is always the decimal one.
+        let isYuan = ProductPage.isJD(view.url) || ShopLink.isChineseMarketplace(view.url)
+        return PagePictureReader.price(inElementText: await PagePictureReader.recognizedLines(picture: data), yuan: isYuan)
     }
 
     /// The price where the person showed Laterwise a shop's price (`PriceSpots`): its
@@ -470,7 +472,7 @@ public enum ShopBrowser {
             if (box.width === 0 || box.height === 0) return null;
             return {
               text: (element.textContent || "").replace(/\\s+/g, " ").trim(), scrambled: laterwiseScrambled(element),
-              box: [box.left, box.top, box.width, box.height]
+              box: [box.left, box.top, box.width, box.height], parts: laterwiseParts(element)
             };
             """
         guard let found = try? await view.callAsyncJavaScript(
@@ -492,6 +494,26 @@ public enum ShopBrowser {
           }
           return false;
         }
+        // The yuan (an <em>) and the decimals (span.price_decimals) of a price JD's phone page
+        // sets apart, in or around the element: their boxes, or null.
+        function laterwiseParts(element) {
+          function boxOf(node) {
+            var box = node && node.getBoundingClientRect();
+            return box && box.width > 0 && box.height > 0 ? [box.left, box.top, box.width, box.height] : null;
+          }
+          var holder = null;
+          for (var node = element, up = 0; node && up < 4 && !holder; node = node.parentElement, up++) {
+            if ((node.textContent || "").replace(/\\s+/g, "").length > 30) break;
+            if (node.querySelector && node.querySelector(".price_decimals")) holder = node;
+          }
+          if (!holder) return null;
+          var decimals = holder.querySelector(".price_decimals");
+          var whole = holder.querySelector("em");
+          if (!decimals || !whole || whole.contains(decimals) || decimals.contains(whole)) return null;
+          var yuan = boxOf(whole);
+          var cents = boxOf(decimals);
+          return yuan && cents ? [yuan, cents] : null;
+        }
 
         """
 
@@ -502,6 +524,11 @@ public enum ShopBrowser {
     @MainActor
     private static func price(of found: [String: Any], in view: WKWebView) async -> ShownPrice? {
         var read: ShownPrice?
+        // Its yuan and decimals set apart (JD's phone page): each read on its own.
+        if let parts = found["parts"] as? [[Double]], parts.count == 2,
+           let split = await splitPicturePrice(yuan: parts[0], decimals: parts[1], in: view) {
+            return split
+        }
         if let text = found["text"] as? String, found["scrambled"] as? Bool != true,
            !text.contains(where: { "?？\u{FFFD}".contains($0) }) {
             read = ShownPrice(script: ["price": text, "source": "selector"])
@@ -648,7 +675,7 @@ public enum ShopBrowser {
             if (!box || box.width === 0 || box.height === 0) return {};
             return {
               text: (element.textContent || "").replace(/\\s+/g, " ").trim(), scrambled: laterwiseScrambled(element),
-              box: [box.left, box.top, box.width, box.height]
+              box: [box.left, box.top, box.width, box.height], parts: laterwiseParts(element)
             };
             """
         guard let found = try? await view.callAsyncJavaScript(scrambledScript + script, arguments: [:], in: nil, contentWorld: .defaultClient)
