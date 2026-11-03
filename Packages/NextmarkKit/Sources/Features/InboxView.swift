@@ -22,11 +22,6 @@ struct InboxView: View {
     @State private var items: [ItemRecord] = []
     @State private var errorMessage: String?
     @State private var query = ""
-    @AppStorage(OnboardingView.completedKey) private var onboarded = false
-    @AppStorage(SafariExtensionTip.closedKey) private var safariTipClosed = false
-    /// Whether Laterwise is on in Safari: taken as on until it's been asked.
-    @State private var safariExtensionOn: Bool? = true
-    @State private var showsSafariSteps = false
 
     private var captures: CaptureStatus { CaptureStatus.shared }
 
@@ -43,10 +38,6 @@ struct InboxView: View {
                     .padding(.bottom, 8)
             }
             #endif
-            // Not while onboarding shows the same steps.
-            if onboarded, !safariTipClosed, safariExtensionOn != true {
-                SafariExtensionTip(showSteps: { showsSafariSteps = true }, close: { safariTipClosed = true })
-            }
             if captures.stuckCount > 0 {
                 Section {
                     Label(
@@ -82,8 +73,6 @@ struct InboxView: View {
         .searchable(text: $query, prompt: Text("Search Later"))
         #endif
         .navigationTitle("Later")
-        .readsSafariExtensionState($safariExtensionOn)
-        .sheet(isPresented: $showsSafariSteps) { SafariExtensionSheet() }
         .task {
             do {
                 for try await snapshot in services.items.inboxItems() {

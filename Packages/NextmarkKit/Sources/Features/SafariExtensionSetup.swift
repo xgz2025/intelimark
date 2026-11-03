@@ -161,7 +161,7 @@ private struct SafariExtensionStateReader: ViewModifier {
     }
 }
 
-/// The steps in a sheet of their own, from Later's tip and from Settings.
+/// The steps in a sheet of their own, from Settings.
 struct SafariExtensionSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isEnabled: Bool?
@@ -195,51 +195,6 @@ struct SafariExtensionSheet: View {
         .readsSafariExtensionState($isEnabled)
         #if os(macOS)
         .frame(minWidth: 440, minHeight: 360)
-        #endif
-    }
-}
-
-/// At the top of Later until the extension is on, or the tip is closed: most people
-/// never find Safari's extension settings on their own. Later decides when it shows.
-struct SafariExtensionTip: View {
-    static let closedKey = "tips.safariExtension.closed"
-    let showSteps: () -> Void
-    let close: () -> Void
-
-    var body: some View {
-        let content = HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "safari")
-                .font(.title2)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Turn On Laterwise in Safari")
-                    .font(.headline)
-                Text("Save pages with the words you select, and open them at their place.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Show Me How", action: showSteps)
-                    .buttonStyle(.borderless)
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.top, 2)
-            }
-            Spacer(minLength: 0)
-            Button(action: close) {
-                Label("Close", systemImage: "xmark")
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.borderless)
-            .help(Text("Close this tip. Settings shows how to turn on Laterwise in Safari."))
-        }
-        #if os(macOS)
-        content
-            .padding(12)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-            .padding(.bottom, 8)
-        #else
-        Section { content.padding(.vertical, 4) }
         #endif
     }
 }
