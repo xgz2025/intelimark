@@ -36,6 +36,7 @@ public struct SettingsView: View {
     @AppStorage(SharedFrom.attributionKey) private var addsSharedFrom = true
     /// In the App Group: Laterwise's Safari extension reads it.
     @AppStorage(SavedHighlights.colorBarKey, store: UserDefaults(suiteName: AppGroup.identifier)) private var showsColorBar = true
+    @AppStorage(OnboardingView.completedKey) private var onboarded = true
     @State private var isSyncing = false
     @State private var showsPaywall = false
     @State private var showsAcknowledgements = false
@@ -159,7 +160,7 @@ public struct SettingsView: View {
             #if os(iOS)
             // Safari shares selected text without its page: the extension notes the page.
             Section {
-                Label("Turn on Laterwise in Settings › Apps › Safari › Extensions, and allow it on every website.", systemImage: "safari")
+                SafariExtensionSettingsRow()
             } header: {
                 Text("Highlights from Safari")
             } footer: {
@@ -199,6 +200,11 @@ public struct SettingsView: View {
             #endif
             Section("About") {
                 LabeledContent("Version", value: NextmarkLinks.versionDescription)
+                // In the library window: the welcome opens over it (not over the Mac's
+                // Settings window).
+                if linksToMacSettings {
+                    Button("Show Welcome Again", systemImage: "hand.wave") { onboarded = false }
+                }
                 if let review = NextmarkLinks.writeReview {
                     Link(destination: review) {
                         Label("Rate Laterwise on the App Store", systemImage: "star")

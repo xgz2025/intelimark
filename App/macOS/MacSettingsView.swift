@@ -9,7 +9,6 @@
 //
 
 import AppKit
-import SafariServices
 import ServiceManagement
 import SwiftUI
 import Features
@@ -65,10 +64,7 @@ private struct CaptureSettingsView: View {
             Section("Safari") {
                 Text("Save pages and highlights with the Laterwise button in Safari's toolbar, or Control-click a page and choose Save to Laterwise.")
                     .foregroundStyle(.secondary)
-                Button("Turn On the Safari Extension…") {
-                    let identifier = (Bundle.main.bundleIdentifier ?? "com.veloworkspaces.nextmark") + ".safari"
-                    SFSafariApplication.showPreferencesForExtension(withIdentifier: identifier) { _ in }
-                }
+                SafariExtensionSettingsRow()
             }
             Section("Services") {
                 Text("Select text or a link in any app, or files in Finder, then Control-click and choose Services › Save to Laterwise.")

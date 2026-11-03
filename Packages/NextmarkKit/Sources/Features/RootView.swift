@@ -34,6 +34,13 @@ public struct RootView: View {
     @Environment(ProAccess.self) private var pro: ProAccess?
     @State private var selection: SidebarSelection? = .inbox
     @State private var path = NavigationPath()
+    /// The Mac's window always opens with its sidebar: left to the system, a window
+    /// reopened could come back with it hidden. iPad keeps the system's choice.
+    #if os(macOS)
+    @State private var columns = NavigationSplitViewVisibility.all
+    #else
+    @State private var columns = NavigationSplitViewVisibility.automatic
+    #endif
     @State private var groups: [GroupSummary] = []
     @State private var suggestionCount = 0
     @State private var openActionCount = 0
@@ -69,8 +76,11 @@ public struct RootView: View {
     /// The window: its navigation, sheets and commands. Kept apart from the
     /// observations below so the type checker takes each in reasonable time.
     private var navigation: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             sidebar
+                #if os(macOS)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
+                #endif
         } detail: {
             NavigationStack(path: $path) {
                 detail(for: selection ?? .inbox)

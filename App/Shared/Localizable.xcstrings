@@ -25169,37 +25169,37 @@
         }
       }
     },
-    "Tap Share in any app and choose Laterwise, or tap + in Later. In Safari, turn on Laterwise in the extensions menu (the puzzle piece) to save highlights. Say why: to read, buy, try or go." : {
+    "Tap Share in any app and choose Laterwise, or tap + in Later. Say why: to read, buy, try or go." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在任意 App 中轻点“共享”并选择“留一手”，或在“稍后”中轻点 +。在 Safari 浏览器中，从扩展菜单（拼图图标）打开“留一手”即可保存高亮。说明原因：阅读、购买、尝试或前往。"
+            "value" : "在任意 App 中轻点“共享”并选择“留一手”，或在“稍后”中轻点 +。说明原因：阅读、购买、尝试或前往。"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe in einer beliebigen App auf „Teilen“ und wähle Laterwise, oder tippe in „Später“ auf +. Aktiviere Laterwise in Safari im Erweiterungsmenü (das Puzzleteil), um Markierungen zu sichern. Sag, warum: zum Lesen, Kaufen, Ausprobieren oder Hingehen."
+            "value" : "Tippe in einer beliebigen App auf „Teilen“ und wähle Laterwise, oder tippe in „Später“ auf +. Sag, warum: zum Lesen, Kaufen, Ausprobieren oder Hingehen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez Partager dans n’importe quelle app et choisissez Laterwise, ou touchez + dans Plus tard. Dans Safari, activez Laterwise dans le menu des extensions (la pièce de puzzle) pour enregistrer des surlignages. Dites pourquoi : à lire, acheter, essayer ou y aller."
+            "value" : "Touchez Partager dans n’importe quelle app et choisissez Laterwise, ou touchez + dans Plus tard. Dites pourquoi : à lire, acheter, essayer ou y aller."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca Compartir en cualquier app y elige Laterwise, o toca + en Más tarde. En Safari, activa Laterwise en el menú de extensiones (la pieza de puzle) para guardar resaltados. Di por qué: para leer, comprar, probar o ir."
+            "value" : "Toca Compartir en cualquier app y elige Laterwise, o toca + en Más tarde. Di por qué: para leer, comprar, probar o ir."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任意のアプリで「共有」をタップして「あとで使う」を選ぶか、「あとで」で＋をタップします。Safariでは機能拡張メニュー（パズルのピース）で「あとで使う」をオンにするとハイライトを保存できます。読む、買う、試す、行くなど、理由も添えられます。"
+            "value" : "任意のアプリで「共有」をタップして「あとで使う」を選ぶか、「あとで」で＋をタップします。読む、買う、試す、行くなど、理由も添えられます。"
           }
         }
       }
@@ -27724,76 +27724,6 @@
         }
       }
     },
-    "Turn on Laterwise in Settings › Apps › Safari › Extensions, and allow it on every website." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“设置”›“App”›“Safari 浏览器”›“扩展”中打开“留一手”，并允许它在所有网站上运行。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviere Laterwise unter „Einstellungen“ › „Apps“ › „Safari“ › „Erweiterungen“ und erlaube es auf allen Websites."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez Laterwise dans Réglages › Apps › Safari › Extensions, et autorisez-la sur tous les sites web."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa Laterwise en Ajustes › Apps › Safari › Extensiones y permítela en todos los sitios web."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「設定」›「アプリ」›「Safari」›「機能拡張」で「あとで使う」をオンにして、すべての Web サイトで許可してください。"
-          }
-        }
-      }
-    },
-    "Turn On the Safari Extension…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开 Safari 浏览器扩展…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari-Erweiterung aktivieren …"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activer l’extension Safari…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activar la extensión de Safari…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari機能拡張をオンにする…"
-          }
-        }
-      }
-    },
     "Type" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30071,6 +30001,706 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listo"
+          }
+        }
+      }
+    },
+    "Turn On Laterwise in Safari" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Safari 浏览器中打开“留一手”"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise in Safari aktivieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer Laterwise dans Safari"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa Laterwise en Safari"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safariで「あとで使う」をオンにする"
+          }
+        }
+      }
+    },
+    "Safari adds Laterwise turned off. Turned on, it saves the page with the words you select, and opens it at their place." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari 浏览器添加“留一手”扩展时默认是关闭的。打开后，它会把你选中的文字连同所在网页一起保存，并能打开到文字所在的位置。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari fügt Laterwise ausgeschaltet hinzu. Eingeschaltet sichert es die Seite mit den Worten, die du markierst, und öffnet sie an ihrer Stelle."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari ajoute Laterwise désactivé. Une fois activé, il enregistre la page avec les mots que vous sélectionnez et la rouvre à leur emplacement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari añade Laterwise desactivado. Al activarlo, guarda la página con las palabras que seleccionas y la abre en su lugar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safariでは「あとで使う」はオフの状態で追加されます。オンにすると、選択した文章をそのページと一緒に保存し、その位置で開けます。"
+          }
+        }
+      }
+    },
+    "Laterwise is on in Safari" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“留一手”已在 Safari 浏览器中打开"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise ist in Safari aktiviert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise est activé dans Safari"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise está activado en Safari"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safariで「あとで使う」はオンです"
+          }
+        }
+      }
+    },
+    "Click Open Safari Settings, then select the checkbox next to Laterwise." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按“打开 Safari 浏览器设置”，然后勾选“留一手”旁边的复选框。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Safari-Einstellungen öffnen“ und wähle dann das Feld neben Laterwise aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez sur Ouvrir les réglages de Safari, puis cochez la case à côté de Laterwise."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en Abrir ajustes de Safari y marca la casilla junto a Laterwise."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Safariの設定を開く」をクリックし、「あとで使う」の横のチェックボックスを選択します。"
+          }
+        }
+      }
+    },
+    "Click Edit Websites, and set “When visiting other websites” to Allow." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按“编辑网站”，并将“访问其他网站时”设为“允许”。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Websites bearbeiten“ und setze „Beim Besuch anderer Websites“ auf „Erlauben“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez sur Modifier les sites web, puis réglez « Lors de la consultation d’autres sites web » sur Autoriser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en Editar sitios web y ajusta “Al visitar otros sitios web” a Permitir."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Webサイトを編集」をクリックし、「その他のWebサイトを表示するとき」を「許可」に設定します。"
+          }
+        }
+      }
+    },
+    "Then select text on a page and click the Laterwise button in Safari's toolbar, or Control-click and choose Save to Laterwise." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后在网页上选中文字，点按 Safari 浏览器工具栏中的“留一手”按钮，或按住 Control 键点按并选择“保存到‘留一手’”。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markiere dann Text auf einer Seite und klicke auf die Laterwise-Taste in der Safari-Symbolleiste, oder klicke bei gedrückter Ctrl-Taste und wähle „In Laterwise sichern“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez ensuite du texte sur une page et cliquez sur le bouton Laterwise dans la barre d’outils de Safari, ou cliquez en maintenant la touche Contrôle et choisissez Enregistrer dans Laterwise."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después, selecciona texto en una página y haz clic en el botón de Laterwise en la barra de herramientas de Safari, o haz clic con la tecla Control y elige Guardar en Laterwise."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとはページ上の文章を選択し、Safariのツールバーの「あとで使う」ボタンをクリックするか、Controlキーを押しながらクリックして「『あとで使う』に保存」を選びます。"
+          }
+        }
+      }
+    },
+    "Tap Open Safari Settings, turn on Laterwise, and allow it on every website." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点“打开 Safari 浏览器设置”，打开“留一手”，并允许它在所有网站上使用。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf „Safari-Einstellungen öffnen“, aktiviere Laterwise und erlaube es auf allen Websites."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Ouvrir les réglages de Safari, activez Laterwise et autorisez-le sur tous les sites web."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Abrir ajustes de Safari, activa Laterwise y permítelo en todos los sitios web."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Safariの設定を開く」をタップし、「あとで使う」をオンにして、すべてのWebサイトで許可します。"
+          }
+        }
+      }
+    },
+    "Open the Settings app, go to Apps › Safari › Extensions › Laterwise, turn it on, and allow it on every website." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开“设置” App，前往“App”›“Safari 浏览器”›“扩展”›“留一手”，将其打开，并允许它在所有网站上使用。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne die App „Einstellungen“, gehe zu „Apps“ › „Safari“ › „Erweiterungen“ › „Laterwise“, aktiviere es und erlaube es auf allen Websites."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez l’app Réglages, allez dans Apps › Safari › Extensions › Laterwise, activez-le et autorisez-le sur tous les sites web."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la app Ajustes, ve a Apps › Safari › Extensiones › Laterwise, actívalo y permítelo en todos los sitios web."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定」アプリを開き、「アプリ」›「Safari」›「機能拡張」›「あとで使う」でオンにして、すべてのWebサイトで許可します。"
+          }
+        }
+      }
+    },
+    "Then select text in Safari, tap Share and choose Laterwise: it's saved with its page, and opens at its place." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后在 Safari 浏览器中选中文字，轻点“共享”并选择“留一手”：文字会连同网页一起保存，并能打开到它所在的位置。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markiere dann Text in Safari, tippe auf „Teilen“ und wähle Laterwise: Er wird mit seiner Seite gesichert und öffnet sich an seiner Stelle."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez ensuite du texte dans Safari, touchez Partager et choisissez Laterwise : il est enregistré avec sa page et s’ouvre à son emplacement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después, selecciona texto en Safari, toca Compartir y elige Laterwise: se guarda con su página y se abre en su lugar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとはSafariで文章を選択し、「共有」をタップして「あとで使う」を選ぶだけ。ページと一緒に保存され、その位置で開けます。"
+          }
+        }
+      }
+    },
+    "Open Safari Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Safari 浏览器设置"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari-Einstellungen öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages de Safari"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir ajustes de Safari"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safariの設定を開く"
+          }
+        }
+      }
+    },
+    "Safari Settings Didn't Open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能打开 Safari 浏览器设置"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari-Einstellungen wurden nicht geöffnet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réglages de Safari ne se sont pas ouverts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se abrieron los ajustes de Safari"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safariの設定を開けませんでした"
+          }
+        }
+      }
+    },
+    "Open Safari, choose Safari › Settings, then click Extensions." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Safari 浏览器，选取“Safari 浏览器”›“设置”，然后点按“扩展”。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Safari, wähle „Safari“ › „Einstellungen“ und klicke dann auf „Erweiterungen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez Safari, choisissez Safari › Réglages, puis cliquez sur Extensions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Safari, elige Safari › Ajustes y haz clic en Extensiones."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safariを開き、「Safari」›「設定」を選んで、「機能拡張」をクリックします。"
+          }
+        }
+      }
+    },
+    "Open the Settings app, then go to Apps › Safari › Extensions." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开“设置” App，然后前往“App”›“Safari 浏览器”›“扩展”。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne die App „Einstellungen“ und gehe zu „Apps“ › „Safari“ › „Erweiterungen“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez l’app Réglages, puis allez dans Apps › Safari › Extensions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la app Ajustes y ve a Apps › Safari › Extensiones."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定」アプリを開き、「アプリ」›「Safari」›「機能拡張」に進みます。"
+          }
+        }
+      }
+    },
+    "Text you select in Safari is then saved with its page and opens at its place. With Pro, your highlights show on their pages, and a bar of colors appears under text you select." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后，你在 Safari 浏览器中选中的文字会连同网页一起保存，并能打开到它所在的位置。有了 Pro，你的高亮会显示在所在网页上，选中文字时下方还会出现一排颜色。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text, den du in Safari markierst, wird dann mit seiner Seite gesichert und öffnet sich an seiner Stelle. Mit Pro erscheinen deine Markierungen auf ihren Seiten, und unter markiertem Text erscheint eine Farbleiste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le texte que vous sélectionnez dans Safari est alors enregistré avec sa page et s’ouvre à son emplacement. Avec Pro, vos surlignages apparaissent sur leurs pages, et une barre de couleurs s’affiche sous le texte sélectionné."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto que seleccionas en Safari se guarda entonces con su página y se abre en su lugar. Con Pro, tus resaltados aparecen en sus páginas y una barra de colores aparece bajo el texto que seleccionas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safariで選択した文章はページと一緒に保存され、その位置で開けるようになります。Proなら、ハイライトがそのページ上に表示され、選択した文章の下に色のバーが表示されます。"
+          }
+        }
+      }
+    },
+    "Laterwise in Safari" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari 浏览器中的“留一手”"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise in Safari"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise dans Safari"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise en Safari"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safariの「あとで使う」"
+          }
+        }
+      }
+    },
+    "Save pages with the words you select, and open them at their place." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把网页连同你选中的文字一起保存，并能打开到文字所在的位置。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichere Seiten mit den Worten, die du markierst, und öffne sie an ihrer Stelle."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez des pages avec les mots que vous sélectionnez, et rouvrez-les à leur emplacement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda páginas con las palabras que seleccionas y ábrelas en su lugar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択した文章と一緒にページを保存し、その位置で開けます。"
+          }
+        }
+      }
+    },
+    "Show Me How" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看方法"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeig mir, wie"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir comment"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver cómo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方法を見る"
+          }
+        }
+      }
+    },
+    "Close this tip. Settings shows how to turn on Laterwise in Safari." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭此提示。“设置”中也可以查看如何在 Safari 浏览器中打开“留一手”。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Tipp schließen. In den Einstellungen siehst du, wie du Laterwise in Safari aktivierst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer cette astuce. Les réglages indiquent comment activer Laterwise dans Safari."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar este consejo. En Ajustes verás cómo activar Laterwise en Safari."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このヒントを閉じます。Safariで「あとで使う」をオンにする方法は設定で確認できます。"
+          }
+        }
+      }
+    },
+    "Turn On…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivieren …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにする…"
+          }
+        }
+      }
+    },
+    "Show Welcome Again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次显示欢迎页"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Willkommen erneut zeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoir l’accueil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver la bienvenida otra vez"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ようこそ画面をもう一度表示"
           }
         }
       }

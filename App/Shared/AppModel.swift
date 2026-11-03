@@ -241,6 +241,9 @@ final class AppModel {
         guard !hasStarted else { return }
         hasStarted = true
         await pro.start()
+        // For the Safari extension (colours and highlights on pages, Pro) from launch:
+        // its App Group may be new, as after reinstalling.
+        SavedHighlights.setKeepsAll(pro.isPro)
         guard startupError == nil else { return }
         // Items in the Trash longer than 30 days are deleted for good.
         _ = try? await repository.purgeTrash(itemsDirectory: AppGroup.itemsURL)
