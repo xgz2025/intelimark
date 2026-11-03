@@ -36,14 +36,49 @@ public enum ShopBrowser {
         #endif
     }
 
-    /// A page's configuration: the app's web data, media only on request.
+    /// A page's configuration: the app's web data, media only on request, and no location.
     @MainActor
     public static func configuration() -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
         configuration.mediaTypesRequiringUserActionForPlayback = .all
+        declineLocation(in: configuration)
         return configuration
     }
+
+    /// A page's asking for the person's location is declined at once, as a person
+    /// declining would. Shops ask (Best Buy, for its nearest store) and show their prices
+    /// all the same; asked, Laterwise's own location prompt (for a price tag's shops) would
+    /// come up for something else, and from a page read out of sight, out of nowhere. The
+    /// shop's location is the store or ZIP code the person picks on its page, kept.
+    @MainActor
+    private static func declineLocation(in configuration: WKWebViewConfiguration) {
+        let source = """
+            (function () {
+              var geolocation = navigator.geolocation;
+              if (!geolocation) return;
+              function decline(success, failure) {
+                if (typeof failure === "function") {
+                  setTimeout(function () {
+                    failure({ code: 1, message: "User denied Geolocation", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
+                  }, 0);
+                }
+                return 0;
+              }
+              try {
+                Object.defineProperty(geolocation, "getCurrentPosition", { value: decline, configurable: true });
+                Object.defineProperty(geolocation, "watchPosition", { value: decline, configurable: true });
+              } catch (error) {}
+            })();
+            """
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)
+        )
+    }
+
+    /// Loads of a page the shop dropped before it's given up as turned away: its drops come
+    /// and go (Best Buy's), and the next load often gets through.
+    public static let loadTries = 4
 
     /// The price the page shows now, if any.
     @MainActor
@@ -1158,13 +1193,15 @@ final class ShopPage {
     /// agree), then it's Safari's.
     private func checkBlocked() {
         guard failures.failed || PageText.isBlockPage(title: view.title) else { return }
-        guard let url, attempts < 2 else {
+        guard let url, attempts < ShopBrowser.loadTries - 1 else {
             isBlocked = true
             return
         }
         attempts += 1
         failures.failed = false
-        if attempts == 2 { view.customUserAgent = nil }
+        // As Safari, then as WebKit itself (some shops refuse a browser whose name and make
+        // don't agree), in turn.
+        view.customUserAgent = attempts.isMultiple(of: 2) ? nil : ShopBrowser.userAgent
         view.load(URLRequest(url: url))
     }
 

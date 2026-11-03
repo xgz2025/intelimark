@@ -82,7 +82,7 @@ enum WebPagePriceReader {
         // the same twice, since pages show placeholders while they load.
         try? await Task.sleep(for: .seconds(2))
         var followed = false
-        var triedOwnIdentity = false
+        var loads = 1
         var continued = 0
         var askedToSignIn = false
         while ContinuousClock.now < deadline, !Task.isCancelled {
@@ -97,13 +97,14 @@ enum WebPagePriceReader {
                 continue
             }
             // Turned away by the shop's bot protection (Akamai's "Access Denied" at Next, a
-            // dropped connection at Best Buy): once more as WebKit itself, whose name and
-            // make agree, then it's given up.
+            // dropped connection at Best Buy, which comes and goes): loaded again a few
+            // times, as WebKit itself (whose name and make agree) and as Safari in turn,
+            // then it's given up.
             if loader.failed || PageText.isBlockPage(title: view.title) {
-                guard !triedOwnIdentity else { break }
-                triedOwnIdentity = true
+                guard loads < ShopBrowser.loadTries else { break }
+                loads += 1
                 loader.failed = false
-                view.customUserAgent = nil
+                view.customUserAgent = loads.isMultiple(of: 2) ? nil : ShopBrowser.userAgent
                 view.load(URLRequest(url: url, timeoutInterval: 15))
                 try? await Task.sleep(for: .seconds(2))
                 continue
