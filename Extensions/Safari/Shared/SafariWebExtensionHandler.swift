@@ -85,9 +85,8 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         }
         guard let url = URL(string: link), RecentDocument.isDocument(url) else { return false }
         let title = (message["title"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-        let pdf = (message["pdf"] as? String).flatMap { Data(base64Encoded: $0) }.flatMap { $0.starts(with: Self.pdfMagic) ? $0 : nil }
         do {
-            try RecentDocument(url: url, title: title).write(pdf: pdf)
+            try RecentDocument(url: url, title: title).write()
             return true
         } catch {
             return false
@@ -130,12 +129,6 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let id = ULID()
         let store = EnvelopeStore()
         do {
-            // A PDF the tab shows, as Safari fetched it, signed in where the person is: kept
-            // with its link, since the app's own fetch may be turned away (a ticket's).
-            if let encoded = message["pdf"] as? String, let data = Data(base64Encoded: encoded), data.starts(with: Self.pdfMagic) {
-                let name = RecentDocument.fileName(for: content.url)
-                content.files.append(try store.addPayload(data, fileName: "0-" + name, contentType: .pdf, for: id))
-            }
             try CaptureWriter.commit(content, id: id, surface: .safariExtension, store: store)
             return true
         } catch {
@@ -143,8 +136,5 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             return false
         }
     }
-
-    /// "%PDF".
-    static let pdfMagic = Data([0x25, 0x50, 0x44, 0x46])
 
 }

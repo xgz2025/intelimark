@@ -18,8 +18,8 @@ function isSavable(url) {
   return typeof url === "string" && /^(https?|file):/i.test(url);
 }
 
-// Saves through the native handler; tells the page how it went, where it can. A PDF too
-// big to send whole is saved as its link alone.
+// Saves through the native handler; tells the page how it went, where it can. Only what
+// the page says: Laterwise itself fetches what a link leads to (a PDF's file).
 async function save(tabID, payload) {
   let ok = false;
   try {
@@ -27,15 +27,6 @@ async function save(tabID, payload) {
     ok = Boolean(reply && reply.ok);
   } catch (error) {
     ok = false;
-  }
-  if (!ok && payload.pdf) {
-    delete payload.pdf;
-    try {
-      const reply = await browser.runtime.sendNativeMessage("application.id", payload);
-      ok = Boolean(reply && reply.ok);
-    } catch (error) {
-      ok = false;
-    }
   }
   try {
     await browser.tabs.sendMessage(tabID, { type: "saved", ok });
@@ -74,26 +65,6 @@ if (browser.contextMenus) {
   });
 }
 
-// The PDF a tab shows, as this browser fetches it (signed in where the person is, which
-// a ticket's link may need): its bytes in base64, or null for no PDF, or one over 8 MB.
-async function pdfOf(url) {
-  try {
-    const response = await fetch(url, { credentials: "include" });
-    if (!response.ok) return null;
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (bytes.length > 8 * 1024 * 1024 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
-      return null;
-    }
-    let binary = "";
-    for (let start = 0; start < bytes.length; start += 0x8000) {
-      binary += String.fromCharCode.apply(null, bytes.subarray(start, start + 0x8000));
-    }
-    return btoa(binary);
-  } catch (error) {
-    return null;
-  }
-}
-
 // The page as content.js reads it, with its selection; null where none can run (the
 // start page, a PDF). A page open before the extension was updated, or allowed on its
 // site, has no content.js running, or one Safari no longer answers: it's run there now,
@@ -114,10 +85,8 @@ async function capture(tabID) {
 
 // The page, with its selection as a highlight.
 async function savePage(tab, selectionText) {
-  const captured = await capture(tab.id);
-  // Pages where content scripts can't run: fall back to tab info.
-  const scripted = captured !== null;
-  const page = captured || {};
+  // Pages where content scripts can't run (a PDF): the tab's link and title.
+  const page = (await capture(tab.id)) || {};
   const payload = Object.assign({ url: tab.url, title: tab.title }, page, { type: "save" });
   // Text selected inside a frame the content script doesn't run in.
   if (!payload.selection && selectionText) {
@@ -126,11 +95,6 @@ async function savePage(tab, selectionText) {
   if (!isSavable(payload.url)) {
     if (!payload.selection) return;  // a browser page with nothing selected: nothing to keep
     delete payload.url;
-  }
-  // A PDF (no content script runs in Safari's PDF viewer): the file itself comes along.
-  if (/^https?:/i.test(payload.url || "") && (!scripted || isDocument(payload.url))) {
-    const pdf = await pdfOf(payload.url);
-    if (pdf) payload.pdf = pdf;
   }
   await save(tab.id, payload);
 }
@@ -166,8 +130,8 @@ function isDocument(url) {
       /^https?:\/\/openreview\.net\/pdf(?:$|[?#])/i.test(url));
 }
 
-// With the PDF itself, fetched here where the person is signed in (a ticket's link may
-// need it), for the share sheet to keep.
+// Its link and title only, at once: nothing is fetched here, so noting never holds up a
+// save. Laterwise fetches the PDF when it's saved.
 let lastNoted = { url: null, at: 0 };
 
 async function noteDocument(tab) {
@@ -181,21 +145,11 @@ async function noteDocument(tab) {
     browser.runtime.sendNativeMessage("application.id", { type: "document", url: null }).catch(() => {});
     return;
   }
-  // A tab tells of its PDF several times as it loads: fetched once a minute at most.
-  if (lastNoted.url === tab.url && Date.now() - lastNoted.at < 60 * 1000) return;
-  lastNoted = { url: tab.url, at: Date.now() };
-  const message = { type: "document", url: tab.url, title: tab.title || null };
-  // Its link at once: a share right after the PDF opens is this one, not the one before,
-  // while its bytes may take a while to fetch.
-  try {
-    await browser.runtime.sendNativeMessage("application.id", message);
-  } catch (error) {
-    return;
-  }
-  const pdf = await pdfOf(tab.url);
-  // Still the PDF in front; one too big to send stays its link alone.
-  if (!pdf || lastNoted.url !== tab.url) return;
-  browser.runtime.sendNativeMessage("application.id", Object.assign({ pdf: pdf }, message)).catch(() => {});
+  // A tab tells of its PDF several times as it loads (its title may come later).
+  const title = tab.title || null;
+  if (lastNoted.url === tab.url && lastNoted.title === title && Date.now() - lastNoted.at < 60 * 1000) return;
+  lastNoted = { url: tab.url, title: title, at: Date.now() };
+  browser.runtime.sendNativeMessage("application.id", { type: "document", url: tab.url, title: title }).catch(() => {});
 }
 
 if (browser.tabs && browser.tabs.onUpdated) {

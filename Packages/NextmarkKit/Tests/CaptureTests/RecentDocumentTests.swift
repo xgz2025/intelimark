@@ -44,26 +44,26 @@ struct RecentDocumentTests {
     /// next, which Safari also shares as nothing, isn't saved as that one.
     @Test func anotherPageInFrontForgetsThePDF() throws {
         let file = folder.appending(path: "recent-document.json")
-        try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file, pdf: Data("%PDF-1.7".utf8))
-        #expect(RecentDocument.pdf(beside: file) != nil)
+        try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file)
         RecentDocument.clear(at: file)
         #expect(RecentDocument.take(from: file, now: now) == nil)
-        #expect(RecentDocument.pdf(beside: file) == nil)
 
         var content = SharedContent()
         content.useDocument(RecentDocument.take(from: file, now: now))
         #expect(content.url == nil)
     }
 
-    /// The next PDF's link replaces the one before, and its copy goes with it until the
-    /// new PDF's own arrives.
-    @Test func theNextPDFsLinkReplacesTheCopyBefore() throws {
+    /// The next PDF's link replaces the one before; a copy of a PDF an earlier version kept
+    /// beside it goes.
+    @Test func theNextPDFsLinkReplacesTheOneBefore() throws {
         let file = folder.appending(path: "recent-document.json")
         let ticket = URL(string: "https://keyflight.io/tickets/2026-10-27-rmPWYm9Nt.pdf")!
-        try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file, pdf: Data("%PDF-1.7".utf8))
+        try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file)
+        let former = RecentDocument.formerCopy(beside: file)
+        try Data("%PDF-1.7".utf8).write(to: former)
         try RecentDocument(url: ticket, title: nil, openedAt: now).write(to: file)
         #expect(RecentDocument.take(from: file, now: now)?.url == ticket)
-        #expect(RecentDocument.pdf(beside: file) == nil)
+        #expect(!FileManager.default.fileExists(atPath: former.path(percentEncoded: false)))
     }
 
     @Test func aPDFFileGetsItsLinkOnlyWhenItsNameIsThatOne() {
@@ -139,7 +139,7 @@ struct RecentDocumentTests {
         SafariExtensionUse.markUsed(at: marker)
         #expect(SafariExtensionUse.hasBeenUsed(at: marker))
         let file = folder.appending(path: "Group Containers/recent-document.json")
-        try RecentDocument(url: paper, title: "A Paper", openedAt: now).write(to: file, pdf: Data("%PDF-1.7".utf8))
-        #expect(RecentDocument.pdf(beside: file) != nil)
+        try RecentDocument(url: paper, title: "A Paper", openedAt: now).write(to: file)
+        #expect(RecentDocument.take(from: file, now: now)?.url == paper)
     }
 }

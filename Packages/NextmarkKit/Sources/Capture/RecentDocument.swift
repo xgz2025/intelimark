@@ -41,36 +41,19 @@ public struct RecentDocument: Codable, Sendable, Equatable {
             || (host == "openreview.net" && path == "/pdf")
     }
 
-    /// Its link, and the PDF itself where Safari could fetch it (signed in where the person
-    /// is, which a ticket's link may need), kept beside it.
-    public func write(to file: URL = defaultURL, pdf: Data? = nil) throws {
+    /// Its link and title only: Laterwise fetches the PDF itself when it's saved.
+    public func write(to file: URL = defaultURL) throws {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try encoder.encode(self).write(to: file, options: .atomic)
-        let copy = Self.pdfURL(beside: file)
-        if let pdf {
-            try pdf.write(to: copy, options: .atomic)
-        } else {
-            try? FileManager.default.removeItem(at: copy)
-        }
+        // A copy an earlier version kept beside it, of some PDF before.
+        try? FileManager.default.removeItem(at: Self.formerCopy(beside: file))
     }
 
-    static func pdfURL(beside file: URL) -> URL {
+    /// Where earlier versions kept a copy of the PDF, which Safari fetched.
+    static func formerCopy(beside file: URL) -> URL {
         file.deletingLastPathComponent().appending(path: "recent-document.pdf")
-    }
-
-    /// The PDF kept with the link, if there is one.
-    public static func pdf(beside file: URL = defaultURL) -> URL? {
-        let copy = pdfURL(beside: file)
-        return FileManager.default.fileExists(atPath: copy.path(percentEncoded: false)) ? copy : nil
-    }
-
-    /// The PDF's name from its link ("2026-10-23-bzmQ2PCgl.pdf"), for its file.
-    public static func fileName(for url: URL?) -> String {
-        let last = url?.lastPathComponent ?? ""
-        guard !last.isEmpty, last != "/" else { return "Document.pdf" }
-        return last.lowercased().hasSuffix(".pdf") ? last : last + ".pdf"
     }
 
     /// The PDF just open in Safari, if it's recent. Kept for the while it lasts: the
@@ -82,17 +65,17 @@ public struct RecentDocument: Codable, Sendable, Equatable {
         decoder.dateDecodingStrategy = .secondsSince1970
         guard let recent = try? decoder.decode(RecentDocument.self, from: data) else { return nil }
         guard now.timeIntervalSince(recent.openedAt) < lifetime, now >= recent.openedAt.addingTimeInterval(-60) else {
-            // Out of date: neither its link nor its copy is kept.
+            // Out of date: not kept.
             clear(at: file)
             return nil
         }
         return recent
     }
 
-    /// Forgotten, link and copy: another page is in front in Safari now.
+    /// Forgotten: another page is in front in Safari now.
     public static func clear(at file: URL = defaultURL) {
         try? FileManager.default.removeItem(at: file)
-        try? FileManager.default.removeItem(at: pdfURL(beside: file))
+        try? FileManager.default.removeItem(at: formerCopy(beside: file))
     }
 }
 

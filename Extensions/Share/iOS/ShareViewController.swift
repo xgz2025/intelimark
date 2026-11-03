@@ -67,14 +67,6 @@ final class ShareViewController: UIViewController {
             // A page Safari shares as its words alone (on iPad, a big shop's): the page just
             // shown, as the Safari extension noted it, when the words are its own.
             content.usePage(RecentPage.take())
-            // With the PDF Safari fetched, signed in, when the link is that one: the app's own
-            // fetch of a ticket's link may be turned away.
-            if let recent, content.url == recent.url, content.files.isEmpty, let copy = RecentDocument.pdf(),
-               let data = try? Data(contentsOf: copy),
-               let file = try? store.addPayload(data, fileName: "0-" + RecentDocument.fileName(for: recent.url), contentType: .pdf, for: captureID) {
-                content.files.append(file)
-                content.title = content.title ?? recent.title
-            }
             #if DEBUG
             Self.log("to save", content)
             #endif
