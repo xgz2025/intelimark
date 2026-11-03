@@ -741,7 +741,7 @@ No sign-in is required, so leave **Sign-in required** off. Attach the screen
 recordings of the test cases (App Review Information › Attachment takes one file:
 join them into one video, or put them on a page and give its link in the notes).
 
-### Notes for the iOS app (3730/4000)
+### Notes for the iOS app (3297/4000)
 
 ```text
 No sign-in is needed: Laterwise has no account and no server of its own.
@@ -772,17 +772,14 @@ In Safari open https://keyflight.io/tickets/2026-10-27-rmPWYm9Nt.pdf, then Share
 4. Save a product and compare prices
 In Safari open https://www.apple.com/shop/buy-watch/apple-watch-ultra, then Share › Laterwise › Save. The item shows the watch's name, price and picture. Save the same watch from a second shop (for example its page on amazon.com or bestbuy.com): Laterwise groups the two, and comparing their prices side by side is a Pro feature, so the paywall appears.
 
-5. In-App Purchases
-Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, any number of highlights per page with colors (marked and shown again on the page by the Safari extension), Moments reminders, Briefs and unlimited smart groups.
-
-6. Save a copied link
+5. Save a copied link
 Copy any web link, open Laterwise: Later shows "Copied a link?" with the system Paste button. Tap it to save the link.
 
 CONTACT
 laterwise@veloworkspaces.com
 ```
 
-### Notes for the macOS app (3867/4000)
+### Notes for the macOS app (3204/4000)
 
 ```text
 No sign-in is needed: Laterwise has no account and no server of its own.
@@ -813,12 +810,6 @@ In Safari open https://keyflight.io/tickets/2026-10-27-rmPWYm9Nt.pdf, then the S
 4. Save a product and compare prices
 In Safari open https://www.apple.com/shop/buy-watch/apple-watch-ultra, then the Share button › Laterwise › Save. The item shows the watch's name, price and picture. Save the same watch from a second shop (for example its page on amazon.com or bestbuy.com): Laterwise groups the two, and comparing their prices side by side is a Pro feature, so the paywall appears.
 
-5. In-App Purchases
-Settings › Laterwise Pro › Upgrade to Pro opens the paywall: Monthly, Yearly (with a 14-day free trial) and Lifetime. Restore Purchases is on the same screen. Free keeps unlimited saving, search and sync; Pro adds Auto Price Watch, price comparison, any number of highlights per page with colors (marked and shown again on the page by the Safari extension), Moments reminders, Briefs and unlimited smart groups.
-
-6. Save a PDF from Finder and find it by its words
-In Finder, Control-click any PDF › Share › Laterwise › Save. In Laterwise, search for a word from inside the PDF: the item is found by its content. Open it to see the PDF again.
-
 CONTACT
 laterwise@veloworkspaces.com
 ```
@@ -833,8 +824,9 @@ above add what a reviewer would otherwise get stuck on:
    as text and *Open at Highlight* can't work. Reviewers test on a fresh device.
 2. **A second shop for the product case.** One product alone shows its price; the
    comparison needs the same product from two shops.
-3. **Where Pro is and how to restore it** (Guideline 3.1.1 reviewers check this on
-   every app with in-app purchases).
+3. **Not the purchases themselves.** The subscriptions and Lifetime are reviewed
+   on their own, with their review notes and paywall screenshot (In-App Purchases,
+   below): where Pro is and how to restore it are said there.
 4. **The ticket's date.** The sample flight leaves on November 17, 2026; after that
    the trip moves to Done by itself. If review happens later, swap in a ticket for a
    later date.
