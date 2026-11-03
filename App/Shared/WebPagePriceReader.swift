@@ -83,9 +83,19 @@ enum WebPagePriceReader {
         try? await Task.sleep(for: .seconds(2))
         var followed = false
         var triedOwnIdentity = false
-        var continued = false
+        var continued = 0
         var askedToSignIn = false
         while ContinuousClock.now < deadline, !Task.isCancelled {
+            // A page urging the shop's app (Best Buy's "Get it home, grab the app", or a
+            // banner over the product): its "Continue in browser", before anything else,
+            // and again if the page didn't answer the tap yet. Such a page isn't the shop
+            // turning Laterwise away.
+            if continued < ShopBrowser.continueTries, await ShopBrowser.continueInBrowser(in: view) {
+                continued += 1
+                loader.failed = false
+                try? await Task.sleep(for: .seconds(2))
+                continue
+            }
             // Turned away by the shop's bot protection (Akamai's "Access Denied" at Next, a
             // dropped connection at Best Buy): once more as WebKit itself, whose name and
             // make agree, then it's given up.
@@ -111,13 +121,6 @@ enum WebPagePriceReader {
                 price = nil
                 lastRead = nil
                 break
-            }
-            // A banner urging the shop's app over the page (Best Buy's): its "Continue in
-            // browser", once.
-            if !continued, await ShopBrowser.continueInBrowser(in: view) {
-                continued = true
-                try? await Task.sleep(for: .seconds(2))
-                continue
             }
             // Sent to a page urging the shop's app (JD's): the product's own page instead.
             if !followed, let product = ProductPage.productLink(behind: view.url) {

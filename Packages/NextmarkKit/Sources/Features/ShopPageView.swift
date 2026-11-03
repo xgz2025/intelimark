@@ -110,27 +110,63 @@ public enum ShopBrowser {
         return asks as? Bool == true
     }
 
-    /// Taps a banner's "Continue in browser" (or the like), where a shop urges its app over
-    /// its page: true when one was tapped. Only such words, on a button or link in sight.
+    /// Taps "Continue in browser" (or the like) where a shop urges its app over its page,
+    /// in a banner or a page of its own (Best Buy's "Get it home, grab the app"): true when
+    /// one was found. Only such words, in sight. The innermost element saying them, then
+    /// the button or link around it; a link is followed here (opening it as a new window,
+    /// from a script, a browser would block), anything else is tapped as a finger would.
     @MainActor
     public static func continueInBrowser(in view: WKWebView) async -> Bool {
         let script = """
             var words = /^(continue|stay|keep browsing|use)( (to|in|on|with))?( the)? (mobile )?(browser|website|web site|web|site)$|^(continue|stay|keep browsing) (in|on) (safari|mobile web)$|^继续(访问|浏览)(网页|网站)?$|^留在网页$|^(在)?浏览器(中)?继续$|^ブラウザで(続ける|見る)$/i;
-            var all = document.querySelectorAll("button, a, [role='button']");
-            for (var i = 0; i < all.length && i < 2000; i++) {
-              var element = all[i];
-              var text = (element.innerText || element.textContent || "").replace(/\\s+/g, " ").trim();
-              if (text.length === 0 || text.length > 40 || !words.test(text)) continue;
-              var box = element.getBoundingClientRect();
-              if (box.width === 0 || box.height === 0) continue;
-              element.click();
-              return true;
+            function said(text) {
+              return (text || "").replace(/\\s+/g, " ").replace(/[›>→]+$/, "").trim();
             }
-            return false;
+            function inSight(element) {
+              var box = element.getBoundingClientRect();
+              return box.width > 0 && box.height > 0;
+            }
+            var found = null;
+            // A button or link saying it.
+            var controls = document.querySelectorAll("button, a, [role='button'], [role='link']");
+            for (var i = 0; i < controls.length && i < 2000 && !found; i++) {
+              var text = said(controls[i].innerText || controls[i].textContent);
+              if (text.length > 0 && text.length <= 40 && words.test(text) && inSight(controls[i])) found = controls[i];
+            }
+            // Else the words themselves, in whatever the page made tappable: short pieces of
+            // text only, so a long page costs little.
+            if (!found && document.body) {
+              var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+              for (var seen = 0; !found && seen < 20000 && walker.nextNode(); seen++) {
+                var value = walker.currentNode.nodeValue || "";
+                if (value.length > 60) continue;
+                var element = walker.currentNode.parentElement;
+                if (element && words.test(said(value)) && inSight(element)) found = element;
+              }
+            }
+            if (!found) return null;
+            var target = found.closest("a, button, [role='button'], [role='link'], [onclick]") || found;
+            if (target.tagName === "A" && /^https?:/i.test(target.href || "") && target.href.split("#")[0] !== location.href.split("#")[0]) {
+              return { href: target.href };
+            }
+            ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function (type) {
+              var Kind = type.indexOf("pointer") === 0 && window.PointerEvent ? PointerEvent : MouseEvent;
+              target.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, view: window }));
+            });
+            return { tapped: true };
             """
-        let tapped = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
-        return tapped as? Bool == true
+        let result = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
+        guard let answer = result as? [String: Any] else { return false }
+        if let href = answer["href"] as? String, let url = URL(string: href), ShopBrowser.isWebAddress(url) {
+            view.load(URLRequest(url: url))
+            return true
+        }
+        return answer["tapped"] as? Bool == true
     }
+
+    /// Taps on one page's "Continue in browser" before it's left alone: a page may not
+    /// answer a tap before it has finished loading.
+    public static let continueTries = 3
 
     /// The page's description tags as the browser got them. Not on a page titled only by
     /// the shop's name (a signed-in Pinduoduo page is "拼多多"): its description is the
@@ -1045,8 +1081,8 @@ final class ShopPage {
     @ObservationIgnored private var url: URL?
     /// The page that sent the person to sign in, to come back to after.
     @ObservationIgnored private var beforeSignIn: URL?
-    /// Pages whose "Continue in browser" was tapped.
-    @ObservationIgnored private var continuedOn: Set<String> = []
+    /// Pages whose "Continue in browser" was tapped, and how often.
+    @ObservationIgnored private var continuedOn: [String: Int] = [:]
 
     init() {
         view = WKWebView(frame: .zero, configuration: ShopBrowser.configuration())
@@ -1155,6 +1191,16 @@ final class ShopPage {
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled else { return }
             tick += 1
+            // A page urging the shop's app (Best Buy's "Get it home, grab the app", or a
+            // banner over the product): its "Continue in browser", as the person would tap
+            // it, before anything else. Such a page isn't the shop turning Laterwise away.
+            let address = view.url?.absoluteString ?? ""
+            if continuedOn[address, default: 0] < ShopBrowser.continueTries, await ShopBrowser.continueInBrowser(in: view) {
+                continuedOn[address, default: 0] += 1
+                failures.failed = false
+                isBlocked = false
+                continue
+            }
             if !isBlocked { checkBlocked() }
             // Signed in on the page: kept now, should Laterwise be closed before the sheet is.
             if tick % 8 == 0 { await ShopSession.save() }
@@ -1174,14 +1220,6 @@ final class ShopPage {
                     view.load(URLRequest(url: product))
                     continue
                 }
-            }
-            // A banner urging the shop's app over the page (Best Buy's): its "Continue in
-            // browser", as the person would tap it.
-            // Once a page: a banner that stays after its tap isn't tapped again.
-            let address = view.url?.absoluteString ?? ""
-            if !continuedOn.contains(address), await ShopBrowser.continueInBrowser(in: view) {
-                continuedOn.insert(address)
-                continue
             }
             // A Chinese marketplace asking to sign in first (JD's "¥9??9"): no price yet.
             if ShopLink.isChineseMarketplace(view.url), await ShopBrowser.asksToSignIn(in: view) {
