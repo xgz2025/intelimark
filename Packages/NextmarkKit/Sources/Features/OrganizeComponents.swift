@@ -23,6 +23,7 @@ final class RowSheets {
     var addToGroup: ItemLink?
     var addAction: ItemLink?
     var shopPage: ShopPageRequest?
+    var documentPage: DocumentPageRequest?
     var paywall: PaywallRequest?
 }
 

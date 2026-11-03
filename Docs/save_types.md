@@ -302,7 +302,14 @@ it's served as ("binary/octet-stream" is common), is read whole: an e-ticket or
 itinerary is a trip, named by where it goes, else it gives its own title and author. The
 Safari extension sends only a PDF tab's link and title (with its button, and in
 `RecentDocument` for the share sheet); Laterwise fetches the PDF itself, and a link
-saved with its PDF file (as Safari shares it) is read from the file. The iPhone share extension takes the PDF Safari shares (a predicate
+saved with its PDF file (as Safari shares it) is read from the file. A PDF's link that
+turns Laterwise away (401, 403) or answers with a page instead (a sign-in, a code to
+enter) marks the item (`TypedFields.pdfNeedsSignIn`: "Sign In" on its row, and Sign In
+to Get the PDF on its screen). That opens the link in the built-in browser, with the
+app's own web data (as shop pages), where the person signs in or enters the code; the
+PDF the site then sends is downloaded there, kept as the item's file (`attachPDF`) and
+the item read again from it. A paper's own page sent instead keeps what it says of
+the paper; a sign-in page's words are not kept. The iPhone share extension takes the PDF Safari shares (a predicate
 activation rule, not the Mac's keys). Safari on iPad may share a PDF it shows as the
 document alone, with no link, or as nothing at all. Any web link in what it sends is
 used; else an arXiv file name ("2602.11106v1.pdf") gives its PDF's link; else the

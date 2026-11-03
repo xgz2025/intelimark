@@ -1210,13 +1210,13 @@ final class ShopPage {
 }
 
 #if os(macOS)
-private struct ShopWebView: NSViewRepresentable {
+struct ShopWebView: NSViewRepresentable {
     let view: WKWebView
     func makeNSView(context: Context) -> WKWebView { view }
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
 #else
-private struct ShopWebView: UIViewRepresentable {
+struct ShopWebView: UIViewRepresentable {
     let view: WKWebView
     func makeUIView(context: Context) -> WKWebView { view }
     func updateUIView(_ uiView: WKWebView, context: Context) {}

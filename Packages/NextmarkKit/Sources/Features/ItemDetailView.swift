@@ -94,7 +94,8 @@ struct ItemDetailView: View {
                 highlights = value
             }
         }
-        .task(id: itemID) {
+        // Again once the PDF a sign-in got is kept.
+        .task(id: "\(itemID)-\(item?.card.pdfNeedsSignIn == true)") {
             original = await originalFile()
         }
         .task(id: itemID) {
@@ -122,6 +123,26 @@ struct ItemDetailView: View {
 
             if item.needsConfirmation, item.status != .trashed {
                 CorrectionBanner(item: item, services: services) { showsFieldsEditor = true }
+            }
+
+            // A PDF's link the site gave Laterwise a sign-in or a code page for: the way to
+            // the PDF, right under the title it would give.
+            if item.card.pdfNeedsSignIn, let link = item.canonicalURL.flatMap({ URL(string: $0) }) {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(
+                            "\(link.host() ?? "The site") didn't give Laterwise this PDF. It may want you to sign in, or to enter a code.",
+                            systemImage: "person.crop.circle.badge.exclamationmark"
+                        )
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                        Button("Sign In to Get the PDF", systemImage: "arrow.down.doc") {
+                            rowSheets?.documentPage = DocumentPageRequest(item: item, url: link)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                    }
+                }
             }
 
             // The page's highlights, each its own card. A mail message's quote, or text an

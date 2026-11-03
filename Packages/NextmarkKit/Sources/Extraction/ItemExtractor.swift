@@ -98,7 +98,9 @@ public struct ItemExtractor: Sendable {
             var fromFile: Extraction?
             if let pdf { fromFile = try await extractFile(pdf, reference: input.capturedAt ?? Date()) }
             if let fromFile, fromFile.structured?.kind == .travel { return fromFile }
-            let fromLink = Self.addingSharedPrice(try await extractLink(input), input: input)
+            var fromLink = Self.addingSharedPrice(try await extractLink(input), input: input)
+            // The PDF is here already: no sign-in needed for it.
+            if pdf != nil { fromLink.pdfNeedsSignIn = false }
             if let fromFile, fromLink.title == nil, fromLink.contentText == nil, fromLink.structured == nil { return fromFile }
             return fromLink
         case .image, .pdf, .file:
@@ -175,6 +177,12 @@ public struct ItemExtractor: Sendable {
         if resource.statusCode == 429 || (500..<600).contains(resource.statusCode) {
             throw ExtractionError.temporarilyUnavailable("HTTP \(resource.statusCode)")
         }
+        let isPDFLink = PDFLink.isPDF(url)
+        // A PDF's link that turns Laterwise away (a ticket's, a journal's): the person gets
+        // the PDF once in the built-in browser, signed in, or with the code the site asks for.
+        if isPDFLink, [401, 403].contains(resource.statusCode) {
+            return Extraction(siteName: Self.siteName(of: resource.finalURL), pdfNeedsSignIn: true)
+        }
         guard (200..<300).contains(resource.statusCode) else { return Extraction() }
 
         let mimeType = resource.mimeType ?? "text/html"
@@ -199,7 +207,23 @@ public struct ItemExtractor: Sendable {
         guard mimeType.contains("html") || mimeType.hasPrefix("text/"), let html = resource.text else {
             return Extraction()
         }
-        return Self.extraction(fromHTML: html, baseURL: resource.finalURL)
+        var extraction = Self.extraction(fromHTML: html, baseURL: resource.finalURL)
+        // A page instead of the PDF: a sign-in, or a code to enter. What a paper's own page
+        // says of it (a journal's, for people not signed in) is kept; a sign-in page's words
+        // say nothing of the PDF.
+        if isPDFLink {
+            if extraction.typedFields?.article == nil {
+                extraction = Extraction(siteName: extraction.siteName ?? Self.siteName(of: resource.finalURL))
+            }
+            extraction.pdfNeedsSignIn = true
+        }
+        return extraction
+    }
+
+    /// A site's name by its address, for an item the site said nothing of ("keyflight.io").
+    static func siteName(of url: URL) -> String? {
+        guard let host = url.host()?.lowercased() else { return nil }
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
 
     public static func extraction(fromHTML html: String, baseURL: URL) -> Extraction {

@@ -34,11 +34,7 @@ public struct RecentDocument: Codable, Sendable, Equatable {
 
     /// A PDF's address, by its look: a ".pdf" path, or a paper archive's PDF.
     public static func isDocument(_ url: URL?) -> Bool {
-        guard let url, url.scheme == "https" || url.scheme == "http", let host = url.host()?.lowercased() else { return false }
-        let path = url.path().lowercased()
-        return path.hasSuffix(".pdf")
-            || (["arxiv.org", "www.arxiv.org", "export.arxiv.org"].contains(host) && path.hasPrefix("/pdf/"))
-            || (host == "openreview.net" && path == "/pdf")
+        PDFLink.isPDF(url)
     }
 
     /// Its link and title only: Laterwise fetches the PDF itself when it's saved.

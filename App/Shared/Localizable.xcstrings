@@ -30599,6 +30599,251 @@
           }
         }
       }
+    },
+    "The site gives this PDF only to people signed in. Open it to get the PDF." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该网站只向已登录的用户提供这个 PDF。打开项目即可获取。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Website gibt dieses PDF nur angemeldeten Personen. Öffne es, um das PDF zu holen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le site ne donne ce PDF qu’aux personnes connectées. Ouvrez-le pour obtenir le PDF."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sitio solo da este PDF a quien ha iniciado sesión. Ábrelo para obtener el PDF."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサイトはサインインした人にだけこの PDF を渡します。開いて PDF を取得してください。"
+          }
+        }
+      }
+    },
+    "%@ didn't give Laterwise this PDF. It may want you to sign in, or to enter a code." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有把这个 PDF 交给“留一手”。它可能需要你登录，或输入验证码。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat Laterwise dieses PDF nicht gegeben. Vielleicht musst du dich anmelden oder einen Code eingeben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas donné ce PDF à Laterwise. Le site vous demande peut-être de vous connecter ou de saisir un code."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no le dio este PDF a Laterwise. Puede que pida iniciar sesión o introducir un código."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ はこの PDF を「あとで使う」に渡しませんでした。サインインやコードの入力が必要かもしれません。"
+          }
+        }
+      }
+    },
+    "Sign In to Get the PDF" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录以获取 PDF"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmelden und PDF holen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecter pour obtenir le PDF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión para obtener el PDF"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインして PDF を取得"
+          }
+        }
+      }
+    },
+    "Got the PDF. Laterwise is reading it now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已获取 PDF，“留一手”正在读取。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF erhalten. Laterwise liest es jetzt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF obtenu. Laterwise le lit maintenant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF obtenido. Laterwise lo está leyendo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF を取得しました。「あとで使う」が読み取っています。"
+          }
+        }
+      }
+    },
+    "Getting the PDF…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在获取 PDF…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF wird geholt …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtention du PDF…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obteniendo el PDF…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF を取得中…"
+          }
+        }
+      }
+    },
+    "The PDF didn't come through. Sign in on the page again, or try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有收到 PDF。请在页面上重新登录，或再试一次。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das PDF kam nicht an. Melde dich auf der Seite erneut an oder versuche es noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le PDF n’est pas arrivé. Reconnectez-vous sur la page ou réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PDF no llegó. Vuelve a iniciar sesión en la página o inténtalo de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF を受け取れませんでした。ページでもう一度サインインするか、やり直してください。"
+          }
+        }
+      }
+    },
+    "Sign in, or enter the code the site asks for. Laterwise keeps the PDF as soon as the site sends it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请登录，或输入网站要求的验证码。网站一发来 PDF，“留一手”就会保存。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich an oder gib den Code ein, nach dem die Website fragt. Laterwise behält das PDF, sobald die Website es sendet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous ou saisissez le code demandé par le site. Laterwise garde le PDF dès que le site l’envoie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión o introduce el código que pide el sitio. Laterwise guarda el PDF en cuanto el sitio lo envía."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインするか、サイトが求めるコードを入力してください。サイトが PDF を送ると、すぐに「あとで使う」が保存します。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -106,6 +106,12 @@ struct ItemRow: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.orange)
                             .help(Text("The shop shows this only to people signed in"))
+                    } else if card.pdfNeedsSignIn {
+                        Label("Sign In", systemImage: "person.crop.circle.badge.exclamationmark")
+                            .labelStyle(.titleAndIcon)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.orange)
+                            .help(Text("The site gives this PDF only to people signed in. Open it to get the PDF."))
                     } else if card.figure == nil, card.lacksPrice {
                         Label("No Price", systemImage: "tag")
                             .labelStyle(.titleAndIcon)

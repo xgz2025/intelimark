@@ -38,6 +38,9 @@ public struct ItemCard: Sendable, Equatable {
     public var fullPrice: String?
     /// The shop shows it only to signed-in people, and the person hasn't signed in yet.
     public var needsSignIn = false
+    /// A PDF's link the site gives only to people signed in, or with a code, and the person
+    /// hasn't got the PDF in Laterwise yet.
+    public var pdfNeedsSignIn = false
     /// Only the shop's app shows it (Pinduoduo's 多多买菜): no web page to read.
     public var opensOnlyInApp = false
     /// A product whose page was read without a price: its shop's page shows it.
@@ -53,6 +56,7 @@ extension ItemRecord {
         let fields = typedFields
         var card = ItemCard(style: .note, title: displayTitle)
         card.needsSignIn = fields?.needsSignIn == true && fields?.product?.price == nil
+        card.pdfNeedsSignIn = fields?.pdfNeedsSignIn == true
         card.opensOnlyInApp = fields?.product?.price == nil && ShopLink.opensOnlyInApp(canonicalURL.flatMap { URL(string: $0) })
 
         switch saveType {

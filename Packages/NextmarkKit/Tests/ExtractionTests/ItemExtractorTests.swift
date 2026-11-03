@@ -57,6 +57,31 @@ struct ItemExtractorTests {
         #expect(missing == Extraction())
     }
 
+    /// A PDF's link that turns Laterwise away, or answers with a sign-in or a code page
+    /// instead of the PDF (a ticket's): the item asks the person to get it signed in.
+    @Test func aPDFsLinkBehindASignInAsksForIt() async throws {
+        let ticket = URL(string: "https://tickets.example/2026-10-27-rmPWYm9Nt.pdf")!
+        let refused = try await ItemExtractor(fetcher: FakeFetcher.html("Forbidden", status: 403), imageAnalyzer: nil)
+            .extract(ExtractionInput(kind: .link, url: ticket))
+        #expect(refused.pdfNeedsSignIn)
+        #expect(refused.typedFields?.pdfNeedsSignIn == true)
+        #expect(refused.title == nil)
+        #expect(refused.siteName == "tickets.example")
+
+        let page = "<html><head><title>Enter your PIN</title></head><body><p>Enter the PIN from your booking email.</p></body></html>"
+        let asked = try await ItemExtractor(fetcher: FakeFetcher.html(page), imageAnalyzer: nil)
+            .extract(ExtractionInput(kind: .link, url: ticket))
+        #expect(asked.pdfNeedsSignIn)
+        #expect(asked.title == nil)
+        #expect(asked.contentText == nil)
+
+        // Any other page that turns Laterwise away isn't a PDF to get.
+        let other = try await ItemExtractor(fetcher: FakeFetcher.html("Forbidden", status: 403), imageAnalyzer: nil)
+            .extract(ExtractionInput(kind: .link, url: Fixtures.pageURL))
+        #expect(!other.pdfNeedsSignIn)
+        #expect(other.typedFields == nil)
+    }
+
     @Test func textAndNotesNeedNoExtraction() async throws {
         let fetcher = FakeFetcher.html("")
         let extraction = try await ItemExtractor(fetcher: fetcher, imageAnalyzer: nil).extract(ExtractionInput(kind: .text))
@@ -95,6 +120,9 @@ struct ItemExtractorTests {
                 files: [LocalFile(url: file, contentType: "com.adobe.pdf")]
             ))
         #expect(extraction.contentText?.contains("Laterwise itinerary Kyoto") == true)
+        // The PDF is here: no sign-in to ask for.
+        #expect(!extraction.pdfNeedsSignIn)
+        #expect(extraction.typedFields?.pdfNeedsSignIn == nil)
     }
     #endif
 

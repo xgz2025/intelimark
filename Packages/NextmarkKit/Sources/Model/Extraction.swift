@@ -35,6 +35,10 @@ public struct TypedFields: Codable, Sendable, Hashable {
     /// The shop's page sent Laterwise to its sign-in (Pinduoduo, Taobao): the person
     /// signs in once in the shop page sheet. Cleared when a price is recorded.
     public var needsSignIn: Bool?
+    /// A PDF's link the site wouldn't give Laterwise the PDF for (a ticket's, a journal's):
+    /// it wants the person signed in, or a code. They get it once in the built-in browser,
+    /// and the item is read from the PDF then. Not set once the item has its PDF.
+    public var pdfNeedsSignIn: Bool?
 
     public init(
         product: ProductFields? = nil,
@@ -508,6 +512,9 @@ public struct Extraction: Sendable, Hashable {
     public var fileFields: TypedFields?
     /// The page's description tags (`description`, `og:description`).
     public var pageDescription: String?
+    /// The link is a PDF's, and the site turned Laterwise away from it, or sent a sign-in
+    /// or code page instead (`TypedFields.pdfNeedsSignIn`).
+    public var pdfNeedsSignIn: Bool
 
     public init(
         title: String? = nil,
@@ -521,7 +528,8 @@ public struct Extraction: Sendable, Hashable {
         barcodes: [String] = [],
         structured: StructuredData? = nil,
         fileFields: TypedFields? = nil,
-        pageDescription: String? = nil
+        pageDescription: String? = nil,
+        pdfNeedsSignIn: Bool = false
     ) {
         self.title = title
         self.siteName = siteName
@@ -535,14 +543,18 @@ public struct Extraction: Sendable, Hashable {
         self.structured = structured
         self.fileFields = fileFields
         self.pageDescription = pageDescription
+        self.pdfNeedsSignIn = pdfNeedsSignIn
     }
 
     /// What goes in the item's `typedFields`: the declared fields, with the file's own added.
     public var typedFields: TypedFields? {
         let description = pageDescription.flatMap(TypedFields.describing)
-        guard var fields = structured?.fields ?? fileFields ?? description.map({ _ in TypedFields() }) else { return nil }
+        guard var fields = structured?.fields ?? fileFields ?? (description != nil || pdfNeedsSignIn ? TypedFields() : nil) else {
+            return nil
+        }
         fields = fields.filling(from: fileFields)
         fields.pageDescription = fields.pageDescription ?? description
+        fields.pdfNeedsSignIn = pdfNeedsSignIn ? true : nil
         return fields
     }
 }

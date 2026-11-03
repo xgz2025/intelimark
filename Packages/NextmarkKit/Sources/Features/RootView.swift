@@ -106,6 +106,9 @@ public struct RootView: View {
         .sheet(item: Binding(get: { rowSheets.shopPage }, set: { rowSheets.shopPage = $0 })) { request in
             ShopPageSheet(item: request.item, url: request.url, services: services)
         }
+        .sheet(item: Binding(get: { rowSheets.documentPage }, set: { rowSheets.documentPage = $0 })) { request in
+            DocumentPageSheet(request: request, services: services)
+        }
         .sheet(item: Binding(get: { rowSheets.paywall }, set: { rowSheets.paywall = $0 })) { request in
             ProPaywallView(feature: request.feature)
         }
