@@ -32,30 +32,13 @@ public struct ReadReminderPicker: View {
     public var body: some View {
         let now = Date()
         VStack(alignment: .leading, spacing: 10) {
-            // The same size each, in even columns: as many as the width takes.
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], alignment: .leading, spacing: 8) {
-                ForEach(ReadReminder.Preset.allCases) { choice in
-                    if let time = choice.date(after: now) {
-                        chip(Self.title(for: choice), systemImage: Self.symbol(for: choice), isSelected: preset == choice && !isCustom) {
-                            if preset == choice && !isCustom {
-                                clear()
-                            } else {
-                                preset = choice
-                                isCustom = false
-                                date = time
-                            }
-                        }
-                    }
-                }
-                chip("Pick a Time", systemImage: "calendar.badge.clock", isSelected: isCustom) {
-                    if isCustom {
-                        clear()
-                    } else {
-                        isCustom = true
-                        preset = nil
-                        date = date ?? ReadReminder.Preset.tomorrowEvening.date(after: now)
-                    }
-                }
+            // Even columns, all in one font: three where every choice fits on a line, else
+            // two, where a long one ("Tomorrow Morning", "Mañana por la mañana") takes two
+            // lines and the others in its row grow to its height. Never one shrunk alone.
+            let choices = Self.choices(after: now)
+            ViewThatFits(in: .horizontal) {
+                grid(of: choices, columns: 3, now: now)
+                grid(of: choices, columns: 2, now: now)
             }
             if isCustom {
                 DatePicker(
@@ -83,6 +66,62 @@ public struct ReadReminderPicker: View {
         }
     }
 
+    /// A quick time, or one of one's own.
+    private enum Choice: Hashable {
+        case preset(ReadReminder.Preset)
+        case custom
+    }
+
+    /// The quick times still ahead (not "This Evening" late at night), then Pick a Time.
+    private static func choices(after now: Date) -> [Choice] {
+        ReadReminder.Preset.allCases.filter { $0.date(after: now) != nil }.map(Choice.preset) + [.custom]
+    }
+
+    private func grid(of choices: [Choice], columns: Int, now: Date) -> some View {
+        let rows = stride(from: 0, to: choices.count, by: columns).map { Array(choices[$0..<min($0 + columns, choices.count)]) }
+        return Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+            ForEach(rows, id: \.self) { row in
+                GridRow {
+                    ForEach(row, id: \.self) { choice in
+                        chip(for: choice, now: now)
+                    }
+                    // The last row's empty places, so its chips keep the columns' width.
+                    ForEach(row.count..<columns, id: \.self) { _ in
+                        Color.clear.gridCellUnsizedAxes(.vertical)
+                    }
+                }
+            }
+        }
+        // Each row as tall as its tallest chip, the others filling it, and no taller.
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private func chip(for choice: Choice, now: Date) -> some View {
+        switch choice {
+        case .preset(let preset):
+            chip(Self.title(for: preset), systemImage: Self.symbol(for: preset), isSelected: self.preset == preset && !isCustom) {
+                if self.preset == preset && !isCustom {
+                    clear()
+                } else if let time = preset.date(after: Date()) {
+                    self.preset = preset
+                    isCustom = false
+                    date = time
+                }
+            }
+        case .custom:
+            chip("Pick a Time", systemImage: "calendar.badge.clock", isSelected: isCustom) {
+                if isCustom {
+                    clear()
+                } else {
+                    isCustom = true
+                    preset = nil
+                    date = date ?? ReadReminder.Preset.tomorrowEvening.date(after: now)
+                }
+            }
+        }
+    }
+
     private func clear() {
         preset = nil
         isCustom = false
@@ -95,22 +134,25 @@ public struct ReadReminderPicker: View {
         } label: {
             // Its own symbol and words, not a Label: a form sizes a label's icon its own
             // way (on iPad, large and different for each symbol).
-            HStack(spacing: 6) {
+            // Symbols in one column, words after them, all the same size: a long title
+            // wraps to a second line rather than shrinking.
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: systemImage)
                     .imageScale(.medium)
                     .frame(width: symbolWidth)
                     .accessibilityHidden(true)
                 Text(title)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .font(.callout)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .frame(maxWidth: .infinity)
-            .background(isSelected ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.12), in: Capsule())
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(isSelected ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.12), in: .rect(cornerRadius: 10, style: .continuous))
             .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
-            .contentShape(Capsule())
+            .contentShape(.rect(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
