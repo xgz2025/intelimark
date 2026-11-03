@@ -171,20 +171,31 @@ function isDocument(url) {
 let lastNoted = { url: null, at: 0 };
 
 async function noteDocument(tab) {
-  if (!tab || tab.incognito || !isDocument(tab.url)) return;
+  if (!tab || !tab.active) return;
+  if (tab.incognito || !isDocument(tab.url)) {
+    // Another page in front (or one whose address this extension may not see): the PDF
+    // noted before isn't what Safari would share now, so it's forgotten. Once, not on
+    // every page.
+    if (lastNoted.url === "") return;
+    lastNoted = { url: "", at: Date.now() };
+    browser.runtime.sendNativeMessage("application.id", { type: "document", url: null }).catch(() => {});
+    return;
+  }
   // A tab tells of its PDF several times as it loads: fetched once a minute at most.
   if (lastNoted.url === tab.url && Date.now() - lastNoted.at < 60 * 1000) return;
   lastNoted = { url: tab.url, at: Date.now() };
   const message = { type: "document", url: tab.url, title: tab.title || null };
-  const pdf = await pdfOf(tab.url);
-  if (pdf) message.pdf = pdf;
+  // Its link at once: a share right after the PDF opens is this one, not the one before,
+  // while its bytes may take a while to fetch.
   try {
     await browser.runtime.sendNativeMessage("application.id", message);
   } catch (error) {
-    if (!message.pdf) return;
-    delete message.pdf;  // too big to send: the link alone
-    browser.runtime.sendNativeMessage("application.id", message).catch(() => {});
+    return;
   }
+  const pdf = await pdfOf(tab.url);
+  // Still the PDF in front; one too big to send stays its link alone.
+  if (!pdf || lastNoted.url !== tab.url) return;
+  browser.runtime.sendNativeMessage("application.id", Object.assign({ pdf: pdf }, message)).catch(() => {});
 }
 
 if (browser.tabs && browser.tabs.onUpdated) {

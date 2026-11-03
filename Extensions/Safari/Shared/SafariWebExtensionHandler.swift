@@ -17,7 +17,8 @@ import Capture
 /// Native side of the Safari Web Extension (PRD C7). `background.js` sends
 /// `{type: "save", …page capture…}` via `browser.runtime.sendNativeMessage`, and
 /// `{type: "selection", url, title, selection}` as text is selected, and
-/// `{type: "document", url, title}` for a tab showing a PDF, and
+/// `{type: "document", url, title}` for a tab showing a PDF (`url: null` once another
+/// page is in front), and
 /// `{type: "page", url, title, description, name}` for the page on screen, and
 /// `{type: "highlights", url}` for the highlights saved on a page, to draw them (Pro).
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
@@ -77,8 +78,12 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     /// A tab showing a PDF: its link, for the share sheet when Safari shares the PDF as
     /// nothing at all (`RecentDocument`).
     private func noteDocument(_ message: [String: Any]) -> Bool {
-        let url = (message["url"] as? String).flatMap { URL(string: $0) }
-        guard let url, RecentDocument.isDocument(url) else { return false }
+        // No link: another page is in front, and the PDF before isn't what Safari shares now.
+        guard let link = message["url"] as? String else {
+            RecentDocument.clear()
+            return true
+        }
+        guard let url = URL(string: link), RecentDocument.isDocument(url) else { return false }
         let title = (message["title"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         let pdf = (message["pdf"] as? String).flatMap { Data(base64Encoded: $0) }.flatMap { $0.starts(with: Self.pdfMagic) ? $0 : nil }
         do {

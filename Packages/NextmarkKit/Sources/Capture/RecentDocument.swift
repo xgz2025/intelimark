@@ -83,11 +83,16 @@ public struct RecentDocument: Codable, Sendable, Equatable {
         guard let recent = try? decoder.decode(RecentDocument.self, from: data) else { return nil }
         guard now.timeIntervalSince(recent.openedAt) < lifetime, now >= recent.openedAt.addingTimeInterval(-60) else {
             // Out of date: neither its link nor its copy is kept.
-            try? FileManager.default.removeItem(at: file)
-            try? FileManager.default.removeItem(at: pdfURL(beside: file))
+            clear(at: file)
             return nil
         }
         return recent
+    }
+
+    /// Forgotten, link and copy: another page is in front in Safari now.
+    public static func clear(at file: URL = defaultURL) {
+        try? FileManager.default.removeItem(at: file)
+        try? FileManager.default.removeItem(at: pdfURL(beside: file))
     }
 }
 

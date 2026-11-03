@@ -40,6 +40,32 @@ struct RecentDocumentTests {
         #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(3600)) == nil)
     }
 
+    /// Another page in front in Safari: the PDF before is forgotten, so a PDF opened
+    /// next, which Safari also shares as nothing, isn't saved as that one.
+    @Test func anotherPageInFrontForgetsThePDF() throws {
+        let file = folder.appending(path: "recent-document.json")
+        try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file, pdf: Data("%PDF-1.7".utf8))
+        #expect(RecentDocument.pdf(beside: file) != nil)
+        RecentDocument.clear(at: file)
+        #expect(RecentDocument.take(from: file, now: now) == nil)
+        #expect(RecentDocument.pdf(beside: file) == nil)
+
+        var content = SharedContent()
+        content.useDocument(RecentDocument.take(from: file, now: now))
+        #expect(content.url == nil)
+    }
+
+    /// The next PDF's link replaces the one before, and its copy goes with it until the
+    /// new PDF's own arrives.
+    @Test func theNextPDFsLinkReplacesTheCopyBefore() throws {
+        let file = folder.appending(path: "recent-document.json")
+        let ticket = URL(string: "https://keyflight.io/tickets/2026-10-27-rmPWYm9Nt.pdf")!
+        try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file, pdf: Data("%PDF-1.7".utf8))
+        try RecentDocument(url: ticket, title: nil, openedAt: now).write(to: file)
+        #expect(RecentDocument.take(from: file, now: now)?.url == ticket)
+        #expect(RecentDocument.pdf(beside: file) == nil)
+    }
+
     @Test func aPDFFileGetsItsLinkOnlyWhenItsNameIsThatOne() {
         let recent = RecentDocument(url: paper, title: nil)
         var same = SharedContent(files: [PayloadFile(fileName: "0-2602.11106v1.pdf", contentType: "com.adobe.pdf")])
