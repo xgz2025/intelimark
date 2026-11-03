@@ -51,13 +51,13 @@ has its own below. App Review's notes aren't localized: one English text per pla
 Save a page, a ticket or a product in one tap. Laterwise brings it back when it matters: before you fly, when a price drops, right at your highlight.
 ```
 
-**Keywords** (98/100)
+**Keywords** (97/100)
 
 ```text
-bookmark,save,link,article,pdf,paper,tracker,compare,deal,wishlist,flight,ticket,itinerary,clipper
+bookmark,save,highlighter,article,pdf,paper,tracker,compare,deal,wishlist,flight,ticket,itinerary
 ```
 
-**Description** (2728/4000)
+**Description** (2764/4000)
 
 ```text
 Save it now. Act on it later.
@@ -86,7 +86,7 @@ SHOP SMARTER
 ORGANIZED FOR YOU
 • Every save knows why you kept it: Read, Buy, Try, Go, Decide, Reference or For someone
 • Smart groups gather related saves, and Briefs sum each group up with next steps (Pro)
-• Search everything, including the words in pictures and PDFs
+• Search by words or by meaning: titles, notes, highlights and the text in photos and screenshots
 • Screenshot Rescue sorts the screenshots in Photos: receipts, tickets, products and notes
 
 PRIVATE BY DESIGN
@@ -109,13 +109,13 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 一键保存网页、PDF、机票和商品。“留一手”会在需要时提醒你：起飞前、降价时，打开就回到你划线的地方。
 ```
 
-**Keywords** (81/100)
+**Keywords** (92/100)
 
 ```text
-收藏,书签,剪藏,网页,链接,高亮,摘录,论文,文章,购物,降价,价格追踪,心愿单,购物清单,机票,火车票,演出,旅行,待办,备忘,截图,稍后读,阅读清单,PDF
+收藏,书签,剪藏,网页,链接,高亮,划线,标注,摘录,读书笔记,论文,文章,购物,降价,价格追踪,心愿单,购物清单,机票,火车票,演出,旅行,待办,备忘,截图,稍后读,阅读清单,PDF
 ```
 
-**Description** (1130/4000)
+**Description** (1139/4000)
 
 ```text
 现在存下，到时再用。
@@ -144,7 +144,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 自动整理
 • 每条保存都记得你的用意：阅读、购买、尝试、前往、决定、参考或给某人
 • 智能分组归拢相关内容，简报为每组总结要点和下一步（Pro）
-• 搜索一切，连图片和 PDF 里的文字也能搜到
+• 按关键词或按意思搜索：标题、笔记、高亮，以及照片和截图里的文字
 • 截屏整理：把“照片”中的截屏分门别类：收据、票据、商品和笔记
 
 隐私至上
@@ -167,13 +167,13 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 Web ページ、PDF、航空券、商品をワンタップで保存。出発前に、値下がりした時に、ハイライトした場所へ。ちょうどいい時に「あとで使う」がお知らせします。
 ```
 
-**Keywords** (72/100)
+**Keywords** (93/100)
 
 ```text
-ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,価格,比較,値下げ,ほしいもの,航空券,チケット,旅程,リマインダー,スクショ,メモ
+ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,マーカー,クリップ,価格,比較,値下げ,セール,ほしいもの,買い物,航空券,チケット,旅程,旅行,リマインダー,スクショ,メモ
 ```
 
-**Description** (1423/4000)
+**Description** (1442/4000)
 
 ```text
 いま保存して、あとで使う。
@@ -202,7 +202,7 @@ Web ページ、PDF、航空券、商品をワンタップで保存。出発前�
 自動で整理
 • 保存した理由を覚えています：読む・買う・試す・行く・決める・参考・誰かのために
 • スマートグループが関連する保存をまとめ、ブリーフが要点と次の一手を整理（Pro）
-• 画像や PDF の中の文字まで、すべてを検索
+• キーワードでも意味でも検索：タイトル、メモ、ハイライト、写真やスクショ内の文字まで
 • スクリーンショット整理：写真アプリのスクショを、レシート・チケット・商品・メモに分類
 
 プライバシー重視
@@ -228,10 +228,10 @@ Seiten, Tickets und Produkte mit einem Tipp sichern. Laterwise bringt sie zurüc
 **Keywords** (98/100)
 
 ```text
-lesezeichen,merkliste,speichern,link,artikel,pdf,markierung,preis,vergleich,wunschliste,flug,reise
+lesezeichen,merkliste,speichern,artikel,pdf,markierung,textmarker,preis,vergleich,wunschliste,flug
 ```
 
-**Description** (3175/4000)
+**Description** (3226/4000)
 
 ```text
 Jetzt sichern, später erledigen.
@@ -260,7 +260,7 @@ CLEVERER EINKAUFEN
 ORGANISIERT SICH SELBST
 • Alles weiß, warum du es gesichert hast: Lesen, Kaufen, Ausprobieren, Hingehen, Entscheiden, Nachschlagen oder Für jemanden
 • Intelligente Gruppen bündeln Zusammengehöriges, Briefings fassen jede Gruppe mit nächsten Schritten zusammen (Pro)
-• Durchsuche alles, auch den Text in Bildern und PDFs
+• Suche nach Wörtern oder nach Bedeutung: Titel, Notizen, Markierungen und Text in Fotos und Screenshots
 • Bildschirmfotos aufräumen: sortiert die Bildschirmfotos in Fotos nach Belegen, Tickets, Produkten und Notizen
 
 PRIVAT VON ANFANG AN
@@ -289,7 +289,7 @@ Enregistrez une page, un billet ou un produit d’un geste. Laterwise vous les r
 favoris,signet,enregistrer,lien,article,pdf,surligner,comparateur,envies,vol,billet,itinéraire,mémo
 ```
 
-**Description** (3300/4000)
+**Description** (3348/4000)
 
 ```text
 Enregistrez maintenant, agissez plus tard.
@@ -318,7 +318,7 @@ ACHETEZ MALIN
 S’ORGANISE TOUT SEUL
 • Chaque enregistrement sait pourquoi vous l’avez gardé : Lire, Acheter, Essayer, Y aller, Décider, Référence ou Pour quelqu’un
 • Les groupes intelligents rassemblent ce qui va ensemble, et les synthèses résument chaque groupe avec les prochaines étapes (Pro)
-• Recherchez tout, même le texte des images et des PDF
+• Recherchez par mots ou par sens : titres, notes, surlignages et texte des photos et captures d’écran
 • Tri des captures d’écran : range celles de Photos en reçus, billets, produits et notes
 
 CONFIDENTIEL PAR NATURE
@@ -347,7 +347,7 @@ Guarda una página, un billete o un producto con un toque. Laterwise te lo devue
 marcadores,guardar,enlace,artículo,pdf,resaltar,comparar,ofertas,vuelo,billete,boleto,recordatorio
 ```
 
-**Description** (3062/4000)
+**Description** (3108/4000)
 
 ```text
 Guárdalo ahora. Úsalo después.
@@ -376,7 +376,7 @@ COMPRA CON CABEZA
 SE ORGANIZA SOLO
 • Todo recuerda por qué lo guardaste: Leer, Comprar, Probar, Ir, Decidir, Referencia o Para alguien
 • Los grupos inteligentes reúnen lo relacionado y los Resúmenes condensan cada grupo con los próximos pasos (Pro)
-• Busca en todo, incluso el texto de imágenes y PDF
+• Busca por palabras o por significado: títulos, notas, resaltados y el texto de fotos y capturas
 • Ordena las capturas de pantalla de Fotos: recibos, billetes, productos y notas
 
 PRIVADO POR DISEÑO
@@ -401,13 +401,13 @@ Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 Save a page, a ticket or a product in one click. Laterwise brings it back when it matters: before you fly, when a price drops, right at your highlight.
 ```
 
-**Keywords** (98/100)
+**Keywords** (96/100)
 
 ```text
-bookmark,manager,save,link,article,pdf,safari,tracker,compare,deal,wishlist,flight,ticket,menu bar
+bookmark,manager,save,highlighter,article,pdf,safari,tracker,compare,deal,wishlist,flight,ticket
 ```
 
-**Description** (2757/4000)
+**Description** (2734/4000)
 
 ```text
 Save it now. Act on it later.
@@ -416,7 +416,7 @@ Laterwise is the read-later app that brings your saves back when they matter. Sh
 
 SAVE FROM ANYWHERE
 • Share from Safari or any app, use the Laterwise button in Safari, press ⌥⌘S for Quick Capture, or use Services in any app
-• PDFs from Finder, Preview or Safari: kept with their words, so a search finds them by what they say, and opened again in a click
+• PDFs from Finder, Preview or Safari, kept and opened again in a click
 • Highlights: select text in Safari and save it. A page's highlights stay together in one item, and each opens right at its place on the page
 • With Pro: any number of highlights per page, in five colors, marked right on the page in Safari and shown there again when you come back (Free keeps 3 per page)
 • Articles and papers: title, authors and abstract, even from a PDF, with math shown as real symbols
@@ -436,7 +436,7 @@ SHOP SMARTER
 ORGANIZED FOR YOU
 • Every save knows why you kept it: Read, Buy, Try, Go, Decide, Reference or For someone
 • Smart groups gather related saves, and Briefs sum each group up with next steps (Pro)
-• Search everything, including the words in pictures and PDFs
+• Search by words or by meaning: titles, notes, highlights and the text in photos and screenshots
 
 PRIVATE BY DESIGN
 Laterwise has no servers and no accounts. Your saves stay on your devices and sync only through your own iCloud. Reading, sorting and search happen on your device, with Apple Intelligence where it's available. No data is collected.
@@ -458,13 +458,13 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 一键保存网页、PDF、机票和商品。“留一手”会在需要时提醒你：起飞前、降价时，打开就回到你划线的地方。
 ```
 
-**Keywords** (74/100)
+**Keywords** (88/100)
 
 ```text
-收藏,书签,剪藏,网页,链接,高亮,摘录,论文,文章,购物,降价,价格追踪,心愿单,机票,火车票,演出,待办,备忘,稍后读,阅读清单,PDF,Mac
+收藏,书签,剪藏,网页,链接,高亮,划线,标注,摘录,读书笔记,论文,文章,购物,降价,价格追踪,心愿单,机票,火车票,演出,旅行,待办,备忘,稍后读,阅读清单,PDF,Mac
 ```
 
-**Description** (1153/4000)
+**Description** (1148/4000)
 
 ```text
 现在存下，到时再用。
@@ -473,7 +473,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 
 随处保存
 • 在 Safari 或任意 App 中分享，使用 Safari 中的“留一手”按钮、⌥⌘S 快速保存，或任意 App 的“服务”菜单
-• 访达、预览或 Safari 中的 PDF：连同其中文字一起保存，按内容就能搜到，一点即可重新打开
+• 访达、预览或 Safari 中的 PDF：随手保存，一点即可重新打开
 • 高亮摘录：在 Safari 中选中文字即可保存。同一网页的高亮集中在一个项目里，每一处打开都直接回到网页上的位置
 • Pro：每页高亮不限数量，五种颜色，直接在 Safari 网页上标记，再次打开时仍会显示（免费版每页 3 处）
 • 文章与论文：自动识别标题、作者和摘要，PDF 也可以，数学公式显示为真正的符号
@@ -493,7 +493,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 自动整理
 • 每条保存都记得你的用意：阅读、购买、尝试、前往、决定、参考或给某人
 • 智能分组归拢相关内容，简报为每组总结要点和下一步（Pro）
-• 搜索一切，连图片和 PDF 里的文字也能搜到
+• 按关键词或按意思搜索：标题、笔记、高亮，以及照片和截图里的文字
 
 隐私至上
 “留一手”没有自己的服务器，也无需注册账号。你保存的内容只留在你的设备上，并仅通过你自己的 iCloud 同步。识别、整理和搜索都在设备上完成（支持时使用 Apple 智能）。我们不收集任何数据。本 App 不提供互联网信息服务，无需 ICP 备案。
@@ -515,13 +515,13 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 Web ページ、PDF、航空券、商品をワンクリックで保存。出発前に、値下がりした時に、ハイライトした場所へ。ちょうどいい時に「あとで使う」がお知らせします。
 ```
 
-**Keywords** (71/100)
+**Keywords** (92/100)
 
 ```text
-ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,価格,比較,値下げ,ほしいもの,航空券,チケット,旅程,リマインダー,Mac,メモ
+ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,マーカー,クリップ,価格,比較,値下げ,セール,ほしいもの,買い物,航空券,チケット,旅程,旅行,リマインダー,Mac,メモ
 ```
 
-**Description** (1430/4000)
+**Description** (1434/4000)
 
 ```text
 いま保存して、あとで使う。
@@ -530,7 +530,7 @@ Web ページ、PDF、航空券、商品をワンクリックで保存。出発�
 
 どこからでも保存
 • Safari やどのアプリからでも共有。Safari の「あとで使う」ボタン、⌥⌘S のクイックキャプチャ、各アプリの「サービス」からも
-• Finder・プレビュー・Safari の PDF も：中の文字ごと保存。内容で検索でき、クリックひとつでまた開けます
+• Finder・プレビュー・Safari の PDF も保存。クリックひとつでまた開けます
 • ハイライト：Safari でテキストを選んで保存。同じページのハイライトは1つの項目にまとまり、どれを開いてもページのその位置に戻ります
 • Pro なら：1ページのハイライトは無制限、5色から選べ、Safari のページ上で直接マーク。次に開いた時もページに表示されます（無料版は1ページ3件まで）
 • 記事と論文：タイトル、著者、概要を自動で。PDF でも OK、数式は正しい記号で表示
@@ -550,7 +550,7 @@ Web ページ、PDF、航空券、商品をワンクリックで保存。出発�
 自動で整理
 • 保存した理由を覚えています：読む・買う・試す・行く・決める・参考・誰かのために
 • スマートグループが関連する保存をまとめ、ブリーフが要点と次の一手を整理（Pro）
-• 画像や PDF の中の文字まで、すべてを検索
+• キーワードでも意味でも検索：タイトル、メモ、ハイライト、写真やスクショ内の文字まで
 
 プライバシー重視
 「あとで使う」には独自のサーバーもアカウントもありません。保存したものはお使いのデバイスに保管され、ご自身の iCloud を通じてのみ同期されます。読み取り・整理・検索はデバイス上で行われます（対応デバイスでは Apple Intelligence を使用）。データは一切収集しません。
@@ -572,13 +572,13 @@ Web ページ、PDF、航空券、商品をワンクリックで保存。出発�
 Seiten, Tickets und Produkte mit einem Klick sichern. Laterwise bringt sie zurück, wenn es zählt: vor dem Abflug, wenn ein Preis fällt, direkt an deiner Markierung.
 ```
 
-**Keywords** (99/100)
+**Keywords** (100/100)
 
 ```text
-lesezeichen,merkliste,speichern,link,artikel,pdf,markierung,preis,vergleich,wunschliste,flug,safari
+lesezeichen,merkliste,speichern,artikel,pdf,markierung,textmarker,preis,vergleich,wunschliste,safari
 ```
 
-**Description** (3167/4000)
+**Description** (3175/4000)
 
 ```text
 Jetzt sichern, später erledigen.
@@ -587,7 +587,7 @@ Laterwise ist die Später-lesen-App, die deine gesicherten Inhalte genau dann zu
 
 VON ÜBERALL SICHERN
 • Teilen aus Safari oder jeder App, mit der Laterwise-Taste in Safari, mit ⌥⌘S für die Schnellerfassung oder über die Dienste jeder App
-• PDFs aus dem Finder, aus Vorschau oder Safari: mit ihrem Text gesichert, über ihren Inhalt gefunden und mit einem Klick wieder geöffnet
+• PDFs aus dem Finder, aus Vorschau oder Safari: gesichert und mit einem Klick wieder geöffnet
 • Markierungen: Text in Safari auswählen und sichern. Alle Markierungen einer Seite bleiben in einem Objekt, und jede öffnet sich genau an ihrer Stelle auf der Seite
 • Mit Pro: beliebig viele Markierungen pro Seite, in fünf Farben, direkt auf der Seite in Safari gesetzt und beim nächsten Besuch wieder angezeigt (Free behält 3 pro Seite)
 • Artikel und Fachartikel: Titel, Autoren und Zusammenfassung, sogar aus PDFs, Formeln als echte Symbole
@@ -607,7 +607,7 @@ CLEVERER EINKAUFEN
 ORGANISIERT SICH SELBST
 • Alles weiß, warum du es gesichert hast: Lesen, Kaufen, Ausprobieren, Hingehen, Entscheiden, Nachschlagen oder Für jemanden
 • Intelligente Gruppen bündeln Zusammengehöriges, Briefings fassen jede Gruppe mit nächsten Schritten zusammen (Pro)
-• Durchsuche alles, auch den Text in Bildern und PDFs
+• Suche nach Wörtern oder nach Bedeutung: Titel, Notizen, Markierungen und Text in Fotos und Screenshots
 
 PRIVAT VON ANFANG AN
 Laterwise hat keine Server und keine Accounts. Deine Inhalte bleiben auf deinen Geräten und werden nur über dein eigenes iCloud synchronisiert. Erkennen, Ordnen und Suchen passieren auf dem Gerät, mit Apple Intelligence, wo verfügbar. Es werden keine Daten erfasst.
@@ -635,7 +635,7 @@ Enregistrez une page, un billet ou un produit d’un clic. Laterwise vous les ra
 favoris,signet,enregistrer,lien,article,pdf,surligner,comparateur,envies,vol,billet,safari,mémo
 ```
 
-**Description** (3299/4000)
+**Description** (3303/4000)
 
 ```text
 Enregistrez maintenant, agissez plus tard.
@@ -644,7 +644,7 @@ Laterwise est l’app « à lire plus tard » qui vous ramène vos enregistremen
 
 ENREGISTREZ DE PARTOUT
 • Partagez depuis Safari ou n’importe quelle app, avec le bouton Laterwise dans Safari, ⌥⌘S pour la capture rapide ou les Services de chaque app
-• PDF du Finder, d’Aperçu ou de Safari : gardés avec leur texte, retrouvés par leur contenu et rouverts d’un clic
+• PDF du Finder, d’Aperçu ou de Safari : gardés et rouverts d’un clic
 • Surlignages : sélectionnez du texte dans Safari et enregistrez-le. Les surlignages d’une page restent réunis dans un seul élément, et chacun s’ouvre pile à sa place sur la page
 • Avec Pro : autant de surlignages que vous voulez par page, en cinq couleurs, posés directement sur la page dans Safari et affichés de nouveau à votre retour (la version gratuite en garde 3 par page)
 • Articles et publications : titre, auteurs et résumé, même depuis un PDF, avec les formules en vrais symboles
@@ -664,7 +664,7 @@ ACHETEZ MALIN
 S’ORGANISE TOUT SEUL
 • Chaque enregistrement sait pourquoi vous l’avez gardé : Lire, Acheter, Essayer, Y aller, Décider, Référence ou Pour quelqu’un
 • Les groupes intelligents rassemblent ce qui va ensemble, et les synthèses résument chaque groupe avec les prochaines étapes (Pro)
-• Recherchez tout, même le texte des images et des PDF
+• Recherchez par mots ou par sens : titres, notes, surlignages et texte des photos et captures d’écran
 
 CONFIDENTIEL PAR NATURE
 Laterwise n’a ni serveur ni compte. Vos enregistrements restent sur vos appareils et se synchronisent uniquement via votre propre iCloud. L’analyse, le tri et la recherche se font sur l’appareil, avec Apple Intelligence quand elle est disponible. Aucune donnée n’est collectée.
@@ -692,7 +692,7 @@ Guarda una página, un billete o un producto con un clic. Laterwise te lo devuel
 marcadores,guardar,enlace,artículo,pdf,resaltar,comparar,ofertas,vuelo,billete,safari,recordatorio
 ```
 
-**Description** (3079/4000)
+**Description** (3082/4000)
 
 ```text
 Guárdalo ahora. Úsalo después.
@@ -701,7 +701,7 @@ Laterwise es la app para leer más tarde que te devuelve lo que guardas justo cu
 
 GUARDA DESDE CUALQUIER LUGAR
 • Comparte desde Safari o cualquier app, con el botón de Laterwise en Safari, ⌥⌘S para la captura rápida o los Servicios de cualquier app
-• PDF del Finder, Vista Previa o Safari: guardados con su texto, encontrados por su contenido y abiertos de nuevo con un clic
+• PDF del Finder, Vista Previa o Safari: guardados y abiertos de nuevo con un clic
 • Resaltados: selecciona texto en Safari y guárdalo. Los resaltados de una página quedan juntos en un solo elemento, y cada uno se abre justo en su lugar de la página
 • Con Pro: resaltados ilimitados por página, en cinco colores, marcados directamente en la página en Safari y visibles de nuevo cuando vuelves (la versión gratuita mantiene 3 por página)
 • Artículos y papers: título, autores y resumen, incluso desde un PDF, con las fórmulas como símbolos reales
@@ -721,7 +721,7 @@ COMPRA CON CABEZA
 SE ORGANIZA SOLO
 • Todo recuerda por qué lo guardaste: Leer, Comprar, Probar, Ir, Decidir, Referencia o Para alguien
 • Los grupos inteligentes reúnen lo relacionado y los Resúmenes condensan cada grupo con los próximos pasos (Pro)
-• Busca en todo, incluso el texto de imágenes y PDF
+• Busca por palabras o por significado: títulos, notas, resaltados y el texto de fotos y capturas
 
 PRIVADO POR DISEÑO
 Laterwise no tiene servidores ni cuentas. Lo que guardas se queda en tus dispositivos y se sincroniza solo a través de tu propio iCloud. El análisis, la organización y la búsqueda se hacen en el dispositivo, con Apple Intelligence cuando está disponible. No se recopila ningún dato.
@@ -741,7 +741,7 @@ No sign-in is required, so leave **Sign-in required** off. Attach the screen
 recordings of the test cases (App Review Information › Attachment takes one file:
 join them into one video, or put them on a page and give its link in the notes).
 
-### Notes for the iOS app (3297/4000)
+### Notes for the iOS app (3478/4000)
 
 ```text
 No sign-in is needed: Laterwise has no account and no server of its own.
@@ -754,7 +754,7 @@ NO SERVER, NO CHINA ICP FILING NEEDED
 Everything a user saves stays on their device and syncs only through their own iCloud (CloudKit private database). The app connects only to the web pages the user saves, to read their title, price and picture, and to Apple's services (iCloud, StoreKit, Apple Maps). It runs no server and provides no internet information service of its own, so it doesn't require an ICP filing for distribution in mainland China. No data is collected (privacy label: Data Not Collected). Understanding runs on the device, with Apple Intelligence where available; the app works fully without it.
 
 SETUP FOR HIGHLIGHTS (iPhone and iPad only)
-Safari shares selected text without its page link. To let Laterwise keep the page, turn on its Safari extension once: Settings › Apps › Safari › Extensions › Laterwise › on, and set it to Allow on all websites.
+Safari shares selected text without its page link. To let Laterwise keep the page, turn on its Safari extension once: Settings › Apps › Safari › Extensions › Laterwise › on, and set it to Allow on all websites. The welcome screens at first launch show these steps (from iOS 26.2 with a button that opens this setting), and Laterwise's Settings › Highlights from Safari shows whether it's on.
 
 PERMISSIONS (each asked only when its feature is first used, all optional)
 Notifications: reminders. Photos: Screenshot Rescue. Camera: price tags and book pages. Location: nearby shops for a price tag, only while the app is open.
@@ -779,7 +779,7 @@ CONTACT
 laterwise@veloworkspaces.com
 ```
 
-### Notes for the macOS app (3204/4000)
+### Notes for the macOS app (3424/4000)
 
 ```text
 No sign-in is needed: Laterwise has no account and no server of its own.
@@ -792,7 +792,7 @@ NO SERVER, NO CHINA ICP FILING NEEDED
 Everything a user saves stays on their device and syncs only through their own iCloud (CloudKit private database). The app connects only to the web pages the user saves, to read their title, price and picture, and to Apple's services (iCloud, StoreKit, Apple Maps). It runs no server and provides no internet information service of its own, so it doesn't require an ICP filing for distribution in mainland China. No data is collected (privacy label: Data Not Collected). Understanding runs on the device, with Apple Intelligence where available; the app works fully without it.
 
 SETUP FOR HIGHLIGHTS
-Safari's Share (right-click › Share, or the Share button) shares selected text without its page, and a page without its selection. To save a highlight with its page, turn on Laterwise's Safari extension once: Safari › Settings › Extensions › Laterwise › on, and allow it on all websites. It also adds the Laterwise button to Safari's toolbar. Quick Capture: press ⌥⌘S in any app.
+Safari's Share (right-click › Share, or the Share button) shares selected text without its page, and a page without its selection. To save a highlight with its page, turn on Laterwise's Safari extension once: Safari › Settings › Extensions › Laterwise › on, and allow it on all websites (Edit Websites › When visiting other websites: Allow). The welcome screens at first launch show these steps with a button that opens Safari's Extensions settings, and Laterwise › Settings › Capture shows whether it's on. It also adds the Laterwise button to Safari's toolbar. Quick Capture: press ⌥⌘S in any app.
 
 PERMISSIONS (each asked only when its feature is first used, all optional)
 Notifications: reminders.
@@ -913,8 +913,8 @@ own screens are captured.
 | iPad 13" | 2048 × 2732 | 4 per language |
 | Mac | 2880 × 1800 | 5 per language: price comparison, ticket, highlight, PDF, Later list (Chinese: 4, no ticket) |
 
-The Mac's PDF screenshot (*Save any PDF. Read or cite it later. / Find it again by
-the words inside.*) is the paper saved from a PDF, with its authors, publisher, date
+The Mac's PDF screenshot (*Save any PDF. Read or cite it later. / Why you kept it,
+and when to read it.*) is the paper saved from a PDF, with its authors, publisher, date
 and abstract read from it, its reason to keep (Read, Reference) and its reminder.
 
 
@@ -959,7 +959,7 @@ Still to capture for the best set:
   now uses the iPhone Duo's outer display for three of them), and, if wanted, a
   portrait Chinese preview to go with the landscape one.
 - **Mac recordings, and a Mac App Preview from them:** saving a local PDF from Finder
-  and finding it again by a word inside (the Mac's strongest scene), saving a
+  and opening it again, saving a
   highlight from Safari's Share and opening it at its place, a product from two shops
   compared. One 15 to 30 second preview, 1920 × 1080.
 - **Mac windows at about 1440 × 900**: the current captures fill a 16-inch screen,

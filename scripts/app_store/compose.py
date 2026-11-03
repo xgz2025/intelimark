@@ -158,12 +158,12 @@ COPY = {
         "es": ("Artículos y papers,\npara leer cuando quieras.", "Título, autores y resumen, incluso de un PDF."),
     },
     "pdf": {
-        "en": ("Save any PDF.\nRead or cite it later.", "Find it again by the words inside."),
-        "zh-Hans": ("保存 PDF\n随时阅读、引用", "按里面的内容就能搜到"),
-        "ja": ("PDF を保存\nあとで読む・引用する", "中身の言葉で見つけられる"),
-        "de": ("PDFs sichern.\nSpäter lesen und zitieren.", "Finde sie über ihren Inhalt."),
-        "fr": ("Enregistrez vos PDF.\nLisez-les, citez-les.", "Retrouvez-les par leur contenu."),
-        "es": ("Guarda tus PDF.\nLéelos o cítalos luego.", "Encuéntralos por su contenido."),
+        "en": ("Save any PDF.\nRead or cite it later.", "Why you kept it, and when to read it."),
+        "zh-Hans": ("保存 PDF\n随时阅读、引用", "记下保存的用意，到时提醒你读"),
+        "ja": ("PDF を保存\nあとで読む・引用する", "保存した理由と、読む時のお知らせつき"),
+        "de": ("PDFs sichern.\nSpäter lesen und zitieren.", "Mit Grund und Leseerinnerung."),
+        "fr": ("Enregistrez vos PDF.\nLisez-les, citez-les.", "Avec leur raison d’être et un rappel."),
+        "es": ("Guarda tus PDF.\nLéelos o cítalos luego.", "Con su motivo y un recordatorio."),
     },
     "later": {
         "en": ("Everything you saved,\nin one calm list.", "Share from Safari or any app."),

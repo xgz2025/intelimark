@@ -23,14 +23,14 @@ L["en"] = dict(
     subtitle="Price drops, trips, highlights",
     promo={"ios": "Save a page, a ticket or a product in one tap. Laterwise brings it back when it matters: before you fly, when a price drops, right at your highlight.",
            "mac": "Save a page, a ticket or a product in one click. Laterwise brings it back when it matters: before you fly, when a price drops, right at your highlight."},
-    keywords={"ios": "bookmark,save,link,article,pdf,paper,tracker,compare,deal,wishlist,flight,ticket,itinerary,clipper",
-              "mac": "bookmark,manager,save,link,article,pdf,safari,tracker,compare,deal,wishlist,flight,ticket,menu bar"},
+    keywords={"ios": "bookmark,save,highlighter,article,pdf,paper,tracker,compare,deal,wishlist,flight,ticket,itinerary",
+              "mac": "bookmark,manager,save,highlighter,article,pdf,safari,tracker,compare,deal,wishlist,flight,ticket"},
     intro="Save it now. Act on it later.\n\nLaterwise is the read-later app that brings your saves back when they matter. Share a page, a PDF, a ticket or a product from Safari or any app, tap why you're saving it, and Laterwise takes it from there.",
     sections=[
         ("SAVE FROM ANYWHERE", [
             ("ios", "Share from Safari or any app, or copy a link and tap Paste in Later"),
             ("mac", "Share from Safari or any app, use the Laterwise button in Safari, press ⌥⌘S for Quick Capture, or use Services in any app"),
-            ("mac", "PDFs from Finder, Preview or Safari: kept with their words, so a search finds them by what they say, and opened again in a click"),
+            ("mac", "PDFs from Finder, Preview or Safari, kept and opened again in a click"),
             ("all", "Highlights: select text in Safari and save it. A page's highlights stay together in one item, and each opens right at its place on the page"),
             ("all", "With Pro: any number of highlights per page, in five colors, marked right on the page in Safari and shown there again when you come back (Free keeps 3 per page)"),
             ("all", "Articles and papers: title, authors and abstract, even from a PDF, with math shown as real symbols"),
@@ -51,7 +51,7 @@ L["en"] = dict(
         ("ORGANIZED FOR YOU", [
             ("all", "Every save knows why you kept it: Read, Buy, Try, Go, Decide, Reference or For someone"),
             ("all", "Smart groups gather related saves, and Briefs sum each group up with next steps (Pro)"),
-            ("all", "Search everything, including the words in pictures and PDFs"),
+            ("all", "Search by words or by meaning: titles, notes, highlights and the text in photos and screenshots"),
             ("ios", "Screenshot Rescue sorts the screenshots in Photos: receipts, tickets, products and notes"),
         ]),
         ("PRIVATE BY DESIGN", "Laterwise has no servers and no accounts. Your saves stay on your devices and sync only through your own iCloud. Reading, sorting and search happen on your device, with Apple Intelligence where it's available. No data is collected."),
@@ -72,14 +72,14 @@ L["zh-Hans"] = dict(
     subtitle="稍后阅读、商品比价、行程提醒",
     promo={"ios": "一键保存网页、PDF、机票和商品。“留一手”会在需要时提醒你：起飞前、降价时，打开就回到你划线的地方。",
            "mac": "一键保存网页、PDF、机票和商品。“留一手”会在需要时提醒你：起飞前、降价时，打开就回到你划线的地方。"},
-    keywords={"ios": "收藏,书签,剪藏,网页,链接,高亮,摘录,论文,文章,购物,降价,价格追踪,心愿单,购物清单,机票,火车票,演出,旅行,待办,备忘,截图,稍后读,阅读清单,PDF",
-              "mac": "收藏,书签,剪藏,网页,链接,高亮,摘录,论文,文章,购物,降价,价格追踪,心愿单,机票,火车票,演出,待办,备忘,稍后读,阅读清单,PDF,Mac"},
+    keywords={"ios": "收藏,书签,剪藏,网页,链接,高亮,划线,标注,摘录,读书笔记,论文,文章,购物,降价,价格追踪,心愿单,购物清单,机票,火车票,演出,旅行,待办,备忘,截图,稍后读,阅读清单,PDF",
+              "mac": "收藏,书签,剪藏,网页,链接,高亮,划线,标注,摘录,读书笔记,论文,文章,购物,降价,价格追踪,心愿单,机票,火车票,演出,旅行,待办,备忘,稍后读,阅读清单,PDF,Mac"},
     intro="现在存下，到时再用。\n\n“留一手”是会在合适时机提醒你的稍后阅读 App。在 Safari 或任意 App 中分享网页、PDF、机票或商品，点一下保存的用意，剩下的交给“留一手”。",
     sections=[
         ("随处保存", [
             ("ios", "在 Safari 或任意 App 中分享；也可以复制链接，在“稍后”中轻点“粘贴”"),
             ("mac", "在 Safari 或任意 App 中分享，使用 Safari 中的“留一手”按钮、⌥⌘S 快速保存，或任意 App 的“服务”菜单"),
-            ("mac", "访达、预览或 Safari 中的 PDF：连同其中文字一起保存，按内容就能搜到，一点即可重新打开"),
+            ("mac", "访达、预览或 Safari 中的 PDF：随手保存，一点即可重新打开"),
             ("all", "高亮摘录：在 Safari 中选中文字即可保存。同一网页的高亮集中在一个项目里，每一处打开都直接回到网页上的位置"),
             ("all", "Pro：每页高亮不限数量，五种颜色，直接在 Safari 网页上标记，再次打开时仍会显示（免费版每页 3 处）"),
             ("all", "文章与论文：自动识别标题、作者和摘要，PDF 也可以，数学公式显示为真正的符号"),
@@ -100,7 +100,7 @@ L["zh-Hans"] = dict(
         ("自动整理", [
             ("all", "每条保存都记得你的用意：阅读、购买、尝试、前往、决定、参考或给某人"),
             ("all", "智能分组归拢相关内容，简报为每组总结要点和下一步（Pro）"),
-            ("all", "搜索一切，连图片和 PDF 里的文字也能搜到"),
+            ("all", "按关键词或按意思搜索：标题、笔记、高亮，以及照片和截图里的文字"),
             ("ios", "截屏整理：把“照片”中的截屏分门别类：收据、票据、商品和笔记"),
         ]),
         ("隐私至上", "“留一手”没有自己的服务器，也无需注册账号。你保存的内容只留在你的设备上，并仅通过你自己的 iCloud 同步。识别、整理和搜索都在设备上完成（支持时使用 Apple 智能）。我们不收集任何数据。本 App 不提供互联网信息服务，无需 ICP 备案。"),
@@ -121,14 +121,14 @@ L["ja"] = dict(
     subtitle="あとで読む・値下がり・旅の通知",
     promo={"ios": "Web ページ、PDF、航空券、商品をワンタップで保存。出発前に、値下がりした時に、ハイライトした場所へ。ちょうどいい時に「あとで使う」がお知らせします。",
            "mac": "Web ページ、PDF、航空券、商品をワンクリックで保存。出発前に、値下がりした時に、ハイライトした場所へ。ちょうどいい時に「あとで使う」がお知らせします。"},
-    keywords={"ios": "ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,価格,比較,値下げ,ほしいもの,航空券,チケット,旅程,リマインダー,スクショ,メモ",
-              "mac": "ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,価格,比較,値下げ,ほしいもの,航空券,チケット,旅程,リマインダー,Mac,メモ"},
+    keywords={"ios": "ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,マーカー,クリップ,価格,比較,値下げ,セール,ほしいもの,買い物,航空券,チケット,旅程,旅行,リマインダー,スクショ,メモ",
+              "mac": "ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,マーカー,クリップ,価格,比較,値下げ,セール,ほしいもの,買い物,航空券,チケット,旅程,旅行,リマインダー,Mac,メモ"},
     intro="いま保存して、あとで使う。\n\n「あとで使う」は、保存したものをちょうどいい時に届けてくれる“あとで読む”アプリです。Safari やほかのアプリから Web ページ、PDF、航空券、商品を共有して、保存する理由をタップするだけ。あとはおまかせください。",
     sections=[
         ("どこからでも保存", [
             ("ios", "Safari やどのアプリからでも共有。リンクをコピーして「あとで」で「ペースト」をタップしても保存できます"),
             ("mac", "Safari やどのアプリからでも共有。Safari の「あとで使う」ボタン、⌥⌘S のクイックキャプチャ、各アプリの「サービス」からも"),
-            ("mac", "Finder・プレビュー・Safari の PDF も：中の文字ごと保存。内容で検索でき、クリックひとつでまた開けます"),
+            ("mac", "Finder・プレビュー・Safari の PDF も保存。クリックひとつでまた開けます"),
             ("all", "ハイライト：Safari でテキストを選んで保存。同じページのハイライトは1つの項目にまとまり、どれを開いてもページのその位置に戻ります"),
             ("all", "Pro なら：1ページのハイライトは無制限、5色から選べ、Safari のページ上で直接マーク。次に開いた時もページに表示されます（無料版は1ページ3件まで）"),
             ("all", "記事と論文：タイトル、著者、概要を自動で。PDF でも OK、数式は正しい記号で表示"),
@@ -149,7 +149,7 @@ L["ja"] = dict(
         ("自動で整理", [
             ("all", "保存した理由を覚えています：読む・買う・試す・行く・決める・参考・誰かのために"),
             ("all", "スマートグループが関連する保存をまとめ、ブリーフが要点と次の一手を整理（Pro）"),
-            ("all", "画像や PDF の中の文字まで、すべてを検索"),
+            ("all", "キーワードでも意味でも検索：タイトル、メモ、ハイライト、写真やスクショ内の文字まで"),
             ("ios", "スクリーンショット整理：写真アプリのスクショを、レシート・チケット・商品・メモに分類"),
         ]),
         ("プライバシー重視", "「あとで使う」には独自のサーバーもアカウントもありません。保存したものはお使いのデバイスに保管され、ご自身の iCloud を通じてのみ同期されます。読み取り・整理・検索はデバイス上で行われます（対応デバイスでは Apple Intelligence を使用）。データは一切収集しません。"),
@@ -170,14 +170,14 @@ L["de"] = dict(
     subtitle="Preisalarm, Tickets, Erinnern",
     promo={"ios": "Seiten, Tickets und Produkte mit einem Tipp sichern. Laterwise bringt sie zurück, wenn es zählt: vor dem Abflug, wenn ein Preis fällt, direkt an deiner Markierung.",
            "mac": "Seiten, Tickets und Produkte mit einem Klick sichern. Laterwise bringt sie zurück, wenn es zählt: vor dem Abflug, wenn ein Preis fällt, direkt an deiner Markierung."},
-    keywords={"ios": "lesezeichen,merkliste,speichern,link,artikel,pdf,markierung,preis,vergleich,wunschliste,flug,reise",
-              "mac": "lesezeichen,merkliste,speichern,link,artikel,pdf,markierung,preis,vergleich,wunschliste,flug,safari"},
+    keywords={"ios": "lesezeichen,merkliste,speichern,artikel,pdf,markierung,textmarker,preis,vergleich,wunschliste,flug",
+              "mac": "lesezeichen,merkliste,speichern,artikel,pdf,markierung,textmarker,preis,vergleich,wunschliste,safari"},
     intro="Jetzt sichern, später erledigen.\n\nLaterwise ist die Später-lesen-App, die deine gesicherten Inhalte genau dann zurückbringt, wenn es zählt. Teile eine Seite, ein PDF, ein Ticket oder ein Produkt aus Safari oder einer anderen App, tippe an, warum du es sicherst, und Laterwise kümmert sich um den Rest.",
     sections=[
         ("VON ÜBERALL SICHERN", [
             ("ios", "Teilen aus Safari oder jeder App, oder einen Link kopieren und in „Später“ auf „Einsetzen“ tippen"),
             ("mac", "Teilen aus Safari oder jeder App, mit der Laterwise-Taste in Safari, mit ⌥⌘S für die Schnellerfassung oder über die Dienste jeder App"),
-            ("mac", "PDFs aus dem Finder, aus Vorschau oder Safari: mit ihrem Text gesichert, über ihren Inhalt gefunden und mit einem Klick wieder geöffnet"),
+            ("mac", "PDFs aus dem Finder, aus Vorschau oder Safari: gesichert und mit einem Klick wieder geöffnet"),
             ("all", "Markierungen: Text in Safari auswählen und sichern. Alle Markierungen einer Seite bleiben in einem Objekt, und jede öffnet sich genau an ihrer Stelle auf der Seite"),
             ("all", "Mit Pro: beliebig viele Markierungen pro Seite, in fünf Farben, direkt auf der Seite in Safari gesetzt und beim nächsten Besuch wieder angezeigt (Free behält 3 pro Seite)"),
             ("all", "Artikel und Fachartikel: Titel, Autoren und Zusammenfassung, sogar aus PDFs, Formeln als echte Symbole"),
@@ -198,7 +198,7 @@ L["de"] = dict(
         ("ORGANISIERT SICH SELBST", [
             ("all", "Alles weiß, warum du es gesichert hast: Lesen, Kaufen, Ausprobieren, Hingehen, Entscheiden, Nachschlagen oder Für jemanden"),
             ("all", "Intelligente Gruppen bündeln Zusammengehöriges, Briefings fassen jede Gruppe mit nächsten Schritten zusammen (Pro)"),
-            ("all", "Durchsuche alles, auch den Text in Bildern und PDFs"),
+            ("all", "Suche nach Wörtern oder nach Bedeutung: Titel, Notizen, Markierungen und Text in Fotos und Screenshots"),
             ("ios", "Bildschirmfotos aufräumen: sortiert die Bildschirmfotos in Fotos nach Belegen, Tickets, Produkten und Notizen"),
         ]),
         ("PRIVAT VON ANFANG AN", "Laterwise hat keine Server und keine Accounts. Deine Inhalte bleiben auf deinen Geräten und werden nur über dein eigenes iCloud synchronisiert. Erkennen, Ordnen und Suchen passieren auf dem Gerät, mit Apple Intelligence, wo verfügbar. Es werden keine Daten erfasst."),
@@ -226,7 +226,7 @@ L["fr"] = dict(
         ("ENREGISTREZ DE PARTOUT", [
             ("ios", "Partagez depuis Safari ou n’importe quelle app, ou copiez un lien et touchez Coller dans Plus tard"),
             ("mac", "Partagez depuis Safari ou n’importe quelle app, avec le bouton Laterwise dans Safari, ⌥⌘S pour la capture rapide ou les Services de chaque app"),
-            ("mac", "PDF du Finder, d’Aperçu ou de Safari : gardés avec leur texte, retrouvés par leur contenu et rouverts d’un clic"),
+            ("mac", "PDF du Finder, d’Aperçu ou de Safari : gardés et rouverts d’un clic"),
             ("all", "Surlignages : sélectionnez du texte dans Safari et enregistrez-le. Les surlignages d’une page restent réunis dans un seul élément, et chacun s’ouvre pile à sa place sur la page"),
             ("all", "Avec Pro : autant de surlignages que vous voulez par page, en cinq couleurs, posés directement sur la page dans Safari et affichés de nouveau à votre retour (la version gratuite en garde 3 par page)"),
             ("all", "Articles et publications : titre, auteurs et résumé, même depuis un PDF, avec les formules en vrais symboles"),
@@ -247,7 +247,7 @@ L["fr"] = dict(
         ("S’ORGANISE TOUT SEUL", [
             ("all", "Chaque enregistrement sait pourquoi vous l’avez gardé : Lire, Acheter, Essayer, Y aller, Décider, Référence ou Pour quelqu’un"),
             ("all", "Les groupes intelligents rassemblent ce qui va ensemble, et les synthèses résument chaque groupe avec les prochaines étapes (Pro)"),
-            ("all", "Recherchez tout, même le texte des images et des PDF"),
+            ("all", "Recherchez par mots ou par sens : titres, notes, surlignages et texte des photos et captures d’écran"),
             ("ios", "Tri des captures d’écran : range celles de Photos en reçus, billets, produits et notes"),
         ]),
         ("CONFIDENTIEL PAR NATURE", "Laterwise n’a ni serveur ni compte. Vos enregistrements restent sur vos appareils et se synchronisent uniquement via votre propre iCloud. L’analyse, le tri et la recherche se font sur l’appareil, avec Apple Intelligence quand elle est disponible. Aucune donnée n’est collectée."),
@@ -275,7 +275,7 @@ L["es"] = dict(
         ("GUARDA DESDE CUALQUIER LUGAR", [
             ("ios", "Comparte desde Safari o cualquier app, o copia un enlace y toca Pegar en Más tarde"),
             ("mac", "Comparte desde Safari o cualquier app, con el botón de Laterwise en Safari, ⌥⌘S para la captura rápida o los Servicios de cualquier app"),
-            ("mac", "PDF del Finder, Vista Previa o Safari: guardados con su texto, encontrados por su contenido y abiertos de nuevo con un clic"),
+            ("mac", "PDF del Finder, Vista Previa o Safari: guardados y abiertos de nuevo con un clic"),
             ("all", "Resaltados: selecciona texto en Safari y guárdalo. Los resaltados de una página quedan juntos en un solo elemento, y cada uno se abre justo en su lugar de la página"),
             ("all", "Con Pro: resaltados ilimitados por página, en cinco colores, marcados directamente en la página en Safari y visibles de nuevo cuando vuelves (la versión gratuita mantiene 3 por página)"),
             ("all", "Artículos y papers: título, autores y resumen, incluso desde un PDF, con las fórmulas como símbolos reales"),
@@ -296,7 +296,7 @@ L["es"] = dict(
         ("SE ORGANIZA SOLO", [
             ("all", "Todo recuerda por qué lo guardaste: Leer, Comprar, Probar, Ir, Decidir, Referencia o Para alguien"),
             ("all", "Los grupos inteligentes reúnen lo relacionado y los Resúmenes condensan cada grupo con los próximos pasos (Pro)"),
-            ("all", "Busca en todo, incluso el texto de imágenes y PDF"),
+            ("all", "Busca por palabras o por significado: títulos, notas, resaltados y el texto de fotos y capturas"),
             ("ios", "Ordena las capturas de pantalla de Fotos: recibos, billetes, productos y notas"),
         ]),
         ("PRIVADO POR DISEÑO", "Laterwise no tiene servidores ni cuentas. Lo que guardas se queda en tus dispositivos y se sincroniza solo a través de tu propio iCloud. El análisis, la organización y la búsqueda se hacen en el dispositivo, con Apple Intelligence cuando está disponible. No se recopila ningún dato."),

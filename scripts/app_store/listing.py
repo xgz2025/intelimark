@@ -103,8 +103,9 @@ above add what a reviewer would otherwise get stuck on:
    as text and *Open at Highlight* can't work. Reviewers test on a fresh device.
 2. **A second shop for the product case.** One product alone shows its price; the
    comparison needs the same product from two shops.
-3. **Where Pro is and how to restore it** (Guideline 3.1.1 reviewers check this on
-   every app with in-app purchases).
+3. **Not the purchases themselves.** The subscriptions and Lifetime are reviewed
+   on their own, with their review notes and paywall screenshot (In-App Purchases,
+   below): where Pro is and how to restore it are said there.
 4. **The ticket's date.** The sample flight leaves on November 17, 2026; after that
    the trip moves to Done by itself. If review happens later, swap in a ticket for a
    later date.
@@ -188,8 +189,8 @@ w("| iPhone 6.9\" | 1290 × 2796 | 5 per language (Chinese: 4) |")
 w("| iPad 13\" | 2048 × 2732 | 4 per language |")
 w("| Mac | 2880 × 1800 | 5 per language: price comparison, ticket, highlight, PDF, Later list (Chinese: 4, no ticket) |")
 w("""
-The Mac's PDF screenshot (*Save any PDF. Read or cite it later. / Find it again by
-the words inside.*) is the paper saved from a PDF, with its authors, publisher, date
+The Mac's PDF screenshot (*Save any PDF. Read or cite it later. / Why you kept it,
+and when to read it.*) is the paper saved from a PDF, with its authors, publisher, date
 and abstract read from it, its reason to keep (Read, Reference) and its reminder.
 """)
 w("""
@@ -234,7 +235,7 @@ Still to capture for the best set:
   now uses the iPhone Duo's outer display for three of them), and, if wanted, a
   portrait Chinese preview to go with the landscape one.
 - **Mac recordings, and a Mac App Preview from them:** saving a local PDF from Finder
-  and finding it again by a word inside (the Mac's strongest scene), saving a
+  and opening it again, saving a
   highlight from Safari's Share and opening it at its place, a product from two shops
   compared. One 15 to 30 second preview, 1920 × 1080.
 - **Mac windows at about 1440 × 900**: the current captures fill a 16-inch screen,
