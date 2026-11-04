@@ -9,8 +9,8 @@
 #  Created by Gaoliang Luo.
 #
 # App Store screenshots: a two-line headline and a subline above the app's own
-# screenshot, at the sizes App Store Connect accepts (iPhone 6.9", iPhone Duo's open and
-# folded displays, iPad 13", Mac).
+# screenshot, at the sizes App Store Connect accepts (iPhone 6.9", 6.1" iPhone in landscape,
+# iPhone Duo's open and folded displays, iPad 13", Mac).
 import os
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -99,7 +99,27 @@ def make(device, lang, number, source, headline, subline, crop=None):
     elif "iPhone_Duo/" in source and shot.size[0] < shot.size[1]:
         # The outer display's controls strip down the right edge isn't the app's page.
         shot = shot.crop((0, 0, 1180, shot.size[1]))
-    if device == "iphone":
+    if device == "iphone_landscape":
+        # 6.1" iPhone, landscape: the caption in the left half, the app's (portrait)
+        # screen in an iPhone's frame in the right.
+        import creative
+        canvas = background(2556, 1179).convert("RGBA")
+        draw = ImageDraw.Draw(canvas)
+        lines = headline.split("\n")
+        column = 1340
+        head = fitted(lang, "bold", 112, lines, column - 140)
+        sub = fitted(lang, "regular", 54, [subline], column - 140)
+        line_h = int(head.size * 1.18)
+        y = (1179 - (line_h * len(lines) + int(sub.size * 1.7))) // 2
+        cx = 70 + column // 2
+        for i, line in enumerate(lines):
+            draw.text((cx, y), line, font=head, fill=INK if i == 0 else CORAL, anchor="ma")
+            y += line_h
+        draw.text((cx, y + int(sub.size * 0.55)), subline, font=sub, fill=GREY, anchor="ma")
+        phone = creative.phone(creative.screen(source), 1080)
+        pad = 1080 // 10
+        creative.place(canvas, phone, 70 + column + (2556 - 70 - column) / 2, (1179 - 1080) / 2 - pad)
+    elif device == "iphone":
         canvas = background(1290, 2796).convert("RGBA")
         caption(canvas, lang, headline, subline, 150, 1150, 108, 54)
         tall = shot.size[1] / shot.size[0] > 1.8
@@ -216,6 +236,15 @@ MAC_LATER = {
 # languages and Japanese use until theirs is shot).
 SETS = {
     "iphone": [
+        ("price", {"en": "iPhone/Price_Compare.PNG", "zh-Hans": "iPhone/Chinese/Price_Compare_Chinese.PNG"}),
+        ("highlight", {"en": "iPhone/Highlight.PNG", "zh-Hans": "iPhone/Chinese/highlight.PNG"}),
+        ("ticket", {"en": "iPhone/Airline_ticket.PNG", "zh-Hans": "iPhone/Chinese/airline_ticket.PNG"}),
+        ("article", {"en": "iPhone/Article.PNG", "zh-Hans": "iPhone/Chinese/Article.PNG"}),
+        ("book", {"zh-Hans": "iPhone/Chinese/book_pages_scan.PNG"}),
+        ("later", {"en": "iPhone/Later_List.PNG", "zh-Hans": "iPhone_Duo/Chinese/outside_later_list.png"}),
+    ],
+    # 6.1" iPhone in landscape (2556x1179): the iPhone set's screens.
+    "iphone_landscape": [
         ("price", {"en": "iPhone/Price_Compare.PNG", "zh-Hans": "iPhone/Chinese/Price_Compare_Chinese.PNG"}),
         ("highlight", {"en": "iPhone/Highlight.PNG", "zh-Hans": "iPhone/Chinese/highlight.PNG"}),
         ("ticket", {"en": "iPhone/Airline_ticket.PNG", "zh-Hans": "iPhone/Chinese/airline_ticket.PNG"}),

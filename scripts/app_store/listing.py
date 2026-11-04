@@ -187,6 +187,7 @@ Chinese captions go on the Chinese interface, the others on the English one.
 """)
 w("| Device | Size | Sets |\n|---|---|---|")
 w("| iPhone 6.9\" | 1290 × 2796 | 5 per language: price, highlights, ticket, paper, Later (Chinese: 6, with a scanned book page) |")
+w("| iPhone 6.1\", landscape | 2556 × 1179 | The iPhone set (5; Chinese 6): the caption on the left, the app's screen in an iPhone's frame on the right |")
 w("| iPhone Duo, open display | 2853 × 2007 | 5 per language: price, highlights, ticket, paper, Later (Chinese: 3, price, highlights, Later) |")
 w("| iPhone Duo, folded display | 1398 × 2034 | 5 per language: price, highlights, ticket, paper, Later (Chinese: 3, highlights, ticket, Later) |")
 w("| iPad 13\" | 2048 × 2732 | 5 per language: price, highlights, highlights in color on the page, ticket, Later (Chinese: paper instead of Later) |")
