@@ -911,8 +911,15 @@ Chinese captions go on the Chinese interface, the others on the English one.
 | Device | Size | Sets |
 |---|---|---|
 | iPhone 6.9" | 1290 × 2796 | 5 per language: price, highlights, ticket, paper, Later (Chinese: 6, with a scanned book page) |
+| iPhone Duo, open display | 2853 × 2007 | 5 per language: price, highlights, ticket, paper, Later (Chinese: 3, price, highlights, Later) |
+| iPhone Duo, folded display | 1398 × 2034 | 5 per language: price, highlights, ticket, paper, Later (Chinese: 3, highlights, ticket, Later) |
 | iPad 13" | 2048 × 2732 | 5 per language: price, highlights, highlights in color on the page, ticket, Later (Chinese: paper instead of Later) |
 | Mac | 2880 × 1800 | 5 per language: price, highlights, ticket, PDF, Later (Chinese: 4, no ticket) |
+
+iPhone Duo screenshots get the product page its "optimized for iPhone Duo" badge.
+App Store Connect takes the open display's or the folded one's: the open display's
+shows what the Duo adds (the sidebar beside the list), so it's the set to upload; the
+folded one's is there as an alternative. One size per language.
 
 The Mac screenshots are the full screen without the strip over the camera, cut down to
 where each screen's content ends, as wide as the image allows so their words read.

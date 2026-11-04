@@ -9,7 +9,8 @@
 #  Created by Gaoliang Luo.
 #
 # App Store screenshots: a two-line headline and a subline above the app's own
-# screenshot, at the sizes App Store Connect accepts (iPhone 6.9", iPad 13", Mac).
+# screenshot, at the sizes App Store Connect accepts (iPhone 6.9", iPhone Duo's open and
+# folded displays, iPad 13", Mac).
 import os
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -95,7 +96,7 @@ def make(device, lang, number, source, headline, subline, crop=None):
     shot = Image.open(os.path.join(ROOT, source)).convert("RGB")
     if crop:
         shot = shot.crop(crop)
-    elif "iPhone_Duo/" in source and "/outside_" in source and shot.size[0] < shot.size[1]:
+    elif "iPhone_Duo/" in source and shot.size[0] < shot.size[1]:
         # The outer display's controls strip down the right edge isn't the app's page.
         shot = shot.crop((0, 0, 1180, shot.size[1]))
     if device == "iphone":
@@ -106,6 +107,16 @@ def make(device, lang, number, source, headline, subline, crop=None):
             paste_shot(canvas, shot, 1080, 560, 64)
         else:
             paste_shot(canvas, shot, 1170, 0, 48, max_h=2060, center_y=560 + 1118)
+    elif device == "iphone_duo_inner":
+        # The open display, landscape: the caption on one line over the app's page.
+        canvas = background(2853, 2007).convert("RGBA")
+        caption(canvas, lang, headline.replace("\n", " "), subline, 90, 2620, 104, 54)
+        paste_shot(canvas, shot, 2400, 0, 36, max_h=1560, center_y=370 + 1560 // 2)
+    elif device == "iphone_duo_outer":
+        # The folded (outer) display, portrait, as an iPhone's.
+        canvas = background(1398, 2034).convert("RGBA")
+        caption(canvas, lang, headline, subline, 110, 1270, 100, 50)
+        paste_shot(canvas, shot, 1120, 0, 44, max_h=1460, center_y=500 + 1460 // 2)
     elif device == "ipad":
         canvas = background(2048, 2732).convert("RGBA")
         caption(canvas, lang, headline, subline, 120, 1800, 112, 56)
@@ -219,6 +230,24 @@ SETS = {
         ("ticket", {"en": "ipad/English/airline_ticket.png", "zh-Hans": "ipad/Chinese/airline_ticket.png"}),
         ("article", {"zh-Hans": "ipad/Chinese/article.png"}),
         ("later", {"en": "ipad/English/Later_list.png"}),
+    ],
+    # iPhone Duo (App Store Connect takes either display, each its own set): the open
+    # display at 2853x2007, the folded one at 1398x2034. Its captures are named by the
+    # display they were meant for, but its highlights were swapped: "outside_highlight"
+    # is the open display's and "inner_highlight" the folded one's.
+    "iphone_duo_inner": [
+        ("price", {"en": "iPhone_Duo/English/inner_price_compare.png", "zh-Hans": "iPhone_Duo/Chinese/inner_price_compare.png"}),
+        ("highlight", {"en": "iPhone_Duo/English/outside_highlight.png", "zh-Hans": "iPhone_Duo/Chinese/outside_highlight.png"}),
+        ("ticket", {"en": "iPhone_Duo/English/inner_ticket.png"}),
+        ("article", {"en": "iPhone_Duo/English/inner_article.png"}),
+        ("later", {"en": "iPhone_Duo/English/inner_later_list.png", "zh-Hans": "iPhone_Duo/Chinese/inner_later_list.png"}),
+    ],
+    "iphone_duo_outer": [
+        ("price", {"en": "iPhone_Duo/English/outside_price_compare.png"}),
+        ("highlight", {"en": "iPhone_Duo/English/inner_highlight.png", "zh-Hans": "iPhone_Duo/Chinese/inner_highlight.png"}),
+        ("ticket", {"en": "iPhone_Duo/English/outside_ticket.png", "zh-Hans": "iPhone_Duo/Chinese/outside_ticket.png"}),
+        ("article", {"en": "iPhone_Duo/English/outside_article.png"}),
+        ("later", {"en": "iPhone_Duo/English/outside_later_list.png", "zh-Hans": "iPhone_Duo/Chinese/outside_later_list.png"}),
     ],
     # The Chinese set has no Chinese-interface highlight or PDF: theirs, in the English
     # interface, under Chinese captions.
