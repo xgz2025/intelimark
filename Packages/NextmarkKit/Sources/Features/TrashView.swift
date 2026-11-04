@@ -26,7 +26,8 @@ struct TrashView: View {
                     ItemRow(item: item)
                 }
                 .swipeActions(edge: .trailing) {
-                    Button("Delete", systemImage: "trash.slash", role: .destructive) { pendingDeletion = item }
+                    Button("Delete", systemImage: "trash.slash") { pendingDeletion = item }
+                        .tint(.red)
                 }
                 .swipeActions(edge: .leading) {
                     Button("Restore", systemImage: "arrow.uturn.backward") { restore(item) }

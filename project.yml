@@ -16,13 +16,26 @@ settings:
   base:
     DEVELOPMENT_TEAM: DMY7T44MNF
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0.0"
+    # Raised for each build uploaded to App Store Connect. The Mac also caches an app's
+    # and an extension's icon by bundle and build: a new icon shows only with a new one.
+    CURRENT_PROJECT_VERSION: "4"
     SWIFT_VERSION: "6.0"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
     DEAD_CODE_STRIPPING: YES
+    # Xcode's recommended settings, kept here: the .xcodeproj is generated.
+    # The Mac targets' App Group ("group.com.veloworkspaces.nextmark") goes into their
+    # provisioning profiles, so macOS doesn't ask the person to allow access to it.
+    REGISTER_APP_GROUPS: YES
+    # The analyzer flags text shown without being localized.
+    CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: YES
+    # Strings are written as literals in the code; no generated symbols for the catalog.
+    STRING_CATALOG_GENERATE_SYMBOLS: NO
+    # The asset catalog's colours as SwiftUI, UIKit and AppKit symbols (Color.accent):
+    # it holds only the app icon and the accent colour, so nothing in the code meets them.
+    ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOL_EXTENSIONS: YES
 
 packages:
   NextmarkKit:
@@ -36,13 +49,19 @@ targets:
     sources:
       - App/Shared
       - App/iOS
+      # Reads a product page's price in the app's own WebKit page (Check Price).
+      - path: Extensions/Shared/ProductPrice.js
+        buildPhase: resources
     settings:
       base:
-        PRODUCT_NAME: Nextmark
+        PRODUCT_NAME: Laterwise
         PRODUCT_BUNDLE_IDENTIFIER: com.veloworkspaces.nextmark
         INFOPLIST_FILE: App/iOS/Info.plist
         CODE_SIGN_ENTITLEMENTS: App/iOS/Nextmark.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
+        # The Mac gets Nextmark-macOS (same bundle ID), with its own Share, Safari and
+        # widget extensions. The iPad build on a Mac has none of them, so don't offer it.
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     preBuildScripts:
@@ -68,6 +87,8 @@ targets:
       - package: NextmarkKit
         product: Intelligence
       - package: NextmarkKit
+        product: Extraction
+      - package: NextmarkKit
         product: Pipeline
       - package: NextmarkKit
         product: Search
@@ -87,6 +108,25 @@ targets:
     scheme:
       gatherCoverageData: false
       storeKitConfiguration: App/Nextmark.storekit
+      testTargets:
+        - StoreKitTests-iOS
+
+  # In-app purchases against App/Nextmark.storekit with StoreKit Testing (Docs/testing.md).
+  StoreKitTests-iOS:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/StoreKit
+      - path: App/Nextmark.storekit
+        buildPhase: resources
+    dependencies:
+      - target: Nextmark-iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.veloworkspaces.nextmark.storekit-tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Laterwise.app/Laterwise
+        BUNDLE_LOADER: $(TEST_HOST)
 
   ShareExtension-iOS:
     type: app-extension
@@ -96,6 +136,9 @@ targets:
       - path: Extensions/Share/Shared/PageCapture.js
         buildPhase: resources
       - path: Extensions/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      # The app's String Catalog: extensions show the same words (CaptureUI, widgets).
+      - path: App/Shared/Localizable.xcstrings
         buildPhase: resources
     settings:
       base:
@@ -123,6 +166,9 @@ targets:
         buildPhase: resources
       - path: Extensions/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # The app's String Catalog: extensions show the same words (CaptureUI, widgets).
+      - path: App/Shared/Localizable.xcstrings
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: NextmarkSafari
@@ -144,6 +190,9 @@ targets:
       - Extensions/Widgets/Shared
       - Extensions/Widgets/iOS
       - path: Extensions/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      # The app's String Catalog: extensions show the same words (CaptureUI, widgets).
+      - path: App/Shared/Localizable.xcstrings
         buildPhase: resources
     settings:
       base:
@@ -167,9 +216,12 @@ targets:
     sources:
       - App/Shared
       - App/macOS
+      # Reads a product page's price in the app's own WebKit page (Check Price).
+      - path: Extensions/Shared/ProductPrice.js
+        buildPhase: resources
     settings:
       base:
-        PRODUCT_NAME: Nextmark
+        PRODUCT_NAME: Laterwise
         PRODUCT_BUNDLE_IDENTIFIER: com.veloworkspaces.nextmark
         INFOPLIST_FILE: App/macOS/Info.plist
         CODE_SIGN_ENTITLEMENTS: App/macOS/Nextmark.entitlements
@@ -198,6 +250,8 @@ targets:
         product: Library
       - package: NextmarkKit
         product: Intelligence
+      - package: NextmarkKit
+        product: Extraction
       - package: NextmarkKit
         product: Pipeline
       - package: NextmarkKit
@@ -232,10 +286,18 @@ targets:
         buildPhase: resources
       - path: Extensions/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # The app's String Catalog: extensions show the same words (CaptureUI, widgets).
+      - path: App/Shared/Localizable.xcstrings
+        buildPhase: resources
+      # The Mac's Share menu shows the extension's own icon, not the app's: without
+      # one it shows a generic icon.
+      - path: App/Shared/Assets.xcassets
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: NextmarkShare
         PRODUCT_BUNDLE_IDENTIFIER: com.veloworkspaces.nextmark.share
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: Extensions/Share/macOS/Info.plist
         CODE_SIGN_ENTITLEMENTS: Extensions/Share/macOS/Share.entitlements
         ENABLE_HARDENED_RUNTIME: YES
@@ -258,6 +320,9 @@ targets:
         buildPhase: resources
       - path: Extensions/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # The app's String Catalog: extensions show the same words (CaptureUI, widgets).
+      - path: App/Shared/Localizable.xcstrings
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: NextmarkSafari
@@ -279,6 +344,9 @@ targets:
       - Extensions/Widgets/Shared
       - Extensions/Widgets/macOS
       - path: Extensions/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      # The app's String Catalog: extensions show the same words (CaptureUI, widgets).
+      - path: App/Shared/Localizable.xcstrings
         buildPhase: resources
     settings:
       base:

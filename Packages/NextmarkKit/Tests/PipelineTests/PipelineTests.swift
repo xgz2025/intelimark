@@ -85,7 +85,9 @@ struct PipelineTests {
         #expect(ran == 3)   // extract → understand → embed (placeholder)
 
         let item = try #require(try await harness.repository.item(id: envelope.id.rawValue))
-        #expect(item.aiTitle == "Knife skills for beginners")
+        // The fallback keeps the captured title whole rather than writing its own.
+        #expect(item.aiTitle == nil)
+        #expect(item.displayTitle == "Knife skills for beginners")
         #expect(item.semanticKind == .video)
         #expect(item.extractVersion == PipelineRunner.extractVersion)
         #expect(item.derivedVersion == 0)   // heuristic results are provisional
@@ -180,6 +182,37 @@ struct PipelineTests {
         #expect(item.sourceTitle == "My chair research")
     }
 
+    /// Two products shared in a row are read side by side, and still end up in one
+    /// comparison group, not one each.
+    @Test func productsReadSideBySideShareOneComparisonGroup() async throws {
+        let harness = try PipelineHarness()
+        let now = Date()
+        let first = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://one.example.com/aeron"))
+        let second = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://two.example.com/aeron"))
+        try await harness.capture(first, now: now)
+        try await harness.capture(second, now: now)
+        let page = """
+            <html lang="en"><head><title>Herman Miller Aeron Ergonomic Office Chair</title>
+            <script type="application/ld+json">{"@type":"Product","name":"Herman Miller Aeron Ergonomic Office Chair",\
+            "brand":{"@type":"Brand","name":"Herman Miller"},"offers":{"price":1395,"priceCurrency":"USD"}}</script>
+            </head><body><p>Twelve-year warranty.</p></body></html>
+            """
+        await harness.runner(fetcher: StubFetcher.html(page)).drain(now: now)
+
+        for id in [first.id.rawValue, second.id.rawValue] {
+            let item = try #require(try await harness.repository.item(id: id))
+            #expect(item.typedFields?.product?.price == 1395)
+        }
+        var previews: [SuggestionPreview] = []
+        for try await snapshot in GroupRepository(database: harness.database).suggestionPreviews() {
+            previews = snapshot
+            break
+        }
+        let both = Set([first.id.rawValue, second.id.rawValue])
+        #expect(previews.filter { Set($0.items.map(\.id)).isSuperset(of: both) }.count == 1)
+        #expect(previews.filter { !Set($0.items.map(\.id)).isDisjoint(with: both) }.count == 1)
+    }
+
     @Test func offlineExtractionRetriesThenFallsThroughToUnderstand() async throws {
         let harness = try PipelineHarness()
         var now = Date()
@@ -199,9 +232,35 @@ struct PipelineTests {
             await runner.drain(now: now)
         }
         let item = try #require(try await harness.repository.item(id: envelope.id.rawValue))
-        #expect(item.aiTitle == "Saved offline")
+        #expect(item.displayTitle == "Saved offline")
         #expect(item.extractVersion == 0)
         #expect(try await harness.queue.count() == 0)
+    }
+
+    /// A new save is read beside a busy pass: its extract, not the older jobs before it
+    /// (an embedding waiting for its model), nor what follows its own read.
+    @Test func newSavesAreReadAheadOfOtherWork() async throws {
+        let harness = try PipelineHarness()
+        let now = Date()
+        let older = CaptureEnvelope(id: ULID(), device: "d", surface: .services, text: "an older note")
+        try await harness.capture(older, now: now.addingTimeInterval(-60))
+        // Its extract is under way in the pass (claimed, so put off past now).
+        try #require(try await harness.queue.claimNext(now: now)?.stage == .extract)
+        try await harness.queue.enqueue(.embed, itemID: older.id.rawValue, notBefore: now.addingTimeInterval(-30))
+
+        let envelope = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://store.example.com/aeron"))
+        try await harness.capture(envelope, now: now)
+        // The queue's own order would give the older embedding first.
+        #expect(try await harness.queue.next(now: now)?.stage == .embed)
+
+        let ran = await harness.runner(fetcher: StubFetcher.html(Self.productPage)).readNewSaves(limit: 10, now: now)
+        #expect(ran == 1)
+        let item = try #require(try await harness.repository.item(id: envelope.id.rawValue))
+        #expect(item.extractVersion == PipelineRunner.extractVersion)
+        #expect(item.typedFields?.product?.price == 1395)
+        // The older embedding and the new save's understanding wait for the pass.
+        #expect(try await harness.queue.claimNext(now: now, stages: [.extract]) == nil)
+        #expect(try await harness.queue.next(now: now)?.stage == .embed)
     }
 
     @Test func aJobThatNeverFinishesIsGivenUpNotReplayed() async throws {
@@ -329,5 +388,27 @@ struct PipelineTests {
         let lines = PipelineRunner.embeddingText(for: item).components(separatedBy: "\n")
         #expect(Array(lines.prefix(5)) == ["Aeron Chair", "for the new desk", "An office chair.", "Twelve-year warranty", "chair, office"])
         #expect(lines.last?.count == 1_000)
+    }
+
+    /// Every highlight of a page, with its note, is what the AI reads and what its vector
+    /// stands for (Docs/highlights.md).
+    @Test func allOfAPagesHighlightsAreUnderstoodAndEmbedded() throws {
+        let envelope = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .safariExtension, url: URL(string: "https://example.com/essay"),
+            title: "An Essay", selection: TextQuote(exact: "The first passage.")
+        )
+        var item = ItemRecord(envelope: envelope)
+        item.contentText = "The whole essay."
+        let highlights = [
+            HighlightRecord(id: envelope.id.rawValue, itemID: item.id, anchor: nil, quote: "The first passage.", createdAt: Date()),
+            HighlightRecord(id: "b", itemID: item.id, anchor: nil, quote: "A second passage.", note: "why it matters", createdAt: Date()),
+        ]
+        let input = PipelineRunner.understandingInput(for: item, highlights: highlights)
+        #expect(input.text == "The whole essay.")
+        #expect(input.highlight == "The first passage.\n\nA second passage.\nwhy it matters")
+        let text = PipelineRunner.embeddingText(for: item, highlights: highlights)
+        #expect(text.contains("A second passage.\nwhy it matters"))
+        // Without highlight records, the text it was saved with.
+        #expect(PipelineRunner.understandingInput(for: item).highlight == "The first passage.")
     }
 }

@@ -30,6 +30,17 @@ public struct GroupSummary: Sendable, Identifiable, Hashable {
     public var id: String { group.id }
 }
 
+/// A suggested group as the Suggestions list shows it: a glimpse of what's in it.
+public struct SuggestionPreview: Sendable, Identifiable, Hashable {
+    public var group: GroupRecord
+    /// Its saves, trashed ones left out.
+    public var itemCount: Int
+    /// Its saves, the newest first (all of them unless a limit was asked for).
+    public var items: [ItemRecord]
+
+    public var id: String { group.id }
+}
+
 public struct GroupMember: Sendable, Identifiable, Hashable {
     public var item: ItemRecord
     public var membership: MembershipRecord
@@ -83,6 +94,31 @@ public struct GroupRepository: Sendable {
         let rawStates = states.map(\.rawValue)
         return database.observe { db in
             try Self.fetchSummaries(db, groups: GroupRecord.filter(rawStates.contains(Column("state"))).fetchAll(db))
+        }
+    }
+
+    /// Live suggested groups, the newest first, each with its saves.
+    public func suggestionPreviews(itemLimit: Int? = nil) -> AsyncThrowingStream<[SuggestionPreview], any Error> {
+        database.observe { db in
+            let groups = try GroupRecord
+                .filter(Column("state") == GroupState.suggested.rawValue)
+                .order(Column("createdAt").desc)
+                .fetchAll(db)
+            var members: [String: [ItemRecord]] = [:]
+            for row in try Row.fetchAll(db, sql: """
+                SELECT membership.groupID, item.* FROM membership
+                JOIN item ON item.id = membership.itemID
+                JOIN itemGroup ON itemGroup.id = membership.groupID
+                WHERE membership.excluded = 0 AND item.status <> 'trashed' AND itemGroup.state = 'suggested'
+                ORDER BY item.createdAt DESC
+                """) {
+                let groupID: String = row["groupID"]
+                members[groupID, default: []].append(try ItemRecord(row: row))
+            }
+            return groups.compactMap { group in
+                guard let items = members[group.id], !items.isEmpty else { return nil }
+                return SuggestionPreview(group: group, itemCount: items.count, items: Array(items.prefix(itemLimit ?? items.count)))
+            }
         }
     }
 
@@ -181,6 +217,32 @@ public struct GroupRepository: Sendable {
 
     // MARK: User edits
 
+    /// The group a book's pages are kept in (`BookPage`): the one already made for a book
+    /// of this title, else a new one. Returns its ID.
+    public func bookGroup(named title: String, now: Date = Date()) async throws -> String {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let existing = try await database.writer.read { db in
+            try GroupRecord
+                .filter(Column("emoji") == BookPage.emoji && Column("state") == GroupState.accepted.rawValue)
+                .fetchAll(db)
+                .first { $0.displayTitle.localizedCaseInsensitiveCompare(title) == .orderedSame }?
+                .id
+        }
+        if let existing { return existing }
+        return try await createGroup(title: title, emoji: BookPage.emoji, now: now)
+    }
+
+    /// The books whose pages are kept, the most recently added to first.
+    public func bookTitles() async throws -> [String] {
+        try await database.writer.read { db in
+            try GroupRecord
+                .filter(Column("emoji") == BookPage.emoji && Column("state") == GroupState.accepted.rawValue)
+                .order(Column("updatedAt").desc)
+                .fetchAll(db)
+                .map(\.displayTitle)
+        }
+    }
+
     /// A new manual group, optionally with items in it. Returns its ID.
     @discardableResult
     public func createGroup(title: String, emoji: String? = nil, itemIDs: [String] = [], now: Date = Date()) async throws -> String {
@@ -233,12 +295,47 @@ public struct GroupRepository: Sendable {
     }
 
     /// Takes an item out of a group. It stays recorded as excluded, so the AI
-    /// doesn't suggest it again.
+    /// doesn't suggest it again. A smart group left with no items goes
+    /// (`retireEmptySmartGroups`).
     public func removeItem(_ itemID: String, from groupID: String, now: Date = Date()) async throws {
         try await changeMembership(itemID, in: groupID, now: now) { membership in
             membership.excluded = true
             membership.locked = true
         }
+        try await database.writer.write { db in _ = try Self.retireEmptySmartGroups(db, only: groupID, now: now) }
+    }
+
+    /// Smart groups (suggested by the AI, kept or not) the person has emptied, every
+    /// item taken out or trashed: they leave the lists, dismissed, so the same items
+    /// aren't proposed together again. The person's own groups stay, empty or not.
+    /// Returns how many went.
+    @discardableResult
+    public func retireEmptySmartGroups(now: Date = Date()) async throws -> Int {
+        try await database.writer.write { db in try Self.retireEmptySmartGroups(db, only: nil, now: now) }
+    }
+
+    static func retireEmptySmartGroups(_ db: Database, only groupID: String?, now: Date) throws -> Int {
+        var sql = """
+            SELECT id FROM itemGroup
+            WHERE kind = ? AND state IN (?, ?)
+              AND NOT EXISTS (
+                SELECT 1 FROM membership JOIN item ON item.id = membership.itemID
+                WHERE membership.groupID = itemGroup.id AND membership.excluded = 0 AND item.status <> 'trashed'
+              )
+            """
+        var arguments: StatementArguments = [GroupKind.smart.rawValue, GroupState.suggested.rawValue, GroupState.accepted.rawValue]
+        if let groupID {
+            sql += " AND id = ?"
+            arguments += [groupID]
+        }
+        let ids = try String.fetchAll(db, sql: sql, arguments: arguments)
+        for id in ids {
+            guard var group = try GroupRecord.fetchOne(db, key: id) else { continue }
+            group.state = .dismissed
+            group.updatedAt = now
+            try group.update(db)
+        }
+        return ids.count
     }
 
     /// Confirms an AI suggestion: from now on the AI never removes it.
@@ -302,6 +399,12 @@ public struct GroupRepository: Sendable {
             try target.update(db)
             try source.delete(db)
         }
+    }
+
+    /// How often the group's products' prices are checked (Pro), for those without
+    /// their own setting; nil is Off.
+    public func setPriceWatch(_ watch: PriceWatch?, forGroup id: String, now: Date = Date()) async throws {
+        try await modify(id, now: now) { $0.priceWatch = watch }
     }
 
     /// Deletes a group, its memberships and its actions. The items stay.

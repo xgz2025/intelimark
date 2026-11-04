@@ -22,21 +22,28 @@ struct SearchView: View {
     @State private var filters = SearchFilters()
     @State private var results: [ItemRecord] = []
     @State private var hasSearched = false
+    /// Bumped when the library changes, so results don't show an item as it was.
+    @State private var revision = ""
+    @FocusState private var isSearchFocused: Bool
+    @State private var hasFocusedOnce = false
 
     private struct Request: Equatable {
         var text: String
         var filters: SearchFilters
+        var revision: String
 
         var isBlank: Bool {
             text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && filters.isEmpty
         }
     }
 
-    private var request: Request { Request(text: text, filters: filters) }
+    private var request: Request { Request(text: text, filters: filters, revision: revision) }
 
     var body: some View {
-        List(results) { item in
-            ItemLinkRow(item: item, services: services)
+        // Best match first; Select to finish, group or trash several at once (a screenshot
+        // from Photos too, if wanted).
+        ItemSelectionList(items: results, services: services, date: \.createdAt, byDay: false) {
+            EmptyView()
         }
         .overlay { emptyState }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -45,6 +52,18 @@ struct SearchView: View {
             }
         }
         .searchable(text: $text, prompt: "Words, meanings, text in photos")
+        .searchFocused($isSearchFocused)
+        // The keyboard once, on arrival: not again on coming back from a result.
+        .onAppear {
+            guard !hasFocusedOnce else { return }
+            hasFocusedOnce = true
+            isSearchFocused = true
+        }
+        .task {
+            for await value in services.items.revisions().ignoringErrors() {
+                revision = value
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 FilterMenu(filters: $filters)

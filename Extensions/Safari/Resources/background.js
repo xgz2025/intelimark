@@ -8,8 +8,9 @@
 //  Created by Gaoliang Luo.
 //
 
-// Adds "Save to Nextmark" to Safari's right-click menu (macOS) and forwards the
-// page capture from content.js to the native handler.
+// "Save to Laterwise": the toolbar button (macOS, and the extensions menu on iPhone
+// and iPad) and the right-click menu (macOS). Forwards the page capture from
+// content.js to the native handler.
 const MENU_ID = "nextmark-save";
 
 // Inline images (data:, blob:) and browser pages (favorites:) can't be opened again later.
@@ -17,7 +18,8 @@ function isSavable(url) {
   return typeof url === "string" && /^(https?|file):/i.test(url);
 }
 
-// Saves through the native handler; tells the page how it went, where it can.
+// Saves through the native handler; tells the page how it went, where it can. Only what
+// the page says: Laterwise itself fetches what a link leads to (a PDF's file).
 async function save(tabID, payload) {
   let ok = false;
   try {
@@ -33,11 +35,17 @@ async function save(tabID, payload) {
   }
 }
 
+// The menu item in the person's language; the app is named as it is there.
+const menuTitles = {
+  en: "Save to Laterwise", zh: "保存到“留一手”", ja: "「あとで使う」に保存",
+  de: "In Laterwise sichern", fr: "Enregistrer dans Laterwise", es: "Guardar en Laterwise"
+};
+
 browser.runtime.onInstalled.addListener(() => {
   if (!browser.contextMenus) return; // iOS Safari has no context menus API
   browser.contextMenus.create({
     id: MENU_ID,
-    title: "Save to Nextmark",
+    title: menuTitles[(navigator.language || "en").slice(0, 2).toLowerCase()] || menuTitles.en,
     contexts: ["page", "selection", "link", "image"]
   });
 });
@@ -53,21 +61,112 @@ if (browser.contextMenus) {
       await save(tab.id, { type: "save", url: target, title: label });
       return;
     }
-    let page = {};
+    await savePage(tab, info.selectionText);
+  });
+}
+
+// The page as content.js reads it, with its selection; null where none can run (the
+// start page, a PDF). A page open before the extension was updated, or allowed on its
+// site, has no content.js running, or one Safari no longer answers: it's run there now,
+// as this click allows, so the words selected are still saved with it.
+async function capture(tabID) {
+  try {
+    const page = await browser.tabs.sendMessage(tabID, { type: "capture" });
+    if (page) return page;
+  } catch (error) {}
+  if (!browser.scripting) return null;
+  try {
+    await browser.scripting.executeScript({ target: { tabId: tabID }, files: ["content.js"] });
+    return (await browser.tabs.sendMessage(tabID, { type: "capture" })) || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// The page, with its selection as a highlight.
+async function savePage(tab, selectionText) {
+  // Pages where content scripts can't run (a PDF): the tab's link and title.
+  const page = (await capture(tab.id)) || {};
+  const payload = Object.assign({ url: tab.url, title: tab.title }, page, { type: "save" });
+  // Text selected inside a frame the content script doesn't run in.
+  if (!payload.selection && selectionText) {
+    payload.selection = { exact: selectionText.trim().slice(0, 2000) };
+  }
+  if (!isSavable(payload.url)) {
+    if (!payload.selection) return;  // a browser page with nothing selected: nothing to keep
+    delete payload.url;
+  }
+  await save(tab.id, payload);
+}
+
+// Text just selected on a page (content.js): noted on this device, so that the words,
+// shared from Safari's own menu with no link, are saved as a highlight on their page.
+// And the page on screen, for Safari on iPad sharing a page as its words alone.
+browser.runtime.onMessage.addListener((message) => {
+  if (!message || (message.type !== "selection" && message.type !== "page") || !isSavable(message.url)) return;
+  browser.runtime.sendNativeMessage("application.id", message).catch(() => {});
+});
+
+// A page's saved highlights, to draw them on it, and whether it draws them at all (Pro);
+// and a selection marked in a colour on the page, saved as a highlight in it.
+browser.runtime.onMessage.addListener((message, sender) => {
+  if (!message) return;
+  if (message.type === "highlights" && isSavable(message.url)) {
+    return browser.runtime.sendNativeMessage("application.id", { type: "highlights", url: message.url })
+      .catch(() => ({ pro: false, highlights: [] }));
+  }
+  if (message.type === "mark" && message.page && message.page.selection && sender && sender.tab) {
+    const payload = Object.assign({}, message.page, { type: "save", color: message.color });
+    if (!isSavable(payload.url)) return;
+    return save(sender.tab.id, payload);
+  }
+});
+
+// A tab showing a PDF (an arXiv paper's): its link, noted on this device, since Safari on
+// iPad can share a PDF it shows with no link at all. Only PDFs, only the latest.
+function isDocument(url) {
+  return typeof url === "string" && /^https?:/i.test(url) &&
+    (/\.pdf(?:$|[?#])/i.test(url) || /^https?:\/\/(?:www\.|export\.)?arxiv\.org\/pdf\//i.test(url) ||
+      /^https?:\/\/openreview\.net\/pdf(?:$|[?#])/i.test(url));
+}
+
+// Its link and title only, at once: nothing is fetched here, so noting never holds up a
+// save. Laterwise fetches the PDF when it's saved.
+let lastNoted = { url: null, at: 0 };
+
+async function noteDocument(tab) {
+  if (!tab || !tab.active) return;
+  if (tab.incognito || !isDocument(tab.url)) {
+    // Another page in front (or one whose address this extension may not see): the PDF
+    // noted before isn't what Safari would share now, so it's forgotten. Once, not on
+    // every page.
+    if (lastNoted.url === "") return;
+    lastNoted = { url: "", at: Date.now() };
+    browser.runtime.sendNativeMessage("application.id", { type: "document", url: null }).catch(() => {});
+    return;
+  }
+  // A tab tells of its PDF several times as it loads (its title may come later).
+  const title = tab.title || null;
+  if (lastNoted.url === tab.url && lastNoted.title === title && Date.now() - lastNoted.at < 60 * 1000) return;
+  lastNoted = { url: tab.url, title: title, at: Date.now() };
+  browser.runtime.sendNativeMessage("application.id", { type: "document", url: tab.url, title: title }).catch(() => {});
+}
+
+if (browser.tabs && browser.tabs.onUpdated) {
+  browser.tabs.onUpdated.addListener((tabID, change, tab) => {
+    if (tab && tab.active && (change.url || change.status === "complete")) noteDocument(tab);
+  });
+}
+if (browser.tabs && browser.tabs.onActivated) {
+  browser.tabs.onActivated.addListener(async (info) => {
     try {
-      page = (await browser.tabs.sendMessage(tab.id, { type: "capture" })) || {};
-    } catch (error) {
-      // Pages where content scripts can't run (e.g. the start page): fall back to tab info.
-    }
-    const payload = Object.assign({ url: tab.url, title: tab.title }, page, { type: "save" });
-    // Text selected inside a frame the content script doesn't run in.
-    if (!payload.selection && info.selectionText) {
-      payload.selection = { exact: info.selectionText.trim().slice(0, 2000) };
-    }
-    if (!isSavable(payload.url)) {
-      if (!payload.selection) return;  // a browser page with nothing selected: nothing to keep
-      delete payload.url;
-    }
-    await save(tab.id, payload);
+      noteDocument(await browser.tabs.get(info.tabId));
+    } catch (error) {}
+  });
+}
+
+if (browser.action) {
+  browser.action.onClicked.addListener(async (tab) => {
+    if (tab) await savePage(tab, null);
   });
 }

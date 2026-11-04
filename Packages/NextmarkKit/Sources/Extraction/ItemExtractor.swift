@@ -28,12 +28,21 @@ public struct ExtractionInput: Sendable, Equatable {
     public var url: URL?
     public var pageContext: PageContext?
     public var files: [LocalFile]
+    /// The text shared with the item: a shopping app's "Wool Coat – $89.99 https://…".
+    public var text: String?
+    /// When it was saved: a boarding pass barcode's day is placed in the year around it.
+    public var capturedAt: Date?
 
-    public init(kind: ItemKind, url: URL? = nil, pageContext: PageContext? = nil, files: [LocalFile] = []) {
+    public init(
+        kind: ItemKind, url: URL? = nil, pageContext: PageContext? = nil, files: [LocalFile] = [],
+        text: String? = nil, capturedAt: Date? = nil
+    ) {
         self.kind = kind
         self.url = url
         self.pageContext = pageContext
         self.files = files
+        self.text = text
+        self.capturedAt = capturedAt
     }
 }
 
@@ -51,10 +60,24 @@ public struct ItemExtractor: Sendable {
 
     private let fetcher: any PageFetcher
     private let imageAnalyzer: (any ImageAnalyzing)?
+    private let placeNamer: (any PlaceNaming)?
 
-    public init(fetcher: any PageFetcher = URLSessionPageFetcher(), imageAnalyzer: (any ImageAnalyzing)? = ItemExtractor.defaultImageAnalyzer) {
+    public init(
+        fetcher: any PageFetcher = URLSessionPageFetcher(),
+        imageAnalyzer: (any ImageAnalyzing)? = ItemExtractor.defaultImageAnalyzer,
+        placeNamer: (any PlaceNaming)? = ItemExtractor.defaultPlaceNamer
+    ) {
         self.fetcher = fetcher
         self.imageAnalyzer = imageAnalyzer
+        self.placeNamer = placeNamer
+    }
+
+    public static var defaultPlaceNamer: (any PlaceNaming)? {
+        #if canImport(MapKit)
+        return MapKitPlaceNamer()
+        #else
+        return nil
+        #endif
     }
 
     public static var defaultImageAnalyzer: (any ImageAnalyzing)? {
@@ -68,10 +91,21 @@ public struct ItemExtractor: Sendable {
     public func extract(_ input: ExtractionInput) async throws -> Extraction {
         switch input.kind {
         case .link:
-            return try await extractLink(input)
+            // A link saved with its PDF, as Safari fetched it, signed in (a ticket's): an
+            // e-ticket or itinerary is read from the file, which the app's own fetch of the
+            // link may be turned away from; and the file stands in where the link gives nothing.
+            let pdf = input.files.first { UTType($0.contentType)?.conforms(to: .pdf) == true }
+            var fromFile: Extraction?
+            if let pdf { fromFile = try await extractFile(pdf, reference: input.capturedAt ?? Date()) }
+            if let fromFile, fromFile.structured?.kind == .travel { return fromFile }
+            var fromLink = Self.addingSharedPrice(try await extractLink(input), input: input)
+            // The PDF is here already: no sign-in needed for it.
+            if pdf != nil { fromLink.pdfNeedsSignIn = false }
+            if let fromFile, fromLink.title == nil, fromLink.contentText == nil, fromLink.structured == nil { return fromFile }
+            return fromLink
         case .image, .pdf, .file:
             guard let file = input.files.first else { return Extraction() }
-            return try await extractFile(file)
+            return try await extractFile(file, reference: input.capturedAt ?? Date())
         case .text, .note, .email, .aiSession:
             return Extraction()
         }
@@ -82,15 +116,46 @@ public struct ItemExtractor: Sendable {
     private func extractLink(_ input: ExtractionInput) async throws -> Extraction {
         // Safari already captured the page as the user saw it — including pages behind
         // a login, which a fresh fetch can't see. Use that and stay off the network.
-        if let page = input.pageContext, page.excerpt != nil || !page.jsonLD.isEmpty {
+        // Not a PDF's: Safari's PDF viewer is no page, and its words aren't the file's.
+        if let page = input.pageContext, page.excerpt != nil || !page.jsonLD.isEmpty,
+           input.url?.path().lowercased().hasSuffix(".pdf") != true {
+            let tags = page.meta ?? [:]
+            // Named and pictured, without an "og:title" or "og:image", by the name and the
+            // picture the page shows (Amazon's).
+            let picture = tags["og:image"] ?? tags["laterwise:image"]
+            let tagged = ProductPage.product(
+                tags: tags, title: tags["laterwise:name"], description: tags["og:description"], imageURL: picture,
+                siteName: tags["og:site_name"]
+            )
+            let description = tags["description"] ?? tags["og:description"] ?? tags["twitter:description"]
+            let article = ArticleTags.article(
+                from: tags.mapValues { [$0] }, description: description, siteName: tags["og:site_name"]
+            )
             return Extraction(
+                siteName: tags["og:site_name"],
                 language: page.language,
                 canonicalURL: page.canonicalURL,
-                contentText: page.excerpt,
-                structured: SchemaOrg.structuredData(fromJSONLD: page.jsonLD)
+                heroImageURL: picture.flatMap { URL(string: $0) },
+                contentText: page.excerpt.map(PageText.withoutFurniture),
+                structured: Self.withArticle(ProductPage.withDeal(ProductPage.described(
+                    ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: page.jsonLD), with: tagged), by: description
+                ), in: page.excerpt), article),
+                pageDescription: description
             )
         }
         guard let url = input.url, url.scheme == "http" || url.scheme == "https" else { return Extraction() }
+
+        // A paper's PDF (arXiv's): its own page says who wrote it, where it appeared and
+        // what it found. The link saved stays the PDF's.
+        if let landing = PaperLink.landingPage(for: url),
+           let resource = try? await fetcher.fetch(landing), (200..<300).contains(resource.statusCode),
+           (resource.mimeType ?? "text/html").contains("html"), let html = resource.text {
+            var extraction = Self.extraction(fromHTML: html, baseURL: resource.finalURL)
+            if extraction.typedFields?.article != nil {
+                extraction.canonicalURL = url
+                return extraction
+            }
+        }
 
         let resource: FetchedResource
         do {
@@ -98,6 +163,10 @@ public struct ItemExtractor: Sendable {
         } catch let error as URLError where error.code == .cancelled || Task.isCancelled {
             // Stopped, not failed: the job runs again later.
             throw CancellationError()
+        } catch let error as URLError where error.code == .networkConnectionLost && ProductPage.isShop(url) {
+            // A shop that drops every request not from a browser (Best Buy): its rendered
+            // page, read next, is what a browser gets.
+            return Extraction()
         } catch let error as URLError where Self.isTransient(error) {
             throw ExtractionError.temporarilyUnavailable(error.localizedDescription)
         } catch is CancellationError {
@@ -108,11 +177,27 @@ public struct ItemExtractor: Sendable {
         if resource.statusCode == 429 || (500..<600).contains(resource.statusCode) {
             throw ExtractionError.temporarilyUnavailable("HTTP \(resource.statusCode)")
         }
+        let isPDFLink = PDFLink.isPDF(url)
+        // A PDF's link that turns Laterwise away (a ticket's, a journal's): the person gets
+        // the PDF once in the built-in browser, signed in, or with the code the site asks for.
+        if isPDFLink, [401, 403].contains(resource.statusCode) {
+            return Extraction(siteName: Self.siteName(of: resource.finalURL), pdfNeedsSignIn: true)
+        }
         guard (200..<300).contains(resource.statusCode) else { return Extraction() }
 
         let mimeType = resource.mimeType ?? "text/html"
-        if mimeType == "application/pdf" {
-            return Extraction(contentText: Self.pdfText(data: resource.data))
+        if mimeType.contains("pdf") || resource.data.starts(with: Self.pdfMagic) {
+            // A PDF on the web: an e-ticket or itinerary is a trip, as a PDF file is (a
+            // ticket's link from an airline's email); else its own title and author.
+            let text = Self.pdfText(data: resource.data)
+            if let trip = text.flatMap({ TravelText.parse($0, reference: input.capturedAt ?? Date()) }) {
+                return Extraction(contentText: text, structured: StructuredData(kind: .travel, fields: TypedFields(trip: trip)))
+            }
+            let article = Self.pdfArticle(data: resource.data)
+            return Extraction(
+                title: article?.headline, contentText: text,
+                structured: article.map { StructuredData(kind: .article, fields: TypedFields(article: $0)) }
+            )
         }
         if mimeType.hasPrefix("image/"), let analyzer = imageAnalyzer {
             let data = resource.data
@@ -122,20 +207,126 @@ public struct ItemExtractor: Sendable {
         guard mimeType.contains("html") || mimeType.hasPrefix("text/"), let html = resource.text else {
             return Extraction()
         }
-        return Self.extraction(fromHTML: html, baseURL: resource.finalURL)
+        var extraction = Self.extraction(fromHTML: html, baseURL: resource.finalURL)
+        // A page instead of the PDF: a sign-in, or a code to enter. What a paper's own page
+        // says of it (a journal's, for people not signed in) is kept; a sign-in page's words
+        // say nothing of the PDF.
+        if isPDFLink {
+            if extraction.typedFields?.article == nil {
+                extraction = Extraction(siteName: extraction.siteName ?? Self.siteName(of: resource.finalURL))
+            }
+            extraction.pdfNeedsSignIn = true
+        }
+        return extraction
     }
 
-    static func extraction(fromHTML html: String, baseURL: URL) -> Extraction {
+    /// A site's name by its address, for an item the site said nothing of ("keyflight.io").
+    static func siteName(of url: URL) -> String? {
+        guard let host = url.host()?.lowercased() else { return nil }
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+
+    public static func extraction(fromHTML html: String, baseURL: URL) -> Extraction {
         let metadata = HTMLParser.metadata(from: html, baseURL: baseURL)
+        var tags = metadata.productTags
+        // No tag states it: the price the shop keeps in the page's scripts.
+        if ProductPage.isShop(baseURL), let embedded = ProductPage.embeddedPrice(inHTML: html, host: baseURL.host()) {
+            tags["laterwise:price"] = String(embedded.price)
+            tags["laterwise:pricesource"] = "selector"
+            if let currency = embedded.currency { tags["laterwise:currency"] = currency }
+        }
+        // A sign-in or robot-check page says nothing about what was saved.
+        if PageText.isGate(title: metadata.title) {
+            return Extraction(siteName: metadata.siteName)
+        }
+        // The shop's description of itself (its home page's) says nothing of the item.
+        let description = metadata.description.flatMap { PageText.isShopBlurb($0) ? nil : $0 }
+        let tagged = ProductPage.product(
+            tags: tags, title: metadata.title, description: description,
+            imageURL: metadata.imageURL?.absoluteString, siteName: metadata.siteName
+        )
+        // A shop's page that shows the product only to signed-in people: its title and
+        // description are the shop's (Pinduoduo's "拼多多"), not the product's.
+        if ProductPage.isShop(baseURL), ProductPage.namesOnlyTheShop(metadata.title), tagged?.price == nil,
+           SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD) == nil {
+            // The shop's name, not its slogan ("京东(JD.COM)-正品低价…").
+            let shop = metadata.title?.split(whereSeparator: { "|-–—·:：_".contains($0) }).first
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            return Extraction(siteName: metadata.siteName ?? shop)
+        }
+        let words = ReadableText.extract(fromHTML: html)
+        let article = ArticleTags.article(from: metadata.articleTags, description: description, siteName: metadata.siteName)
         return Extraction(
-            title: metadata.title,
+            // A paper's title with its math in symbols, as its headline has it.
+            title: article?.isPaper == true ? metadata.title.map(MathText.unicode) : metadata.title,
             siteName: metadata.siteName,
             language: metadata.language,
-            canonicalURL: metadata.canonicalURL,
-            heroImageURL: metadata.imageURL,
-            contentText: ReadableText.extract(fromHTML: html) ?? metadata.description,
-            structured: SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD)
+            // Where the page says it lives, else where the request ended up (a short link's
+            // real address).
+            canonicalURL: metadata.canonicalURL ?? baseURL,
+            // Not the shop's logo (Pinduoduo shares its own, not the product's).
+            heroImageURL: metadata.imageURL.flatMap {
+                PageText.isLogoImage($0.absoluteString) || ShopLink.sharesItsLogo(baseURL) ? nil : $0
+            },
+            contentText: words ?? description,
+            structured: Self.withArticle(ProductPage.withDeal(ProductPage.described(
+                ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD), with: tagged), by: description
+            ), in: words), article),
+            pageDescription: description
         )
+    }
+
+    /// A shop's link whose page gave no price (it needs scripts, or a sign-in): the
+    /// price in the text the shopping app shared with it.
+    static func addingSharedPrice(_ extraction: Extraction, input: ExtractionInput) -> Extraction {
+        guard extraction.typedFields?.product?.price == nil else { return extraction }
+        // A shop's page that couldn't be read at all, shared with no words: named by its link.
+        let unread = extraction.title == nil && extraction.contentText == nil && extraction.structured == nil
+        guard let shared = input.text.flatMap({ ProductPage.product(sharedText: $0, url: input.url, siteName: extraction.siteName) })
+            ?? (unread ? ProductPage.product(namedByLink: input.url, siteName: extraction.siteName) : nil)
+        else { return extraction }
+        let text = input.text ?? ""
+        var result = extraction
+        if var product = result.structured?.fields.product, result.structured?.kind == .product {
+            product.price = product.price ?? shared.price
+            product.currency = product.currency ?? shared.currency
+            result.structured?.fields.product = product
+        } else if result.structured == nil {
+            var product = shared
+            product.imageURL = extraction.heroImageURL?.absoluteString
+            // A name the app gave plainly ("「…」") beats a page title (Taobao's is "淘宝").
+            product.name = SharedText.title(in: text) ?? extraction.title ?? product.name
+            product.description = product.description ?? extraction.pageDescription
+            result.structured = StructuredData(kind: .product, fields: TypedFields(product: product))
+        }
+        return result
+    }
+
+    /// A page's schema.org data completed by its paper or story tags (`ArticleTags`): an
+    /// article where it declares nothing else, never over a product or an event.
+    static func withArticle(_ structured: StructuredData?, _ article: ArticleFields?) -> StructuredData? {
+        guard let article else { return structured }
+        guard var structured else { return StructuredData(kind: .article, fields: TypedFields(article: article)) }
+        if structured.kind == .article || structured.kind == .document || structured.fields.article != nil {
+            structured.fields.article = (structured.fields.article ?? ArticleFields()).filling(from: article)
+        }
+        return structured
+    }
+
+    /// "%PDF": a PDF, whatever type it's served as.
+    static let pdfMagic = Data([0x25, 0x50, 0x44, 0x46])
+
+    static func pdfArticle(data: Data) -> ArticleFields? {
+        #if canImport(PDFKit)
+        return PDFMetadata.read(from: data).map { fields in
+            // A PDF's creation date is the file's, not the paper's.
+            var fields = fields
+            fields.publishedAt = nil
+            return fields
+        }
+        #else
+        return nil
+        #endif
     }
 
     static func isTransient(_ error: URLError) -> Bool {
@@ -151,21 +342,59 @@ public struct ItemExtractor: Sendable {
         }
     }
 
+    /// A paper's fields from its own page, when it can be read.
+    private func paperArticle(at landing: URL) async -> ArticleFields? {
+        guard let resource = try? await fetcher.fetch(landing), (200..<300).contains(resource.statusCode),
+              (resource.mimeType ?? "text/html").contains("html"), let html = resource.text
+        else { return nil }
+        return Self.extraction(fromHTML: html, baseURL: resource.finalURL).typedFields?.article
+    }
+
     // MARK: Files
 
-    private func extractFile(_ file: LocalFile) async throws -> Extraction {
+    private func extractFile(_ file: LocalFile, reference: Date) async throws -> Extraction {
         let type = UTType(file.contentType)
+        let name = file.url.lastPathComponent.lowercased()
+        // Wallet passes and calendar files state exactly what, where and when.
+        if type?.identifier == "com.apple.pkpass" || name.hasSuffix(".pkpass") {
+            return Extraction(structured: WalletPass.read(from: file.url))
+        }
+        if type?.conforms(to: .calendarEvent) == true || name.hasSuffix(".ics") {
+            return Extraction(structured: CalendarFile.read(from: file.url))
+        }
         if type?.conforms(to: .pdf) == true {
-            return Extraction(contentText: Self.pdfText(url: file.url))
+            let text = Self.pdfText(url: file.url)
+            // An e-ticket or itinerary PDF is a trip; any other PDF a document.
+            let trip = text.flatMap { TravelText.parse($0, reference: reference) }
+            var article = Self.pdfFields(url: file.url)
+            // An arXiv paper kept as its file (Safari on iPad shares the PDF, not its link):
+            // its own page says who wrote it, where it appeared and what it found.
+            if trip == nil, let landing = text.flatMap(PaperLink.arXivPage(inText:)), let paper = await paperArticle(at: landing) {
+                article = paper.filling(from: article)
+            }
+            return Extraction(
+                contentText: text,
+                structured: trip.map { StructuredData(kind: .travel, fields: TypedFields(trip: $0)) },
+                fileFields: article.map { TypedFields(article: $0) }
+            )
+        }
+        if DocumentText.canRead(type, fileName: name) {
+            let document = DocumentText.read(file.url, type: type, limit: Self.maxPlainTextCharacters)
+            return Extraction(contentText: document.text, fileFields: document.fields.map { TypedFields(article: $0) })
         }
         if type?.conforms(to: .image) == true {
             let url = file.url
+            let photo = await photoFields(at: url)
             guard let analyzer = imageAnalyzer,
                   let analysis = try await Self.analyzeWithinLimit({ try await analyzer.analyze(imageAt: url) })
             else {
-                return Extraction()
+                return Extraction(fileFields: photo.map { TypedFields(photo: $0) })
             }
-            return Extraction(ocrText: analysis.text, imageLabels: analysis.labels, barcodes: analysis.barcodes)
+            return Extraction(
+                ocrText: analysis.text, imageLabels: analysis.labels, barcodes: analysis.barcodes,
+                structured: Self.structured(fromPicture: analysis, reference: photo?.takenAt ?? reference),
+                fileFields: photo.map { TypedFields(photo: $0) }
+            )
         }
         if type?.conforms(to: .plainText) == true || type?.conforms(to: .sourceCode) == true,
            let text = Self.textPrefix(of: file.url) {
@@ -173,6 +402,31 @@ public struct ItemExtractor: Sendable {
             return Extraction(contentText: trimmed.isEmpty ? nil : HTMLText.truncate(trimmed, to: Self.maxPlainTextCharacters))
         }
         return Extraction()
+    }
+
+    /// What a picture is, by what's in it: a boarding pass by its barcode, a ticket or
+    /// itinerary by its text, a receipt by its merchant and total.
+    static func structured(fromPicture analysis: ImageAnalysis, reference: Date) -> StructuredData? {
+        if let trip = analysis.barcodes.lazy.compactMap({ BoardingPassBarcode.parse($0, near: reference) }).first {
+            var trip = trip
+            // The barcode has the day; the printed pass often has the time.
+            if let text = analysis.text, let printed = TravelText.parse(text, reference: reference),
+               let time = printed.legs.first, time.departureHasTime, let departure = time.departure,
+               let barcodeDay = trip.legs.first?.departure,
+               Calendar.current.isDate(departure, inSameDayAs: barcodeDay) {
+                trip.legs[0].departure = departure
+                trip.legs[0].departureHasTime = true
+                trip.legs[0].gate = trip.legs[0].gate ?? time.gate
+                trip.legs[0].terminal = trip.legs[0].terminal ?? time.terminal
+            }
+            return StructuredData(kind: .travel, fields: TypedFields(trip: trip))
+        }
+        guard let text = analysis.text else { return nil }
+        if let trip = TravelText.parse(text, reference: reference) {
+            return StructuredData(kind: .travel, fields: TypedFields(trip: trip))
+        }
+        // A photo or screenshot of a receipt says what it is: merchant and total.
+        return ReceiptParser.parse(text).map { StructuredData(kind: .receipt, fields: TypedFields(receipt: $0)) }
     }
 
     /// The start of a text file: only what's kept is read, so a multi-gigabyte log
@@ -203,6 +457,23 @@ public struct ItemExtractor: Sendable {
         } catch {
             return nil
         }
+    }
+
+    /// A photo's time and place, with the place named when it can be.
+    func photoFields(at url: URL) async -> PhotoFields? {
+        guard var photo = PhotoMetadata.read(from: url) else { return nil }
+        if let latitude = photo.latitude, let longitude = photo.longitude, let placeNamer {
+            photo.placeName = await placeNamer.name(latitude: latitude, longitude: longitude)
+        }
+        return photo
+    }
+
+    static func pdfFields(url: URL) -> ArticleFields? {
+        #if canImport(PDFKit)
+        return PDFMetadata.read(from: url)
+        #else
+        return nil
+        #endif
     }
 
     static func pdfText(url: URL) -> String? {

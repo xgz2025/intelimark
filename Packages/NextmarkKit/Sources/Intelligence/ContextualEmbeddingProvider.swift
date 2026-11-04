@@ -20,8 +20,20 @@ import Model
 public actor ContextualEmbeddingProvider: EmbeddingProvider {
     /// Loaded models by identifier. Loading takes a moment, so models stay loaded.
     private var models: [String: NLContextualEmbedding] = [:]
-
-    static let assetsTimeLimit: TimeInterval = 120
+    /// Each language's model identifier, and the languages without a model: looking a
+    /// model up asks the system's language assets each time (and logs about it).
+    private var modelIDsByLanguage: [String: String] = [:]
+    private var languagesWithoutModel: Set<String> = []
+    /// What `isCurrent` found, by model ID: the models don't change while the app runs.
+    private var currentModelIDs: [String: Bool] = [:]
+    /// Models whose download just failed, and when to try again. Until then embedding
+    /// fails at once.
+    private var unavailableUntil: [String: Date] = [:]
+    static let retryDownloadAfter: TimeInterval = 10 * 60
+    /// Models being downloaded, since when: embedding fails at once meanwhile, and the
+    /// download isn't asked for again unless it's been this long without an answer.
+    private var downloadsAsked: [String: Date] = [:]
+    static let downloadAnswerWithin: TimeInterval = 10 * 60
 
     public init() {}
 
@@ -43,9 +55,11 @@ public actor ContextualEmbeddingProvider: EmbeddingProvider {
     }
 
     public func isCurrent(_ modelID: String) async -> Bool {
+        if let known = currentModelIDs[modelID] { return known }
         let parts = modelID.split(separator: "#", maxSplits: 1).map(String.init)
-        guard parts.count == 2, let model = NLContextualEmbedding(modelIdentifier: parts[0]) else { return false }
-        return Self.modelID(of: model) == modelID
+        let current = parts.count == 2 && NLContextualEmbedding(modelIdentifier: parts[0]).map(Self.modelID) == modelID
+        currentModelIDs[modelID] = current
+        return current
     }
 
     /// Whether the model for a language is already on this device.
@@ -60,25 +74,44 @@ public actor ContextualEmbeddingProvider: EmbeddingProvider {
     private func loadedModel(for language: NLLanguage?) async throws -> NLContextualEmbedding {
         // English only when no language was detected: a language without a model is
         // skipped (full-text search still finds it), not embedded with the wrong one.
-        let candidate = language.map { NLContextualEmbedding(language: $0) } ?? NLContextualEmbedding(language: .english)
-        guard let candidate else { throw EmbeddingError.unsupportedLanguage }
+        let languageKey = (language ?? .english).rawValue
+        if languagesWithoutModel.contains(languageKey) { throw EmbeddingError.unsupportedLanguage }
+        if let id = modelIDsByLanguage[languageKey], let loaded = models[id] { return loaded }
+        guard let candidate = NLContextualEmbedding(language: language ?? .english) else {
+            languagesWithoutModel.insert(languageKey)
+            throw EmbeddingError.unsupportedLanguage
+        }
+        modelIDsByLanguage[languageKey] = candidate.modelIdentifier
         if let loaded = models[candidate.modelIdentifier] { return loaded }
+        if let until = unavailableUntil[candidate.modelIdentifier], until > Date() {
+            throw EmbeddingError.assetsUnavailable
+        }
         if !candidate.hasAvailableAssets {
-            // A download on a slow network shouldn't hold up the queue: give up after a
-            // while (it carries on in the background) and let the job retry later.
-            nonisolated(unsafe) let model = candidate
-            let available = (try? await withTimeLimit(Self.assetsTimeLimit) {
-                // The completion arrives on a framework queue, hence @Sendable.
-                await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-                    model.requestAssets { @Sendable result, _ in
-                        continuation.resume(returning: result == .available)
-                    }
-                }
-            }) ?? false
-            guard available else { throw EmbeddingError.assetsUnavailable }
+            // Not waited for: on a slow network the download would hold the queue, and
+            // everything after it, for minutes. It goes on in the background; the job
+            // is tried again later and finds the model there.
+            askForDownload(of: candidate)
+            throw EmbeddingError.assetsUnavailable
         }
         try candidate.load()
         models[candidate.modelIdentifier] = candidate
         return candidate
+    }
+
+    private func askForDownload(of model: NLContextualEmbedding) {
+        let id = model.modelIdentifier
+        if let asked = downloadsAsked[id], Date().timeIntervalSince(asked) < Self.downloadAnswerWithin { return }
+        downloadsAsked[id] = Date()
+        // The answer arrives on a framework queue, hence @Sendable.
+        model.requestAssets { @Sendable [weak self] result, _ in
+            let available = result == .available
+            Task { await self?.downloadEnded(id, available: available) }
+        }
+    }
+
+    private func downloadEnded(_ id: String, available: Bool) {
+        downloadsAsked[id] = nil
+        // Arrived: the next embedding loads it. Failed: asked again in a while.
+        unavailableUntil[id] = available ? nil : Date().addingTimeInterval(Self.retryDownloadAfter)
     }
 }

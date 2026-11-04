@@ -84,7 +84,7 @@ public enum SyncCatalog {
     public static let tables: [SyncTable] = [
         SyncTable(
             recordType: "Item", table: "item", keyColumns: ["id"], parents: [],
-            userColumns: ["userTitle", "note", "intent", "status", "pinned"],
+            userColumns: ["userTitle", "note", "intent", "status", "pinned", "reminders", "targetPrice", "priceWatch"],
             derivedLayers: [
                 .init(stampKey: "extractVersion", versionColumn: "extractVersion", columns: [
                     "ocrText", "contentText", "siteName", "heroImageURL", "imageLabels", "barcodes",
@@ -95,7 +95,7 @@ public enum SyncCatalog {
                     "keywords", "dates", "places", "derivedVersion",
                 ]),
             ],
-            latestColumns: ["updatedAt", "lastOpenedAt"],
+            latestColumns: ["updatedAt", "lastOpenedAt", "resurfacedAt"],
             // Photos identifiers differ from device to device.
             localColumns: ["sourceAssetID"],
             sendCondition: "syncScope = 'cloud'",
@@ -104,7 +104,7 @@ public enum SyncCatalog {
         ),
         SyncTable(
             recordType: "Group", table: "itemGroup", keyColumns: ["id"], parents: [],
-            userColumns: ["kind", "state", "userTitle", "emoji", "color", "goal", "targetDate", "status", "outcome"],
+            userColumns: ["kind", "state", "userTitle", "emoji", "color", "goal", "targetDate", "status", "outcome", "priceWatch"],
             derivedLayers: [
                 .init(stampKey: "briefVersion", versionColumn: "briefVersion", columns: [
                     "aiTitle", "brief", "briefVersion", "briefInputsHash", "briefUpdatedAt",
@@ -120,6 +120,16 @@ public enum SyncCatalog {
             recordType: "Attachment", table: "attachment", keyColumns: ["id"],
             parents: [.init(column: "itemID", recordType: "Item")],
             userColumns: [], derivedLayers: [], latestColumns: [], localColumns: [],
+            sendCondition: "itemID IN (\(cloudItems))",
+            keepCondition: nil,
+            stampOnInsert: nil
+        ),
+        // A page's highlights (Docs/highlights.md): its words and place written once, the
+        // person's colour and note the later edit's.
+        SyncTable(
+            recordType: "Highlight", table: "highlight", keyColumns: ["id"],
+            parents: [.init(column: "itemID", recordType: "Item")],
+            userColumns: ["color", "note"], derivedLayers: [], latestColumns: [], localColumns: [],
             sendCondition: "itemID IN (\(cloudItems))",
             keepCondition: nil,
             stampOnInsert: nil
@@ -140,7 +150,7 @@ public enum SyncCatalog {
         SyncTable(
             recordType: "Action", table: "action", keyColumns: ["id"],
             parents: [.init(column: "itemID", recordType: "Item"), .init(column: "groupID", recordType: "Group")],
-            userColumns: ["title", "dueAt", "status", "origin", "completedAt", "groupID"],
+            userColumns: ["title", "dueAt", "status", "origin", "completedAt", "groupID", "remindAt"],
             derivedLayers: [],
             latestColumns: [],
             // The Reminders link is per device (EventKit identifiers differ).
@@ -216,9 +226,29 @@ extension SyncCatalog {
             t.column("value", .blob).notNull()
         }
 
-        for table in tables {
+        for table in tables where !laterTables.contains(table.table) {
             try createTriggers(for: table, columns: db.columns(in: table.table).map(\.name), in: db)
         }
+    }
+
+    /// Tables that began to sync in a later migration, which makes their triggers. Made
+    /// here too, v1 would make a schema other than the one devices have, and debug builds
+    /// erase a database whose migrations no longer make its schema.
+    static let laterTables: Set<String> = ["highlight"]
+
+    /// After a migration adds a column to a synced table: its triggers are made again
+    /// with the new column list.
+    static func recreateTriggers(forTable name: String, in db: Database) throws {
+        guard let table = tables.first(where: { $0.table == name }) else { return }
+        // GLOB, not LIKE: in LIKE "_" matches any character, so "sync_item_%" would
+        // also match the itemGroup table's triggers.
+        let triggers = try String.fetchAll(
+            db, sql: "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name GLOB ?", arguments: ["sync_\(name)_*"]
+        )
+        for trigger in triggers {
+            try db.execute(sql: "DROP TRIGGER \(trigger)")
+        }
+        try createTriggers(for: table, columns: db.columns(in: name).map(\.name), in: db)
     }
 
     static let notApplying = "(SELECT applying FROM syncControl) = 0"

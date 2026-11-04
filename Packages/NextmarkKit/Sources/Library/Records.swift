@@ -24,6 +24,8 @@ public struct ItemRecord: Codable, Sendable, Identifiable, Hashable, FetchableRe
     public var status: ItemStatus
     public var createdAt: Date
     public var updatedAt: Date
+    /// When it came back to the top of Later: a highlight added to it, or saved again.
+    public var resurfacedAt: Date?
     public var surface: CaptureSurface
     public var sourceApp: String?
     public var capturedOn: String
@@ -65,10 +67,22 @@ public struct ItemRecord: Codable, Sendable, Identifiable, Hashable, FetchableRe
     public var syncScope: SyncScope
     /// Screenshot Rescue: the Photos asset this came from, until it's deleted there.
     public var sourceAssetID: String?
+    /// Reminders chosen for this show or trip; nil uses the defaults for its kind.
+    public var reminders: [ReminderTime]?
+    /// The price a product is wanted at, in its currency: a check that finds it at or
+    /// under this says so.
+    public var targetPrice: Double?
+    /// How often its price is checked (Pro); nil follows its groups (`PriceWatch.effective`).
+    public var priceWatch: PriceWatch?
 
     public var displayTitle: String {
         for candidate in [userTitle, aiTitle, sourceTitle] {
             if let candidate, !candidate.isEmpty { return candidate }
+        }
+        // A link with no title yet: its site, not its whole address.
+        if let canonicalURL, let url = URL(string: canonicalURL), var host = url.host() {
+            if host.hasPrefix("www.") { host.removeFirst(4) }
+            return host
         }
         if let canonicalURL { return canonicalURL }
         if let text, !text.isEmpty { return String(text.prefix(120)) }
@@ -84,6 +98,17 @@ public struct ItemRecord: Codable, Sendable, Identifiable, Hashable, FetchableRe
 }
 
 extension ItemRecord {
+    /// Where the page says it lives, else its own link. Not its site's front page when the
+    /// page is deeper (a site naming its home as every page's): unrelated pages would be
+    /// taken for one, and the saved link would lose the page.
+    public static func canonicalLink(_ canonical: URL?, of page: URL?) -> URL? {
+        guard let canonical else { return page }
+        guard let page else { return canonical }
+        let pageIsDeeper = page.path().count > 1 || page.query() != nil
+        let canonicalIsFront = canonical.path().count <= 1 && canonical.query() == nil
+        return pageIsDeeper && canonicalIsFront ? page : canonical
+    }
+
     /// A new inbox item from a committed capture. The item ID is the envelope ID,
     /// which makes ingestion idempotent.
     public init(envelope: CaptureEnvelope, now: Date = Date()) {
@@ -92,10 +117,11 @@ extension ItemRecord {
         status = .inbox
         createdAt = envelope.capturedAt
         updatedAt = now
+        resurfacedAt = nil
         surface = envelope.surface
         sourceApp = envelope.sourceApp
         capturedOn = envelope.device
-        canonicalURL = (envelope.pageContext?.canonicalURL ?? envelope.url)?.absoluteString
+        canonicalURL = Self.canonicalLink(envelope.pageContext?.canonicalURL, of: envelope.url)?.absoluteString
         contentHash = nil
 
         // A file shared on its own (no page, no link) is titled by its file name.
@@ -121,7 +147,7 @@ extension ItemRecord {
         imageLabels = []
         barcodes = []
         structuredKind = nil
-        typedFields = nil
+        typedFields = envelope.userFields
         extractVersion = 0
         semanticKind = nil
         suggestedIntent = nil
@@ -130,13 +156,16 @@ extension ItemRecord {
         places = []
         derivedVersion = 0
 
-        userTitle = nil
+        userTitle = envelope.userTitle
         note = envelope.userNote
         intent = envelope.userIntent
         pinned = false
         lastOpenedAt = nil
         syncScope = .cloud
         sourceAssetID = nil
+        reminders = nil
+        targetPrice = nil
+        priceWatch = nil
     }
 }
 
@@ -153,6 +182,9 @@ extension ItemKind {
     }
 
     static func inferred(from envelope: CaptureEnvelope) -> ItemKind {
+        // A web link shared with a file (a shop's product photo, Maps' location card) is
+        // the link; the file comes along.
+        if let url = envelope.url, url.scheme == "https" || url.scheme == "http" { return .link }
         if let file = envelope.payloadFiles.first {
             let type = UTType(file.contentType)
             if type?.conforms(to: .image) == true { return .image }

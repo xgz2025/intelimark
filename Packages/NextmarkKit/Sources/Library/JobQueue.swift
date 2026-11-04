@@ -49,10 +49,14 @@ public struct JobQueue: Sendable {
     /// A job that ends the app (out of memory, a crash in a system framework) is then
     /// not run again at once on every launch, and a job whose completion can't be
     /// written (storage full) isn't picked again in a loop. `complete` removes it.
-    public func claimNext(now: Date = Date()) async throws -> JobRecord? {
+    /// - Parameter stages: only jobs of these stages (new saves' extracts), or any.
+    public func claimNext(now: Date = Date(), stages: [PipelineStage]? = nil) async throws -> JobRecord? {
         try await database.writer.write { db in
-            guard var job = try JobRecord
-                .filter(Column("notBefore") <= now)
+            var due = JobRecord.filter(Column("notBefore") <= now)
+            if let stages {
+                due = due.filter(stages.map(\.rawValue).contains(Column("stage")))
+            }
+            guard var job = try due
                 .order(Column("notBefore"), Column("id"))
                 .fetchOne(db)
             else { return nil }

@@ -15,11 +15,45 @@ import DesignSystem
 
 /// An item in a list: opens the item, drags onto a group (PRD G1), and offers
 /// Add to Group, Add Action and Done from its context menu.
+/// Sheets an item row's menu opens, shown by the screen around the list rather than
+/// the row: a row is rebuilt when its item is read again, which would close them.
+@MainActor
+@Observable
+final class RowSheets {
+    var addToGroup: ItemLink?
+    var addAction: ItemLink?
+    var shopPage: ShopPageRequest?
+    var documentPage: DocumentPageRequest?
+    var paywall: PaywallRequest?
+}
+
+/// The paywall, from the window's root: from a list's row or section it was presented
+/// again on every redraw of the list, and flickered as it closed.
+struct PaywallRequest: Identifiable {
+    let id = UUID()
+    /// What the person was trying to do; nil for Pro as a whole (after onboarding).
+    let feature: ProFeature?
+}
+
+extension EnvironmentValues {
+    @Entry var rowSheets: RowSheets? = nil
+}
+
+extension ItemLink: Identifiable {}
+
 struct ItemLinkRow: View {
     let item: ItemRecord
     let services: LibraryServices
+    /// In a group's list: takes the item out of the group (it stays in the library).
+    var removeFromGroup: (() -> Void)?
+    @Environment(\.rowSheets) private var rowSheets
     @State private var showsAddToGroup = false
     @State private var showsAddAction = false
+    @State private var showsShare = false
+
+    private var link: URL? {
+        item.anchorURL ?? item.canonicalURL.flatMap { URL(string: $0) }
+    }
 
     var body: some View {
         NavigationLink(value: ItemLink(id: item.id)) {
@@ -27,8 +61,22 @@ struct ItemLinkRow: View {
         }
         .draggable(item.id)
         .contextMenu {
-            Button("Add to Group…", systemImage: "square.stack") { showsAddToGroup = true }
-            Button("Add Action…", systemImage: "checklist") { showsAddAction = true }
+            if let link {
+                Link(destination: link) {
+                    Label("Open in Browser", systemImage: "safari")
+                }
+                Button("Share…", systemImage: "square.and.arrow.up") { showsShare = true }
+                Divider()
+            }
+            Button("Add to Group…", systemImage: "square.stack") {
+                if let rowSheets { rowSheets.addToGroup = ItemLink(id: item.id) } else { showsAddToGroup = true }
+            }
+            Button("Add Action…", systemImage: "checklist") {
+                if let rowSheets { rowSheets.addAction = ItemLink(id: item.id) } else { showsAddAction = true }
+            }
+            if let removeFromGroup {
+                Button("Remove from Group", systemImage: "minus.circle", action: removeFromGroup)
+            }
             Divider()
             if item.status == .done {
                 Button("Mark as Not Done", systemImage: "arrow.uturn.backward") { setStatus(.active) }
@@ -38,6 +86,7 @@ struct ItemLinkRow: View {
             Divider()
             Button("Move to Trash", systemImage: "trash", role: .destructive) { setStatus(.trashed) }
         }
+        .sharePicker(isPresented: $showsShare, items: link.map { [$0] } ?? [])
         .sheet(isPresented: $showsAddToGroup) {
             AddToGroupSheet(itemIDs: [item.id], services: services)
         }
@@ -47,8 +96,7 @@ struct ItemLinkRow: View {
     }
 
     private func setStatus(_ status: ItemStatus) {
-        let (items, id) = (services.items, item.id)
-        performEdit { try await items.setStatus(status, forItem: id) }
+        changeStatus(status, of: [item], using: services.items)
     }
 }
 
@@ -74,7 +122,10 @@ struct ActionRow: View {
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)
+            .padding(4)
+            .contentShape(.rect)
             .accessibilityLabel(isDone ? Text("Mark as not done") : Text("Mark as done"))
+            .help(isDone ? Text("Mark as not done") : Text("Mark as done"))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(action.title)
@@ -82,7 +133,14 @@ struct ActionRow: View {
                     .foregroundStyle(isDone ? .secondary : .primary)
                 if action.dueAt != nil || context != nil {
                     HStack(spacing: 8) {
-                        if let due = action.dueAt {
+                        if let rings = action.remindAt, !isDone {
+                            // A reminder set for a time: when it rings, "Fri, Oct 24, 20:00".
+                            Label(
+                                rings.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()),
+                                systemImage: rings > Date() ? "bell" : "bell.slash"
+                            )
+                            .foregroundStyle(rings > Date() ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        } else if let due = action.dueAt {
                             Label(due.formatted(.relative(presentation: .named)), systemImage: "calendar")
                                 .foregroundStyle(isOverdue ? .red : .secondary)
                         }
@@ -123,10 +181,16 @@ struct SuggestedActionRow: View {
                 .font(.title3)
                 .buttonStyle(.plain)
                 .foregroundStyle(.tint)
+                .padding(4)
+                .contentShape(.rect)
+                .help(Text("Add this action"))
             Button("Dismiss", systemImage: "xmark", action: onDismiss)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
+                .padding(4)
+                .contentShape(.rect)
+                .help(Text("Don't suggest this again"))
         }
     }
 }
@@ -176,6 +240,52 @@ struct NewActionSheet: View {
 /// Emoji offered for new groups; any emoji can be typed instead.
 let groupEmoji = ["🧳", "🍜", "🛒", "🏠", "🎁", "📚", "💼", "🎟️", "🍳", "💡", "🎯", "🌿"]
 
+/// A group's icon: one of the emoji offered, or one typed. What's typed keeps its last
+/// emoji and nothing else (`EmojiText`): an icon isn't text.
+struct GroupEmojiPicker: View {
+    @Binding var emoji: String
+    @State private var typed = ""
+
+    var body: some View {
+        Section {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {
+                ForEach(groupEmoji, id: \.self) { candidate in
+                    Button {
+                        emoji = candidate
+                        typed = ""
+                    } label: {
+                        Text(candidate)
+                            .font(.title2)
+                            .frame(width: 40, height: 40)
+                            .background(candidate == emoji ? AnyShapeStyle(.tint.opacity(0.25)) : AnyShapeStyle(.clear), in: .circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(candidate == emoji ? .isSelected : [])
+                }
+            }
+            TextField("Emoji", text: $typed)
+                .onChange(of: typed) { _, text in
+                    let picked = EmojiText.lastEmoji(in: text) ?? ""
+                    if text != picked { typed = picked }
+                    if !picked.isEmpty {
+                        emoji = picked
+                    } else if !groupEmoji.contains(emoji) {
+                        // The typed one taken out: no icon.
+                        emoji = ""
+                    }
+                }
+        } header: {
+            Text("Icon")
+        } footer: {
+            Text("Or type one emoji.")
+        }
+        .onAppear {
+            // An icon not among those offered was typed: it's shown where it was typed.
+            if !emoji.isEmpty, !groupEmoji.contains(emoji) { typed = emoji }
+        }
+    }
+}
+
 /// A new manual group, optionally with items in it (PRD G1).
 struct NewGroupSheet: View {
     var itemIDs: [String] = []
@@ -189,22 +299,7 @@ struct NewGroupSheet: View {
         NavigationStack {
             Form {
                 TextField("Name", text: $title, prompt: Text("Kyoto trip, New desk…"))
-                Section("Icon") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {
-                        ForEach(groupEmoji, id: \.self) { candidate in
-                            Button {
-                                emoji = candidate
-                            } label: {
-                                Text(candidate)
-                                    .font(.title2)
-                                    .frame(width: 40, height: 40)
-                                    .background(candidate == emoji ? AnyShapeStyle(.tint.opacity(0.25)) : AnyShapeStyle(.clear), in: .circle)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(candidate == emoji ? .isSelected : [])
-                        }
-                    }
-                }
+                GroupEmojiPicker(emoji: $emoji)
             }
             .formStyle(.grouped)
             .navigationTitle("New Group")
@@ -268,8 +363,10 @@ struct AddToGroupSheet: View {
                     groups = summaries.filter { $0.group.status == .active }
                 }
             }
-            .sheet(isPresented: $showsNewGroup, onDismiss: { dismiss() }) {
-                NewGroupSheet(itemIDs: itemIDs, services: services)
+            // Creating the group adds the items, so this sheet is done too; cancelling
+            // goes back to the list of groups.
+            .sheet(isPresented: $showsNewGroup) {
+                NewGroupSheet(itemIDs: itemIDs, services: services) { _ in dismiss() }
             }
         }
         .frame(minWidth: 360, minHeight: 360)
@@ -278,6 +375,73 @@ struct AddToGroupSheet: View {
     private func add(to groupID: String) {
         let (groups, itemIDs) = (services.groups, itemIDs)
         performEdit { _ = try await groups.addItems(itemIDs, to: groupID) }
+        dismiss()
+    }
+}
+
+/// Saves from Later to add to a group, those in it already left out: a checkbox
+/// before each, and Add for the checked ones. An item may be in several groups.
+struct AddItemsSheet: View {
+    let groupID: String
+    let memberIDs: Set<String>
+    let services: LibraryServices
+    @Environment(\.dismiss) private var dismiss
+    @State private var items: [ItemRecord] = []
+    @State private var loaded = false
+    @State private var chosen = Set<String>()
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                let candidates = items.filter { !memberIDs.contains($0.id) }
+                if candidates.isEmpty && loaded {
+                    ContentUnavailableView(
+                        "Nothing to Add", systemImage: "tray",
+                        description: Text("Everything in Later is in this group already.")
+                    )
+                } else {
+                    List(candidates, id: \.listID) { item in
+                        Button {
+                            if chosen.contains(item.id) { chosen.remove(item.id) } else { chosen.insert(item.id) }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: chosen.contains(item.id) ? "checkmark.circle.fill" : "circle")
+                                    .font(.title3)
+                                    .foregroundStyle(chosen.contains(item.id) ? Color.accentColor : Color.secondary)
+                                    .accessibilityHidden(true)
+                                ItemRow(item: item)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(chosen.contains(item.id) ? .isSelected : [])
+                    }
+                }
+            }
+            .navigationTitle("Add from Later")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(chosen.isEmpty ? LocalizedStringKey("Add") : "Add \(chosen.count)") { add() }
+                        .disabled(chosen.isEmpty)
+                }
+            }
+            .task {
+                for await snapshot in services.items.inboxItems().ignoringErrors() {
+                    items = snapshot
+                    loaded = true
+                }
+            }
+        }
+        .environment(\.itemsDirectory, services.itemsDirectory)
+        .frame(minWidth: 420, minHeight: 480)
+    }
+
+    private func add() {
+        let (groups, ids, groupID) = (services.groups, Array(chosen), groupID)
+        performEdit { _ = try await groups.addItems(ids, to: groupID) }
         dismiss()
     }
 }

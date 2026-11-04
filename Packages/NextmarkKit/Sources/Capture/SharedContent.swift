@@ -20,6 +20,8 @@ public struct SharedContent: Sendable, Equatable {
     public var page: PageContext?
     public var files: [PayloadFile]
     public var sourceApp: String?
+    /// The colour the selection was marked in, on the page (Pro).
+    public var highlightColor: String?
 
     public init(
         url: URL? = nil,
@@ -46,24 +48,43 @@ public struct SharedContent: Sendable, Equatable {
     public mutating func apply(_ page: PageCapture) {
         url = url ?? page.url
         title = page.title ?? title
+        // A shop's page titled with its name alone ("Amazon.com"): the product's name as
+        // the page shows it.
+        if let shown = page.meta["laterwise:name"], title == nil || PageText.namesOnlyTheShop(title) {
+            title = shown
+        }
         selection = page.selection ?? selection
         self.page = PageContext(
             canonicalURL: page.canonicalURL,
             language: page.language,
             excerpt: page.excerpt,
-            jsonLD: page.jsonLD
+            jsonLD: page.jsonLD,
+            meta: page.meta.isEmpty ? nil : page.meta
         )
     }
 
     /// Text that is just a web link (common from apps that share or copy "text")
-    /// becomes the URL.
+    /// becomes the URL. A short text with a link in it (a shopping app's "Copy Link":
+    /// "【京东】https://3.cn/… 「Tyre 225/45R17」") is that link, named by the text when
+    /// it names it plainly; the text stays, for the price it may give.
     public mutating func promoteLinkText() {
-        guard url == nil, let text, let link = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
-              link.scheme == "http" || link.scheme == "https", link.host() != nil
-        else { return }
+        defer {
+            if title?.isEmpty ?? true, let text { title = SharedText.title(in: text) }
+            if sourceApp == nil, let text { sourceApp = SharedText.app(in: text) }
+        }
+        guard url == nil, let text else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let link = URL(string: trimmed), link.scheme == "http" || link.scheme == "https", link.host() != nil {
+            url = link
+            self.text = nil
+            return
+        }
+        guard trimmed.count <= Self.maxLinkTextCharacters, let link = SharedText.firstLink(in: trimmed) else { return }
         url = link
-        self.text = nil
     }
+
+    /// Longer text with a link in it is a note that mentions the link, not a shared link.
+    static let maxLinkTextCharacters = 600
 
     /// A shared file has no title of its own; its name is the best one ("Q3 report").
     public mutating func useFileNameAsTitle() {
@@ -96,6 +117,7 @@ public struct PageCapture: Sendable, Equatable {
     public var canonicalURL: URL?
     public var excerpt: String?
     public var jsonLD: [String]
+    public var meta: [String: String]
 
     public init(dictionary: [String: Any]) {
         url = (dictionary["url"] as? String).flatMap { URL(string: $0) }
@@ -104,6 +126,7 @@ public struct PageCapture: Sendable, Equatable {
         canonicalURL = (dictionary["canonical"] as? String).flatMap { URL(string: $0) }
         excerpt = Self.nonEmpty(dictionary["excerpt"])
         jsonLD = dictionary["jsonLD"] as? [String] ?? []
+        meta = (dictionary["meta"] as? [String: Any] ?? [:]).compactMapValues { Self.nonEmpty($0) }
         if let selection = dictionary["selection"] as? [String: Any], let exact = Self.nonEmpty(selection["exact"]) {
             self.selection = TextQuote(
                 exact: exact,
@@ -131,7 +154,8 @@ extension CaptureEnvelope {
         intent: Intent?,
         note: String?,
         device: String,
-        capturedAt: Date = Date()
+        capturedAt: Date = Date(),
+        remindAt: Date? = nil
     ) {
         self.init(
             id: id,
@@ -146,7 +170,9 @@ extension CaptureEnvelope {
             pageContext: content.page,
             payloadFiles: content.files,
             userIntent: intent,
-            userNote: note
+            userNote: note,
+            remindAt: remindAt,
+            highlightColor: content.highlightColor
         )
     }
 }
@@ -159,11 +185,12 @@ public enum CaptureWriter {
         surface: CaptureSurface,
         intent: Intent? = nil,
         note: String? = nil,
+        remindAt: Date? = nil,
         store: EnvelopeStore = EnvelopeStore(),
         device: String = DeviceIdentity.current()
     ) throws {
         let envelope = CaptureEnvelope(
-            id: id, content: content, surface: surface, intent: intent, note: note, device: device
+            id: id, content: content, surface: surface, intent: intent, note: note, device: device, remindAt: remindAt
         )
         try store.commit(envelope)
     }

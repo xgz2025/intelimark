@@ -121,7 +121,9 @@ public struct MomentsEngine: Sendable {
         // A snooze was asked for, so a muted type doesn't cancel it; only its subject passing does.
         await scheduler.pruneSnoozes(keeping: relevant)
         let muted = MuteRule.mutedReasons(try await ledger.entries(since: now.addingTimeInterval(-MuteRule.duration)), now: now)
-        let candidates = generator.candidates(from: relevant, now: now).filter { !muted.contains($0.reason.rawValue) }
+        // A reminder the person set is never muted: they asked for it.
+        let candidates = generator.candidates(from: relevant, now: now)
+            .filter { $0.isRequested || !muted.contains($0.reason.rawValue) }
         let plan = MomentPlanner(policy: settings.policy, calendar: generator.calendar)
             .plan(candidates, now: now, committed: await scheduler.committedFireDates())
         await scheduler.replaceMoments(with: plan)
@@ -133,10 +135,16 @@ public struct MomentsEngine: Sendable {
     public func handle(_ response: MomentResponse, now: Date = Date()) async throws -> MomentDestination? {
         let outcome: NotificationOutcome
         var destination: MomentDestination?
+        // What it's about may have gone since it was shown: moved to the Trash or deleted,
+        // perhaps on another device. Then nothing is done to it (Done would bring an item
+        // back out of the Trash, a snooze would remind of it again) and Open leads nowhere.
+        let isGone = try await targetIsGone(response)
         switch response.action {
         case .open:
             outcome = .opened
-            destination = Self.destination(for: response)
+            destination = isGone ? nil : try await openDestination(for: response)
+        case .done where isGone, .snooze where isGone:
+            outcome = .dismissed
         case .done:
             outcome = .done
             switch response.targetKind {
@@ -160,6 +168,35 @@ public struct MomentsEngine: Sendable {
         }
         try await ledger.record(reason: response.reason.rawValue, targetID: response.targetID, outcome: outcome, now: now)
         return destination
+    }
+
+    /// Its item or group is in the Trash or deleted, or its action is deleted.
+    func targetIsGone(_ response: MomentResponse) async throws -> Bool {
+        switch response.targetKind {
+        case .item:
+            guard let item = try await items.item(id: response.targetID) else { return true }
+            return item.status == .trashed
+        case .group:
+            return try await groups.group(id: response.targetID) == nil
+        case .action:
+            return try await actions.action(id: response.targetID) == nil
+        case .review:
+            return false
+        }
+    }
+
+    /// Where Open leads. A reminder set for an item ("Read it tonight") opens the item, to
+    /// read or do it from there; one for a group, the group; any other, or one whose item
+    /// is in the Trash or gone, Next Actions.
+    func openDestination(for response: MomentResponse) async throws -> MomentDestination {
+        guard response.targetKind == .action else { return Self.destination(for: response) }
+        guard let action = try await actions.action(id: response.targetID) else { return .nextActions }
+        if let itemID = action.itemID {
+            if let item = try await items.item(id: itemID), item.status != .trashed { return .item(itemID) }
+        } else if let groupID = action.groupID, try await groups.group(id: groupID) != nil {
+            return .group(groupID)
+        }
+        return .nextActions
     }
 
     static func destination(for response: MomentResponse) -> MomentDestination {

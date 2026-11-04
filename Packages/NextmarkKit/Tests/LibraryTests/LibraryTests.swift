@@ -10,6 +10,7 @@
 
 import Foundation
 import Testing
+import GRDB
 import Model
 import Capture
 @testable import Library
@@ -24,6 +25,41 @@ struct LibraryTests {
         database = try LibraryDatabase.inMemory()
         store = EnvelopeStore(inboxURL: root.appending(path: "Inbox"))
         ingestor = Ingestor(store: store, database: database, itemsDirectory: root.appending(path: "Items"))
+    }
+
+    @Test func savingAProductPageAgainRefreshesTheSavedProduct() async throws {
+        let first = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet,
+            url: URL(string: "https://www.amazon.com/Wool-Coat/dp/B0ABC12345/ref=sr_1_3?tag=x"), title: "Wool Coat"
+        )
+        try store.commit(first)
+        try await ingestor.ingestPending()
+        let repository = ItemRepository(database: database)
+        // The product as the extract stage would leave it.
+        let recorded = try await repository.recordPrice(120, currency: "USD", forItem: first.id.rawValue)
+        #expect(recorded == nil)
+        try await database.writer.write { db in try db.execute(sql: "DELETE FROM job") }
+
+        let again = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .safariExtension,
+            url: URL(string: "https://amazon.com/dp/B0ABC12345?psc=1"), title: "Wool Coat"
+        )
+        try store.commit(again)
+        let ingested = try await ingestor.ingestPending()
+        #expect(ingested == [first.id.rawValue])
+        #expect(try await repository.item(id: again.id.rawValue) == nil)
+        #expect(try store.committedCaptures().isEmpty)
+        let jobs = try await database.writer.read { db in try JobRecord.filter(Column("itemID") == first.id.rawValue).fetchCount(db) }
+        #expect(jobs == 1)
+
+        // A highlight is never taken for the product saved again: on a link of its own
+        // (no product key matching), it's a save of its own.
+        let highlight = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .safariExtension,
+            url: URL(string: "https://amazon.com/dp/B0ABC12345"), title: "Wool Coat", selection: TextQuote(exact: "100% wool")
+        )
+        try store.commit(highlight)
+        #expect(try await ingestor.ingestPending() == [highlight.id.rawValue])
     }
 
     @Test func ingestsALinkWithAHighlight() async throws {
@@ -57,6 +93,117 @@ struct LibraryTests {
         #expect(try await JobQueue(database: database).count() == 1)
     }
 
+    /// "Remind me to read it tonight", chosen in the Save sheet, is an action on the item.
+    @Test func aReminderChosenWhenSavingIsAnAction() async throws {
+        // Whole seconds: the database keeps dates to the millisecond.
+        let tonight = Date(timeIntervalSinceReferenceDate: (Date().timeIntervalSinceReferenceDate + 6 * 3600).rounded())
+        let envelope = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://example.com/essay"),
+            userIntent: .read, remindAt: tonight
+        )
+        try store.commit(envelope)
+        try await ingestor.ingestPending()
+        let actions = ActionRepository(database: database)
+        let reminder = try #require(try await database.writer.read { db in
+            try ActionRecord.filter(Column("itemID") == envelope.id.rawValue).fetchOne(db)
+        })
+        #expect(reminder.isTimedReminder)
+        #expect(reminder.remindAt == tonight)
+        #expect(reminder.dueAt == tonight)
+        #expect(try await actions.timedReminderCount() == 1)
+        // Done, it no longer counts against Free's one.
+        _ = try await actions.setDone(true, forAction: reminder.id)
+        #expect(try await actions.timedReminderCount() == 0)
+    }
+
+    /// A link saved again (tracking parameters aside) is the one already there, back in
+    /// Later, and said so; a highlight on it is a new save.
+    @Test func aLinkSavedAgainIsTheOneAlreadyThere() async throws {
+        let first = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://www.example.com/essay/"))
+        try store.commit(first)
+        try await ingestor.ingestPending()
+        let repository = ItemRepository(database: database)
+        try await repository.setStatus(.done, forItem: first.id.rawValue)
+
+        let again = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://example.com/essay?utm_source=x"), userIntent: .read
+        )
+        try store.commit(again)
+        let report = try await ingestor.ingestPendingReportingFailures()
+        #expect(report.ingested == [first.id.rawValue])
+        #expect(report.alreadySaved.map(\.itemID) == [first.id.rawValue])
+        #expect(try await repository.item(id: again.id.rawValue) == nil)
+        let item = try #require(try await repository.item(id: first.id.rawValue))
+        #expect(item.status == .inbox)
+        #expect(item.intent == .read)
+        #expect(try await repository.savedLinkDates().keys.contains("example.com/essay"))
+
+        let highlight = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://example.com/essay"),
+            selection: TextQuote(exact: "a line")
+        )
+        // A highlight on it joins it (Docs/highlights.md).
+        try store.commit(highlight)
+        #expect(try await ingestor.ingestPending() == [first.id.rawValue])
+        #expect(try await repository.highlights(forItem: first.id.rawValue).map(\.quote) == ["a line"])
+    }
+
+    /// Pages naming their site's front page as where they live: each is its own item, at
+    /// its own link. A page naming another of its own is known by that one.
+    @Test func aPageNamingItsSitesFrontPageKeepsItsOwnLink() async throws {
+        let front = PageContext(canonicalURL: URL(string: "https://www.example.com/"))
+        let first = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .safariExtension, url: URL(string: "https://dev.to/someone/first"), pageContext: front
+        )
+        try store.commit(first)
+        try await ingestor.ingestPending()
+        let second = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .safariExtension, url: URL(string: "https://dev.to/someone/second"), pageContext: front
+        )
+        try store.commit(second)
+        let report = try await ingestor.ingestPendingReportingFailures()
+        #expect(report.ingested == [second.id.rawValue])
+        #expect(report.alreadySaved.isEmpty)
+        let repository = ItemRepository(database: database)
+        #expect(try await repository.item(id: second.id.rawValue)?.canonicalURL == "https://dev.to/someone/second")
+
+        #expect(ItemRecord.canonicalLink(URL(string: "https://www.example.com/a"), of: URL(string: "https://dev.to/a"))
+            == URL(string: "https://www.example.com/a"))
+        #expect(ItemRecord.canonicalLink(URL(string: "https://example.com"), of: URL(string: "https://example.com/?p=12"))
+            == URL(string: "https://example.com/?p=12"))
+        #expect(ItemRecord.canonicalLink(URL(string: "https://example.com/"), of: URL(string: "https://www.example.com/"))
+            == URL(string: "https://example.com/"))
+        #expect(ItemRecord.canonicalLink(nil, of: URL(string: "https://example.com/a")) == URL(string: "https://example.com/a"))
+    }
+
+    /// A scanned book page: titled by its book and page, and kept in the book's group,
+    /// the same one for every page of that book.
+    @Test func aBookPageIsKeptInItsBooksGroup() async throws {
+        let groups = GroupRepository(database: database)
+        let book = try await groups.bookGroup(named: "Thinking, Fast and Slow")
+        #expect(try await groups.bookGroup(named: "thinking, fast and slow ") == book)
+        let page = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .inApp, userIntent: .reference, userGroupID: book,
+            userTitle: "Thinking, Fast and Slow · p. 42"
+        )
+        try store.commit(page)
+        try await ingestor.ingestPending()
+        let item = try #require(try await ItemRepository(database: database).item(id: page.id.rawValue))
+        #expect(item.userTitle == "Thinking, Fast and Slow · p. 42")
+        let members = try await database.writer.read { db in
+            try MembershipRecord.filter(Column("groupID") == book).fetchAll(db).map(\.itemID)
+        }
+        #expect(members == [page.id.rawValue])
+        #expect(try await groups.bookTitles() == ["Thinking, Fast and Slow"])
+    }
+
+    @Test func linkKeysLeaveOutTracking() {
+        #expect(SavedLinks.key(URL(string: "https://www.example.com/a/?utm_campaign=1&fbclid=2#top")) == "example.com/a")
+        #expect(SavedLinks.key(URL(string: "https://youtube.com/watch?v=abc&si=xyz")) == "youtube.com/watch?v=abc")
+        #expect(SavedLinks.key(URL(string: "mailto:a@b.c")) == nil)
+        #expect(Ingestor.originalName("0-report.pdf") == "report.pdf")
+    }
+
     @Test func ingestionIsIdempotent() async throws {
         let envelope = CaptureEnvelope(id: ULID(), device: "d", surface: .services, text: "a quote")
         try store.commit(envelope)
@@ -81,6 +228,58 @@ struct LibraryTests {
         #expect(item.kind == .image)
         let moved = ingestor.itemsDirectory.appending(path: id.rawValue).appending(path: "0-photo.jpg")
         #expect(FileManager.default.fileExists(atPath: moved.path(percentEncoded: false)))
+    }
+
+    @Test func photosSharedTogetherAreOneItemEach() async throws {
+        let id = ULID()
+        let payload = try store.makePayloadDirectory(for: id)
+        for name in ["0-photo.jpg", "1-photo.jpg", "2-receipt.jpg"] {
+            try Data([0xFF, 0xD8]).write(to: payload.appending(path: name))
+        }
+        let envelope = CaptureEnvelope(
+            id: id, device: "d", surface: .shareSheet, text: "Trip photos",
+            payloadFiles: ["0-photo.jpg", "1-photo.jpg", "2-receipt.jpg"].map {
+                PayloadFile(fileName: $0, contentType: "public.jpeg", byteSize: 2)
+            }
+        )
+        try store.commit(envelope)
+        try await ingestor.ingestPending()
+
+        let items = try await database.writer.read { db in try ItemRecord.fetchAll(db) }
+        #expect(items.count == 3)
+        #expect(items.allSatisfy { $0.kind == .image })
+        #expect(items.filter { $0.text == "Trip photos" }.map(\.id) == [id.rawValue])
+        for item in items {
+            let attachments = try await ItemRepository(database: database).attachments(forItem: item.id)
+            #expect(attachments.count == 1)
+        }
+    }
+
+    @Test func aLinkSharedWithAPictureIsTheLink() {
+        let envelope = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://www.amazon.com/dp/B0ABC12345"),
+            payloadFiles: [PayloadFile(fileName: "0-image.jpg", contentType: "public.jpeg")]
+        )
+        #expect(ItemKind.inferred(from: envelope) == .link)
+    }
+
+    /// Taobao's share sends its link with data of no known kind: not a file to keep.
+    @Test func aLinksCompanionDataIsDroppedButNotItsPicture() {
+        let envelope = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://e.tb.cn/h.abc"),
+            payloadFiles: [
+                PayloadFile(fileName: "0-data", contentType: "public.data"),
+                PayloadFile(fileName: "1-image.jpg", contentType: "public.jpeg"),
+                PayloadFile(fileName: "2-pass.pkpass", contentType: "com.apple.pkpass"),
+            ]
+        )
+        let kept = Ingestor.droppingCompanionData(of: envelope)
+        #expect(kept.payloadFiles.map(\.fileName) == ["1-image.jpg", "2-pass.pkpass"])
+
+        // Without a link, a file is what was shared.
+        var file = envelope
+        file.url = nil
+        #expect(Ingestor.droppingCompanionData(of: file).payloadFiles.count == 3)
     }
 
     @Test func fullTextSearchMatchesPrefixes() async throws {

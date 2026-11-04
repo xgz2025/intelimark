@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Nextmark</string>
+	<string>Laterwise</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,8 +28,12 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Laterwise scans the book pages and price tags you want to keep, to read, look up or compare later.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>When you scan a price tag, Laterwise finds the shops around you, so you can pick the one you're in. Your location isn't kept.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Nextmark imports your screenshots so you can find them by what's in them.</string>
+	<string>Laterwise imports your screenshots so you can find them by what's in them.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -45,6 +49,7 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>

@@ -17,12 +17,19 @@ public struct PageContext: Codable, Sendable, Hashable {
     public var excerpt: String?
     /// Raw schema.org JSON-LD blocks, parsed later by the Extract stage.
     public var jsonLD: [String]
+    /// The page's Open Graph and product tags ("og:image", "product:price:amount"…),
+    /// as the page showed them.
+    public var meta: [String: String]?
 
-    public init(canonicalURL: URL? = nil, language: String? = nil, excerpt: String? = nil, jsonLD: [String] = []) {
+    public init(
+        canonicalURL: URL? = nil, language: String? = nil, excerpt: String? = nil, jsonLD: [String] = [],
+        meta: [String: String]? = nil
+    ) {
         self.canonicalURL = canonicalURL
         self.language = language
         self.excerpt = excerpt
         self.jsonLD = jsonLD
+        self.meta = meta
     }
 }
 
@@ -79,6 +86,15 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
     public var userIntent: Intent?
     public var userNote: String?
     public var userGroupID: String?
+    /// When the person asked to be reminded of it (`ReadReminder`).
+    public var remindAt: Date?
+    /// A title the person gave it as they saved it (a book page's "Book · p. 42").
+    public var userTitle: String?
+    /// What the person confirmed it is as they saved it (a price tag's product, price
+    /// and shop): kept as theirs, never replaced by what's read later.
+    public var userFields: TypedFields?
+    /// The colour the person marked the selection in, on the page (Pro).
+    public var highlightColor: String?
 
     public init(
         id: ULID,
@@ -94,7 +110,11 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
         payloadFiles: [PayloadFile] = [],
         userIntent: Intent? = nil,
         userNote: String? = nil,
-        userGroupID: String? = nil
+        userGroupID: String? = nil,
+        remindAt: Date? = nil,
+        userTitle: String? = nil,
+        userFields: TypedFields? = nil,
+        highlightColor: String? = nil
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.id = id
@@ -111,5 +131,9 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
         self.userIntent = userIntent
         self.userNote = userNote
         self.userGroupID = userGroupID
+        self.remindAt = remindAt
+        self.userTitle = userTitle
+        self.userFields = userFields
+        self.highlightColor = highlightColor.flatMap { SavedHighlights.colors.contains($0) ? $0 : nil }
     }
 }

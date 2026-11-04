@@ -9,21 +9,53 @@
 //
 
 import SwiftUI
+import QuickLook
+import UniformTypeIdentifiers
 import Model
+import Capture
 import Library
 import Intelligence
+import Extraction
 import DesignSystem
+import Store
 
-/// One item: what it is, why it was saved, its groups and its next steps.
+/// One item: what it is, what it says about itself (and where each fact came
+/// from), why it was saved, its groups and its next steps.
 struct ItemDetailView: View {
     let itemID: String
     let services: LibraryServices
+    @Environment(\.dismiss) private var dismiss
     @State private var item: ItemRecord?
+    /// Deleted before it could be shown.
+    @State private var isGone = false
+    /// Its highlights (Docs/highlights.md), once read.
+    @State private var highlights: [HighlightRecord] = []
+    @State private var editingHighlight: HighlightRecord?
+    @State private var showsHighlightPaywall = false
     @State private var context = ItemContext()
     @State private var newAction = ""
     @State private var showsAddToGroup = false
     @State private var showsDonePrompt = false
     @State private var showsFullText = false
+    @State private var showsRecognizedText = false
+    @State private var showsShare = false
+    /// The item drawn as a card, to share where links don't preview well.
+    @State private var card: URL?
+    @State private var showsCardShare = false
+    @State private var showsRename = false
+    @State private var showsFieldsEditor = false
+    @State private var showsReminder = false
+    @State private var showsPassage = false
+    @State private var showsReminderPaywall = false
+    @Environment(ProAccess.self) private var pro: ProAccess?
+    @Environment(\.rowSheets) private var rowSheets
+    @Environment(\.screenshotRescue) private var rescue
+    @State private var titleDraft = ""
+    @State private var noteDraft = ""
+    @FocusState private var isEditingNote: Bool
+    /// The saved photo, PDF or file itself, when it's on this device.
+    @State private var original: URL?
+    @State private var previewedFile: URL?
     /// Laying out a very long text at once stalls the screen; longer text is shown on request.
     static let previewCharacters = 4_000
 
@@ -31,17 +63,49 @@ struct ItemDetailView: View {
         Group {
             if let item {
                 content(item)
+            } else if isGone {
+                ContentUnavailableView(
+                    "Not in Laterwise Anymore", systemImage: "trash",
+                    description: Text("It was deleted, perhaps on another device.")
+                )
             } else {
                 ProgressView()
             }
         }
         .task(id: itemID) {
-            // Opening an item keeps it out of the stale pile in the Weekly Review.
-            try? await services.items.markOpened(itemID)
+            // Another item in the same screen (the Mac's detail column): shown afresh.
+            isGone = false
+            var wasShown = false
             for await value in services.items.observeItem(id: itemID).ignoringErrors() {
+                defer { wasShown = value != nil }
                 item = value
+                // Kept as typed while editing; otherwise follows the item (another device).
+                if !isEditingNote { noteDraft = value?.note ?? "" }
+                guard value == nil else { continue }
+                // Deleted for good while shown (Empty Trash, another device): nothing left
+                // to show, so the screen closes. Gone before it was ever shown (opened from an
+                // old notification, a link): it says so instead. Closing a screen still being
+                // pushed ends the app.
+                if wasShown { dismiss() } else { isGone = true }
             }
         }
+        .task(id: itemID) {
+            for await value in services.items.observeHighlights(forItem: itemID).ignoringErrors() {
+                highlights = value
+            }
+        }
+        // Again once the PDF a sign-in got is kept.
+        .task(id: "\(itemID)-\(item?.card.pdfNeedsSignIn == true)") {
+            original = await originalFile()
+        }
+        .task(id: itemID) {
+            // Opening an item keeps it out of the stale pile in the Weekly Review. After
+            // the screen is up: the write redraws the lists behind it.
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            try? await services.items.markOpened(itemID)
+        }
+        .quickLookPreview($previewedFile)
         .task(id: itemID) {
             for await value in services.groups.context(forItem: itemID).ignoringErrors() {
                 context = value
@@ -54,53 +118,103 @@ struct ItemDetailView: View {
             .filter { !context.knownActionTitles.contains($0.title.lowercased()) }
         return List {
             Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    if let preview = item.thumbnailURL(in: services.itemsDirectory) {
-                        AsyncImage(url: preview) { image in
-                            image.resizable().scaledToFit()
-                        } placeholder: {
-                            EmptyView()
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: 280)
-                        .clipShape(.rect(cornerRadius: 8))
-                        .accessibilityHidden(true)
-                        .id(item.updatedAt)
-                    }
-                    Text(item.displayTitle)
-                        .font(.title2.bold())
-                    if let subtitle = item.subtitle, subtitle != item.summary {
-                        Text(subtitle).foregroundStyle(.secondary)
-                    }
-                    if let summary = item.summary, !summary.isEmpty {
-                        Text(summary)
-                    }
-                    if let link = item.anchorURL ?? item.canonicalURL.flatMap({ URL(string: $0) }) {
-                        Link(destination: link) {
-                            Label("Open", systemImage: "arrow.up.right.square")
-                        }
-                        .padding(.top, 4)
-                    }
-                }
-                .padding(.vertical, 4)
+                header(item)
             }
 
-            if let quote = item.text, !quote.isEmpty {
+            if item.needsConfirmation, item.status != .trashed {
+                CorrectionBanner(item: item, services: services) { showsFieldsEditor = true }
+            }
+
+            // A PDF's link the site gave Laterwise a sign-in or a code page for: the way to
+            // the PDF, right under the title it would give.
+            if item.card.pdfNeedsSignIn, let link = item.canonicalURL.flatMap({ URL(string: $0) }) {
                 Section {
-                    let isLong = quote.count > Self.previewCharacters
-                    Text(isLong && !showsFullText ? String(quote.prefix(Self.previewCharacters)) + "…" : quote)
-                        .italic(item.anchor != nil)
-                        .textSelection(.enabled)
-                    if isLong && !showsFullText {
-                        Button("Show All") { showsFullText = true }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(
+                            "\(link.host() ?? "The site") didn't give Laterwise this PDF. It may want you to sign in, or to enter a code.",
+                            systemImage: "person.crop.circle.badge.exclamationmark"
+                        )
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                        Button("Sign In to Get the PDF", systemImage: "arrow.down.doc") {
+                            rowSheets?.documentPage = DocumentPageRequest(item: item, url: link)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
                     }
+                }
+            }
+
+            // The page's highlights, each its own card. A mail message's quote, or text an
+            // app shared, as it came; an app's share text around a link ("【京东】https://…
+            // 「…」") is how it arrived, not something to read: the title names it.
+            if !highlights.isEmpty {
+                HighlightsSection(
+                    item: item, highlights: highlights, services: services,
+                    editing: $editingHighlight, showsPaywall: $showsHighlightPaywall
+                )
+            } else if let quote = item.text, !quote.isEmpty, !item.hasWebHighlight,
+                      item.anchor != nil || !(item.kind == .link && quote.contains("http")) {
+                Section {
+                    longText(quote)
+                        .italic(item.anchor != nil)
                 } header: {
                     if item.anchor == nil { Text("Text") } else { Text("Highlight") }
                 }
             }
 
-            if let description = item.imageDescription, !description.isEmpty {
-                Section("In the Picture") {
-                    Text(description)
+            if let trip = item.typedFields?.trip {
+                ForEach(Array(trip.legs.enumerated()), id: \.offset) { index, leg in
+                    TripLegSection(leg: leg, mode: trip.mode, index: index, count: trip.legs.count, origin: trip.origin)
+                }
+            }
+
+            Section("Details") {
+                ForEach(item.facts) { fact in
+                    FactRow(fact: fact, link: link(for: fact, of: item))
+                }
+            }
+
+            // A paper's abstract, whole: what it found, before opening it.
+            if let abstract = item.typedFields?.article?.abstract, !abstract.isEmpty {
+                Section("Abstract") {
+                    longText(MathText.unicode(abstract))
+                }
+            }
+
+            if item.saveType == .show || item.saveType == .travel {
+                ItemRemindersSection(item: item, services: services)
+            }
+
+            if item.saveType == .product || isUnreadShopLink(item) {
+                ProductPriceSection(item: item, services: services, groups: context.groups)
+            }
+
+            foundInText(item)
+
+            if let recognized = recognizedText(of: item) {
+                // Not a disclosure group: on the Mac its text keeps to a narrow column.
+                Section {
+                    if showsRecognizedText {
+                        longText(recognized.text)
+                            .font(.callout)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    // A book page's passage worth keeping, as a quote of its own.
+                    Button("Save a Passage…", systemImage: "text.quote") { showsPassage = true }
+                        .help(Text("Keep part of this text as a quote, with the page it's from"))
+                } header: {
+                    HStack {
+                        Text(recognized.title)
+                        Spacer()
+                        // "Show Text": "Show" alone is also a ticket's show (a performance).
+                        Button(showsRecognizedText ? LocalizedStringKey("Hide") : "Show Text") {
+                            withAnimation { showsRecognizedText.toggle() }
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.footnote)
+                        .textCase(nil)
+                    }
                 }
             }
 
@@ -124,37 +238,36 @@ struct ItemDetailView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                if let note = item.note, !note.isEmpty {
-                    Text(note)
-                }
+                TextField("Add a note", text: $noteDraft, axis: .vertical)
+                    .lineLimit(1...8)
+                    .focused($isEditingNote)
+                    .onSubmit { saveNote() }
+                    .onChange(of: isEditingNote) { _, editing in
+                        if !editing { saveNote() }
+                    }
             }
 
-            if !item.dates.isEmpty || !item.places.isEmpty {
-                Section("Dates and Places") {
-                    ForEach(item.dates, id: \.self) { date in
-                        Label(
-                            date.date.formatted(date: .abbreviated, time: date.hasTime ? .shortened : .omitted),
-                            systemImage: date.role == .deadline || date.role == .expiry ? "hourglass" : "calendar"
-                        )
-                    }
-                    ForEach(item.places, id: \.self) { place in
-                        Label([place.name, place.address].compactMap { $0 }.joined(separator: " · "), systemImage: "mappin.and.ellipse")
-                    }
-                }
-            }
-
-            Section("Groups") {
+            Section {
                 ForEach(context.groups) { group in
                     NavigationLink(value: GroupLink(id: group.id)) {
                         GroupLabel(group: group)
                     }
                 }
                 Button("Add to Group…", systemImage: "plus") { showsAddToGroup = true }
+            } header: {
+                Text("Groups")
             }
 
             Section("Actions") {
                 ForEach(context.actions) { action in
                     ActionRow(action: action) { toggle(action) }
+                        .swipeActions {
+                            Button("Delete", systemImage: "trash") { deleteAction(action) }
+                                .tint(.red)
+                        }
+                        .contextMenu {
+                            Button("Delete Action", systemImage: "trash", role: .destructive) { deleteAction(action) }
+                        }
                 }
                 ForEach(suggestions, id: \.self) { suggestion in
                     SuggestedActionRow(suggestion: suggestion) {
@@ -165,37 +278,420 @@ struct ItemDetailView: View {
                         performEdit { try await repository.dismiss(suggestion) }
                     }
                 }
+                reminderButton(item)
                 TextField("Add an action", text: $newAction)
                     .onSubmit { addAction() }
                     .submitLabel(.done)
             }
         }
-        .navigationTitle(item.displayTitle)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                if item.status == .done {
-                    Button("Mark as Not Done", systemImage: "arrow.uturn.backward") { setStatus(.active) }
-                } else {
-                    Button("Mark as Done", systemImage: "checkmark.circle") { setStatus(.done) }
-                }
-            }
-            ToolbarItem(placement: .secondaryAction) {
-                if item.status == .trashed {
-                    Button("Restore", systemImage: "arrow.uturn.backward") { setStatus(.active) }
-                } else {
-                    Button("Move to Trash", systemImage: "trash", role: .destructive) { setStatus(.trashed) }
-                }
-            }
+        .navigationTitle(item.card.title)
+        #if os(iOS)
+        // The header shows the title large; the bar only needs it once scrolled away.
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar { toolbar(item) }
+        .sheet(isPresented: $showsPassage) {
+            PassageSheet(item: item, groups: context.groups, services: services)
         }
+        .highlightSheets(editing: $editingHighlight, showsPaywall: $showsHighlightPaywall, services: services)
+        .readReminderSheets(
+            itemID: item.id, title: Self.isToRead(item) ? ReadReminder.actionTitle : String(localized: "Come back to it"),
+            services: services, isPresented: $showsReminder, showsPaywall: $showsReminderPaywall
+        )
+        // Leaving while still typing keeps the note.
+        .onDisappear { saveNote() }
         .sheet(isPresented: $showsAddToGroup) {
             AddToGroupSheet(itemIDs: [item.id], services: services)
         }
-        .alert("All Actions Done", isPresented: $showsDonePrompt) {
-            Button("Mark as Done") { setStatus(.done) }
-            Button("Not Now", role: .cancel) {}
-        } message: {
-            Text("Mark “\(item.displayTitle)” as done too?")
+        .sheet(isPresented: $showsFieldsEditor) {
+            FieldsEditor(item: item, services: services)
         }
+        .alert("Rename", isPresented: $showsRename) {
+            TextField("Title", text: $titleDraft)
+            Button("Save") {
+                let (items, id, title) = (services.items, item.id, titleDraft)
+                performEdit { try await items.setTitle(title, forItem: id) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Leave it empty to use the title Laterwise found.")
+        }
+        .alert("All Actions Done", isPresented: $showsDonePrompt) {
+            Button("Mark Item as Done") { finish(item, as: .done) }
+            Button("Keep in Later", role: .cancel) {}
+        } message: {
+            Text("You've finished every action for “\(item.displayTitle)”. Mark the item as done too? It moves from Later to Done.")
+        }
+    }
+
+    @ToolbarContentBuilder
+    private func toolbar(_ item: ItemRecord) -> some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            switch item.status {
+            case .done:
+                Button { setStatus(.active) } label: {
+                    Label("Mark as Not Done", systemImage: "arrow.uturn.backward.circle")
+                }
+                .help(Text("Not done after all: move it back to Later"))
+            case .trashed:
+                Button { setStatus(.active) } label: {
+                    Label("Restore", systemImage: "arrow.uturn.backward")
+                }
+                .help(Text("Take it out of the Trash and back into Later"))
+            default:
+                Button { finish(item, as: .done) } label: {
+                    Label("Mark as Done", systemImage: "checkmark.circle")
+                }
+                .help(Text("Mark as done: it leaves Later and waits in Done. It stays in its groups and in Search."))
+            }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button {
+                titleDraft = item.userTitle ?? item.displayTitle
+                showsRename = true
+            } label: {
+                Label("Rename…", systemImage: "pencil")
+            }
+            .help(Text("Give it your own title"))
+        }
+        if [.travel, .show, .receipt, .product].contains(item.saveType) {
+            ToolbarItem(placement: .secondaryAction) {
+                Button {
+                    showsFieldsEditor = true
+                } label: {
+                    Label("Edit Details…", systemImage: "square.and.pencil")
+                }
+                .help(Text("Fix the details Laterwise read: times, places, prices"))
+            }
+        }
+        if item.status != .trashed {
+            if item.sourceAssetID != nil, rescue != nil {
+                // A screenshot still in Photos: from there too, if the person wants. Both
+                // choices in the bar itself: a dialog asked for from the bar's overflow
+                // menu may not show.
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button("Move to Trash and Delete from Photos", systemImage: "photo.badge.minus", role: .destructive) {
+                            trashScreenshots([item], alsoFromPhotos: true, services: services, rescue: rescue)
+                            dismiss()
+                        }
+                        Button("Move to Trash Only", systemImage: "trash") { finish(item, as: .trashed) }
+                    } label: {
+                        Label("Move to Trash", systemImage: "trash")
+                    }
+                    .help(Text("Move to the Trash, and delete it from Photos too if you want"))
+                }
+            } else {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button(role: .destructive) {
+                        finish(item, as: .trashed)
+                    } label: {
+                        Label("Move to Trash", systemImage: "trash")
+                    }
+                    .help(Text("Move to the Trash: it leaves Later and its groups. You can restore it for 30 days."))
+                }
+            }
+        }
+    }
+
+    private func header(_ item: ItemRecord) -> some View {
+        let card = item.card
+        return VStack(alignment: .leading, spacing: 8) {
+            if item.thumbnailURL(in: services.itemsDirectory) == nil, card.style == .product || card.style == .web,
+               let picture = (item.typedFields?.product?.imageURL ?? item.heroImageURL).flatMap({ URL(string: $0) }) {
+                // A product's (or page's) own picture, as its row shows it.
+                AsyncImage(url: picture) { image in
+                    image.resizable().scaledToFit()
+                } placeholder: {
+                    EmptyView()
+                }
+                .frame(maxWidth: .infinity, maxHeight: card.style == .product ? 280 : 180)
+                .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
+            }
+            if let preview = item.thumbnailURL(in: services.itemsDirectory) {
+                Button {
+                    previewedFile = original
+                } label: {
+                    AsyncImage(url: preview) { image in
+                        image.resizable().scaledToFit()
+                    } placeholder: {
+                        EmptyView()
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: 280)
+                    .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                    .id(item.updatedAt)
+                }
+                .buttonStyle(.plain)
+                .disabled(original == nil)
+                .accessibilityLabel(Text(Self.openTitle(for: item.kind, file: original)))
+                .help(Text(Self.openTitle(for: item.kind, file: original)))
+            }
+            if let source = card.source {
+                Text(source)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(card.title)
+                    .font(.title2.bold())
+                    .textSelection(.enabled)
+                Spacer(minLength: 0)
+                if let figure = card.figure {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(figure)
+                            .font(.title2.bold().monospacedDigit())
+                            .foregroundStyle(.primary)
+                        if let full = card.fullPrice {
+                            Text(full)
+                                .font(.subheadline.monospacedDigit())
+                                .strikethrough()
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel(Text("Full price \(full)"))
+                        }
+                    }
+                }
+            }
+            if let byline = card.byline {
+                Text(byline)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            if let snippet = Self.snippet(for: item, card: card) {
+                Text(snippet)
+                    .textSelection(.enabled)
+            }
+            openButtons(item)
+                .padding(.top, 4)
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// What it is, in a line or two: the summary or what the picture shows, unless
+    /// that's only the start of the recognized text (shown in full below) or the
+    /// receipt's own lines (its facts say it better).
+    static func snippet(for item: ItemRecord, card: ItemCard) -> String? {
+        let candidate: String? = switch card.style {
+        case .receipt, .travel: nil
+        // A Chinese marketplace's page says nothing more of the product than its name.
+        case .product: ShopLink.isChineseMarketplace(item.canonicalURL.flatMap { URL(string: $0) }) ? nil
+            : item.typedFields?.product?.description ?? item.typedFields?.pageDescription ?? item.summary
+        case .photo: item.imageDescription ?? item.summary
+        // A paper's abstract has a section of its own.
+        case .article where item.typedFields?.article?.abstract != nil: nil
+        // A summary Apple Intelligence wrote, else the page's own description (as search
+        // results show it), else the first words.
+        default: item.derivedVersion > 0 ? item.summary ?? item.typedFields?.pageDescription
+            : item.typedFields?.pageDescription ?? item.summary
+        }
+        guard let text = candidate.map(PageText.withoutFurniture)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
+              text.caseInsensitiveCompare(card.title) != .orderedSame
+        else { return nil }
+        let echoed = [item.ocrText, item.text, item.contentText].contains { source in
+            guard let source else { return false }
+            let start = text.hasSuffix("…") ? String(text.dropLast()) : text
+            return source.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(start)
+        }
+        return echoed ? nil : text
+    }
+
+    /// The text read from a picture, or from a book's scanned pages (a PDF in a book's
+    /// group), with what to call it.
+    private func recognizedText(of item: ItemRecord) -> (title: LocalizedStringKey, text: String)? {
+        let isBookScan = item.kind == .pdf && context.groups.contains { $0.emoji == BookPage.emoji }
+        let text = item.kind == .image ? item.ocrText : isBookScan ? item.contentText : nil
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return (item.kind == .image ? "Text in the Picture" : "Text on the Pages", text)
+    }
+
+    /// Saved to read: its purpose is Read, or, with none given, Read is what it looks like.
+    static func isSavedToRead(_ item: ItemRecord) -> Bool {
+        item.intent == .read || (item.intent == nil && item.suggestedIntent == .read)
+    }
+
+    /// Something to read: a page, an article or paper, a document.
+    static func isToRead(_ item: ItemRecord) -> Bool {
+        [.web, .article, .document].contains(item.card.style) || item.intent == .read
+    }
+
+    /// A time to come back to it, where none is set: once set, it's one of its actions.
+    @ViewBuilder
+    private func reminderButton(_ item: ItemRecord) -> some View {
+        // Its reminder can't ring with notifications off: says so, with the way to turn them on.
+        NotificationAccessRow(isNeeded: context.actions.contains { $0.isTimedReminder && ($0.remindAt ?? .distantPast) > Date() })
+        // Only for what was saved to read, as the Save sheet offers it: a show or a trip
+        // has reminders of its own, a product its price watch.
+        if item.status != .trashed, Self.isSavedToRead(item), !context.actions.contains(where: \.isTimedReminder) {
+            Button {
+                askForReminder()
+            } label: {
+                Label("Remind Me to Read…", systemImage: "bell.badge")
+            }
+            .help(Text("Pick a time: Laterwise reminds you then"))
+        }
+    }
+
+    /// The reminder sheet, or on Free with its one reminder taken, the paywall.
+    private func askForReminder() {
+        let (services, isPro) = (services, pro?.isPro == true)
+        Task {
+            if await services.canAddReminder(isPro: isPro) {
+                showsReminder = true
+            } else if let rowSheets {
+                rowSheets.paywall = PaywallRequest(feature: .moments)
+            } else {
+                showsReminderPaywall = true
+            }
+        }
+    }
+
+    /// Where a fact leads, if anywhere: a photo's place in Maps, a paper's DOI page.
+    private func link(for fact: ItemFact, of item: ItemRecord) -> URL? {
+        switch fact.label {
+        case .location: item.photoMapsURL
+        case .doi: item.typedFields?.article?.doiURL
+        default: nil
+        }
+    }
+
+    /// A shop's link whose page showed no product without a sign-in (Pinduoduo): its
+    /// price section has the shop page sheet, where the person signs in. Not once
+    /// they've said it isn't a product.
+    private func isUnreadShopLink(_ item: ItemRecord) -> Bool {
+        guard item.typedFields?.product == nil, item.typedFields?.rejected?.contains(SaveType.product.rawValue) != true else { return false }
+        return ProductPage.isShop(item.canonicalURL.flatMap { URL(string: $0) })
+    }
+
+    /// Dates and places found in the text, each with the words it was read from.
+    @ViewBuilder
+    private func foundInText(_ item: ItemRecord) -> some View {
+        let dates = item.inferredDates
+        let places = item.inferredPlaces
+        if !dates.isEmpty || !places.isEmpty {
+            Section {
+                ForEach(dates, id: \.self) { date in
+                    InferredFactRow(
+                        title: Text(date.role.title),
+                        value: date.date.formatted(date: .abbreviated, time: date.hasTime ? .shortened : .omitted),
+                        systemImage: date.role == .deadline || date.role == .expiry ? "hourglass" : "calendar",
+                        evidence: date.evidence.map { item.context(of: $0) ?? $0 },
+                        source: date.source
+                    )
+                }
+                ForEach(places, id: \.self) { place in
+                    let row = InferredFactRow(
+                        title: Text("Place"),
+                        value: [place.name, place.address].compactMap { $0 }.joined(separator: " · "),
+                        systemImage: "mappin.and.ellipse",
+                        evidence: nil,
+                        source: place.source
+                    )
+                    if let maps = place.mapsURL {
+                        Link(destination: maps) { row }
+                            .help(Text("Show in Maps"))
+                    } else {
+                        row
+                    }
+                }
+            } header: {
+                Text("Found in the Text")
+            } footer: {
+                Text("Read from the words in this item. Check them before you rely on them.")
+            }
+        }
+    }
+
+    private func longText(_ text: String) -> some View {
+        let isLong = text.count > Self.previewCharacters
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(isLong && !showsFullText ? String(text.prefix(Self.previewCharacters)) + "…" : text)
+                .textSelection(.enabled)
+            if isLong && !showsFullText {
+                Button("Show All") { showsFullText = true }
+            }
+        }
+    }
+
+    /// Back to the thing itself: the page (at the highlight), or the saved file.
+    @ViewBuilder
+    private func openButtons(_ item: ItemRecord) -> some View {
+        // With every highlight marked, at the first; a mail message at its place.
+        let link = HighlightRecord.pageLink(for: highlights)
+            ?? (item.hasWebHighlight ? nil : item.anchorURL)
+            ?? item.canonicalURL.flatMap { URL(string: $0) }
+        let shared = [original ?? link].compactMap { $0 }
+        if link != nil || original != nil {
+            // One row while the labels fit, else stacked: never squeezed or cut, in any
+            // language. The first is the one to tap.
+            ButtonRow(spacing: 10) {
+                if let link {
+                    Link(destination: link) {
+                        Label(highlights.count == 1 ? LocalizedStringKey("Open at Highlight") : "Open Page", systemImage: "safari")
+                            .lineLimit(1)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .help(Text(link.absoluteString))
+                }
+                if let original {
+                    Button {
+                        previewedFile = original
+                    } label: {
+                        Label(Self.openTitle(for: item.kind, file: original), systemImage: "eye")
+                            .lineLimit(1)
+                    }
+                    .borderedButton(prominent: link == nil)
+                    .help(Text("Quick Look"))
+                }
+                Menu {
+                    Button("Share…", systemImage: "square.and.arrow.up") { showsShare = true }
+                    Button("Share as Card…", systemImage: "photo.on.rectangle") { shareCard(item) }
+                } label: {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                        .lineLimit(1)
+                }
+                .buttonStyle(.bordered)
+                .help(Text("Share it, or a card of it for where links don't show well"))
+            }
+            .controlSize(.small)
+            .sharePicker(isPresented: $showsShare, items: shared)
+            .sharePicker(isPresented: $showsCardShare, items: [card, link].compactMap { $0 })
+        }
+    }
+
+    /// The item drawn as a card (its picture, title, price or words, and a small
+    /// Laterwise mark), shared with its link.
+    private func shareCard(_ item: ItemRecord) {
+        let directory = services.itemsDirectory
+        Task {
+            guard let rendered = await ShareCard.render(item, itemsDirectory: directory) else { return }
+            card = rendered
+            showsCardShare = true
+        }
+    }
+
+    static func openTitle(for kind: ItemKind, file: URL? = nil) -> LocalizedStringKey {
+        // A link's file says what it is by its own kind: the product's picture.
+        let type = file.flatMap { UTType(filenameExtension: $0.pathExtension) }
+        if kind == .image || type?.conforms(to: .image) == true { return "View Photo" }
+        if kind == .pdf || type?.conforms(to: .pdf) == true { return "View PDF" }
+        return "View File"
+    }
+
+    /// The original file, if it's on this device (originals may not sync). Not a link's
+    /// file of no known kind: a shopping app (Taobao) sends its link with data of its own,
+    /// which nothing can show.
+    private func originalFile() async -> URL? {
+        guard let directory = services.itemsDirectory,
+              let attachment = try? await services.items.attachments(forItem: itemID).first(where: { $0.role == .original })
+        else { return nil }
+        if let type = UTType(attachment.contentType), type.isDynamic || [UTType.data, .item, .content].contains(type),
+           (try? await services.items.item(id: itemID))?.canonicalURL != nil {
+            return nil
+        }
+        let url = directory.appending(path: itemID).appending(path: attachment.fileName)
+        return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
     }
 
     private func addAction() {
@@ -206,6 +702,11 @@ struct ItemDetailView: View {
         performEdit { _ = try await repository.add(title: title, itemID: id) }
     }
 
+    private func deleteAction(_ action: ActionRecord) {
+        let repository = services.actions
+        performEdit { try await repository.delete(action.id) }
+    }
+
     private func toggle(_ action: ActionRecord) {
         let (repository, id) = (services.actions, itemID)
         performEdit {
@@ -214,19 +715,278 @@ struct ItemDetailView: View {
         }
     }
 
+    private func saveNote() {
+        guard let item, noteDraft.trimmingCharacters(in: .whitespacesAndNewlines) != (item.note ?? "") else { return }
+        let (items, id, note) = (services.items, item.id, noteDraft)
+        performEdit { try await items.setNote(note, forItem: id) }
+    }
+
     private func setStatus(_ status: ItemStatus) {
-        let (items, id) = (services.items, itemID)
-        performEdit { try await items.setStatus(status, forItem: id) }
+        guard let item else { return }
+        changeStatus(status, of: [item], using: services.items)
+    }
+
+    /// Done or trashed, the item leaves the list it was opened from: go back to it
+    /// (the banner there offers Undo).
+    private func finish(_ item: ItemRecord, as status: ItemStatus) {
+        changeStatus(status, of: [item], using: services.items)
+        dismiss()
+    }
+}
+
+/// A fact the item states about itself, with where it came from underneath.
+private struct FactRow: View {
+    let fact: ItemFact
+    /// Where the fact leads: a photo's place in Maps, a paper's DOI.
+    var link: URL?
+
+    var body: some View {
+        let row = LabeledContent {
+            Text(value)
+                .multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Self.title(for: fact.label))
+                Text(Self.source(for: fact.source))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        if let link {
+            Link(destination: link) { row }
+                .help(fact.label == .doi ? Text("Open the paper's DOI page") : Text("Show in Maps"))
+        } else {
+            row
+        }
+    }
+
+    private var value: String {
+        switch fact.value {
+        case .text(let text): text
+        case .date(let date, let hasTime): date.formatted(date: .abbreviated, time: hasTime ? .shortened : .omitted)
+        }
+    }
+
+    static func title(for label: ItemFact.Label) -> LocalizedStringKey {
+        switch label {
+        case .merchant: "Merchant"
+        case .total: "Total"
+        case .purchased: "Date on Receipt"
+        case .taken: "Taken"
+        case .location: "Location"
+        case .author: "Author"
+        case .publisher: "Publisher"
+        case .published: "Published"
+        case .publishedIn: "Published In"
+        case .doi: "DOI"
+        case .created: "Created"
+        case .price: "Price"
+        case .brand: "Brand"
+        case .availability: "Availability"
+        case .starts: "Starts"
+        case .ends: "Ends"
+        case .venue: "Venue"
+        case .address: "Address"
+        case .phone: "Phone"
+        case .cookTime: "Total Time"
+        case .servings: "Servings"
+        case .saved: "Saved"
+        case .priceWhenSaved: "Price When Saved"
+        case .lowestPrice: "Lowest Price"
+        case .deal: "Deal Price"
+        case .fullPrice: "Full Price"
+        case .priceChecked: "Price Checked"
+        case .store: "Store"
+        case .doors: "Doors Open"
+        case .seat: "Seat"
+        case .bookingCode: "Booking Code"
+        }
+    }
+
+    static func source(for source: ItemFact.Source) -> LocalizedStringKey {
+        switch source {
+        case .receiptText: "Read from the receipt"
+        case .photoMetadata: "From the photo's camera data"
+        case .photoLocation: "From the photo's location, named by Apple Maps"
+        case .documentInfo: "From the document's properties"
+        case .page: "From the page's own data"
+        case .walletPass: "From the Wallet pass"
+        case .calendarFile: "From the calendar file"
+        case .barcode: "From the boarding pass barcode"
+        case .textRules: "Read from the text"
+        case .model: "Found by Apple Intelligence"
+        case .shownOnPage: "As the shop's page showed it"
+        case .user: "Corrected by you"
+        case .capture(let surface): surface.savedFrom
+        }
+    }
+}
+
+/// One leg of a trip: where from and to, when, and the details that get you aboard.
+private struct TripLegSection: View {
+    let leg: TripLeg
+    let mode: TripFields.Mode
+    let index: Int
+    let count: Int
+    let origin: FieldOrigin?
+
+    var body: some View {
+        Section {
+            row("From", leg.fromLabel)
+            row("To", leg.toLabel)
+            if let departure = leg.departure {
+                row("Departs", departure.formatted(date: .abbreviated, time: leg.departureHasTime ? .shortened : .omitted))
+            }
+            if let arrival = leg.arrival {
+                row("Arrives", arrival.formatted(date: .abbreviated, time: FactMerge.hasTimeOfDay(arrival) ? .shortened : .omitted))
+            }
+            row("Terminal", leg.terminal)
+            row("Gate", leg.gate)
+            row("Platform", leg.platform)
+            row("Seat", leg.seat)
+        } header: {
+            Text(title)
+        } footer: {
+            Text(FactRow.source(for: ItemRecord.source(origin)))
+        }
+    }
+
+    private var title: String {
+        let number = ItemRecord.legNumber(leg) ?? ""
+        let kind: String = switch mode {
+        case .flight: String(localized: "Flight")
+        case .train: String(localized: "Train")
+        case .bus: String(localized: "Bus")
+        case .boat: String(localized: "Boat")
+        case .other: String(localized: "Trip")
+        }
+        let part = count > 1 ? String(localized: "Leg \(index + 1) of \(count)") : nil
+        return [kind, number.isEmpty ? nil : number, part].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private func row(_ label: LocalizedStringKey, _ value: String?) -> some View {
+        if let value, !value.isEmpty {
+            LabeledContent(label) {
+                Text(value)
+                    .multilineTextAlignment(.trailing)
+                    .textSelection(.enabled)
+            }
+        }
+    }
+}
+
+/// A date or place found in the text, with the words it came from.
+private struct InferredFactRow: View {
+    let title: Text
+    let value: String
+    let systemImage: String
+    let evidence: String?
+    let source: FactSource
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    title
+                    Spacer(minLength: 8)
+                    Text(value)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing)
+                }
+                Group {
+                    if let evidence, !evidence.isEmpty {
+                        Text("“\(evidence)” · \(Text(Self.method(for: source)))")
+                            .lineLimit(3)
+                    } else {
+                        Text(Self.method(for: source))
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            }
+        } icon: {
+            Image(systemName: systemImage)
+        }
+    }
+
+    static func method(for source: FactSource) -> LocalizedStringKey {
+        switch source {
+        case .structured: "From the item's own data"
+        case .model: "Found by Apple Intelligence"
+        case .detector: "Found in the text"
+        }
+    }
+}
+
+extension ItemDate.Role {
+    var title: LocalizedStringKey {
+        switch self {
+        case .eventStart: "Starts"
+        case .eventEnd: "Ends"
+        case .deadline: "Deadline"
+        case .expiry: "Expires"
+        case .reservation: "Reservation"
+        case .mentioned: "Date"
+        case .departure: "Departs"
+        }
+    }
+}
+
+extension CaptureSurface {
+    /// How something was saved, for its Details.
+    var savedFrom: LocalizedStringKey {
+        switch self {
+        case .shareSheet: "From the Share menu"
+        case .safariExtension: "From Safari"
+        case .services: "From the Services menu"
+        case .quickCapture: "With Quick Capture"
+        case .appIntent: "With Shortcuts"
+        case .inApp: "In Laterwise"
+        case .screenshotImport: "From your screenshots"
+        }
+    }
+}
+
+extension ItemPlace {
+    /// Opens the place in Apple Maps: at its coordinates when known, else by name.
+    var mapsURL: URL? {
+        var components = URLComponents(string: "https://maps.apple.com/")
+        var query = [URLQueryItem(name: "q", value: [name, address].compactMap { $0 }.joined(separator: ", "))]
+        if let latitude, let longitude {
+            query.append(URLQueryItem(name: "ll", value: "\(latitude),\(longitude)"))
+        }
+        components?.queryItems = query
+        return components?.url
     }
 }
 
 extension ItemRecord {
+    /// Saved with a highlight on a web page: its highlights are its own records, which
+    /// may since have been deleted, so they're what's shown and opened.
+    var hasWebHighlight: Bool {
+        if case .web = anchor { return true }
+        return false
+    }
+
     /// The text-fragment or message link that returns to the exact place (PRD F5).
     var anchorURL: URL? {
         switch anchor {
-        case .web(let url, _): url
+        // Built again from the quote, so a highlight saved before the way it's found
+        // improved (Chinese and Japanese) opens at its place too.
+        case .web(let url, let quote): TextFragment.url(for: url, quote: quote) ?? url
         case .mail(let url): url
         default: nil
         }
+    }
+
+    /// Where the photo was taken, in Apple Maps.
+    var photoMapsURL: URL? {
+        guard let photo = typedFields?.photo, let latitude = photo.latitude, let longitude = photo.longitude else { return nil }
+        return ItemPlace(
+            name: photo.placeName ?? "", latitude: latitude, longitude: longitude, source: .structured
+        ).mapsURL
     }
 }

@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import Model
 import Intelligence
 import Library
 import Moments
@@ -21,6 +22,7 @@ public struct SettingsView: View {
     private let onSyncNow: @Sendable () async -> Void
 
     @AppStorage(MomentSettings.Key.enabled) private var momentsEnabled = true
+    @AppStorage(ReminderDefaults.enabledKey) private var showAndTripReminders = true
     @AppStorage(MomentSettings.Key.maxPerDay) private var maxPerDay = 3
     @AppStorage(MomentSettings.Key.quietStart) private var quietStart = 22
     @AppStorage(MomentSettings.Key.quietEnd) private var quietEnd = 8
@@ -31,6 +33,10 @@ public struct SettingsView: View {
     @AppStorage(SyncSettings.Key.originals) private var syncOriginals = true
     @AppStorage(SyncSettings.Key.lastSyncedAt) private var lastSyncedAt: Double = 0
     @AppStorage(SyncSettings.Key.status) private var syncStatus = ""
+    @AppStorage(SharedFrom.attributionKey) private var addsSharedFrom = true
+    /// In the App Group: Laterwise's Safari extension reads it.
+    @AppStorage(SavedHighlights.colorBarKey, store: UserDefaults(suiteName: AppGroup.identifier)) private var showsColorBar = true
+    @AppStorage(OnboardingView.completedKey) private var onboarded = true
     @State private var isSyncing = false
     @State private var showsPaywall = false
     @State private var showsAcknowledgements = false
@@ -38,7 +44,14 @@ public struct SettingsView: View {
     @Environment(ProAccess.self) private var pro: ProAccess?
     @Environment(\.openURL) private var openURL
 
-    public init(onChange: @escaping @Sendable () async -> Void = {}, onSyncNow: @escaping @Sendable () async -> Void = {}) {
+    /// False in the Mac Settings window, which has the capture settings in a tab of its own.
+    let linksToMacSettings: Bool
+
+    public init(
+        onChange: @escaping @Sendable () async -> Void = {}, onSyncNow: @escaping @Sendable () async -> Void = {},
+        linksToMacSettings: Bool = true
+    ) {
+        self.linksToMacSettings = linksToMacSettings
         self.onChange = onChange
         self.onSyncNow = onSyncNow
     }
@@ -47,7 +60,7 @@ public struct SettingsView: View {
         Form {
             Section {
                 if pro?.isPro == true {
-                    LabeledContent("Nextmark Pro") {
+                    LabeledContent("Laterwise Pro") {
                         if pro?.hasLifetime == true { Text("Lifetime") } else { Text("Active") }
                     }
                     if pro?.hasSubscription == true {
@@ -58,20 +71,27 @@ public struct SettingsView: View {
                     RestorePurchasesButton()
                 }
             } header: {
-                Text("Nextmark Pro")
+                Text("Laterwise Pro")
             } footer: {
                 if pro?.isPro != true {
-                    Text("Pro adds Moments, Briefs and unlimited smart groups. Saving, search, sync and the Weekly Review are always free.")
+                    Text("Pro adds Moments, Briefs, unlimited smart groups and all your highlights together, in color on the page. Saving, search, sync and the Weekly Review are always free.")
                 } else if pro?.hasLifetime == true, pro?.hasSubscription == true {
                     Text("You own Pro for life, so you can cancel your subscription in Manage Subscription.")
                 }
             }
+            ReminderDefaultsSection(onChange: onChange)
             Section {
                 if pro?.isPro != true {
-                    ProUpsellRow(text: "Date reminders come with Pro", reason: "Moments bring saves back when they matter.")
+                    ProUpsellRow(text: "Date reminders come with Pro", feature: .moments)
                 }
-                Toggle("Remind Me About Dates in My Saves", isOn: $momentsEnabled)
-                if momentsEnabled {
+                NotificationAccessRow(isNeeded: (momentsEnabled && pro?.isPro == true) || reviewEnabled || showAndTripReminders)
+                // Off, not on-but-locked, until it's theirs to turn on.
+                Toggle("Remind Me About Dates in My Saves", isOn: Binding(
+                    get: { momentsEnabled && pro?.isPro == true },
+                    set: { momentsEnabled = $0 }
+                ))
+                .disabled(pro?.isPro != true)
+                if momentsEnabled && pro?.isPro == true {
                     Stepper("At most \(maxPerDay) a day", value: $maxPerDay, in: 1...6)
                     Picker("Quiet from", selection: $quietStart) { hourOptions }
                     Picker("Quiet until", selection: $quietEnd) { hourOptions }
@@ -117,19 +137,98 @@ public struct SettingsView: View {
             } header: {
                 Text("iCloud")
             } footer: {
-                Text("Your library syncs through your private iCloud database; Nextmark has no server. The text of each save is end-to-end encrypted, and files are too with Advanced Data Protection. Without original files, titles, notes, text and previews still sync, using little iCloud space.")
+                Text("Your library syncs through your private iCloud database; Laterwise has no server. The text of each save is end-to-end encrypted, and files are too with Advanced Data Protection. Without original files, titles, notes, text and previews still sync, using little iCloud space.")
             }
-            Section("Apple Intelligence") {
-                LabeledContent("On-device model", value: IntelligenceStatus.current.description)
+            Section {
+                // One row: what it is, and whether it's on. Its status as plain words: a
+                // label as a row's value took a box of its own on iPhone.
+                let status = IntelligenceStatus.current
+                LabeledContent {
+                    HStack(spacing: 6) {
+                        Text(status.description)
+                            .foregroundStyle(.secondary)
+                        Image(systemName: status.isAvailable ? "checkmark.circle.fill" : "minus.circle")
+                            .foregroundStyle(status.isAvailable ? Color.green : Color.secondary)
+                            .imageScale(.small)
+                    }
+                } label: {
+                    Label("Apple Intelligence", systemImage: "apple.intelligence")
+                }
+            } footer: {
+                Text(IntelligenceStatus.current.explanation)
             }
+            #if os(iOS)
+            // Safari shares selected text without its page: the extension notes the page.
+            Section {
+                SafariExtensionSettingsRow()
+            } header: {
+                Text("Highlights from Safari")
+            } footer: {
+                Text("Text you select in Safari and share to Laterwise is then saved with its page, and opens at its place. The extension notes only the last text you selected, on this device, for half an hour.")
+            }
+            #endif
+            #if os(macOS)
+            if linksToMacSettings {
+                Section {
+                    SettingsLink {
+                        Label("Quick Capture, Services and Safari…", systemImage: "square.and.arrow.down")
+                    }
+                } footer: {
+                    Text("Opens the Settings window, with the Mac's own capture settings.")
+                }
+            }
+            #endif
+            // Pro: highlights drawn on their pages in Safari, and the bar of colours.
+            if pro?.isPro == true {
+                Section {
+                    Toggle("Show Colors When I Select Text", isOn: $showsColorBar)
+                } header: {
+                    Text("Highlights in Safari")
+                } footer: {
+                    Text("A bar of colors appears under text you select in Safari: tap one to save it as a highlight in that color. Your highlights show on their pages again either way.")
+                }
+            }
+            Section {
+                Toggle("Add “Saved with Laterwise”", isOn: $addsSharedFrom)
+            } header: {
+                Text("Sharing")
+            } footer: {
+                Text("A line after what you share in Messages, Mail or a chat app, with where to get Laterwise. Never on a link you copy or a file you AirDrop or save.")
+            }
+            #if DEBUG
+            DebugSection()
+            #endif
             Section("About") {
-                LabeledContent(
-                    "Version",
-                    value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–"
-                )
-                Link("Support", destination: NextmarkLinks.support)
-                Link("Privacy Policy", destination: NextmarkLinks.privacy)
-                Button("Acknowledgements") { showsAcknowledgements = true }
+                LabeledContent("Version", value: NextmarkLinks.versionDescription)
+                // In the library window: the welcome opens over it (not over the Mac's
+                // Settings window).
+                if linksToMacSettings {
+                    Button("Show Welcome Again", systemImage: "hand.wave") { onboarded = false }
+                }
+                if let review = NextmarkLinks.writeReview {
+                    Link(destination: review) {
+                        Label("Rate Laterwise on the App Store", systemImage: "star")
+                    }
+                }
+                Link(destination: NextmarkLinks.feedbackMail) {
+                    Label("Send Feedback", systemImage: "envelope")
+                }
+                ShareLink(item: NextmarkLinks.appStore ?? NextmarkLinks.website) {
+                    Label("Share Laterwise", systemImage: "square.and.arrow.up")
+                }
+                .aboutLinkStyle()
+                Link(destination: NextmarkLinks.support) {
+                    Label("Support", systemImage: "questionmark.circle")
+                }
+                Link(destination: NextmarkLinks.privacy) {
+                    Label("Privacy Policy", systemImage: "hand.raised")
+                }
+                Button {
+                    showsAcknowledgements = true
+                } label: {
+                    Label("Acknowledgements", systemImage: "doc.text")
+                }
+                .aboutLinkStyle()
             }
         }
         .formStyle(.grouped)
@@ -171,5 +270,57 @@ public struct SettingsView: View {
     static func label(forHour hour: Int) -> String {
         let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
         return date.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+#if DEBUG
+/// Debug builds only, never in a release build: act as each plan without buying it.
+private struct DebugSection: View {
+    @AppStorage(DebugPlan.key) private var plan = DebugPlan.store
+    @Environment(ProAccess.self) private var pro: ProAccess?
+
+    var body: some View {
+        Section {
+            Picker(selection: $plan) {
+                ForEach(DebugPlan.allCases, id: \.self) { plan in
+                    Text(verbatim: Self.title(plan)).tag(plan)
+                }
+            } label: {
+                Text(verbatim: "Act As")
+            }
+            Text(verbatim: "Now: " + (pro?.isPro == true ? "Pro" : "Free")
+                + (pro?.hasLifetime == true ? ", lifetime" : "") + (pro?.hasSubscription == true ? ", subscription" : ""))
+                .foregroundStyle(.secondary)
+        } header: {
+            Text(verbatim: "Debug")
+        } footer: {
+            Text(verbatim: "Debug builds only. \"StoreKit\" uses the real purchases (or the StoreKit configuration's).")
+        }
+        .onChange(of: plan) {
+            Task { await pro?.refresh() }
+        }
+    }
+
+    static func title(_ plan: DebugPlan) -> String {
+        switch plan {
+        case .store: "StoreKit"
+        case .free: "Free"
+        case .monthly: "Pro Monthly"
+        case .yearly: "Pro Yearly"
+        case .lifetime: "Pro Lifetime"
+        }
+    }
+}
+#endif
+
+private extension View {
+    /// On the Mac, a button in About looks like the links beside it, not a push button.
+    @ViewBuilder
+    func aboutLinkStyle() -> some View {
+        #if os(macOS)
+        buttonStyle(.link)
+        #else
+        self
+        #endif
     }
 }

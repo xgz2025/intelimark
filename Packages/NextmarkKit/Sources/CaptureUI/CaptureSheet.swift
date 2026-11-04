@@ -26,8 +26,20 @@ public final class CaptureDraft {
     public var error: String?
     /// Shown above the details, e.g. a screenshot about to be saved.
     public var thumbnail: Image?
+    /// "Remind me to read it" at this time (`ReadReminder`), for a save to read.
+    public var remindAt: Date?
+    /// Free's one reminder isn't taken yet (or Pro), as the app last counted.
+    public var canAddReminder = ReadReminder.canAddAnother()
+    public var showsReminderLimit = false
+    /// Words shared with no page, before Laterwise's Safari extension has ever run here.
+    public var suggestsSafariExtension = false
 
     public init() {}
+
+    /// The reminder to save with it: only for something saved to read.
+    public var reminderToSave: Date? {
+        intent == .read ? remindAt.flatMap { $0 > Date() ? $0 : nil } : nil
+    }
 
     public var trimmedNote: String? {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -41,6 +53,10 @@ public final class CaptureDraft {
 /// `accessory` appears above the preview (the quick capture panel's source picker).
 public struct CaptureSheet<Accessory: View>: View {
     @Bindable private var draft: CaptureDraft
+    /// When this link was saved before, if it was: saving it again brings that one back.
+    @State private var savedAt: Date?
+    /// How many highlights its page has already, for a highlight: it joins them.
+    @State private var highlightCount = 0
     private let onSave: () -> Void
     private let onCancel: () -> Void
     private let accessory: Accessory
@@ -57,6 +73,15 @@ public struct CaptureSheet<Accessory: View>: View {
         self.accessory = accessory()
     }
 
+    /// How to turn on Laterwise's Safari extension, where it's done on this device.
+    private static var safariExtensionNote: LocalizedStringKey {
+        #if os(macOS)
+        "From Safari? To save the page with the words and open it at their place, turn on Laterwise in Safari › Settings › Extensions, and allow it on every website."
+        #else
+        "From Safari? To save the page with the words and open it at their place, turn on Laterwise in Settings › Apps › Safari › Extensions, and allow it on every website."
+        #endif
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             header
@@ -68,31 +93,124 @@ public struct CaptureSheet<Accessory: View>: View {
                 if let error = draft.error {
                     Section {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .labelStyle(.note)
                             .foregroundStyle(.red)
                     }
                 }
-                Section { preview }
+                Section {
+                    preview
+                    if draft.content?.selection != nil {
+                        highlightNote
+                    } else if let savedAt {
+                        Label {
+                            Text("Already in Laterwise, saved \(savedAt.formatted(date: .abbreviated, time: .omitted)). Saving it again brings it back to Later.")
+                        } icon: {
+                            Image(systemName: "checkmark.seal")
+                        }
+                        .labelStyle(.note)
+                        .font(.callout)
+                        .foregroundStyle(.tint)
+                    }
+                }
+                .task(id: draft.content?.url) {
+                    let link = draft.content?.url ?? draft.content?.page?.canonicalURL
+                    savedAt = SavedLinks.savedAt(link)
+                    highlightCount = max(SavedHighlights.count(for: draft.content?.url), SavedHighlights.count(for: draft.content?.page?.canonicalURL))
+                }
+                if draft.suggestsSafariExtension {
+                    Section {
+                        Label(Self.safariExtensionNote, systemImage: "safari")
+                        .labelStyle(.note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                }
                 Section("Why are you saving this?") {
                     IntentPicker(selection: $draft.intent)
                 }
+                // Saved to read: when to come back to it.
+                if draft.intent == .read {
+                    Section {
+                        ReadReminderPicker(date: $draft.remindAt, isAllowed: draft.canAddReminder) {
+                            draft.showsReminderLimit = true
+                        }
+                        if draft.showsReminderLimit {
+                            Label(
+                                "Free includes one reading reminder at a time. Open Laterwise to get more with Pro.",
+                                systemImage: "sparkles"
+                            )
+                            .labelStyle(.note)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        }
+                    } header: {
+                        Text("Remind Me to Read")
+                    }
+                }
                 Section("Note") {
-                    TextField("Optional", text: $draft.note, axis: .vertical)
-                        .lineLimit(1...4)
+                    noteField
                 }
             }
             .formStyle(.grouped)
         }
     }
 
+    /// Where a highlight goes (Docs/highlights.md): with its page's others, or on its own
+    /// when the page has as many as Free keeps together.
+    @ViewBuilder
+    private var highlightNote: some View {
+        if highlightCount >= SavedHighlights.freeLimitPerPage, !SavedHighlights.keepsAll() {
+            Label(
+                "This page has \(highlightCount) highlights in Laterwise, as many as Free keeps together: this one is saved on its own. Pro keeps them all in one item.",
+                systemImage: "sparkles"
+            )
+            .labelStyle(.note)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        } else if highlightCount > 0 {
+            Label("Adds to this page's \(highlightCount) highlights in Laterwise.", systemImage: "highlighter")
+                .labelStyle(.note)
+                .font(.callout)
+                .foregroundStyle(.tint)
+        } else if savedAt != nil {
+            Label("This page is in Laterwise: the highlight is added to it.", systemImage: "highlighter")
+                .labelStyle(.note)
+                .font(.callout)
+                .foregroundStyle(.tint)
+        }
+    }
+
+    private var canSave: Bool {
+        !draft.isLoading && !(draft.content?.isEmpty ?? true)
+    }
+
+    /// On the Mac, Return saves from anywhere in the sheet, the note included (a
+    /// multi-line field would take it for a new line); Option-Return still adds one.
+    @ViewBuilder
+    private var noteField: some View {
+        #if os(macOS)
+        TextField("Optional", text: $draft.note, axis: .vertical)
+            .lineLimit(1...4)
+            .onKeyPress(.return, phases: .down) { press in
+                guard !press.modifiers.contains(.option) else { return .ignored }
+                if canSave { onSave() }
+                return .handled
+            }
+        #else
+        TextField("Optional", text: $draft.note, axis: .vertical)
+            .lineLimit(1...4)
+        #endif
+    }
+
     private var header: some View {
         HStack {
             Button("Cancel", role: .cancel, action: onCancel)
             Spacer()
-            Text("Save to Nextmark").font(.headline)
+            Text("Save to Laterwise").font(.headline)
             Spacer()
             Button("Save", action: onSave)
                 .bold()
-                .disabled(draft.isLoading || (draft.content?.isEmpty ?? true))
+                .disabled(!canSave)
                 .keyboardShortcut(.defaultAction)
         }
         .padding()

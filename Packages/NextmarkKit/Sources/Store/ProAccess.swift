@@ -12,7 +12,7 @@ import Foundation
 import Observation
 import StoreKit
 
-/// Nextmark Pro's products (PRD P4): one subscription group, plus a lifetime unlock.
+/// Laterwise Pro's products (PRD P4): one subscription group, plus a lifetime unlock.
 /// Universal purchase: the same products on iPhone, iPad and Mac.
 public enum ProProduct {
     public static let monthly = "com.veloworkspaces.nextmark.pro.monthly"
@@ -87,6 +87,10 @@ public final class ProAccess {
     /// Called when `isPro` changes, so the app can schedule Moments and write Briefs.
     @ObservationIgnored public var onChange: (@MainActor (Bool) -> Void)?
     @ObservationIgnored private var updates: Task<Void, Never>?
+    /// The purchase just made here, until the App Store lists it among the current
+    /// entitlements: that list can lag a moment behind a purchase, and Pro would stay
+    /// locked after the App Store said "You're all set".
+    @ObservationIgnored private var justPurchased: EntitlementSnapshot?
 
     public init(isPro: Bool = UserDefaults.standard.bool(forKey: ProAccess.cacheKey)) {
         self.isPro = isPro
@@ -128,18 +132,43 @@ public final class ProAccess {
                 isUpgraded: transaction.isUpgraded
             ))
         }
+        if let purchased = justPurchased {
+            if snapshots.contains(where: { $0.productID == purchased.productID }) {
+                justPurchased = nil
+            } else {
+                snapshots.append(purchased)
+            }
+        }
         let now = Date()
+        #if DEBUG
+        // Settings › Debug: try each plan without buying it. Never in a release build.
+        if let plan = DebugPlan.current, plan != .store {
+            hasLifetime = plan == .lifetime
+            hasSubscription = plan == .monthly || plan == .yearly
+            set(plan != .free)
+            return
+        }
+        #endif
         hasLifetime = EntitlementSnapshot.hasLifetime(snapshots, now: now)
         hasSubscription = EntitlementSnapshot.hasSubscription(snapshots, now: now)
         set(EntitlementSnapshot.isPro(snapshots, now: now))
     }
 
-    /// A purchase made in the app: finish it, then re-read entitlements.
-    public func handle(_ result: VerificationResult<Transaction>) async {
-        if case .verified(let transaction) = result {
-            await transaction.finish()
+    /// A purchase made in the app: kept as Pro's at once, finished, then entitlements read
+    /// again. False when the App Store's record of it couldn't be verified on this device.
+    @discardableResult
+    public func handle(_ result: VerificationResult<Transaction>) async -> Bool {
+        guard case .verified(let transaction) = result else {
+            await refresh()
+            return false
         }
+        justPurchased = EntitlementSnapshot(
+            productID: transaction.productID, expiresAt: transaction.expirationDate,
+            revokedAt: transaction.revocationDate, isUpgraded: transaction.isUpgraded
+        )
+        await transaction.finish()
         await refresh()
+        return true
     }
 
     /// "Restore Purchases": asks the App Store for this Apple Account's transactions.
@@ -160,3 +189,17 @@ public final class ProAccess {
         onChange?(value)
     }
 }
+
+#if DEBUG
+/// Debug builds only: which plan to act as, whatever StoreKit says (Settings › Debug).
+public enum DebugPlan: String, CaseIterable, Sendable {
+    /// What StoreKit says: the real purchases (or the StoreKit configuration's).
+    case store, free, monthly, yearly, lifetime
+
+    public static let key = "debug.plan"
+
+    public static var current: DebugPlan? {
+        UserDefaults.standard.string(forKey: key).flatMap(DebugPlan.init(rawValue:))
+    }
+}
+#endif

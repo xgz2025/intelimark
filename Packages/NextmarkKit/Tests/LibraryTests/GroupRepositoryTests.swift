@@ -93,6 +93,45 @@ struct GroupRepositoryTests {
         #expect(try await summary(id)?.memberCount == 1)
     }
 
+    /// A smart group the person empties leaves the lists; their own group stays, empty.
+    @Test func anEmptiedSmartGroupGoes() async throws {
+        let items = try await insertThree()
+        let id = try await groups.addSuggestedGroup(title: "Kyoto", itemIDs: items, score: 0.7, now: now)
+        try await groups.acceptSuggestion(id, now: now)
+        try await groups.removeItem(items[0], from: id, now: now)
+        try await groups.removeItem(items[1], from: id, now: now)
+        #expect(try await groups.group(id: id)?.state == .accepted)
+        try await groups.removeItem(items[2], from: id, now: now)
+        #expect(try await groups.group(id: id)?.state == .dismissed)
+        #expect(try await summary(id) == nil)
+
+        // Trashed items leave one empty too, found when the app comes back.
+        let other = try await groups.addSuggestedGroup(title: "Books", itemIDs: [items[0]], score: 0.7, now: now)
+        try await fixture.database.writer.write { db in
+            try db.execute(sql: "UPDATE item SET status = 'trashed' WHERE id = ?", arguments: [items[0]])
+        }
+        #expect(try await groups.retireEmptySmartGroups(now: now) == 1)
+        #expect(try await groups.group(id: other)?.state == .dismissed)
+
+        let mine = try await groups.createGroup(title: "Food", itemIDs: [items[1]], now: now)
+        try await groups.removeItem(items[1], from: mine, now: now)
+        #expect(try await groups.group(id: mine)?.state == .accepted)
+    }
+
+    /// The Suggestions list shows each suggested group with a few of its saves.
+    @Test func suggestionsShowAFewOfTheirSaves() async throws {
+        let items = try await insertThree()
+        let kyoto = try await groups.addSuggestedGroup(title: "Kyoto", itemIDs: items, score: 0.7, now: now)
+        let mine = try await groups.createGroup(title: "Food", itemIDs: [items[0]], now: now)
+        for try await previews in groups.suggestionPreviews(itemLimit: 2) {
+            #expect(previews.map(\.id) == [kyoto])
+            #expect(previews.first?.itemCount == 3)
+            #expect(previews.first?.items.count == 2)
+            #expect(!previews.contains { $0.id == mine })
+            break
+        }
+    }
+
     @Test func suggestionsWaitForConfirmation() async throws {
         let first = try await fixture.insertItem("Desk")
         let second = try await fixture.insertItem("Chair")

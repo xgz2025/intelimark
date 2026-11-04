@@ -1,0 +1,3 @@
+/* The app's name under its icon, in menus and in the share sheet. */
+"CFBundleDisplayName" = "あとで使う";
+"CFBundleName" = "あとで使う";

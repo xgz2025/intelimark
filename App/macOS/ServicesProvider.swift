@@ -12,7 +12,7 @@ import AppKit
 import Model
 import Capture
 
-/// Handles right-click → Services → Save to Nextmark (PRD C4), declared under
+/// Handles right-click → Services → Save to Laterwise (PRD C4), declared under
 /// NSServices in Info.plist: selected text and links in any app, and files in
 /// Finder. The selector name must match NSMessage (`saveSelection`).
 @MainActor
@@ -42,8 +42,9 @@ final class ServicesProvider: NSObject {
         Task {
             var content = await PasteboardCapture.content(from: snapshot, id: id, store: store)
             content.sourceApp = sourceApp
-            // Text selected on a web page (the browser sends the page URL along) is a highlight.
-            content.quoteTextFromPage()
+            // Text selected on a web page (the browser sends the page URL along) is a highlight;
+            // text with a link in it (a message, a shop's share text) is that link.
+            if snapshot.url != nil { content.quoteTextFromPage() }
             guard !content.isEmpty else {
                 try? store.discard(id)
                 SavedHUD.show(String(localized: "There was nothing to save."), systemImage: "exclamationmark.triangle.fill")
@@ -51,7 +52,7 @@ final class ServicesProvider: NSObject {
             }
             do {
                 try CaptureWriter.commit(content, id: id, surface: .services, store: store)
-                SavedHUD.show(String(localized: "Saved to Nextmark"))
+                SavedHUD.show(String(localized: "Saved to Laterwise"))
             } catch {
                 try? store.discard(id)
                 SavedHUD.show(error.localizedDescription, systemImage: "exclamationmark.triangle.fill")

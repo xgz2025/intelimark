@@ -35,17 +35,29 @@ final class AppModel {
     @ObservationIgnored private(set) var services: LibraryServices!
     /// Where notification taps lead; RootView follows it.
     let navigator = AppNavigator()
-    /// Nextmark Pro (PRD P4): Moments, Briefs and unlimited smart groups.
+    /// Opens the library window and brings the app forward (set by the window on the Mac).
+    @ObservationIgnored var showLibrary: (@MainActor () -> Void)?
+    /// Laterwise Pro (PRD P4): Moments, Briefs and unlimited smart groups.
     let pro = ProAccess()
     private(set) var lastError: String?
     /// The library couldn't be opened. Captures then stay in the Inbox untouched (an
     /// in-memory library would lose them) and the app says so.
     private(set) var startupError: String?
     @ObservationIgnored private var hasStarted = false
+    /// Launch's work is done (`start`): coming to the front after this is coming back.
+    @ObservationIgnored private var hasLaunched = false
     @ObservationIgnored private var widgetFeed: Task<Void, Never>?
+    @ObservationIgnored private var reminderWatch: Task<Void, Never>?
+    /// Keeps the highlights the Safari extension draws on their pages (Pro) current.
+    @ObservationIgnored private var highlightIndexFeed: Task<Void, Never>?
+    @ObservationIgnored private var highlightIndex: [String: [PageHighlight]] = [:]
+    @ObservationIgnored private var isRescheduling = false
+    @ObservationIgnored private var reschedulesAgain = false
+    @ObservationIgnored private var priceWatchLoop: Task<Void, Never>?
 
     private let ingestor: Ingestor
     private let pipeline: PipelineRunner
+    private let priceChecker: PriceChecker
     private let moments: MomentsEngine
     @ObservationIgnored private var cloudSync: CloudSync?
     /// Screenshot Rescue (PRD C9), on iPhone and iPad.
@@ -56,7 +68,11 @@ final class AppModel {
     @ObservationIgnored private var notificationRouter: NotificationRouter?
     @ObservationIgnored private var watcher: InboxWatcher?
     @ObservationIgnored private var isProcessing = false
+    /// New saves read beside a busy pass (`readNewSaves`).
+    @ObservationIgnored private var newSavesLane: Task<Void, Never>?
     @ObservationIgnored private var needsAnotherPass = false
+    @ObservationIgnored private var isIngesting = false
+    @ObservationIgnored private var needsAnotherIngest = false
     /// Wakes the pipeline when a postponed job (a fetch that failed offline) is due.
     @ObservationIgnored private var wake: Task<Void, Never>?
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
@@ -81,16 +97,30 @@ final class AppModel {
             briefWriter: IntelligenceRouter.makeBriefWriter()
         )
         moments = MomentsEngine(database: database, scheduler: UserNotificationScheduler())
+        let priceChecker = PriceChecker(database: database) { url in await WebPagePriceReader.read(url) }
+        self.priceChecker = priceChecker
         services = LibraryServices(
             database: database,
             search: search,
             itemsDirectory: AppGroup.itemsURL,
+            captureStore: store,
             refresh: { [weak self] in
                 await self?.updateSync()
                 await self?.processInbox()
             },
             syncNow: { [weak self] in
                 await self?.syncNow()
+            },
+            checkPrices: { [weak self] ids in
+                let outcomes = await priceChecker.check(ids)
+                for (id, outcome) in outcomes {
+                    await self?.announcePrice(of: id, outcome)
+                }
+                // A page read in place of one standing in for it (a shop's home page) is
+                // understood again: not kept waiting for the check's result.
+                let model = self
+                Task { await model?.processInbox() }
+                return outcomes
             }
         )
         cloudSync = CloudSync(store: SyncStore(database: database, itemsDirectory: AppGroup.itemsURL)) { [weak self] result in
@@ -106,8 +136,8 @@ final class AppModel {
         #endif
         // Set before launch finishes, so a tap that launched the app is delivered.
         UserNotificationScheduler.registerCategories()
-        let router = NotificationRouter { [weak self] response in
-            await self?.handle(response)
+        let router = NotificationRouter { [weak self] response, scene in
+            await self?.handle(response, scene: scene)
         }
         UNUserNotificationCenter.current().delegate = router
         notificationRouter = router
@@ -115,13 +145,21 @@ final class AppModel {
         pro.onChange = { [weak self] _ in
             guard let self else { return }
             Task { await self.processInbox() }
+            // On the page with Pro only: drawn from now, or no more.
+            SavedHighlights.setKeepsAll(self.pro.isPro)
+            self.writeHighlightIndex()
         }
     }
 
     /// A notification answer: record it, carry it out, and go where Open leads.
-    func handle(_ response: MomentResponse) async {
-        if let destination = try? await moments.handle(response) {
-            navigator.open(destination)
+    func handle(_ response: MomentResponse, scene: String? = nil) async {
+        let destination = try? await moments.handle(response)
+        if let destination {
+            navigator.open(destination, scene: scene)
+        }
+        // Opened, the library shows, even when what it was about has gone since.
+        if response.action == .open {
+            showLibrary?()
         }
         await rescheduleMoments()
     }
@@ -147,10 +185,38 @@ final class AppModel {
     }
 
     /// Plans notifications from the library's dates and the user's settings (PRD M1, M2, M5).
+    /// One plan at a time, planned again if asked meanwhile: an older plan finishing last
+    /// would bring back the reminders of an item just moved to the Trash.
     func rescheduleMoments() async {
+        guard !isRescheduling else {
+            reschedulesAgain = true
+            return
+        }
+        isRescheduling = true
+        defer { isRescheduling = false }
+        repeat {
+            reschedulesAgain = false
+            await planMoments()
+        } while reschedulesAgain
+    }
+
+    private func planMoments() async {
         var settings = MomentSettings(defaults: .standard)
         settings.includesTimeMoments = pro.isPro
         _ = try? await moments.reschedule(settings: settings)
+        // Whether Free's one reading reminder is free, for the share sheet to know.
+        let reminders = (try? await services.actions.timedReminderCount()) ?? 0
+        ReadReminder.setCanAddAnother(pro.isPro || reminders < ReadReminder.freeLimit)
+        // Whether a page's highlights are all kept together, for the share sheet to say.
+        SavedHighlights.setKeepsAll(pro.isPro)
+        // A reminder set in the share sheet, which can't ask: asked here, once, as it's
+        // the reason. Without permission it would never ring.
+        if reminders > 0 { await NotificationAccess.request() }
+    }
+
+    /// The app is running only to host unit tests (StoreKit Testing).
+    static var isHostingTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 
     static func live() -> AppModel {
@@ -175,6 +241,9 @@ final class AppModel {
         guard !hasStarted else { return }
         hasStarted = true
         await pro.start()
+        // For the Safari extension (colours and highlights on pages, Pro) from launch:
+        // its App Group may be new, as after reinstalling.
+        SavedHighlights.setKeepsAll(pro.isPro)
         guard startupError == nil else { return }
         // Items in the Trash longer than 30 days are deleted for good.
         _ = try? await repository.purgeTrash(itemsDirectory: AppGroup.itemsURL)
@@ -188,6 +257,8 @@ final class AppModel {
         watchNetwork()
         watchPower()
         feedWidget()
+        feedHighlightIndex()
+        watchFinishedItems()
         if watcher == nil {
             let watcher = InboxWatcher(url: store.inboxURL) { [weak self] in
                 guard let self else { return }
@@ -196,7 +267,16 @@ final class AppModel {
             watcher.start()
             self.watcher = watcher
         }
+        hasLaunched = true
         await processInbox()
+        // Price Watch while Laterwise stays open (the Mac, mostly): every few hours.
+        priceWatchLoop = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3 * 3600))
+                guard let self else { return }
+                await self.checkProductPrices()
+            }
+        }
     }
 
     /// Keeps the Next Actions widget's snapshot current: the widget never opens the
@@ -227,14 +307,143 @@ final class AppModel {
         }
     }
 
+    /// The saved highlights of each page, for Laterwise's Safari extension to draw when the
+    /// page is open again (Pro; Docs/highlights.md): it never opens the database, it reads
+    /// these files. Rewritten as highlights change, here or on another device.
+    private func feedHighlightIndex() {
+        guard highlightIndexFeed == nil else { return }
+        let pages = repository.highlightIndex()
+        highlightIndexFeed = Task { [weak self] in
+            do {
+                for try await index in pages {
+                    guard let self else { return }
+                    self.highlightIndex = index
+                    self.writeHighlightIndex()
+                }
+            } catch {
+                // The observation ended; the files stay as last written.
+            }
+        }
+    }
+
+    private func writeHighlightIndex() {
+        if pro.isPro {
+            try? HighlightIndex.write(highlightIndex)
+        } else {
+            HighlightIndex.clear()
+        }
+    }
+
+    /// An item moved to the Trash or marked Done, here or on another device, takes its
+    /// reminders with it at once; restored or not done, it gets them back.
+    private func watchFinishedItems() {
+        guard reminderWatch == nil else { return }
+        let finished = repository.finishedReminderTargets()
+        reminderWatch = Task { [weak self] in
+            var last: Set<String>?
+            do {
+                for try await ids in finished {
+                    let before = last
+                    last = ids
+                    // The first value is how things were at launch, already planned for.
+                    guard let before, ids != before else { continue }
+                    await UserNotificationScheduler.removeDelivered(for: ids.subtracting(before))
+                    await self?.rescheduleMoments()
+                }
+            } catch {
+                // The observation ended; reminders are planned again after the next save.
+            }
+        }
+    }
+
     /// Back in the foreground: new screenshots (once a rescue has run), new captures.
     func becameActive() async {
+        #if DEBUG && canImport(os)
+        DebugTiming.event("Laterwise came to the front")
+        #endif
+        ReviewPrompt.noteActiveDay()
+        // Back from another app: what was shared there while Laterwise was suspended is
+        // what the person came to see, so it's taken in and read first, not after
+        // Photos' new screenshots and the rest below (which join the same pass).
+        let shared: Task<Void, Never>? = hasLaunched ? Task { await self.processInbox() } : nil
         // A subscription can lapse while the app runs; StoreKit sends no update for that.
         await pro.refresh()
         guard startupError == nil else { return }
         await requeueForModelIfReady()
         await rescue?.importNew()
+        await finishPastShowsAndTrips()
+        // Smart groups whose items were all taken out or trashed leave the lists.
+        _ = try? await services.groups.retireEmptySmartGroups()
         await processInbox()
+        // Watched products' pages are read after the new saves', not in their way.
+        await shared?.value
+        await checkProductPrices()
+    }
+
+    /// Pro, Price Watch: watched products due for a check (daily or weekly, set on the
+    /// product or its group) are read a few at a time while Laterwise runs, when it
+    /// comes to the front and every few hours while it's open, and a drop is
+    /// announced. Those Laterwise can't read itself are reminded of instead.
+    private func checkProductPrices() async {
+        guard startupError == nil else { return }
+        guard pro.isPro else {
+            await UserNotificationScheduler.replacePriceCheckReminders(with: [])
+            return
+        }
+        if let ids = try? await repository.productIDsDueForPriceCheck(limit: 10), !ids.isEmpty {
+            for (id, outcome) in await priceChecker.check(ids) {
+                await announcePrice(of: id, outcome)
+            }
+            // Items whose pages were read again in place of others' are understood again.
+            await processInbox()
+        }
+        await schedulePriceCheckReminders()
+    }
+
+    /// Reminders to look at watched products whose prices Laterwise can't read: a
+    /// shop that shows them only once signed in, a link only the shop's app opens.
+    private func schedulePriceCheckReminders() async {
+        let reminders = (try? await repository.priceCheckReminders()) ?? []
+        await UserNotificationScheduler.replacePriceCheckReminders(with: reminders.map { reminder in
+            let product = reminder.product
+            return MomentCandidate(
+                targetID: product.id, fireDate: reminder.at, reason: .priceCheck,
+                title: String(localized: "Time to Check the Price"),
+                body: product.opensOnlyInApp
+                    ? String(localized: "\(product.title): its price shows only in the shop's app.")
+                    : String(localized: "\(product.title): the shop shows its price once you sign in. Open its page in Laterwise.")
+            )
+        })
+    }
+
+    /// A price that reached its target is announced to everyone; a drop, to Pro.
+    func announcePrice(of id: String, _ outcome: PriceCheckOutcome) async {
+        guard let item = try? await repository.item(id: id),
+              let alert = PriceAlert.notice(for: outcome, target: item.targetPrice, includesDrops: pro.isPro)
+        else { return }
+        let currency = item.typedFields?.product?.currency
+        let title = item.card.title
+        switch alert {
+        case .reachedTarget(let price, let target):
+            await UserNotificationScheduler.notifyPriceDrop(
+                itemID: id,
+                title: String(localized: "Under your target: \(title)"),
+                body: String(localized: "Now \(ItemRecord.money(price, currency: currency)), your target is \(ItemRecord.money(target, currency: currency)).")
+            )
+        case .dropped(let from, let to):
+            await UserNotificationScheduler.notifyPriceDrop(
+                itemID: id,
+                title: String(localized: "Price drop: \(title)"),
+                body: String(localized: "Now \(ItemRecord.money(to, currency: currency)), was \(ItemRecord.money(from, currency: currency)).")
+            )
+        }
+    }
+
+    /// Shows and trips that ended move to Done the morning after (Docs/save_types.md),
+    /// with Undo.
+    private func finishPastShowsAndTrips() async {
+        guard let finished = try? await repository.finishPastShowsAndTrips(), !finished.isEmpty else { return }
+        announceFinishedShowsAndTrips(finished)
     }
 
     /// Items understood without the model (or with an older prompt), and Briefs written
@@ -254,8 +463,19 @@ final class AppModel {
     /// Ingests new captures, then runs enrichment. Coalesces overlapping calls.
     func processInbox() async {
         guard startupError == nil else { return }
+        await pipeline.setComparesProductsAutomatically(pro.isPro)
+        await pipeline.setPriceObserver { [weak self] id, outcome in
+            await self?.announcePrice(of: id, outcome)
+        }
+        await pipeline.setPageRenderer { url in await WebPagePriceReader.read(url) }
+        // New saves appear in the Inbox at once, even while enrichment is busy with
+        // earlier ones (a slow page, image analysis, a model download).
+        await ingestNow()
         guard !isProcessing else {
             needsAnotherPass = true
+            // The pass may be busy with something long (a model's download, a picture's
+            // analysis): new saves are read beside it, not after it.
+            readNewSaves()
             return
         }
         isProcessing = true
@@ -275,9 +495,94 @@ final class AppModel {
         repeat {
             needsAnotherPass = false
             // Each stage runs even if the one before it failed.
+            await ingestNow()
+            // A full batch means more is waiting (e.g. a screenshot rescue): go round again,
+            // unless the device is hot or in Low Power Mode, when a few jobs at a time will do.
+            let budget = PowerBudget.current
+            #if DEBUG && canImport(os)
+            let passStarted = ContinuousClock.now
+            #endif
+            if budget.batchSize > 0, await pipeline.drain(limit: budget.batchSize) == budget.batchSize, budget == .full {
+                needsAnotherPass = true
+            }
+            #if DEBUG && canImport(os)
+            DebugTiming.log("pass jobs", nil, since: passStarted)
+            let groupsStarted = ContinuousClock.now
+            #endif
+            // Suggested groups and Briefs follow the items they're built from. Not while the
+            // device is critically hot; no model-written Briefs while it's warm or saving power.
+            if budget != .paused {
+                await pipeline.maintainGroups(writesBriefs: pro.isPro && budget == .full)
+            }
+            #if DEBUG && canImport(os)
+            DebugTiming.log("pass groups", nil, since: groupsStarted)
+            #endif
+            // The same product saved from another shop: saved all the same, as every save
+            // is; comparing them is Pro, offered now and then, not at every match.
+            let found = await pipeline.takeFoundComparisons()
+            if !pro.isPro, Self.offersComparison(for: found) {
+                navigator.offer(.groupPrices)
+            }
+            await rescheduleMoments()
+        } while needsAnotherPass
+    }
+
+    /// Whether a newly found comparison is worth the paywall: once for each comparison
+    /// group, and not more than once a week. The group's own page offers Pro every time.
+    static func offersComparison(for groups: Set<String>, now: Date = Date(), defaults: UserDefaults = .standard) -> Bool {
+        let offeredKey = "offer.comparison.groups", lastKey = "offer.comparison.lastAt"
+        let offered = Set(defaults.stringArray(forKey: offeredKey) ?? [])
+        let new = groups.subtracting(offered)
+        guard !new.isEmpty else { return false }
+        // Each group's first time is spent, shown or not: it doesn't come back later.
+        defaults.set(Array(offered.union(new).suffix(500)), forKey: offeredKey)
+        let last = defaults.double(forKey: lastKey)
+        guard last == 0 || now.timeIntervalSinceReferenceDate - last >= 7 * 24 * 3600 else { return false }
+        defaults.set(now.timeIntervalSinceReferenceDate, forKey: lastKey)
+        return true
+    }
+
+    /// New saves' pages read now, beside the pass that's running: one lane at a time,
+    /// none while the device is critically hot. What follows a save's read (its
+    /// understanding, its vector) waits for the pass, folded into it already.
+    private func readNewSaves() {
+        let budget = PowerBudget.current
+        guard newSavesLane == nil, budget.batchSize > 0 else { return }
+        newSavesLane = Task {
+            await self.pipeline.readNewSaves(limit: budget.batchSize)
+            self.newSavesLane = nil
+        }
+    }
+
+    /// Moves committed captures into the library. Quick, and kept apart from enrichment
+    /// so a save never waits behind it. Coalesces overlapping calls.
+    private func ingestNow() async {
+        guard !isIngesting else {
+            needsAnotherIngest = true
+            return
+        }
+        isIngesting = true
+        defer { isIngesting = false }
+        repeat {
+            needsAnotherIngest = false
             do {
-                let report = try await ingestor.ingestPendingReportingFailures()
+                // Pro keeps any number of a page's highlights together (Docs/highlights.md).
+                let report = try await ingestor.ingestPendingReportingFailures(keepsAllHighlights: pro.isPro)
                 lastError = report.lastFailure?.localizedDescription
+                // Saved again, or a highlight added to its page (or kept apart, at Free's
+                // limit): said so, at the top of the window.
+                AlreadySavedNotice.shared.announce(report.notices)
+                // A page's highlights saved on two devices before either had the other's
+                // item: together in one, as on every device.
+                _ = try? await repository.mergeItemsOfSamePage()
+                // What's saved, for the share sheet to say "Already in Laterwise" next time.
+                if let saved = try? await repository.savedLinkDates() {
+                    try? SavedLinks.write(saved)
+                }
+                // And how many highlights each page has, for it to say where one goes.
+                if let counts = try? await repository.highlightCountsByLink() {
+                    try? SavedHighlights.write(counts)
+                }
             } catch {
                 lastError = error.localizedDescription
             }
@@ -285,19 +590,7 @@ final class AppModel {
             let waiting = ingestor.waitingCount()
             CaptureStatus.shared.stuckCount = waiting
             CaptureStatus.shared.reason = waiting > 0 ? lastError : nil
-            // A full batch means more is waiting (e.g. a screenshot rescue): go round again,
-            // unless the device is hot or in Low Power Mode, when a few jobs at a time will do.
-            let budget = PowerBudget.current
-            if budget.batchSize > 0, await pipeline.drain(limit: budget.batchSize) == budget.batchSize, budget == .full {
-                needsAnotherPass = true
-            }
-            // Suggested groups and Briefs follow the items they're built from. Not while the
-            // device is critically hot; no model-written Briefs while it's warm or saving power.
-            if budget != .paused {
-                await pipeline.maintainGroups(writesBriefs: pro.isPro && budget == .full)
-            }
-            await rescheduleMoments()
-        } while needsAnotherPass
+        } while needsAnotherIngest
     }
 
     /// Runs the pipeline again when the next postponed job is due, while the app runs

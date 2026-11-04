@@ -22,7 +22,7 @@ struct SharedContentTests {
         #expect(content.text == nil)
     }
 
-    @Test(arguments: ["Best ramen: https://example.com", "ftp://example.com/file", "https://", "just words"])
+    @Test(arguments: ["ftp://example.com/file", "https://", "just words"])
     func otherTextStaysText(text: String) {
         var content = SharedContent(text: text)
         content.promoteLinkText()
@@ -30,11 +30,76 @@ struct SharedContentTests {
         #expect(content.text == text)
     }
 
+    @Test func aLinkInAShortTextIsTheLink() {
+        var content = SharedContent(text: "Best ramen: https://example.com/ramen.")
+        content.promoteLinkText()
+        #expect(content.url == URL(string: "https://example.com/ramen"))
+        #expect(content.text == "Best ramen: https://example.com/ramen.")
+        // An ordinary sentence: the page's own title is better.
+        #expect(content.title == nil)
+    }
+
+    @Test func shoppingAppSharesAreTheirLinkAndName() {
+        var taobao = SharedContent(text: "【淘宝】假一赔四 https://e.tb.cn/h.j146NQmaKjp4in7?tk=hivCTugojyy CA381 「【教育优惠】Apple/苹果 MacBook Air")
+        taobao.promoteLinkText()
+        #expect(taobao.url == URL(string: "https://e.tb.cn/h.j146NQmaKjp4in7?tk=hivCTugojyy"))
+        #expect(taobao.title == "【教育优惠】Apple/苹果 MacBook Air")
+        #expect(taobao.sourceApp == "淘宝")
+
+        var jd = SharedContent(text: "【京东】https://3.cn/37LSEk-6?jkl=@R68mA3wP0K@ MF8335 「普利司通防爆轮胎 225/45R17」")
+        jd.promoteLinkText()
+        #expect(jd.url == URL(string: "https://3.cn/37LSEk-6?jkl=@R68mA3wP0K@"))
+        #expect(jd.title == "普利司通防爆轮胎 225/45R17")
+
+        var xiaohongshu = SharedContent(text: "秋天最好看的咖啡馆 http://xhslink.com/a/AbC123，复制本条信息，打开【小红书】App查看精彩内容！")
+        xiaohongshu.promoteLinkText()
+        #expect(xiaohongshu.url == URL(string: "http://xhslink.com/a/AbC123"))
+        #expect(xiaohongshu.title == "秋天最好看的咖啡馆")
+
+        var pinduoduo = SharedContent(text: "https://mobile.yangkeduo.com/goods1.html?ps=gVee5uRS1v")
+        pinduoduo.promoteLinkText()
+        #expect(pinduoduo.url?.host() == "mobile.yangkeduo.com")
+        #expect(pinduoduo.text == nil)
+    }
+
+    @Test func aLongNoteMentioningALinkStaysANote() {
+        let note = String(repeating: "Notes from the meeting. ", count: 40) + "https://example.com"
+        var content = SharedContent(text: note)
+        content.promoteLinkText()
+        #expect(content.url == nil)
+    }
+
     @Test func aKnownURLIsKept() {
         var content = SharedContent(url: URL(string: "https://a.example"), text: "https://b.example")
         content.promoteLinkText()
         #expect(content.url == URL(string: "https://a.example"))
         #expect(content.text == "https://b.example")
+    }
+
+    /// Amazon's phone page shared from Safari is titled "Amazon.com": the product's name,
+    /// as the page shows it, is the title; a page's own title stays.
+    @Test func aShopPageTitledWithTheShopsNameIsTitledByItsProduct() {
+        let name = "Apple AirPods Pro 2 Wireless Earbuds, Active Noise Cancellation"
+        var amazon = SharedContent()
+        amazon.apply(PageCapture(dictionary: [
+            "url": "https://www.amazon.com/dp/B0D1XD1ZV3", "title": "Amazon.com", "meta": ["laterwise:name": name],
+        ]))
+        #expect(amazon.title == name)
+        #expect(amazon.page?.meta?["laterwise:name"] == name)
+
+        var titled = SharedContent()
+        titled.apply(PageCapture(dictionary: [
+            "url": "https://www.amazon.com/dp/B0D1XD1ZV3", "title": "Amazon.com: Apple AirPods Pro 2", "meta": ["laterwise:name": name],
+        ]))
+        #expect(titled.title == "Amazon.com: Apple AirPods Pro 2")
+
+        // Taobao's phone page: "商品详情".
+        var taobao = SharedContent()
+        taobao.apply(PageCapture(dictionary: [
+            "url": "https://pages-g.m.taobao.com/wow/z/app/detail-next/item/index?id=1081555706947", "title": "商品详情",
+            "meta": ["laterwise:name": "Apple/苹果 iPhone 17 Pro Max 256GB"],
+        ]))
+        #expect(taobao.title == "Apple/苹果 iPhone 17 Pro Max 256GB")
     }
 
     @Test func textSelectedOnAPageBecomesAQuote() {

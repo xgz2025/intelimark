@@ -42,7 +42,7 @@ public protocol PageFetcher: Sendable {
     func fetch(_ url: URL) async throws -> FetchedResource
 }
 
-/// Fetches the saved URL directly — the only page Nextmark ever requests
+/// Fetches the saved URL directly — the only page Laterwise ever requests
 /// (Docs/architecture.md §12). Ephemeral session: no cookies, no cache.
 public struct URLSessionPageFetcher: PageFetcher {
     static let maxHTMLBytes = 3_000_000
@@ -56,7 +56,7 @@ public struct URLSessionPageFetcher: PageFetcher {
         configuration.timeoutIntervalForResource = 60
         configuration.httpAdditionalHeaders = [
             "Accept": "text/html,application/xhtml+xml,application/pdf;q=0.9,image/*;q=0.8,*/*;q=0.5",
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15 Nextmark/0.1",
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15 Laterwise/1.0",
         ]
         session = URLSession(configuration: configuration)
     }
@@ -81,10 +81,20 @@ public struct URLSessionPageFetcher: PageFetcher {
     }
 
     public func fetch(_ url: URL) async throws -> FetchedResource {
+        // App Transport Security allows only https; sites shared as http:// (Xiaohongshu's
+        // links) serve it too.
+        var url = url
+        if url.scheme == "http", var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            components.scheme = "https"
+            url = components.url ?? url
+        }
         let (bytes, response) = try await session.bytes(from: url)
         let http = response as? HTTPURLResponse
         let mimeType = response.mimeType?.lowercased()
-        let isDocument = mimeType == "application/pdf" || mimeType?.hasPrefix("image/") == true
+        // A ticket's or a paper's PDF is often served as any file ("binary/octet-stream"):
+        // by its name, it's a document, not a page to cut short.
+        let isDocument = mimeType?.contains("pdf") == true || mimeType?.hasPrefix("image/") == true
+            || url.path().lowercased().hasSuffix(".pdf")
         let limit = isDocument ? Self.maxDocumentBytes : Self.maxHTMLBytes
 
         var data = Data()

@@ -40,12 +40,9 @@ public struct UserNotificationScheduler: MomentScheduling {
 
     public func replaceMoments(with plan: [MomentCandidate]) async {
         let center = UNUserNotificationCenter.current()
-        if !plan.isEmpty, await center.notificationSettings().authorizationStatus == .notDetermined {
-            // Not awaited: an unanswered prompt (the user left the app) would otherwise
-            // hold up everything waiting on this, saves included. Requests added now
-            // are delivered once allowed.
-            Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) }
-        }
+        // Permission is asked where it's clear why (onboarding, Settings), never from
+        // here: a prompt out of nowhere after a save gets declined. Requests added
+        // before it's given are delivered once allowed.
         let scheduled = await center.pendingNotificationRequests()
             .map(\.identifier)
             .filter { $0.hasPrefix(Self.momentPrefix) }
@@ -77,6 +74,47 @@ public struct UserNotificationScheduler: MomentScheduling {
             .filter { $0.identifier.hasPrefix(Self.snoozePrefix) }
             .compactMap { ($0.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() }
         return delivered + snoozed
+    }
+
+    /// Says at once that a saved product got cheaper; opening it shows the item.
+    public static func notifyPriceDrop(itemID: String, title: String, body: String) async {
+        let moment = MomentCandidate(targetID: itemID, targetKind: .item, fireDate: Date(), reason: .priceDrop, title: title, body: body)
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.categoryIdentifier = categoryID(.item)
+        content.threadIdentifier = MomentCandidate.Reason.priceDrop.rawValue
+        content.userInfo = MomentResponse.userInfo(for: moment)
+        let request = UNNotificationRequest(identifier: "pricedrop.\(itemID)", content: content, trigger: nil)
+        try? await UNUserNotificationCenter.current().add(request)
+    }
+
+    /// Takes the notifications already shown for these items or actions out of
+    /// Notification Center (moved to the Trash): what's still to ring goes when the
+    /// Moments are planned again.
+    public static func removeDelivered(for ids: Set<String>) async {
+        guard !ids.isEmpty else { return }
+        let center = UNUserNotificationCenter.current()
+        let shown = await center.deliveredNotifications()
+            .filter { ($0.request.content.userInfo["targetID"] as? String).map(ids.contains) == true }
+            .map(\.request.identifier)
+        center.removeDeliveredNotifications(withIdentifiers: shown)
+    }
+
+    static let priceCheckPrefix = "pricecheck."
+
+    /// Reminders to look at watched products' prices Laterwise can't read itself (Pro):
+    /// these, replacing those scheduled before. None takes them all away.
+    public static func replacePriceCheckReminders(with reminders: [MomentCandidate]) async {
+        let center = UNUserNotificationCenter.current()
+        let scheduled = await center.pendingNotificationRequests()
+            .map(\.identifier)
+            .filter { $0.hasPrefix(Self.priceCheckPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: scheduled)
+        for reminder in reminders {
+            try? await center.add(request(for: reminder, identifier: Self.priceCheckPrefix + reminder.targetID))
+        }
     }
 
     static func categoryID(_ kind: MomentCandidate.TargetKind) -> String {

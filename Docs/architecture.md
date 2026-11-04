@@ -1,4 +1,4 @@
-# Nextmark — Architecture
+# Laterwise — Architecture
 
 Requirement IDs (C1, U2, M3…)
 refer to `prd.md`.
@@ -130,7 +130,10 @@ Writing `envelope.json` last (atomic rename) makes the operation
 crash-safe: the ingestor ignores directories without it and garbage-collects
 them after 24 h. The extension posts a Darwin notification so a running app
 ingests immediately; otherwise ingestion happens on the next launch,
-foreground, or background task.
+foreground, or background task. iOS suspends the app while another is in front,
+so what's shared from that app waits for Laterwise to come back; it's then taken
+in and read first, before the rest of coming back (new screenshots from Photos, Price
+Watch's checks).
 
 ### 3.2 Surfaces → envelope
 
@@ -138,9 +141,9 @@ foreground, or background task.
 |---|---|---|
 | Share extension (iOS/macOS) | `NSExtensionActivationRule` predicate for URL, image, text, PDF, file; `NSItemProvider.loadFileRepresentation` to copy files into the payload. | SwiftUI UI hosted in `UIHostingController` / `NSHostingController`. Group picker reads a small `groups.json` snapshot the app writes into the App Group (no DB access from the extension). |
 | Safari via share sheet | `NSExtensionJavaScriptPreprocessingFile`: `run()` returns the URL, title, `getSelection()` with prefix/suffix, `lang`, `<script type="application/ld+json">` blobs, and a readable excerpt. | Safari only. Other browsers only provide a URL, and enrichment fetches the page later. |
-| Safari Web Extension | Content script for selection UI and highlight re-render; `browser.runtime.sendNativeMessage` → `SafariWebExtensionHandler` writes the envelope. A `contextMenus` item gives a top-level right-click entry on Mac. | The highlight list for a page is read from a per-domain JSON index the app writes into the App Group. |
+| Safari Web Extension | Content script for selection UI and highlight re-render; `browser.runtime.sendNativeMessage` → `SafariWebExtensionHandler` writes the envelope. A `contextMenus` item gives a top-level right-click entry on Mac. With Pro, the content script draws the highlights saved on its page, each in its colour, from a per-site file the app keeps in the App Group (`HighlightIndex`), and shows a bar of colours under a selection that saves it as a highlight in the one chosen (Docs/highlights.md). A tab open before the extension was updated, or allowed on its site, has no content script answering: the button (or menu item) runs `content.js` there (`scripting`, allowed by the click) and asks again, so its selection still comes along. A site that changes pages without loading them (dev.to) may leave the head as its first page had it: when the address has changed and the head hasn't, its canonical link, tags and head JSON-LD aren't sent. Safari on iPhone and iPad shares selected text (its menu's *Share…*) as words alone, with no link: the content script notes each settled selection with its page (never in a private window) and the handler keeps only the latest in the App Group (`RecentSelection`, 30 minutes); the share sheet joins words that match it to the page, as a highlight that opens at its place. On the Mac, Safari's own Share shares a selection as words alone (right-click › Share) and a page as its link alone (the Share button): the share sheet makes either a highlight from the noted selection, the page's only while its words are still selected (the content script notes a deselection, and a page loaded again, as `clearedAt`; the words shared alone still find theirs). Safari on iPad may also share a whole page as words alone (its share script ran in another page, or not in time on a big shop's): the content script notes the top page on screen as it's shown, its link, title and description (never in a private window), the handler keeps only the latest (`RecentPage`, an hour), and the share sheet saves its link when the shared words are that title or description (a dozen letters at least; nothing shared isn't enough). | The highlight list for a page is read from a per-domain JSON index the app writes into the App Group. |
 | macOS Services | `NSServices` entry in Info.plist (`NSSendTypes: public.utf8-plain-text, public.url`; `NSSendFileTypes: public.content` for files in Finder), handled by `NSApp.servicesProvider`. Text arriving with a page URL is stored as a highlight (text-fragment anchor). | Launches the app if needed. A small HUD confirms the save; nothing takes focus. |
-| Mac quick capture | `MenuBarExtra` (Quick Capture…, Save Clipboard, Capture Screenshot…) and a global hotkey (⌥⌘S, can be turned off in Settings) via Carbon `RegisterEventHotKey`, which is sandbox-safe and needs no Accessibility permission. The hotkey opens a floating, non-activating panel that reuses the share sheet's `CaptureSheet` (intent chips, note) with a source picker: the **clipboard** (text, links, copied files and images) or a **screenshot** of the display under the pointer via `SCScreenshotManager`, with Nextmark's own windows excluded. Links, files and images can also be dropped on the panel. | Screen Recording permission is requested only when the user first takes a screenshot. Still to come: the frontmost Safari tab (asked from the Safari Web Extension over native messaging; Apple Events to Safari would need a temporary-exception entitlement that App Review resists) and drops onto the menu-bar icon or the Dock. |
+| Mac quick capture | `MenuBarExtra` (Quick Capture…, Save Clipboard, Capture Screenshot…) and a global hotkey (⌥⌘S, can be turned off in Settings) via Carbon `RegisterEventHotKey`, which is sandbox-safe and needs no Accessibility permission. The hotkey opens a floating, non-activating panel that reuses the share sheet's `CaptureSheet` (intent chips, note) with a source picker: the **clipboard** (text, links, copied files and images) or a **screenshot** of the display under the pointer via `SCScreenshotManager`, with Laterwise's own windows excluded. Links, files and images can also be dropped on the panel. | Screen Recording permission is requested only when the user first takes a screenshot. Still to come: the frontmost Safari tab (asked from the Safari Web Extension over native messaging; Apple Events to Safari would need a temporary-exception entitlement that App Review resists) and drops onto the menu-bar icon or the Dock. |
 | Mail (Mac) | Dropping a message from Mail yields a `message://%3CMessage-ID%3E` URL plus a `.eml` file promise. | Reopens the exact message. |
 | App Intents | `SaveItemIntent(url:text:file:intent:)`, `SaveClipboardIntent`, `SaveLatestScreenshotIntent`; a Control Center `ControlWidgetButton`. | Same envelope path, so behaviour is identical everywhere. |
 | Screenshot Rescue | `PHAsset` fetch from `.smartAlbumScreenshots`, newest first; bulk import runs as a `BGContinuedProcessingTask` (iOS 26) with system progress UI. Stores `PHAsset.localIdentifier` (`item.sourceAssetID`, never synced) to dedupe and to offer "Clean Up Photos" later. Screenshots from the last 7 days land in the Inbox; older ones go straight to the library and the Screenshots screen, sorted by kind as they're understood. New screenshots are imported on each foreground once a rescue has run. | `ScreenshotImporter` writes items directly (no envelope), in batches of 50, each followed by an enrichment pass. |
@@ -199,9 +202,9 @@ erDiagram
 - **Source facts:** `sourceTitle`, `text`, `anchor`, `pageContextJSON`
 - **Derived** (AI and extractors, each with `derivedVersion`): `aiTitle`, `summary`, `imageDescription`, `ocrText`, `kindGuess`, `entitiesJSON`, `typedFieldsJSON` (product/place/event/recipe…), `datesJSON`, `placesJSON`, `suggestedIntent`, `language`
 - **User layer:** `userTitle`, `note`, `intent`, `status` (`inbox · active · done · faded · trashed`), `pinned`, `editedFields` (bitset), `lastOpenedAt`
-- **Trash:** a trashed item stays restorable for 30 days (counted from its last change), then is deleted at launch; "Delete Permanently" and "Empty Trash" do it at once. Deleting removes the row (attachments, memberships, actions and vectors cascade), its jobs and its files, and syncs as a deletion. A Photos screenshot deleted this way goes into the local `ignoredAsset` table so Screenshot Rescue doesn't import it again.
+- **Trash:** a trashed item stays restorable for 30 days (counted from its last change), then is deleted at launch; "Delete Permanently" and "Empty Trash" do it at once. Deleting removes the row (attachments, memberships, actions and vectors cascade), its jobs and its files, and syncs as a deletion. A Photos screenshot deleted this way goes into the local `ignoredAsset` table so Screenshot Rescue doesn't import it again. An item moved to the Trash, on any device, takes its reminders with it at once (its date's and its actions'), as does an item marked Done (its date's and the reminders set for it; its other actions are still to do): the app watches for both, plans its notifications again and clears those already shown; restored or marked not done, it gets them back. Free's one reminder counts only one that still rings.
 
-**Highlight**: `itemID`, `anchor`, `quote`, `color`, `note`
+**Highlight** (synced): `itemID`, `anchor`, `quote`, `color`, `note`, `createdAt`. A page's highlights are kept together on its item; Free keeps 3 per page, Pro any number (Docs/highlights.md). `Item.resurfacedAt` brings an item given a highlight, or saved again, to the top of Later.
 
 **Attachment**: `itemID`, `role` (`original · thumbnail · archive`), `uti`, `byteSize`, `localPath`, `syncPolicy` (`always · ifEnabled · never`)
 
@@ -271,7 +274,7 @@ erDiagram
   - Sign-in, a switch of account, or a zone that was deleted or reset
     (encrypted data reset) clears the server state we keep. The whole
     library is then sent again.
-  - If the user deletes Nextmark's iCloud data in Settings (`purged`),
+  - If the user deletes Laterwise's iCloud data in Settings (`purged`),
     sync turns off until they turn it back on.
 - **Failures never loop and never lose data.**
   - Network loss, rate limits and a busy service are left to `CKSyncEngine`,
@@ -321,7 +324,13 @@ enum Stage: Int, CaseIterable { case extract, prefilter, understand, digest, emb
 ```
 
 - Persisted in SQLite; a single `actor PipelineRunner` drains it with
-  bounded concurrency (2 for extraction, 1 for the model).
+  bounded concurrency (2 for extraction, 1 for the model). Two extracts claimed in a
+  row run side by side; grouping a product with similar ones stays one at a time, so
+  two never make a group each. Shop pages are read in the hidden browser two at a time
+  (one in Low Power Mode or when the device is hot). A save that arrives while a pass
+  is busy (an embedding waiting for its model's download, a picture's analysis, group
+  upkeep) is read at once beside it (`readNewSaves`: extract jobs only); what follows
+  its read waits for the pass.
 - Runs when: the app is in the foreground; `BGProcessingTask` (overnight,
   charging); `BGAppRefreshTask` (small batches); during
   `BGContinuedProcessingTask` for bulk imports. On the Mac it runs whenever
@@ -371,8 +380,9 @@ Embed stage rules:
   from the text's dominant language. Each vector is stored with its model ID
   (`identifier#revision`) and is only compared with vectors from the same model, so
   semantic search works within a script; full-text search covers the rest.
-- Model assets download on demand. Until they arrive, Embed jobs back off and
-  retry; text in an unsupported script is skipped (no retry). At launch, items
+- Model assets download on demand, in the background: an Embed job never waits for
+  the download (on a slow network it would hold the queue for minutes), it fails at
+  once and, until the assets arrive, Embed jobs back off and retry; text in an unsupported script is skipped (no retry). At launch, items
   without a vector, or with one from a model an OS update replaced, are queued again.
 - Vectors are local only (`embedding` table, never synced) and are recomputed
   whenever Understand runs again.
@@ -498,7 +508,8 @@ texts look similar. Thresholds below are starting values, tuned on the eval set.
   becomes a **suggested group** named by `TopicNamer` (the keyword or title
   word most members share), later renamed by its Brief. At most 3 per pass.
   Dismissed suggestions keep their member set; a cluster overlapping one by
-  Jaccard ≥ 0.6 isn't proposed again.
+  Jaccard ≥ 0.6 isn't proposed again. The Suggestions screen shows each as a
+  card with its newest saves (`suggestionPreviews`) and Keep or Dismiss on it.
 - **Stability:** memberships the user creates or confirms are locked; one the
   user removes stays as `excluded`, so the AI never re-adds it. Accepted groups
   are never split or renamed automatically (`userTitle` always wins).
@@ -552,7 +563,7 @@ flowchart LR
   notifications per app; the planner keeps the nearest 40 and recomputes as
   they fire. Moment notifications have stable identifiers (`moment.<reason>.<id>`),
   so a reschedule replaces rather than duplicates them; snoozed ones are kept.
-- **Answers:** Open (goes to the item, group, Next Actions or the review),
+- **Answers:** Open (goes to the item, group, Next Actions or the review; an action's reminder opens the item or group it's for, and Next Actions when it's for neither or its item is in the Trash),
   Mark as Done (action, item or group), Remind Me Tomorrow (9:00 the next day)
   and Not Interested; swiping a notification away counts as dismissed. Each
   answer is written to the local `notificationLedger`.
@@ -681,6 +692,8 @@ Third-party dependencies: **GRDB** only. Everything else is first-party.
 
 - SwiftUI with `@Observable` view models per screen; data flows from GRDB
   `ValueObservation` into `AsyncSequence`s.
+- The list people see as **Later** (with Done) is the Inbox in code: `InboxView`,
+  `ItemStatus.inbox`, and the App Group's `Inbox/` of capture envelopes keep their names.
 - Navigation: `NavigationSplitView` on iPad and Mac (sidebar: Inbox, Next
   Actions, Groups, Plans, Kinds, Faded); `TabView` with a search tab on
   iPhone.
@@ -688,6 +701,15 @@ Third-party dependencies: **GRDB** only. Everything else is first-party.
   control, Quick Look on attachments, drag items out as URLs/files.
 - Item detail renders by kind (link card, image with description and OCR
   toggle, PDF page with highlight, product card…).
+- Any size, any shape: iPhone, iPad, Mac windows and iPhone Duo, folded and open,
+  resized live. Layout follows the space the view has (size classes,
+  `GridItem(.adaptive)` columns), never the device: no `UIScreen.main`, no
+  `userInterfaceIdiom` or orientation checks, and a `.regular` width isn't taken to
+  mean iPad. The split view shows its sidebar wherever the width allows (an open
+  iPhone Duo) and collapses to a stack where it doesn't. Every orientation is
+  supported on iPhone as on iPad. Built with the iOS 27.1 SDK (Xcode 27.1), the app
+  fills iPhone Duo's inner display edge to edge with its bars below the status bar;
+  check new screens in the iPhone Duo simulator in every pose.
 
 ---
 

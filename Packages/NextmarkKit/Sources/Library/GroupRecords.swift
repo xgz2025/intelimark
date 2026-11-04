@@ -33,6 +33,8 @@ public struct GroupRecord: Codable, Sendable, Identifiable, Hashable, FetchableR
     public var briefUpdatedAt: Date?
     public var status: GroupStatus
     public var outcome: String?
+    /// How often its products' prices are checked (Pro), for those without their own.
+    public var priceWatch: PriceWatch?
     public var createdAt: Date
     public var updatedAt: Date
 
@@ -60,6 +62,7 @@ public struct GroupRecord: Codable, Sendable, Identifiable, Hashable, FetchableR
         briefUpdatedAt = nil
         status = .active
         outcome = nil
+        priceWatch = nil
         createdAt = now
         updatedAt = now
     }
@@ -115,6 +118,9 @@ public struct ActionRecord: Codable, Sendable, Identifiable, Hashable, Fetchable
     public var reminderID: String?
     public var createdAt: Date
     public var completedAt: Date?
+    /// When it rings, for a reminder the person set for a time (`ReadReminder`): then,
+    /// rather than the morning of its due day.
+    public var remindAt: Date?
 
     public init(
         id: String = ULID().rawValue,
@@ -124,6 +130,7 @@ public struct ActionRecord: Codable, Sendable, Identifiable, Hashable, Fetchable
         groupID: String? = nil,
         status: ActionStatus = .open,
         origin: ActionOrigin = .user,
+        remindAt: Date? = nil,
         now: Date = Date()
     ) {
         self.id = id
@@ -131,6 +138,7 @@ public struct ActionRecord: Codable, Sendable, Identifiable, Hashable, Fetchable
         self.groupID = groupID
         self.title = title
         self.dueAt = dueAt
+        self.remindAt = remindAt
         self.status = status
         self.origin = origin
         reminderID = nil

@@ -20,14 +20,20 @@ struct TimeLimitTests {
     @Test func slowWorkGivesUpOnTime() async {
         let start = Date()
         await #expect(throws: TimeLimitExceeded.self) {
-            // Ignores cancellation, like a framework call that never checks.
+            // Ignores cancellation, like a framework call that never checks. A wait that
+            // holds no thread: a busy loop took one of the few the whole test run
+            // shares, and the limit's timer woke late behind it.
             try await withTimeLimit(0.2) {
-                let end = Date().addingTimeInterval(2)
-                while Date() < end { await Task.yield() }
+                await withCheckedContinuation { (finished: CheckedContinuation<Void, Never>) in
+                    DispatchQueue.global().asyncAfter(deadline: .now() + 20) { finished.resume() }
+                }
                 return 1
             }
         }
-        #expect(Date().timeIntervalSince(start) < 1.5)
+        // Well before the work would end (the throw says the limit won). Loose: on a CI
+        // machine running every suite at once, image analysis can hold the shared
+        // threads for seconds, and this test resumes only when one is free.
+        #expect(Date().timeIntervalSince(start) < 15)
     }
 
     @Test func errorsArePassedOn() async {

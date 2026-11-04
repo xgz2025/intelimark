@@ -8,7 +8,9 @@
 //  Created by Gaoliang Luo.
 //
 
+import Foundation
 import GRDB
+import Model
 
 extension LibraryDatabase {
     /// Schema v1 follows Docs/architecture.md §4.2. Tables for later milestones
@@ -228,6 +230,83 @@ extension LibraryDatabase {
             // iCloud sync bookkeeping and change tracking (Docs/architecture.md §4.3).
             try SyncCatalog.createSchema(db)
         }
+
+        // Reminders chosen for one show or trip (Docs/save_types.md); NULL uses the defaults.
+        migrator.registerMigration("v2-reminders") { db in
+            try db.alter(table: "item") { t in
+                t.add(column: "reminders", .text)
+            }
+            // The change-tracking triggers list the item's columns: make them again.
+            try SyncCatalog.recreateTriggers(forTable: "item", in: db)
+        }
+
+        // The price a product is wanted at ("tell me when it's under ¥299").
+        migrator.registerMigration("v3-target-price") { db in
+            try db.alter(table: "item") { t in
+                t.add(column: "targetPrice", .double)
+            }
+            try SyncCatalog.recreateTriggers(forTable: "item", in: db)
+        }
+
+        // How often a product's price is checked, on the item or its group (Pro).
+        migrator.registerMigration("v4-price-watch") { db in
+            try db.alter(table: "item") { t in
+                t.add(column: "priceWatch", .text)
+            }
+            try db.alter(table: "itemGroup") { t in
+                t.add(column: "priceWatch", .text)
+            }
+            try SyncCatalog.recreateTriggers(forTable: "item", in: db)
+            try SyncCatalog.recreateTriggers(forTable: "itemGroup", in: db)
+        }
+
+        // A reminder set for a time ("Read it" tonight at 20:00).
+        migrator.registerMigration("v5-action-remind-at") { db in
+            try db.alter(table: "action") { t in
+                t.add(column: "remindAt", .datetime)
+            }
+            try SyncCatalog.recreateTriggers(forTable: "action", in: db)
+        }
+
+        // Several highlights per page (Docs/highlights.md): the highlight table syncs, each
+        // item saved with a highlight has it as its first, and an item can come back to
+        // the top of Later.
+        migrator.registerMigration("v6-highlights") { db in
+            try db.alter(table: "item") { t in
+                t.add(column: "resurfacedAt", .datetime)
+            }
+            try SyncCatalog.recreateTriggers(forTable: "item", in: db)
+            try SyncCatalog.recreateTriggers(forTable: "highlight", in: db)
+            try LibraryDatabase.backfillHighlights(db)
+        }
+
+        // Search finds an item by any of its highlights' words and notes.
+        migrator.registerMigration("v7-highlight-search") { db in
+            try db.create(virtualTable: "highlight_fts", using: FTS5()) { t in
+                t.synchronize(withTable: "highlight")
+                t.tokenizer = .unicode61()
+                t.column("quote")
+                t.column("note")
+            }
+        }
         return migrator
+    }
+
+    /// The highlight each item was saved with, under the item's own ID: the same row on
+    /// every device, sent so a device that joins later has it too. Ones there already stay.
+    static func backfillHighlights(_ db: Database) throws {
+        let decoder = JSONDecoder()
+        for row in try Row.fetchAll(db, sql: "SELECT id, anchor, createdAt FROM item WHERE anchor IS NOT NULL") {
+            let id: String = row["id"]
+            let stored: DatabaseValue = row["anchor"]
+            let created: DatabaseValue = row["createdAt"]
+            guard let json = Data.fromDatabaseValue(stored), let anchor = try? decoder.decode(SelectionAnchor.self, from: json),
+                  case .web(_, let quote) = anchor, !quote.exact.isEmpty
+            else { continue }
+            try db.execute(
+                sql: "INSERT OR IGNORE INTO highlight (id, itemID, anchor, quote, createdAt) VALUES (?, ?, ?, ?, ?)",
+                arguments: [id, id, stored, quote.exact, created]
+            )
+        }
     }
 }

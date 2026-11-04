@@ -40,23 +40,87 @@ public struct VisionImageAnalyzer: ImageAnalyzing {
     public init() {}
 
     public func analyze(imageAt url: URL) async throws -> ImageAnalysis {
-        var textRequest = RecognizeTextRequest()
-        textRequest.recognitionLevel = .accurate
-        textRequest.usesLanguageCorrection = true
-        let text = try await textRequest.perform(on: url)
+        let text = try await Self.recognizedText { try await $0.perform(on: url) }
         let labels = (try? await ClassifyImageRequest().perform(on: url)) ?? []
         let barcodes = (try? await DetectBarcodesRequest().perform(on: url)) ?? []
         return Self.analysis(text: text, labels: labels, barcodes: barcodes)
     }
 
     public func analyze(imageData data: Data) async throws -> ImageAnalysis {
-        var textRequest = RecognizeTextRequest()
-        textRequest.recognitionLevel = .accurate
-        textRequest.usesLanguageCorrection = true
-        let text = try await textRequest.perform(on: data)
+        let text = try await Self.recognizedText { try await $0.perform(on: data) }
         let labels = (try? await ClassifyImageRequest().perform(on: data)) ?? []
         let barcodes = (try? await DetectBarcodesRequest().perform(on: data)) ?? []
         return Self.analysis(text: text, labels: labels, barcodes: barcodes)
+    }
+
+    /// A picture's text, read in its own language: once in the person's languages, then,
+    /// when most of what was read is in another (a Chinese book on an English iPhone, a
+    /// German price tag), again with that language first. Vision reads a language best
+    /// first among those asked for, correcting its words as that language spells them.
+    public static func recognizedText(
+        _ perform: (RecognizeTextRequest) async throws -> [RecognizedTextObservation]
+    ) async throws -> [RecognizedTextObservation] {
+        let request = textRequest()
+        let observations = try await perform(request)
+        let text = observations.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+        guard let language = TextLanguage.dominant(in: text),
+              let lead = request.recognitionLanguages.first, !TextLanguage.isSame(lead, as: language)
+        else { return observations }
+        var again = textRequest(preferred: [language] + Locale.preferredLanguages)
+        // Not guessed again: it's known now.
+        again.automaticallyDetectsLanguage = false
+        guard let reread = try? await perform(again), !reread.isEmpty else { return observations }
+        return reread
+    }
+
+    /// A page of text (a book's, a price tag), read as well as this device can: by the
+    /// document reader, which knows 26 languages and a page's layout, and by the text
+    /// reader in the page's own language; the reading surer of more of its words is kept.
+    public static func pageText(_ data: Data) async -> [RecognizedTextObservation] {
+        // One after the other: each keeps the device busy, and side by side they'd hold
+        // the threads other work is waiting for.
+        let page = await documentLines(data)
+        let text = (try? await recognizedText { try await $0.perform(on: data) }) ?? []
+        return certainty(of: page) > certainty(of: text) ? page : text
+    }
+
+    /// The document reader's lines, in reading order; none if it found no document.
+    static func documentLines(_ data: Data) async -> [RecognizedTextObservation] {
+        guard let document = try? await RecognizeDocumentsRequest().perform(on: data).first?.document else { return [] }
+        return document.text.lines
+    }
+
+    /// How much of a reading is words read surely: each line's characters, by how sure
+    /// the reader was of it.
+    static func certainty(of lines: [RecognizedTextObservation]) -> Double {
+        lines.reduce(0) { total, line in
+            guard let best = line.topCandidates(1).first else { return total }
+            return total + Double(best.confidence) * Double(best.string.count)
+        }
+    }
+
+    /// Reads text in the person's languages as well as English: a Chinese receipt,
+    /// a Japanese menu. Vision otherwise reads English only.
+    static func textRequest(preferred: [String] = Locale.preferredLanguages) -> RecognizeTextRequest {
+        var request = RecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = true
+        request.automaticallyDetectsLanguage = true
+        // Small type too: by default text under a 32nd of the picture's height is passed
+        // over, and a book page's lines, a tag's small print or a screenshot's are smaller.
+        request.minimumTextHeightFraction = 0.01
+        let supported = request.supportedRecognitionLanguages
+        var languages: [Locale.Language] = []
+        for identifier in preferred + ["en-US"] {
+            let wanted = Locale.Language(identifier: identifier)
+            let match = supported.first { candidate in
+                candidate.languageCode == wanted.languageCode
+                    && (candidate.script == nil || wanted.script == nil || candidate.script == wanted.script)
+            }
+            if let match, !languages.contains(match) { languages.append(match) }
+        }
+        if !languages.isEmpty { request.recognitionLanguages = languages }
+        return request
     }
 
     static func analysis(

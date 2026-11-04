@@ -57,6 +57,31 @@ struct ItemExtractorTests {
         #expect(missing == Extraction())
     }
 
+    /// A PDF's link that turns Laterwise away, or answers with a sign-in or a code page
+    /// instead of the PDF (a ticket's): the item asks the person to get it signed in.
+    @Test func aPDFsLinkBehindASignInAsksForIt() async throws {
+        let ticket = URL(string: "https://tickets.example/2026-10-27-rmPWYm9Nt.pdf")!
+        let refused = try await ItemExtractor(fetcher: FakeFetcher.html("Forbidden", status: 403), imageAnalyzer: nil)
+            .extract(ExtractionInput(kind: .link, url: ticket))
+        #expect(refused.pdfNeedsSignIn)
+        #expect(refused.typedFields?.pdfNeedsSignIn == true)
+        #expect(refused.title == nil)
+        #expect(refused.siteName == "tickets.example")
+
+        let page = "<html><head><title>Enter your PIN</title></head><body><p>Enter the PIN from your booking email.</p></body></html>"
+        let asked = try await ItemExtractor(fetcher: FakeFetcher.html(page), imageAnalyzer: nil)
+            .extract(ExtractionInput(kind: .link, url: ticket))
+        #expect(asked.pdfNeedsSignIn)
+        #expect(asked.title == nil)
+        #expect(asked.contentText == nil)
+
+        // Any other page that turns Laterwise away isn't a PDF to get.
+        let other = try await ItemExtractor(fetcher: FakeFetcher.html("Forbidden", status: 403), imageAnalyzer: nil)
+            .extract(ExtractionInput(kind: .link, url: Fixtures.pageURL))
+        #expect(!other.pdfNeedsSignIn)
+        #expect(other.typedFields == nil)
+    }
+
     @Test func textAndNotesNeedNoExtraction() async throws {
         let fetcher = FakeFetcher.html("")
         let extraction = try await ItemExtractor(fetcher: fetcher, imageAnalyzer: nil).extract(ExtractionInput(kind: .text))
@@ -77,10 +102,27 @@ struct ItemExtractorTests {
     @Test func extractsPDFText() async throws {
         let directory = try Fixtures.temporaryDirectory()
         let file = directory.appending(path: "itinerary.pdf")
-        try Fixtures.makePDF(text: "Nextmark itinerary Kyoto", at: file)
+        try Fixtures.makePDF(text: "Laterwise itinerary Kyoto", at: file)
         let extraction = try await ItemExtractor(fetcher: FakeFetcher.html(""), imageAnalyzer: nil)
             .extract(ExtractionInput(kind: .pdf, files: [LocalFile(url: file, contentType: "com.adobe.pdf")]))
-        #expect(extraction.contentText?.contains("Nextmark itinerary Kyoto") == true)
+        #expect(extraction.contentText?.contains("Laterwise itinerary Kyoto") == true)
+    }
+
+    /// A ticket's link turns away a fetch without the person's sign-in: the PDF Safari
+    /// fetched, kept with the link, is read instead.
+    @Test func aLinkKeptWithItsPDFIsReadFromTheFile() async throws {
+        let directory = try Fixtures.temporaryDirectory()
+        let file = directory.appending(path: "2026-10-23-ticket.pdf")
+        try Fixtures.makePDF(text: "Laterwise itinerary Kyoto", at: file)
+        let extraction = try await ItemExtractor(fetcher: FakeFetcher.html("Sign in", status: 403), imageAnalyzer: nil)
+            .extract(ExtractionInput(
+                kind: .link, url: URL(string: "https://tickets.example/2026-10-23-ticket.pdf"),
+                files: [LocalFile(url: file, contentType: "com.adobe.pdf")]
+            ))
+        #expect(extraction.contentText?.contains("Laterwise itinerary Kyoto") == true)
+        // The PDF is here: no sign-in to ask for.
+        #expect(!extraction.pdfNeedsSignIn)
+        #expect(extraction.typedFields?.pdfNeedsSignIn == nil)
     }
     #endif
 

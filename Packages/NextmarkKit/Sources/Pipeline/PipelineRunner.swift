@@ -25,6 +25,9 @@ public actor PipelineRunner {
     public static let understandVersion = 2
     /// Bump when the Brief prompt or schema changes. Heuristic briefs are stored as 0.
     public static let briefVersion = 1
+    /// Fewer characters of text than this from a shop's page: read it in a browser, so
+    /// the summary has words to work with.
+    static let fewWords = 400
 
     let queue: JobQueue
     let repository: ItemRepository
@@ -43,6 +46,41 @@ public actor PipelineRunner {
     /// Groups whose Brief the model was too busy to write: when to try again, and how
     /// many times it has been busy, for a growing backoff.
     var briefRetries: [String: (after: Date, failures: Int)] = [:]
+    /// Pro puts similar products in a comparison group itself; Free gets a suggestion.
+    var comparesProductsAutomatically = false
+    /// Comparison groups found for a product while comparing isn't on (Free): the
+    /// app offers Pro for them.
+    private var foundComparisons: Set<String> = []
+    /// A product being grouped with similar ones (`oneAtATime`), and who waits for it.
+    private var isGrouping = false
+    private var groupingWaiters: [CheckedContinuation<Void, Never>] = []
+
+    /// The comparison groups found since last asked.
+    public func takeFoundComparisons() -> Set<String> {
+        defer { foundComparisons = [] }
+        return foundComparisons
+    }
+
+    public func setComparesProductsAutomatically(_ value: Bool) {
+        comparesProductsAutomatically = value
+    }
+
+    /// Told what a product's price did when its page was read (a Safari refresh, say),
+    /// so the app can say it reached its target.
+    var priceObserver: (@Sendable (String, PriceCheckOutcome) async -> Void)?
+
+    public func setPriceObserver(_ observer: @escaping @Sendable (String, PriceCheckOutcome) async -> Void) {
+        priceObserver = observer
+    }
+
+    /// Reads a shop's page as a browser shows it, for a shop link saved without a price
+    /// or words to sum up (shared from the Amazon or Shein app, whose pages state
+    /// neither to a plain request).
+    var pageRenderer: PriceChecker.Renderer?
+
+    public func setPageRenderer(_ renderer: @escaping PriceChecker.Renderer) {
+        pageRenderer = renderer
+    }
 
     /// - Parameters:
     ///   - itemsDirectory: where the ingestor keeps each item's files (`<itemsDirectory>/<itemID>/…`).
@@ -84,34 +122,87 @@ public actor PipelineRunner {
 
     /// Runs up to `limit` due jobs. Returns how many ran. Stops early when the queue
     /// can't be written (storage full), or the task is cancelled.
+    ///
+    /// Two extracts run side by side: one mostly waits on the network (a shop's page read
+    /// as a browser shows it), so several products shared in a row don't each wait for
+    /// the one before. Every other stage runs one at a time (understanding uses the
+    /// on-device model).
     @discardableResult
     public func drain(limit: Int = 25, now: Date = Date()) async -> Int {
         var processed = 0
         while processed < limit, !Task.isCancelled {
-            let job: JobRecord
-            do {
-                guard let claimed = try await queue.claimNext(now: now) else { break }
-                job = claimed
-            } catch {
-                break
-            }
+            guard let job = await claim(now: now) else { break }
             processed += 1
-            let lastAttempt = job.attempts >= Self.maxAttempts(for: job.stage)
-            if job.attempts > Self.maxAttempts(for: job.stage) {
-                // Claimed that often without finishing: it may be what ends the app.
-                await giveUp(on: job, now: now)
-                continue
-            }
-            do {
-                try await run(job, now: now)
-                try await queue.complete(job)
-            } catch {
-                // Cancelled from outside: the claim already put the job off; it runs later.
-                if Task.isCancelled { break }
-                if lastAttempt { await giveUp(on: job, now: now) }
+            if job.stage == .extract, processed < limit, let partner = await claim(now: now) {
+                processed += 1
+                if partner.stage == .extract {
+                    async let first = perform(job, now: now)
+                    async let second = perform(partner, now: now)
+                    let (firstDone, secondDone) = await (first, second)
+                    guard firstDone, secondDone else { break }
+                } else {
+                    guard await perform(job, now: now), await perform(partner, now: now) else { break }
+                }
+            } else {
+                guard await perform(job, now: now) else { break }
             }
         }
         return processed
+    }
+
+    /// The next due job, claimed; nil when none is due or the queue can't be written.
+    private func claim(now: Date) async -> JobRecord? {
+        try? await queue.claimNext(now: now)
+    }
+
+    /// Reads new saves (their extract jobs only, up to `limit`) beside a drain that's
+    /// busy with something long: an embedding model's download, a picture's analysis.
+    /// A save shared now then shows its page's name and price in seconds, not once the
+    /// rest of the pass is done. Each claim is at the time it's made (`now` is for
+    /// tests), so a save arriving meanwhile is read too. Returns how many ran.
+    @discardableResult
+    public func readNewSaves(limit: Int, now: Date? = nil) async -> Int {
+        var processed = 0
+        while processed < limit, !Task.isCancelled {
+            let time = now ?? Date()
+            guard let job = try? await queue.claimNext(now: time, stages: [.extract]) else { break }
+            processed += 1
+            guard await perform(job, now: time) else { break }
+        }
+        return processed
+    }
+
+    /// Runs a claimed job. False when the task was cancelled from outside: draining
+    /// stops, and the claim already put the job off, so it runs later.
+    private func perform(_ job: JobRecord, now: Date) async -> Bool {
+        let lastAttempt = job.attempts >= Self.maxAttempts(for: job.stage)
+        if job.attempts > Self.maxAttempts(for: job.stage) {
+            // Claimed that often without finishing: it may be what ends the app.
+            await giveUp(on: job, now: now)
+            return true
+        }
+        do {
+            try await run(job, now: now)
+            try await queue.complete(job)
+        } catch {
+            if Task.isCancelled { return false }
+            if lastAttempt { await giveUp(on: job, now: now) }
+        }
+        return true
+    }
+
+    /// Runs `work` once no other is running: two extracts side by side mustn't each
+    /// group a product with the same others at once (each would make its own group).
+    private func oneAtATime<T>(_ work: () async throws -> T) async rethrows -> T {
+        while isGrouping {
+            await withCheckedContinuation { groupingWaiters.append($0) }
+        }
+        isGrouping = true
+        defer {
+            isGrouping = false
+            if !groupingWaiters.isEmpty { groupingWaiters.removeFirst().resume() }
+        }
+        return try await work()
     }
 
     private func giveUp(on job: JobRecord, now: Date) async {
@@ -220,12 +311,15 @@ public actor PipelineRunner {
         return queued
     }
 
-    static func understandingInput(for item: ItemRecord) -> UnderstandingInput {
+    /// `highlights`: the item's highlights (Docs/highlights.md), which stand for its one
+    /// saved text when there are any.
+    static func understandingInput(for item: ItemRecord, highlights: [HighlightRecord] = []) -> UnderstandingInput {
         let pageText = item.contentText ?? item.pageContext?.excerpt
+        let highlighted = highlightText(highlights, limit: 1_500) ?? item.text
         return UnderstandingInput(
             title: item.userTitle ?? item.sourceTitle,
-            text: pageText ?? item.text,
-            highlight: pageText == nil ? nil : item.text,
+            text: pageText ?? highlighted,
+            highlight: pageText == nil ? nil : highlighted,
             url: item.canonicalURL.flatMap { URL(string: $0) },
             note: item.note,
             ocrText: item.ocrText,
@@ -237,7 +331,7 @@ public actor PipelineRunner {
 
     /// What an item's vector stands for, most telling parts first; the embedder cuts
     /// the end off if it's too long. User words (title, note) come before derived ones.
-    static func embeddingText(for item: ItemRecord) -> String {
+    static func embeddingText(for item: ItemRecord, highlights: [HighlightRecord] = []) -> String {
         var parts: [String] = []
         func add(_ text: String?, limit: Int = 600) {
             guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
@@ -246,13 +340,33 @@ public actor PipelineRunner {
         add(item.userTitle ?? item.aiTitle ?? item.sourceTitle)
         add(item.note)
         add(item.summary)
-        add(item.text)                    // the highlight, or the saved text
+        // The highlights and their notes, or the saved text.
+        add(highlightText(highlights, limit: 1_000) ?? item.text, limit: 1_000)
         add(item.imageDescription)
         add(item.keywords.joined(separator: ", "))
         add(item.siteName)
         add(item.ocrText, limit: 400)
         add(item.contentText, limit: 1_000)
         return parts.joined(separator: "\n")
+    }
+
+    /// A name for the item other than its link's host or its shop's name.
+    static func hasName(_ item: ItemRecord, _ extraction: Extraction, host: String?) -> Bool {
+        let host = host?.lowercased()
+        return [item.userTitle, item.sourceTitle, extraction.title, extraction.typedFields?.product?.name].contains { title in
+            guard let title = title?.trimmingCharacters(in: .whitespacesAndNewlines), title.count >= 4 else { return false }
+            return title.lowercased() != host && !PageText.namesOnlyTheShop(title) && !PageText.isGate(title: title)
+        }
+    }
+
+    /// An item's highlights, each with its note, newest last, cut to `limit` characters;
+    /// nil without any.
+    static func highlightText(_ highlights: [HighlightRecord], limit: Int) -> String? {
+        guard !highlights.isEmpty else { return nil }
+        let text = highlights.map { highlight in
+            [highlight.quote, highlight.note].compactMap { $0 }.joined(separator: "\n")
+        }.joined(separator: "\n\n")
+        return String(text.prefix(limit))
     }
 
     private func run(_ job: JobRecord, now: Date) async throws {
@@ -271,9 +385,21 @@ public actor PipelineRunner {
                 kind: item.kind,
                 url: item.canonicalURL.flatMap { URL(string: $0) },
                 pageContext: item.pageContext,
-                files: files
+                files: files,
+                text: item.text,
+                capturedAt: item.createdAt
             )
+            #if DEBUG && canImport(os)
+            let extractStarted = ContinuousClock.now
+            let sinceSaving = Int(Date().timeIntervalSince(item.createdAt))
+            #endif
             let extraction = try await extractor.extract(input)
+            #if DEBUG && canImport(os)
+            DebugTiming.log(
+                "extract", input.url, since: extractStarted,
+                "\(sinceSaving)s after saving, price \(extraction.typedFields?.product?.price != nil ? "found" : "none")"
+            )
+            #endif
             // The preview first: saving the extraction updates the item, which redraws it.
             if let original = files.first {
                 let thumbnail = itemsDirectory.appending(path: job.itemID).appending(path: Thumbnailer.fileName)
@@ -281,15 +407,74 @@ public actor PipelineRunner {
                     try await repository.saveThumbnail(forItem: job.itemID, fileName: Thumbnailer.fileName, byteSize: byteSize)
                 }
             }
-            try await repository.applyExtraction(extraction, toItem: job.itemID, version: Self.extractVersion, now: now)
+            var price = try await repository.applyExtraction(extraction, toItem: job.itemID, version: Self.extractVersion, now: now)
+            // Or one the person said is a product as they saved it (a shelf's price tag).
+            var isProduct = extraction.typedFields?.product != nil || item.typedFields?.product?.origin == .user
+            let fewWords = (extraction.contentText?.count ?? 0) < Self.fewWords
+            // Named by nothing but its link or its shop ("a.co", "Amazon.com"): the page the
+            // person sees names it (Amazon's app shares a short link alone).
+            let unnamed = !Self.hasName(item, extraction, host: input.url?.host())
+            // Not a link only the shop's app opens (多多买菜): its page is only a pointer to the app.
+            if price == nil || fewWords || unnamed, let url = input.url, ProductPage.isShop(url), !ShopLink.opensOnlyInApp(url), let pageRenderer,
+               let page = await pageRenderer(url) {
+                if price == nil, let shown = page.price ?? page.linkPrice {
+                    try await repository.recordPrice(shown.price, currency: shown.currency, origin: shown.origin, forItem: job.itemID, now: now)
+                    price = .found(shown.price)
+                    isProduct = true
+                }
+                if let text = page.text {
+                    // Understood below, from these words.
+                    let replaced = try await repository.replaceStandInPage(
+                        text, name: page.name, forItem: job.itemID, understandAgain: false, now: now
+                    )
+                    if !replaced, fewWords {
+                        try await repository.fillContentText(text, forItem: job.itemID, now: now)
+                    }
+                }
+                if let description = page.description {
+                    try await repository.fillPageDescription(description, forItem: job.itemID, now: now)
+                }
+                // Named only by its link (a shopping app's share): the name its page shows.
+                if let name = page.name {
+                    try await repository.fillProductName(name, forItem: job.itemID, now: now)
+                }
+                if let deal = page.deal {
+                    try await repository.recordDeal(deal, forItem: job.itemID, now: now)
+                }
+                if let image = page.imageURL {
+                    try await repository.fillImage(image, forItem: job.itemID, now: now)
+                }
+                if let store = page.store {
+                    try await repository.fillStore(store, forItem: job.itemID, now: now)
+                }
+                if let full = page.fullPrice {
+                    try await repository.recordFullPrice(full, forItem: job.itemID, now: now)
+                }
+                // The shop shows it only to signed-in people: the item asks for the sign-in.
+                if price == nil, page.signInRequired {
+                    try await repository.markNeedsSignIn(forItem: job.itemID, now: now)
+                }
+            }
+            if let price, let priceObserver { await priceObserver(job.itemID, price) }
+            // A product joins the similar ones already saved, to compare.
+            if isProduct {
+                let (grouper, itemID, autoAccept) = (groups, job.itemID, comparesProductsAutomatically)
+                let found = await oneAtATime { try? await grouper.groupSimilarProducts(itemID: itemID, autoAccept: autoAccept, now: now) }
+                if let found, !comparesProductsAutomatically { foundComparisons.insert(found) }
+            }
             try await queue.enqueue(.understand, itemID: job.itemID, notBefore: now)
 
         case .understand:
             guard let item = try await repository.item(id: job.itemID) else { return }
+            #if DEBUG && canImport(os)
+            let understandStarted = ContinuousClock.now
+            defer { DebugTiming.log("understand", item.canonicalURL.flatMap { URL(string: $0) }, since: understandStarted) }
+            #endif
             let understanding: Understanding
             var declined = false
             do {
-                understanding = try await understander.understand(Self.understandingInput(for: item))
+                let highlights = (try? await repository.highlights(forItem: job.itemID)) ?? []
+                understanding = try await understander.understand(Self.understandingInput(for: item, highlights: highlights))
             } catch let failure as ModelFailure<Understanding> {
                 switch failure {
                 case .temporary(let fallback):
@@ -314,7 +499,12 @@ public actor PipelineRunner {
 
         case .embed:
             guard let embedder, let item = try await repository.item(id: job.itemID) else { return }
-            let text = Self.embeddingText(for: item)
+            #if DEBUG && canImport(os)
+            // Not logged otherwise: a model's download can hold the queue here.
+            let embedStarted = ContinuousClock.now
+            defer { DebugTiming.log("embed", item.canonicalURL.flatMap { URL(string: $0) }, since: embedStarted) }
+            #endif
+            let text = Self.embeddingText(for: item, highlights: (try? await repository.highlights(forItem: job.itemID)) ?? [])
             guard !text.isEmpty else {
                 try? await repository.database.recordModelSkip(.embed, subjectID: job.itemID)
                 return

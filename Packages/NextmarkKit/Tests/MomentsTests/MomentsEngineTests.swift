@@ -86,7 +86,9 @@ struct MomentsEngineTests {
         #expect(try await engine.handle(done, now: clock.now) == nil)
         #expect(try await actions.openActions().isEmpty)
 
-        let snooze = MomentResponse(action: .snooze, reason: .eventStart, targetID: "item", targetKind: .item, title: "Concert", body: "Soon")
+        let concert = item("Concert", status: .active, createdAt: clock.now)
+        try await insert(concert)
+        let snooze = MomentResponse(action: .snooze, reason: .eventStart, targetID: concert.id, targetKind: .item, title: "Concert", body: "Soon")
         try await engine.handle(snooze, now: clock.now)
         let snoozed = try #require(await scheduler.snoozed.first)
         #expect(snoozed.fireDate == clock.date(11, 9))
@@ -120,10 +122,45 @@ struct MomentsEngineTests {
         #expect(await scheduler.snoozed.isEmpty)
     }
 
+    /// A trashed item's reminders, of its date and of its actions, aren't planned.
+    @Test func aTrashedItemIsNotRemindedOf() async throws {
+        let concert = item(
+            "Concert", dates: [ItemDate(date: clock.date(11, 19), hasTime: true, role: .eventStart, source: .structured)],
+            status: .active, createdAt: clock.now
+        )
+        try await insert(concert)
+        let reminder = try await ActionRepository(database: database).remind(itemID: concert.id, at: clock.date(13, 9), now: clock.now)
+        let before = try await engine.reschedule(settings: MomentSettings(), now: clock.now)
+        #expect(before.contains { $0.targetID == concert.id })
+        #expect(before.contains { $0.targetID == reminder })
+
+        try await ItemRepository(database: database).setStatus(.trashed, forItem: concert.id, now: clock.now)
+        let after = try await engine.reschedule(settings: MomentSettings(), now: clock.now)
+        #expect(!after.contains { $0.targetID == concert.id || $0.targetID == reminder })
+    }
+
+    /// An item marked Done isn't reminded of; marked not done, it is again.
+    @Test func anItemMarkedDoneIsNotRemindedOf() async throws {
+        let paper = item("Scaling Laws", status: .active, createdAt: clock.now)
+        try await insert(paper)
+        let reminder = try await ActionRepository(database: database).remind(itemID: paper.id, at: clock.date(13, 20), now: clock.now)
+        let items = ItemRepository(database: database)
+        #expect(try await engine.reschedule(settings: MomentSettings(), now: clock.now).contains { $0.targetID == reminder })
+
+        try await items.setStatus(.done, forItem: paper.id, now: clock.now)
+        let whileDone = try await engine.reschedule(settings: MomentSettings(), now: clock.now)
+        #expect(!whileDone.contains { $0.targetID == reminder })
+
+        try await items.setStatus(.active, forItem: paper.id, now: clock.now)
+        #expect(try await engine.reschedule(settings: MomentSettings(), now: clock.now).contains { $0.targetID == reminder })
+    }
+
     @Test func noSnoozePastTheEvent() async throws {
         // Tonight's concert can't wait until tomorrow morning.
+        let concert = item("Concert", status: .active, createdAt: clock.now)
+        try await insert(concert)
         let response = MomentResponse(
-            action: .snooze, reason: .eventStart, targetID: "item", targetKind: .item, latest: clock.date(10, 20)
+            action: .snooze, reason: .eventStart, targetID: concert.id, targetKind: .item, latest: clock.date(10, 20)
         )
         try await engine.handle(response, now: clock.now)
         #expect(await scheduler.snoozed.isEmpty)
@@ -143,11 +180,54 @@ struct MomentsEngineTests {
     }
 
     @Test func openingLeadsToTheTarget() async throws {
-        let open = { (kind: MomentCandidate.TargetKind) in MomentResponse(action: .open, reason: .planDate, targetID: "g", targetKind: kind) }
-        #expect(try await engine.handle(open(.group), now: clock.now) == .group("g"))
-        #expect(try await engine.handle(open(.item), now: clock.now) == .item("g"))
-        #expect(try await engine.handle(open(.action), now: clock.now) == .nextActions)
-        #expect(try await engine.handle(open(.review), now: clock.now) == .weeklyReview)
+        let saved = item("A trip", createdAt: clock.now)
+        try await insert(saved)
+        let groupID = try await GroupRepository(database: database).createGroup(title: "Trip", now: clock.now)
+        let open = { (id: String, kind: MomentCandidate.TargetKind) in
+            MomentResponse(action: .open, reason: .planDate, targetID: id, targetKind: kind)
+        }
+        #expect(try await engine.handle(open(groupID, .group), now: clock.now) == .group(groupID))
+        #expect(try await engine.handle(open(saved.id, .item), now: clock.now) == .item(saved.id))
+        #expect(try await engine.handle(open("r", .review), now: clock.now) == .weeklyReview)
+    }
+
+    /// A notification about something deleted since, or moved to the Trash (perhaps on
+    /// another device): Open leads nowhere, and Done and Remind Me Tomorrow do nothing,
+    /// so an item isn't brought back out of the Trash nor reminded of again.
+    @Test func answersAboutWhatsGoneDoNothing() async throws {
+        let trashed = item("Gone", status: .trashed, createdAt: clock.now)
+        try await insert(trashed)
+        let respond = { (action: MomentResponse.Action, id: String, kind: MomentCandidate.TargetKind) in
+            MomentResponse(action: action, reason: .deadline, targetID: id, targetKind: kind)
+        }
+        #expect(try await engine.handle(respond(.open, trashed.id, .item), now: clock.now) == nil)
+        #expect(try await engine.handle(respond(.open, "deleted", .item), now: clock.now) == nil)
+        #expect(try await engine.handle(respond(.open, "deleted", .group), now: clock.now) == nil)
+        #expect(try await engine.handle(respond(.open, "deleted", .action), now: clock.now) == nil)
+        try await engine.handle(respond(.done, trashed.id, .item), now: clock.now)
+        #expect(try await ItemRepository(database: database).item(id: trashed.id)?.status == .trashed)
+        try await engine.handle(respond(.snooze, trashed.id, .item), now: clock.now)
+        #expect(await scheduler.snoozed.isEmpty)
+    }
+
+    /// A reminder set for an item opens the item; one for a group, the group; one whose
+    /// item is in the Trash, or on its own, Next Actions.
+    @Test func openingAnActionsReminderLeadsToWhatItIsFor() async throws {
+        let actions = ActionRepository(database: database)
+        let paper = item("A paper", createdAt: clock.now)
+        let gone = item("Gone", status: .trashed, createdAt: clock.now)
+        try await insert(paper)
+        try await insert(gone)
+        let groupID = try await GroupRepository(database: database).createGroup(title: "Trip", now: clock.now)
+        let read = try await actions.remind(itemID: paper.id, at: clock.date(12, 20), now: clock.now)
+        let trashed = try await actions.remind(itemID: gone.id, at: clock.date(12, 20), now: clock.now)
+        let pack = try await actions.add(title: "Pack", dueAt: clock.date(12), groupID: groupID, now: clock.now)
+        let errand = try await actions.add(title: "Errand", dueAt: clock.date(12), now: clock.now)
+        let open = { (id: String) in MomentResponse(action: .open, reason: .actionDue, targetID: id, targetKind: .action) }
+        #expect(try await engine.handle(open(read), now: clock.now) == .item(paper.id))
+        #expect(try await engine.handle(open(pack), now: clock.now) == .group(groupID))
+        #expect(try await engine.handle(open(trashed), now: clock.now) == .nextActions)
+        #expect(try await engine.handle(open(errand), now: clock.now) == .nextActions)
     }
 
     @Test func responsesAreReadFromNotifications() {

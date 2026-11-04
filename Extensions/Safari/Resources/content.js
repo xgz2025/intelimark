@@ -11,6 +11,324 @@
 // Answers capture requests from background.js with the same keys as
 // Share/Shared/PageCapture.js, so `PageCapture(dictionary:)` parses both.
 // Next (PRD C7): a "Mark" button on selection and re-rendering saved highlights.
+// The price the page shows: kept the same as Extensions/Shared/ProductPrice.js.
+// BEGIN laterwisePrice
+function laterwisePrice() {
+  var money = /(US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB|CNY|USD|EUR|GBP|JPY)\s?\d[\d.,\s]*\d|\d[\d.,]*\s?(€|元|円|USD|EUR|kr|zł)|\d[\d.,]*\d/;
+  var selectors = [
+    // Amazon (desktop and mobile)
+    "#corePriceDisplay_desktop_feature_div .a-price .a-offscreen",
+    "#corePrice_feature_div .a-price .a-offscreen",
+    "#corePrice_desktop .a-price .a-offscreen",
+    "#corePrice_mobile_feature_div .a-price .a-offscreen",
+    "#apex_desktop .a-price .a-offscreen",
+    "#apex_offerDisplay_mobile .a-price .a-offscreen",
+    "#priceblock_dealprice", "#priceblock_ourprice", "#price_inside_buybox", "#newBuyBoxPrice", "#kindle-price",
+    // Target
+    "[data-test='product-price']",
+    // Shein
+    ".productPrice .from", "#productMainPriceId", "[class*='productPrice__main']", ".product-intro__head-mainprice .original",
+    ".product-intro__head-mainprice",
+    "[class*='productPrice'] [class*='sale']", "[class*='product-intro__head-price']",
+    // eBay, Walmart, Best Buy, AliExpress, Taobao and Tmall, JD, Zara, Uniqlo
+    ".x-price-primary", "[data-testid='price-wrap'] [itemprop='price']", ".priceView-customer-price > span",
+    ".product-price-current", "[class*='price--current']", "[class*='Price--priceText']", ".tm-price",
+    ".summary-price .p-price", ".p-price .price", ".money-amount__main", ".fr-ec-price-text",
+    // Apple Store
+    ".rc-prices-fullprice", "[data-autom='price']",
+    // Microdata, anywhere
+    "[itemprop='price']"
+  ];
+  function clean(text) {
+    return (text || "").replace(/\s+/g, " ").trim();
+  }
+  // Digits a shop draws as pictures or in its own font read as "?" (JD's "¥2??89"):
+  // not a price that can be read.
+  var masked = /[?？\uFFFD]/;
+  function priced(element) {
+    if (!element) return null;
+    var text = clean(element.getAttribute("content") || element.textContent);
+    return text.length <= 40 && /\d/.test(text) && money.test(text) && !masked.test(text) ? text : null;
+  }
+  function currency() {
+    var tag = document.querySelector("meta[property='product:price:currency'], meta[property='og:price:currency'], [itemprop='priceCurrency']");
+    return tag ? clean(tag.getAttribute("content") || tag.textContent) || null : null;
+  }
+  // A shop's price box holding the old price and the one paid now (Temu's #goods_price,
+  // whose class names are made up anew with each build): the amount in the largest
+  // type, not struck through (the old price, though the line may be drawn by a box
+  // around it).
+  var boxes = ["#goods_price"];
+  // The one amount a text holds, said once or twice (Temu adds a copy for screen
+  // readers: "$29.96$29.96"); null for none, or for two different ones.
+  var eachAmount = /(?:US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d(?:[\d.,]*\d)?|\d(?:[\d.,]*\d)?\s?(?:€|元|円)/g;
+  function soleAmount(text) {
+    var found = text.match(eachAmount);
+    if (!found) return null;
+    for (var a = 1; a < found.length; a++) {
+      if (found[a].replace(/\s/g, "") !== found[0].replace(/\s/g, "")) return null;
+    }
+    return found[0];
+  }
+  function struck(element, box) {
+    for (var node = element; node && node !== box.parentElement; node = node.parentElement) {
+      var line = window.getComputedStyle(node);
+      if ((line.textDecorationLine || line.textDecoration || "").indexOf("line-through") >= 0) return true;
+    }
+    return false;
+  }
+  for (var b = 0; b < boxes.length; b++) {
+    var box = document.querySelector(boxes[b]);
+    if (!box) continue;
+    var shown = null;
+    var shownSize = 0;
+    var parts = box.querySelectorAll("*");
+    for (var p = 0; p < parts.length && p < 300; p++) {
+      var amount = priced(parts[p]);
+      amount = amount && soleAmount(amount);
+      if (!amount || struck(parts[p], box)) continue;
+      var partSize = parseFloat(window.getComputedStyle(parts[p]).fontSize) || 0;
+      for (var q = 0; q < parts[p].children.length; q++) {
+        partSize = Math.max(partSize, parseFloat(window.getComputedStyle(parts[p].children[q]).fontSize) || 0);
+      }
+      if (partSize > shownSize) {
+        shownSize = partSize;
+        shown = amount;
+      }
+    }
+    if (shown) return { price: shown, currency: currency(), source: "selector" };
+  }
+  // A price in parts: Costco's whole dollars (Text_single-price-whole-value) with its
+  // sign and cents in elements beside it, taken together; its old price, when it's
+  // reduced, is Text_promo-original-price.
+  var wholes = ["[data-testid*='single-price-whole-value']", "[class*='single-price-whole-value']"];
+  for (var w = 0; w < wholes.length; w++) {
+    var whole = document.querySelector(wholes[w]);
+    if (!whole || !/\d/.test(whole.textContent || "")) continue;
+    var holder = whole;
+    for (var up = 0, parent = whole.parentElement; parent && up < 3; up++, parent = parent.parentElement) {
+      var said = clean(parent.textContent);
+      if (said.length > 24 || !soleAmount(said)) break;
+      holder = parent;
+    }
+    var read = priced(holder);
+    if (read) return { price: read, currency: currency(), source: "selector" };
+  }
+  // A price block that says its amount with words or twice over (Best Buy's
+  // price-block-customer-price, "$179.99Your price for this item is $179.99"): its
+  // first amount. Its old price is price-block-regular-price.
+  var blocks = ["[data-testid='price-block-customer-price']", "[data-testid='customer-price']"];
+  for (var l = 0; l < blocks.length; l++) {
+    var block = document.querySelector(blocks[l]);
+    var blockText = block ? clean(block.textContent) : "";
+    var first = blockText && !masked.test(blockText) ? blockText.match(eachAmount) : null;
+    if (first) return { price: first[0], currency: currency(), source: "selector" };
+  }
+  for (var i = 0; i < selectors.length; i++) {
+    var found = priced(document.querySelector(selectors[i]));
+    if (found) return { price: found, currency: currency(), source: "selector" };
+  }
+  // The shop's own data in the page's scripts: Target, Shein and Walmart put the price
+  // there before (or without) showing it. Kept the same as ProductPage.embeddedPatterns.
+  // Quotes may be escaped: Target's data is JSON inside a JSON string.
+  var embedded = [
+    { host: /(^|\.)target\.com$/, pattern: /\\?"formatted_current_price\\?"\s*:\s*\\?"((?:[^"\\]|\\u[0-9a-fA-F]{4}){1,40})/, code: "USD" },
+    { host: /(^|\.)target\.com$/, pattern: /\\?"current_retail\\?"\s*:\s*([\d.]{1,12})/, code: "USD" },
+    { host: /(^|\.)shein\./, pattern: /\\?"salePrice\\?"\s*:\s*\{[^{}]{0,400}?\\?"amountWithSymbol\\?"\s*:\s*\\?"((?:[^"\\]|\\u[0-9a-fA-F]{4}){1,40})/, code: null },
+    { host: /(^|\.)walmart\./, pattern: /\\?"currentPrice\\?"\s*:\s*\{[^{}]{0,400}?\\?"priceString\\?"\s*:\s*\\?"((?:[^"\\]|\\u[0-9a-fA-F]{4}){1,40})/, code: null }
+  ];
+
+  var scripts = document.querySelectorAll("script:not([src])");
+  for (var k = 0; k < embedded.length; k++) {
+    if (!embedded[k].host.test(location.hostname)) continue;
+    for (var m = 0; m < scripts.length && m < 400; m++) {
+      var match = embedded[k].pattern.exec(scripts[m].textContent || "");
+      if (!match) continue;
+      var value = clean(match[1].replace(/\\u([0-9a-fA-F]{4})/g, function (all, hex) {
+        return String.fromCharCode(parseInt(hex, 16));
+      }));
+      if (/\d/.test(value)) return { price: value, currency: embedded[k].code || currency(), source: "selector" };
+    }
+  }
+  // Otherwise the price a person would see: a currency amount near the top of the
+  // page in the largest type, not struck through (that's the old price). Shops set the
+  // currency sign and the cents small and the rest large, each in its own element
+  // (JD, Taobao): an amount counts at the size of its largest part. A discount or a
+  // coupon ("Save $5", "领券减¥1") isn't the price.
+  var discount = /券|减|返|省|红包|满|补贴|\boff\b|\bsave\b|coupon/i;
+  // The price everyone pays now, before what depends on the person: an amount labelled
+  // after a subsidy or a coupon, or for members or new customers, counts for less, so a
+  // plain price on the same page wins (and is still taken when it's the only one).
+  var conditional = /补贴后|券后|会员价|plus价|新人价|首单|预估|member price|with coupon|subscribe/i;
+  var promotion = /福利包|抽奖|抽PLUS|年卡|赠品/i;
+  // A monthly payment, or anything in a finance offer's box, isn't the price ("$45.00/mo").
+  var monthly = /\/\s?mo\b|\/\s?month|per month|a month|monthly|每月|\/月|分期/i;
+  var finance = "[data-testid*='finance'], [class*='finance'], [class*='Finance'], [class*='installment'], [class*='Installment']," +
+    " [class*='klarna'], [class*='affirm'], [class*='afterpay']";
+  var priceFont = /JDZH/i;
+  var heading = document.querySelector("h1");
+  var headingTop = heading ? heading.getBoundingClientRect().top + window.scrollY : 0;
+  var symbol = /(US\$|C\$|A\$|HK\$|S\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d|\d\s?(€|元|円)/;
+  // The page's text is walked once, from each currency sign up to the few small elements
+  // around it: reading every element's text is slow on a page as big as a shop's.
+  var sign = /[$€£¥￥₩₹]|RMB|元|円/;
+  var tags = /^(SPAN|DIV|P|STRONG|B|INS|BDI|EM|I|H2|H3)$/;
+  var seen = typeof WeakSet === "function" ? new WeakSet() : null;
+  var walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null);
+  var best = null;
+  var bestScore = 0;
+  for (var n = 0, node = walker.nextNode(); node && n < 20000; n++, node = walker.nextNode()) {
+    if (!sign.test(node.nodeValue || "")) continue;
+    var element = node.parentElement;
+    for (var depth = 0; element && depth < 3; depth++, element = element.parentElement) {
+      if (seen) {
+        if (seen.has(element)) break;
+        seen.add(element);
+      }
+      if (element.children.length > 4) break;
+      var text = clean(element.textContent);
+      if (text.length > 24) break;
+      if (!tags.test(element.tagName) || !symbol.test(text) || discount.test(text) || masked.test(text)) continue;
+      if (monthly.test(text) || (element.closest && element.closest(finance))) continue;
+      // One amount, not nothing: not a block with the old and new prices, or "￥0.00"
+      // shipping.
+      if (!/[1-9]/.test(text) || !soleAmount(text)) continue;
+      var rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      var top = rect.top + window.scrollY;
+      if (top > 2400) continue;
+      var style = window.getComputedStyle(element);
+      if (style.visibility === "hidden" || style.display === "none") continue;
+      if ((style.textDecorationLine || style.textDecoration || "").indexOf("line-through") >= 0) continue;
+      // A shop's own price font draws other digits than its text holds (JD's JDZH):
+      // its text isn't the price.
+      if (priceFont.test(style.fontFamily || "") || element.querySelector("[style*='JDZH']")) continue;
+      var size = parseFloat(style.fontSize) || 0;
+      var scrambled = false;
+      for (var c = 0; c < element.children.length; c++) {
+        var childStyle = window.getComputedStyle(element.children[c]);
+        if (priceFont.test(childStyle.fontFamily || "")) scrambled = true;
+        size = Math.max(size, parseFloat(childStyle.fontSize) || 0);
+      }
+      if (scrambled) continue;
+      var score = size * (1 - Math.min(Math.abs(top - headingTop), 1600) / 3200) * (parseInt(style.fontWeight, 10) >= 600 ? 1.15 : 1);
+      var label = element.parentElement ? clean(element.parentElement.textContent) : "";
+      if (conditional.test(text) || (label.length <= 60 && conditional.test(label))) score *= 0.5;
+      // A promotion's price isn't the product's ("1元福利包抽PLUS年卡！¥1.00").
+      if (promotion.test(text) || (label.length <= 60 && promotion.test(label))) continue;
+      // "$45.00" with "/mo" beside it, in an element of its own.
+      var after = label.length <= 60 && label.indexOf(text) >= 0 ? label.slice(label.indexOf(text) + text.length) : "";
+      if (/^\s*(\/\s?mo\b|\/\s?month|per month|a month|\/月)/i.test(after)) continue;
+      if (score > bestScore) {
+        bestScore = score;
+        best = text;
+      }
+    }
+  }
+  return best ? { price: best, currency: currency(), source: "visible" } : null;
+}
+// END laterwisePrice
+
+// BEGIN laterwiseShownName
+// The product's name as its page shows it, for a page titled with its shop's name
+// alone: Amazon's phone pages ("Amazon.com"), Taobao's, Tmall's, JD's and
+// Pinduoduo's ("商品详情"). The elements and the rules are ShopPage.productName's.
+function laterwiseShownName() {
+  var host = location.hostname;
+  var marketplace = /(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$/.test(host);
+  var selectors = ["#productTitle"];
+  if (/(^|\.)amazon\./.test(host)) {
+    selectors = ["#productTitle", "#title"];
+  } else if (marketplace) {
+    selectors = [".sku-title-name", ".sku-title", "[class*='mainTitle']", "[class*='MainTitle']", "h1", "span.enable-select",
+      "[class*='goods-name']", "[class*='goodsName']", "[class*='goods_name']",
+      "[class*='goods-title']", "[class*='goodsTitle']", "[class*='item-title']", "[class*='itemTitle']",
+      "[class*='ItemTitle']", "[class*='product-name']", "[class*='productName']"];
+  }
+  var shopOnly = /^(拼多多|拼多多商城|淘宝|淘宝网|手机淘宝|天猫|京东|商品详情页?|宝贝详情|登录)$/;
+  // A price or a payment plan isn't a name ("￥10.80 x 3期"), nor a tab's label with its
+  // count ("用户评价·600+").
+  var priceLike = /[¥￥$€£]\s*\d|[x×*]\s*\d+\s*期/;
+  var tabLike = /[·•]\s*\d+\+?$|^(用户)?(评价|评论|问大家)/;
+  // The element's words, if they can be a name, shown and near the top of the page.
+  function said(node, shortest, longest, lowest) {
+    if (node.children.length > 6) return null;
+    var box = node.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0 || box.top + window.scrollY > lowest) return null;
+    var text = (node.getAttribute("title") || node.textContent || "").replace(/\s+/g, " ").trim();
+    return text.length >= shortest && text.length <= longest && !shopOnly.test(text) && !priceLike.test(text)
+      && !tabLike.test(text) ? text : null;
+  }
+  for (var i = 0; i < selectors.length; i++) {
+    var nodes = document.querySelectorAll(selectors[i]);
+    for (var j = 0; j < nodes.length && j < 10; j++) {
+      var text = said(nodes[j], 6, 400, Infinity);
+      if (text) return text;
+    }
+  }
+  if (!marketplace) return null;
+  // A marketplace's phone page whose classes change with each build: the longest words
+  // set as a title near the top. Its other titles are short ("商品详情", the shop's
+  // name, "评价"); the product's name is the long one.
+  var best = null;
+  var titled = document.querySelectorAll("[class*='title' i], h1, h2, [role='heading']");
+  for (var k = 0; k < titled.length && k < 400; k++) {
+    var candidate = said(titled[k], 8, 160, 1400);
+    if (candidate && (!best || candidate.length > best.length)) best = candidate;
+  }
+  return best;
+}
+// END laterwiseShownName
+
+// BEGIN laterwiseShownImage
+// The product's picture as its page shows it, for a page whose tags name none
+// (Amazon's): Amazon's main picture in its largest size (its "data-a-dynamic-image"
+// lists them), else the largest picture near the top. ShopPage.productImage reads it
+// the same way. An absolute web address, or null.
+function laterwiseShownImage() {
+  function absolute(source) {
+    if (!source || /^data:/i.test(source)) return null;
+    try {
+      var address = new URL(source, location.href).href;
+      return /^https?:/.test(address) ? address : null;
+    } catch (error) { return null; }
+  }
+  var main = document.querySelector("#landingImage, #imgBlkFront, #main-image, img[data-a-dynamic-image]");
+  if (main) {
+    var largest = null;
+    var largestArea = 0;
+    try {
+      var sizes = JSON.parse(main.getAttribute("data-a-dynamic-image") || "null") || {};
+      for (var address in sizes) {
+        var size = sizes[address];
+        var area = size && size.length === 2 ? size[0] * size[1] : 0;
+        if (area > largestArea) {
+          largestArea = area;
+          largest = address;
+        }
+      }
+    } catch (error) {}
+    var found = absolute(main.getAttribute("data-old-hires")) || absolute(largest) || absolute(main.currentSrc || main.src);
+    if (found) return found;
+  }
+  var best = null;
+  var bestArea = 0;
+  for (var i = 0; i < document.images.length && i < 400; i++) {
+    var image = document.images[i];
+    var box = image.getBoundingClientRect();
+    if (box.top + window.scrollY > 1400 || box.width < 160 || box.height < 160) continue;
+    var shape = box.width / box.height;
+    if (shape > 2.2 || shape < 0.45) continue;
+    var source = absolute(image.currentSrc || image.src);
+    if (source && box.width * box.height > bestArea) {
+      bestArea = box.width * box.height;
+      best = source;
+    }
+  }
+  return best;
+}
+// END laterwiseShownImage
+
 (() => {
   const maxExact = 2000;
   const contextLength = 48;
@@ -38,22 +356,92 @@
     return snippet.length ? snippet : null;
   }
 
+  // Open Graph and product tags, and a price shown with schema.org microdata: what a
+  // shop page says about the product as the person saw it. Same keys as PageCapture.js.
+  const metaKeys = [
+    "og:title", "og:description", "og:image", "og:site_name", "og:type", "description", "twitter:description",
+    "product:price:amount", "product:price:currency", "og:price:amount", "og:price:currency",
+    "product:brand", "product:availability",
+    // A paper's or a story's (ArticleTags.swift): its authors are joined in "citation_authors".
+    "citation_title", "citation_journal_title", "citation_conference_title", "citation_publication_date",
+    "citation_date", "citation_online_date", "citation_doi", "citation_abstract", "citation_arxiv_id",
+    "citation_publisher", "dc.title", "dc.creator", "dc.date", "prism.publicationname", "article:published_time", "og:article:author", "author"
+  ];
+
+  // A site that changes pages without loading them (dev.to's articles) may leave the
+  // head as the first page had it: its link, title tags and description are that
+  // page's. Known by the address having changed while the head hasn't.
+  function headSignature() {
+    return Array.from(document.querySelectorAll(
+      'link[rel="canonical"], meta[property="og:url"], meta[property="og:title"], meta[name="description"], meta[property="og:description"]'
+    )).map((tag) => tag.getAttribute("href") || tag.getAttribute("content") || "").join("\n");
+  }
+  const firstPage = { url: document.URL.split("#")[0], head: headSignature() };
+  function headIsStale() {
+    return firstPage.head !== "" && document.URL.split("#")[0] !== firstPage.url && headSignature() === firstPage.head;
+  }
+
+  function pageMeta(stale) {
+    const meta = {};
+    // A head left from another page tells nothing of this one.
+    for (const key of stale ? [] : metaKeys) {
+      const tag = document.querySelector(`meta[property="${key}"], meta[name="${key}"]`);
+      const value = tag && tag.getAttribute("content");
+      if (value) meta[key] = value.trim().slice(0, key === "citation_abstract" ? 4000 : 1000);
+    }
+    const authors = stale ? [] : Array.from(document.querySelectorAll('meta[name="citation_author"]'))
+      .map((tag) => (tag.getAttribute("content") || "").trim())
+      .filter((name) => name);
+    if (authors.length) meta["citation_authors"] = authors.slice(0, 60).join("; ").slice(0, 3000);
+    const price = document.querySelector('[itemprop="price"]');
+    const amount = price && (price.getAttribute("content") || price.textContent);
+    if (amount) meta["itemprop:price"] = amount.trim().slice(0, 40);
+    const currency = document.querySelector('[itemprop="priceCurrency"]');
+    const code = currency && (currency.getAttribute("content") || currency.textContent);
+    if (code) meta["itemprop:priceCurrency"] = code.trim().slice(0, 10);
+    try {
+      const name = laterwiseShownName();
+      if (name) meta["laterwise:name"] = name;
+    } catch (error) {}
+    // No picture in its tags (Amazon's pages): the one it shows.
+    if (!meta["og:image"]) {
+      try {
+        const picture = laterwiseShownImage();
+        if (picture) meta["laterwise:image"] = picture.slice(0, 1000);
+      } catch (error) {}
+    }
+    try {
+      const shown = laterwisePrice();
+      if (shown) {
+        meta["laterwise:price"] = shown.price.slice(0, 40);
+        if (shown.currency) meta["laterwise:currency"] = shown.currency.slice(0, 10);
+        meta["laterwise:priceSource"] = shown.source;
+      }
+    } catch (error) {}
+    return meta;
+  }
+
   function capturePage() {
     const selection = window.getSelection();
     let exact = selection ? selection.toString().trim() : "";
     // A long selection is cut at a word; the text after the cut isn't its suffix.
     const truncated = exact.length > maxExact;
     if (truncated) exact = exact.slice(0, maxExact).replace(/\s+\S*$/, "");
-    const canonical = document.querySelector('link[rel="canonical"]');
+    const stale = headIsStale();
+    const canonical = stale ? null : document.querySelector('link[rel="canonical"]');
+    // The page's own structured data: in its body, where the head is another page's.
+    const scripts = (stale ? document.body || document.createElement("div") : document)
+      .querySelectorAll('script[type="application/ld+json"]');
     const result = {
       url: document.URL,
       title: document.title,
       lang: document.documentElement.lang || null,
       canonical: canonical ? canonical.href : null,
       excerpt: document.body ? document.body.innerText.slice(0, 4000) : null,
-      jsonLD: Array.from(document.querySelectorAll('script[type="application/ld+json"]'))
+      jsonLD: Array.from(scripts)
         .slice(0, 5)
-        .map((script) => script.textContent.slice(0, 20000))
+        .map((script) => script.textContent.slice(0, 20000)),
+      meta: pageMeta(stale)
     };
     if (exact) {
       result.selection = {
@@ -65,16 +453,400 @@
     return result;
   }
 
+  // The note's words in the person's language; the app is named as it is there.
+  const notes = {
+    en: ["Saved to Laterwise", "Couldn't save to Laterwise"],
+    zh: ["已保存到“留一手”", "无法保存到“留一手”"],
+    ja: ["「あとで使う」に保存しました", "「あとで使う」に保存できませんでした"],
+    de: ["In Laterwise gesichert", "Konnte nicht in Laterwise sichern"],
+    fr: ["Enregistré dans Laterwise", "Impossible d’enregistrer dans Laterwise"],
+    es: ["Guardado en Laterwise", "No se pudo guardar en Laterwise"]
+  };
+
   // A brief note in the corner of the page: saved, or not.
   function showResult(ok) {
+    const words = notes[(navigator.language || "en").slice(0, 2).toLowerCase()] || notes.en;
     const note = document.createElement("div");
-    note.textContent = ok ? "Saved to Nextmark" : "Couldn't save to Nextmark";
+    note.textContent = ok ? words[0] : words[1];
     note.setAttribute("role", "status");
     note.style.cssText = "position:fixed;z-index:2147483647;right:16px;bottom:16px;padding:10px 14px;" +
       "border-radius:10px;font:600 13px -apple-system,system-ui,sans-serif;color:#fff;" +
       "background:" + (ok ? "rgba(30,30,30,.88)" : "rgba(190,40,40,.92)") + ";box-shadow:0 4px 16px rgba(0,0,0,.25)";
     (document.body || document.documentElement).appendChild(note);
     setTimeout(() => note.remove(), 2200);
+  }
+
+  // A page opened at a highlight (a link with a text fragment, as Open at Highlight
+  // opens it): Safari may select the words itself. That's not the person's selection, so
+  // until they touch the page, click or type, nothing selected is noted or offered the
+  // bar. (Scripts don't see a link's text fragment, so it's known by this.)
+  let hasTouchedPage = false;
+  for (const kind of ["pointerdown", "keydown", "touchstart"]) {
+    document.addEventListener(kind, () => {
+      hasTouchedPage = true;
+    }, { capture: true, passive: true });
+  }
+  function isPersonsSelection() {
+    return hasTouchedPage;
+  }
+
+  // Safari on iPhone and iPad shares selected text ("Share…" in its menu) without the
+  // page's link. The selection, once it settles, is noted with its page for the share
+  // sheet to find; never in a private window.
+  let noted = "";
+  let settle = null;
+  function noteSelection() {
+    if (!isPersonsSelection()) return;
+    const selection = window.getSelection();
+    let exact = selection ? selection.toString().trim() : "";
+    if (!exact) {
+      // Deselected: the page shared now (the Mac's Share button) isn't given these words.
+      if (noted) browser.runtime.sendMessage({ type: "selection", url: document.URL, cleared: true }).catch(() => {});
+      noted = "";
+      return;
+    }
+    if (exact === noted) return;
+    noted = exact;
+    const truncated = exact.length > maxExact;
+    if (truncated) exact = exact.slice(0, maxExact).replace(/\s+\S*$/, "");
+    const message = {
+      type: "selection",
+      url: document.URL,
+      title: document.title,
+      selection: {
+        exact: exact,
+        prefix: textAround(selection, true),
+        suffix: truncated ? null : textAround(selection, false)
+      }
+    };
+    browser.runtime.sendMessage(message).catch(() => {});
+  }
+  if (!(browser.extension && browser.extension.inIncognitoContext)) {
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(settle);
+      settle = setTimeout(() => {
+        try {
+          noteSelection();
+        } catch (error) {}
+        try {
+          updateMarkBar();
+        } catch (error) {}
+      }, 400);
+    });
+  }
+
+  // Safari on iPad may share a page as its words alone, with no link (its share script
+  // ran in another page, or not in time on a big shop's page). The page on screen is
+  // noted, its link, title and description, for the share sheet to find: the top page
+  // only, as it's shown or shown again; the latest only; never in a private window.
+  // `loaded`: the page has just loaded, so nothing selected on it before still is.
+  function notePage(loaded) {
+    if (window.top !== window || !/^https?:/i.test(document.URL)) return true;
+    if (document.visibilityState !== "visible") {
+      if (loaded) browser.runtime.sendMessage({ type: "selection", url: document.URL, cleared: true }).catch(() => {});
+      return true;
+    }
+    const tag = document.querySelector('meta[property="og:description"], meta[name="description"]');
+    let name = null;
+    try {
+      name = laterwiseShownName();
+    } catch (error) {}
+    browser.runtime.sendMessage({
+      type: "page",
+      url: document.URL,
+      title: document.title,
+      description: tag ? (tag.getAttribute("content") || "").trim().slice(0, 500) : "",
+      name: name || "",
+      loaded: Boolean(loaded)
+    }).catch(() => {});
+    return Boolean(name);
+  }
+  if (!(browser.extension && browser.extension.inIncognitoContext)) {
+    // Run on a page open before (the extension was updated or allowed since, and its
+    // button ran it now): what's selected there still is, and is noted.
+    let selectedNow = false;
+    try {
+      const selection = window.getSelection();
+      selectedNow = Boolean(selection && selection.toString().trim());
+      if (selectedNow) noteSelection();
+    } catch (error) {}
+    try {
+      // A shop's page may draw its product's name a moment after it loads: noted again then.
+      if (!notePage(!selectedNow) && /(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$|(^|\.)amazon\./.test(location.hostname)) {
+        setTimeout(() => {
+          try {
+            notePage();
+          } catch (error) {}
+        }, 2500);
+      }
+    } catch (error) {}
+    document.addEventListener("visibilitychange", () => {
+      try {
+        notePage();
+      } catch (error) {}
+    });
+  }
+
+  // On the page (Pro; Docs/highlights.md): the highlights saved on it drawn again, each
+  // in its colour, and a bar of colours under a selection that saves it as a highlight
+  // in the one chosen. Never in a private window; never on Free.
+  const highlightColors = {
+    yellow: "rgba(255, 204, 0, 0.42)", green: "rgba(52, 199, 89, 0.34)", blue: "rgba(10, 132, 255, 0.3)",
+    pink: "rgba(255, 45, 85, 0.28)", purple: "rgba(175, 82, 222, 0.3)"
+  };
+  const colorNames = {
+    en: { yellow: "Highlight in yellow", green: "Highlight in green", blue: "Highlight in blue", pink: "Highlight in pink", purple: "Highlight in purple" },
+    zh: { yellow: "黄色高亮", green: "绿色高亮", blue: "蓝色高亮", pink: "粉色高亮", purple: "紫色高亮" },
+    ja: { yellow: "イエローでハイライト", green: "グリーンでハイライト", blue: "ブルーでハイライト", pink: "ピンクでハイライト", purple: "パープルでハイライト" },
+    de: { yellow: "Gelb markieren", green: "Grün markieren", blue: "Blau markieren", pink: "Rosa markieren", purple: "Lila markieren" },
+    fr: { yellow: "Surligner en jaune", green: "Surligner en vert", blue: "Surligner en bleu", pink: "Surligner en rose", purple: "Surligner en violet" },
+    es: { yellow: "Resaltar en amarillo", green: "Resaltar en verde", blue: "Resaltar en azul", pink: "Resaltar en rosa", purple: "Resaltar en morado" }
+  };
+  let marksOnPage = false;
+  // The bar of colours under a selection: a setting in Laterwise, on by default.
+  let colorBar = false;
+
+  // The page's text without its spaces and line breaks, each letter with the text node and
+  // offset it's at: a highlight's words are found whatever spaces and blocks Safari put
+  // between them, in any language.
+  function letterIndex() {
+    const letters = [];
+    const nodeOf = [];
+    const offsetOf = [];
+    const nodes = [];
+    const skipped = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|INPUT|SELECT|OPTION|TEMPLATE|SVG)$/i;
+    const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent || skipped.test(parent.tagName) || parent.closest("[data-laterwise-ui]")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    for (let node = walker.nextNode(); node && letters.length < 2000000; node = walker.nextNode()) {
+      const data = node.data;
+      let added = false;
+      for (let i = 0; i < data.length; i++) {
+        if (/\s/.test(data[i])) continue;
+        if (!added) {
+          nodes.push(node);
+          added = true;
+        }
+        letters.push(data[i]);
+        nodeOf.push(nodes.length - 1);
+        offsetOf.push(i);
+      }
+    }
+    return { text: letters.join(""), nodeOf, offsetOf, nodes };
+  }
+
+  function lettersOf(text) {
+    return (text || "").replace(/\s+/g, "");
+  }
+
+  // Where a highlight's words are: the place whose letters before and after are most like
+  // the ones saved with it, else the first.
+  function findHighlight(index, highlight) {
+    const exact = lettersOf(highlight.exact);
+    if (!exact) return null;
+    const prefix = lettersOf(highlight.prefix);
+    const suffix = lettersOf(highlight.suffix);
+    let best = -1;
+    let bestScore = -1;
+    for (let at = index.text.indexOf(exact), tries = 0; at >= 0 && tries < 50; at = index.text.indexOf(exact, at + 1), tries++) {
+      let score = 0;
+      if (prefix) {
+        const before = index.text.slice(Math.max(0, at - prefix.length), at);
+        while (score < before.length && before[before.length - 1 - score] === prefix[prefix.length - 1 - score]) score++;
+      }
+      if (suffix) {
+        const after = index.text.slice(at + exact.length, at + exact.length + suffix.length);
+        let same = 0;
+        while (same < after.length && after[same] === suffix[same]) same++;
+        score += same;
+      }
+      if (score > bestScore) {
+        best = at;
+        bestScore = score;
+      }
+    }
+    return best < 0 ? null : { start: best, end: best + exact.length - 1 };
+  }
+
+  function markStyle(color) {
+    return "background-color:" + (highlightColors[color] || highlightColors.yellow) + " !important;color:inherit !important;" +
+      "border-radius:2px !important;padding:0 !important;margin:0 !important;box-shadow:none !important;";
+  }
+
+  // Wraps the letters from `start` to `end` (the index's) in marks, one per text node.
+  function wrap(index, start, end, id, color) {
+    const first = index.nodeOf[start];
+    const last = index.nodeOf[end];
+    for (let n = last; n >= first; n--) {
+      const node = index.nodes[n];
+      const from = n === first ? index.offsetOf[start] : 0;
+      const to = n === last ? index.offsetOf[end] + 1 : node.data.length;
+      if (to <= from || !node.parentNode || !/\S/.test(node.data.slice(from, to))) continue;
+      if (to < node.data.length) node.splitText(to);
+      const middle = from > 0 ? node.splitText(from) : node;
+      const mark = document.createElement("mark");
+      mark.setAttribute("data-laterwise-highlight", id);
+      mark.style.cssText = markStyle(color);
+      middle.parentNode.insertBefore(mark, middle);
+      mark.appendChild(middle);
+    }
+  }
+
+  // Safari marks the words a link's text fragment names in its own yellow: over a
+  // highlight drawn in its colour, that colour would look yellow. Once Laterwise has drawn
+  // the page's highlights, Safari's mark is cleared (and the selection it made, if any).
+  function hideFragmentHighlight() {
+    if (!document.querySelector("mark[data-laterwise-highlight]")) return;
+    if (!document.querySelector("style[data-laterwise-ui]")) {
+      const style = document.createElement("style");
+      style.setAttribute("data-laterwise-ui", "");
+      style.textContent = "::target-text { background-color: transparent !important; color: inherit !important; }";
+      (document.head || document.documentElement).appendChild(style);
+    }
+    if (!hasTouchedPage) {
+      const selection = window.getSelection();
+      if (selection && selection.rangeCount) selection.removeAllRanges();
+    }
+  }
+
+  function drawHighlights(highlights) {
+    const waiting = (highlights || []).filter((highlight) => highlight && highlight.id &&
+      !document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(highlight.id) + '"]'));
+    if (!waiting.length) return;
+    // The page's text read once; each highlight found in it, then drawn from the last on
+    // the page to the first: drawing one splits only text at and after it, so the places
+    // found for those before it stay right.
+    const index = letterIndex();
+    const found = [];
+    for (const highlight of waiting) {
+      const place = findHighlight(index, highlight);
+      if (place) found.push({ start: place.start, end: place.end, id: highlight.id, color: highlight.color });
+    }
+    found.sort((a, b) => b.start - a.start);
+    for (const place of found) wrap(index, place.start, place.end, place.id, place.color);
+  }
+
+  // The bar of colours, in a shadow root so the page's styles don't reach it.
+  let markBar = null;
+  let markShown = false;
+  // The selection the bar is for, as it was when the bar was shown.
+  let markQuote = null;
+  function makeMarkBar() {
+    const host = document.createElement("div");
+    host.setAttribute("data-laterwise-ui", "");
+    host.style.cssText = "position:absolute;z-index:2147483647;top:0;left:0;display:none;";
+    const root = host.attachShadow({ mode: "open" });
+    const bar = document.createElement("div");
+    bar.style.cssText = "display:flex;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(30,30,30,.9);" +
+      "box-shadow:0 4px 16px rgba(0,0,0,.25);-webkit-user-select:none;user-select:none;";
+    const names = colorNames[(navigator.language || "en").slice(0, 2).toLowerCase()] || colorNames.en;
+    for (const color of Object.keys(highlightColors)) {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.title = names[color];
+      dot.setAttribute("aria-label", names[color]);
+      dot.style.cssText = "width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.85);padding:0;margin:0;" +
+        "cursor:pointer;background:" + highlightColors[color].replace(/[\d.]+\)$/, "1)") + ";";
+      // Pressed, the selection stays (a press elsewhere would end it); saved only on a
+      // whole click or tap, not on a press that slides off.
+      dot.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      dot.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        markSelection(color);
+      });
+      bar.appendChild(dot);
+    }
+    root.appendChild(bar);
+    (document.body || document.documentElement).appendChild(host);
+    return host;
+  }
+
+  function hideMarkBar() {
+    if (markBar) markBar.style.display = "none";
+    markShown = false;
+    markQuote = null;
+  }
+
+  function updateMarkBar() {
+    if (!marksOnPage || !colorBar || !isPersonsSelection()) return hideMarkBar();
+    const selection = window.getSelection();
+    const exact = selection ? selection.toString().trim() : "";
+    if (!exact || exact.length < 2 || !selection.rangeCount) return hideMarkBar();
+    const range = selection.getRangeAt(0);
+    const container = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+      ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+    // Not in a field being typed in, nor on the bar itself.
+    if (!container || container.closest("input, textarea, [contenteditable=''], [contenteditable='true'], [data-laterwise-ui]")) {
+      return hideMarkBar();
+    }
+    const rect = range.getBoundingClientRect();
+    if (!rect.width && !rect.height) return hideMarkBar();
+    let quote = exact;
+    const truncated = quote.length > maxExact;
+    if (truncated) quote = quote.slice(0, maxExact).replace(/\s+\S*$/, "");
+    markQuote = { exact: quote, prefix: textAround(selection, true), suffix: truncated ? null : textAround(selection, false) };
+    markBar = markBar || makeMarkBar();
+    markShown = true;
+    markBar.style.display = "block";
+    const width = 160;
+    const left = Math.min(Math.max(rect.left + rect.width / 2 - width / 2, 8), document.documentElement.clientWidth - width - 8);
+    markBar.style.left = left + window.scrollX + "px";
+    markBar.style.top = rect.bottom + window.scrollY + 10 + "px";
+  }
+
+  // Saves the selection as a highlight in this colour, drawn on the page at once.
+  function markSelection(color) {
+    if (!markShown || !markQuote) return;
+    const quote = markQuote;
+    let page;
+    try {
+      page = capturePage();
+    } catch (error) {
+      page = { url: document.URL, title: document.title };
+    }
+    // The words the bar was shown for, even if a tap ended the selection meanwhile.
+    page.selection = quote;
+    browser.runtime.sendMessage({ type: "mark", color: color, page: page }).catch(() => showResult(false));
+    hideMarkBar();
+    try {
+      drawHighlights([{ id: "new-" + Date.now(), exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: color }]);
+      hideFragmentHighlight();
+    } catch (error) {}
+    const selection = window.getSelection();
+    if (selection) selection.removeAllRanges();
+  }
+
+  if (!(browser.extension && browser.extension.inIncognitoContext) && window.top === window && /^https?:/i.test(document.URL)) {
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") hideMarkBar();
+    });
+    window.addEventListener("resize", hideMarkBar);
+    browser.runtime.sendMessage({ type: "highlights", url: document.URL }).then((reply) => {
+      if (!reply || !reply.pro) return;
+      marksOnPage = true;
+      colorBar = reply.bar !== false;
+      const highlights = reply.highlights || [];
+      if (!highlights.length) return;
+      try {
+        drawHighlights(highlights);
+        hideFragmentHighlight();
+      } catch (error) {}
+      // A page may draw its article a moment after it loads: what wasn't found yet, then.
+      setTimeout(() => {
+        try {
+          drawHighlights(highlights);
+          hideFragmentHighlight();
+        } catch (error) {}
+      }, 2500);
+    }).catch(() => {});
   }
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
