@@ -9,8 +9,8 @@
 #  Created by Gaoliang Luo.
 #
 # App Store screenshots: a two-line headline and a subline above the app's own
-# screenshot, at the sizes App Store Connect accepts (iPhone 6.9", 6.1" iPhone in landscape,
-# iPhone Duo's open and folded displays, iPad 13", Mac).
+# screenshot, at the sizes App Store Connect accepts (iPhone 6.9"; 6.1" in portrait and
+# landscape; iPhone Duo's open and folded displays; iPad 13"; Mac).
 import os
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -119,7 +119,8 @@ def make(device, lang, number, source, headline, subline, crop=None):
         phone = creative.phone(creative.screen(source), 1080)
         pad = 1080 // 10
         creative.place(canvas, phone, 70 + column + (2556 - 70 - column) / 2, (1179 - 1080) / 2 - pad)
-    elif device == "iphone":
+    elif device in ("iphone", "iphone_61"):
+        # 6.9" (1290x2796); the 6.1" set (1179x2556) is the same, scaled at the end.
         canvas = background(1290, 2796).convert("RGBA")
         caption(canvas, lang, headline, subline, 150, 1150, 108, 54)
         tall = shot.size[1] / shot.size[0] > 1.8
@@ -147,6 +148,8 @@ def make(device, lang, number, source, headline, subline, crop=None):
         # As wide as the canvas allows, so its words read at App Store size; a short
         # screen centred in the space under the caption.
         paste_shot(canvas, shot, 2660, 0, 24, max_h=1460, center_y=300 + 1460 // 2)
+    if device == "iphone_61":
+        canvas = canvas.resize((1179, 2556), Image.LANCZOS)
     folder = os.path.join(OUT, device, lang)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, f"{number:02d}.png")
@@ -243,6 +246,8 @@ SETS = {
         ("book", {"zh-Hans": "iPhone/Chinese/book_pages_scan.PNG"}),
         ("later", {"en": "iPhone/Later_List.PNG", "zh-Hans": "iPhone_Duo/Chinese/outside_later_list.png"}),
     ],
+    # 6.1" iPhone (1179x2556): the 6.9" set, scaled.
+    "iphone_61": [],
     # 6.1" iPhone in landscape (2556x1179): the iPhone set's screens.
     "iphone_landscape": [
         ("price", {"en": "iPhone/Price_Compare.PNG", "zh-Hans": "iPhone/Chinese/Price_Compare_Chinese.PNG"}),
@@ -288,6 +293,8 @@ SETS = {
         ("later", {"en": "Mac/Later_list.png", "zh-Hans": "Mac/Later_list_Chinese.png"}),
     ],
 }
+
+SETS["iphone_61"] = SETS["iphone"]
 
 if __name__ == "__main__":
     only = sys.argv[1:]
