@@ -20,16 +20,45 @@ struct UpcomingView: View {
 
     var body: some View {
         let now = Date()
-        List {
-            ForEach(Self.days(of: items, now: now), id: \.day) { group in
-                Section {
-                    ForEach(group.items) { item in
-                        ItemLinkRow(item: item, services: services)
+        Group {
+            #if os(macOS)
+            // A stack rather than a List, as in Later: the Mac's List keeps each row at
+            // the height it first had (one line, before the ticket was read), clipping it.
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    ForEach(Self.days(of: items, now: now), id: \.day) { group in
+                        Section {
+                            ForEach(group.items) { item in
+                                StackRow {
+                                    ItemLinkRow(item: item, services: services)
+                                }
+                            }
+                        } header: {
+                            Text(Self.title(for: group.day, now: now))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 6)
+                                .background(.background)
+                        }
                     }
-                } header: {
-                    Text(Self.title(for: group.day, now: now))
+                }
+                .padding(.vertical, 8)
+            }
+            #else
+            List {
+                ForEach(Self.days(of: items, now: now), id: \.day) { group in
+                    Section {
+                        ForEach(group.items) { item in
+                            ItemLinkRow(item: item, services: services)
+                        }
+                    } header: {
+                        Text(Self.title(for: group.day, now: now))
+                    }
                 }
             }
+            #endif
         }
         .overlay {
             if items.isEmpty {
