@@ -38,11 +38,11 @@ PURPOSE = {
     "fr": ("Enregistrez maintenant.", "Retrouvez-le au bon moment."),
     "es": ("Guárdalo ahora.", "Vuelve cuando importa."),
 }
-# The three moments, the same screens as the screenshots' first three.
+# The three moments: a trip, a comparison (in front) and a highlight, as the screenshots.
 SCREENS = {
     "en": ["iPhone/Airline_ticket.PNG", "iPhone/Price_Compare.PNG", "iPhone/Highlight.PNG"],
-    "zh-Hans": ["iPhone_Duo/Chinese/outside_ticket.png", "iPhone/Chinese/Price_Compare_Chinese.PNG",
-                "iPhone_Duo/Chinese/outside_highlight.png"],
+    "zh-Hans": ["iPhone/Chinese/airline_ticket.PNG", "iPhone/Chinese/Price_Compare_Chinese.PNG",
+                "iPhone/Chinese/highlight.PNG"],
 }
 
 

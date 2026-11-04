@@ -95,7 +95,7 @@ def make(device, lang, number, source, headline, subline, crop=None):
     shot = Image.open(os.path.join(ROOT, source)).convert("RGB")
     if crop:
         shot = shot.crop(crop)
-    elif "iPhone_Duo/" in source and "/outside_" in source:
+    elif "iPhone_Duo/" in source and "/outside_" in source and shot.size[0] < shot.size[1]:
         # The outer display's controls strip down the right edge isn't the app's page.
         shot = shot.crop((0, 0, 1180, shot.size[1]))
     if device == "iphone":
@@ -113,7 +113,9 @@ def make(device, lang, number, source, headline, subline, crop=None):
     else:
         canvas = background(2880, 1800).convert("RGBA")
         caption(canvas, lang, headline.replace("\n", " "), subline, 70, 2600, 92, 46)
-        paste_shot(canvas, shot, 2400, 300, 24, max_h=1440)
+        # As wide as the canvas allows, so its words read at App Store size; a short
+        # screen centred in the space under the caption.
+        paste_shot(canvas, shot, 2660, 0, 24, max_h=1460, center_y=300 + 1460 // 2)
     folder = os.path.join(OUT, device, lang)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, f"{number:02d}.png")
@@ -121,7 +123,14 @@ def make(device, lang, number, source, headline, subline, crop=None):
     return path
 
 
-MAC_CROP = (0, 66, 3456, 66 + 2160)
+# The Mac's full-screen captures (3456x2234): without the strip over the camera at the
+# top, and down to where the screen's content ends (the comparison's is short).
+MAC_TOP = 66
+
+
+def mac_crop(scene):
+    bottom = {"price": 1260, "pdf": 1900}.get(scene, MAC_TOP + 1975)
+    return (0, MAC_TOP, 3456, bottom)
 
 # What each screenshot says, by language, in the set's order.
 COPY = {
@@ -142,12 +151,24 @@ COPY = {
         "es": ("Guarda tu billete.\nTe avisa antes de volar.", "Vuelos, trenes y espectáculos con su fecha."),
     },
     "highlight": {
-        "en": ("Highlight it now.\nJump right back later.", "Opens the page at your highlight."),
-        "zh-Hans": ("现在划线\n以后一键回到原处", "打开网页，直接跳到你的高亮"),
-        "ja": ("今ハイライトして\nあとでその場所へ", "ページのハイライト位置で開きます"),
-        "de": ("Jetzt markieren.\nSpäter direkt zurück.", "Öffnet die Seite an deiner Markierung."),
-        "fr": ("Surlignez maintenant.\nRevenez-y plus tard.", "La page s’ouvre à votre surlignage."),
-        "es": ("Resáltalo ahora.\nVuelve justo ahí después.", "Abre la página en tu resaltado."),
+        "en": ("Highlight what matters.\nJump right back later.", "A page's highlights together, each at its place."),
+        "zh-Hans": ("划下重点\n以后一键回到原处", "同一网页的高亮集中保存，打开即到原处"),
+        "ja": ("大事なところをハイライト\nあとでその場所へ", "ページのハイライトをまとめて、その位置で開く"),
+        "de": ("Wichtiges markieren.\nSpäter direkt zurück.", "Alle Markierungen einer Seite, jede an ihrer Stelle."),
+        "fr": ("Surlignez l’essentiel.\nRevenez-y plus tard.", "Les surlignages d’une page réunis, chacun à sa place."),
+        "es": ("Resalta lo importante.\nVuelve justo ahí después.", "Los resaltados de una página juntos, cada uno en su lugar."),
+    },
+    "colors": {
+        "en": ("Highlight in color,\nright on the page.", "They're there again when you come back."),
+        "zh-Hans": ("彩色高亮\n直接标在网页上", "再次打开时，高亮仍在原处"),
+        "ja": ("ページの上で\nカラーでハイライト", "次に開いた時もそのまま表示"),
+        "de": ("Farbig markieren,\ndirekt auf der Seite.", "Beim nächsten Besuch wieder da."),
+        "fr": ("Surlignez en couleur,\nsur la page même.", "Ils réapparaissent à votre retour."),
+        "es": ("Resalta en color,\nen la propia página.", "Siguen ahí cuando vuelves."),
+    },
+    # Chinese only: its screens are the Chinese interface's.
+    "book": {
+        "zh-Hans": ("扫描书页\n文字随时可查", "拍下书页，自动识别文字和书名"),
     },
     "article": {
         "en": ("Save any paper.\nRead it when it suits.", "Title, authors and abstract, even from a PDF."),
@@ -179,29 +200,32 @@ MAC_LATER = {
     "zh-Hans": ("所有保存\n都在一个清单里", "从 Safari、任意 App 或快捷键保存"),
 }
 
-# The set for each device: the scene, then the screenshot per UI language ("en" for
-# the English UI, which the other Latin-script languages use until theirs is shot).
+# The set for each device, in the order people care about: the scene, then the
+# screenshot per UI language ("en" for the English UI, which the other Latin-script
+# languages and Japanese use until theirs is shot).
 SETS = {
     "iphone": [
         ("price", {"en": "iPhone/Price_Compare.PNG", "zh-Hans": "iPhone/Chinese/Price_Compare_Chinese.PNG"}),
-        ("ticket", {"en": "iPhone/Airline_ticket.PNG", "zh-Hans": "iPhone_Duo/Chinese/outside_ticket.png"}),
-        ("highlight", {"en": "iPhone/Highlight.PNG", "zh-Hans": "iPhone_Duo/Chinese/outside_highlight.png"}),
-        ("article", {"en": "iPhone/Article.PNG"}),
+        ("highlight", {"en": "iPhone/Highlight.PNG", "zh-Hans": "iPhone/Chinese/highlight.PNG"}),
+        ("ticket", {"en": "iPhone/Airline_ticket.PNG", "zh-Hans": "iPhone/Chinese/airline_ticket.PNG"}),
+        ("article", {"en": "iPhone/Article.PNG", "zh-Hans": "iPhone/Chinese/Article.PNG"}),
+        ("book", {"zh-Hans": "iPhone/Chinese/book_pages_scan.PNG"}),
         ("later", {"en": "iPhone/Later_List.PNG", "zh-Hans": "iPhone_Duo/Chinese/outside_later_list.png"}),
     ],
     "ipad": [
         ("price", {"en": "ipad/English/price_compare.png", "zh-Hans": "ipad/Chinese/price_compare.png"}),
-        ("ticket", {"en": "ipad/English/airline_ticket.png", "zh-Hans": "ipad/Chinese/airline_ticket.png"}),
         ("highlight", {"en": "ipad/English/Highlight.png", "zh-Hans": "ipad/Chinese/highlight.png"}),
+        ("colors", {"en": "ipad/English/highlight_on_webpage.png", "zh-Hans": "ipad/Chinese/highlight_on_webpage.png"}),
+        ("ticket", {"en": "ipad/English/airline_ticket.png", "zh-Hans": "ipad/Chinese/airline_ticket.png"}),
         ("article", {"zh-Hans": "ipad/Chinese/article.png"}),
         ("later", {"en": "ipad/English/Later_list.png"}),
     ],
-    # The Chinese set has no Chinese-interface highlight or PDF yet: theirs, in the
-    # English interface, under Chinese captions.
+    # The Chinese set has no Chinese-interface highlight or PDF: theirs, in the English
+    # interface, under Chinese captions.
     "mac": [
         ("price", {"en": "Mac/Price_compare.png", "zh-Hans": "Mac/price_compare_Chinese.png"}),
-        ("ticket", {"en": "Mac/Airline_ticket.png"}),
         ("highlight", {"en": "Mac/Highlight.png", "zh-Hans": "Mac/Highlight.png"}),
+        ("ticket", {"en": "Mac/Airline_ticket.png"}),
         ("pdf", {"en": "Mac/Article.png", "zh-Hans": "Mac/Article.png"}),
         ("later", {"en": "Mac/Later_list.png", "zh-Hans": "Mac/Later_list_Chinese.png"}),
     ],
@@ -222,6 +246,6 @@ if __name__ == "__main__":
                     continue
                 number += 1
                 text = (MAC_LATER.get(lang) if device == "mac" and scene == "later" else None) or COPY[scene][lang]
-                crop = MAC_CROP if device == "mac" else None
+                crop = mac_crop(scene) if device == "mac" else None
                 made.append(make(device, lang, number, source, text[0], text[1], crop))
     print("\n".join(made))

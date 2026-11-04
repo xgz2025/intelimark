@@ -889,47 +889,57 @@ the iPhone paywall from Settings › Laterwise Pro).
 
 ## Screenshots and App Preview
 
-**One video and three strong screenshots is the right set**, as the requirements
-say, for iPhone; three or four screenshots for iPad and Mac. The first three iPhone
-screenshots are what search results show, so they carry the story on their own:
+Every set follows what people care about most: price comparison first, then
+highlights, then trips, papers and the Later list. The first three iPhone screenshots
+are what search results show, so they carry the story on their own:
 
 | # | Scene | Headline (English) | Why here |
 |---|---|---|---|
 | 1 | Price comparison | Save it from any shop. / See the lowest price. | The hook: money, concrete, seen at a glance. |
-| 2 | Ticket with reminders | Save your flight. / Get reminded in time. | "Comes back when it matters", the app's promise. |
-| 3 | Highlight | Highlight it now. / Jump right back later. | What no browser bookmark does. |
+| 2 | Highlights | Highlight what matters. / Jump right back later. | A page's highlights together, each opened at its place: what no bookmark does. |
+| 3 | Ticket with reminders | Save your flight. / Get reminded in time. | "Comes back when it matters", the app's promise. |
 | 4 | Paper | Save any paper. / Read it when it suits. | Read later, the most-searched use. |
-| 5 | Later list | Everything you saved, / in one calm list. | Breadth, once the three moments are told. |
+| 5 | Later list | Everything you saved, / in one calm list. | Breadth, once the moments are told. |
 
-Each screenshot keeps one message: a two-line headline (the scene, then its
-payoff in the accent colour), one short line under it, and the app's own screen
-large enough to read on a phone. Captions are in all six languages; Chinese
-captions go on the Chinese interface, the others on the English one until their
-own screens are captured.
+On iPad the highlights in color on the page in Safari (*Highlight in color, right on
+the page.*) follow the item's highlights; the Chinese iPhone set adds a scanned book
+page (*扫描书页 / 文字随时可查*). Each screenshot keeps one message: a two-line
+headline (the scene, then its payoff in the accent colour), one short line under it,
+and the app's own screen large enough to read. Captions are in all six languages;
+Chinese captions go on the Chinese interface, the others on the English one.
 
 | Device | Size | Sets |
 |---|---|---|
-| iPhone 6.9" | 1290 × 2796 | 5 per language (Chinese: 4) |
-| iPad 13" | 2048 × 2732 | 4 per language |
-| Mac | 2880 × 1800 | 5 per language: price comparison, ticket, highlight, PDF, Later list (Chinese: 4, no ticket) |
+| iPhone 6.9" | 1290 × 2796 | 5 per language: price, highlights, ticket, paper, Later (Chinese: 6, with a scanned book page) |
+| iPad 13" | 2048 × 2732 | 5 per language: price, highlights, highlights in color on the page, ticket, Later (Chinese: paper instead of Later) |
+| Mac | 2880 × 1800 | 5 per language: price, highlights, ticket, PDF, Later (Chinese: 4, no ticket) |
 
-The Mac's PDF screenshot (*Save any PDF. Read or cite it later. / Why you kept it,
-and when to read it.*) is the paper saved from a PDF, with its authors, publisher, date
-and abstract read from it, its reason to keep (Read, Reference) and its reminder.
+The Mac screenshots are the full screen without the strip over the camera, cut down to
+where each screen's content ends, as wide as the image allows so their words read.
+The PDF one (*Save any PDF. Read or cite it later. / Why you kept it, and when to read
+it.*) is the paper saved from a PDF, with its authors, publisher, date and abstract,
+its reason to keep and its reminder.
 
 
-**App Previews (iPhone).** App Store Connect takes 886 × 1920 or 1920 × 886 for every
-iPhone with Face ID, the iPhone Duo included, 15 to 30 s, at most 30 fps, H.264 High
-Profile up to Level 4.0 at 10 to 12 Mbps, with a stereo AAC track (here a silent
-one). All three are made that way (constant 10 Mbps, Level 4.0). They play muted, so
-every cut has its caption; set each **poster frame at 0:01**, the comparison, which
-tells the story even when it doesn't play.
+**App Previews.** Each opens with a two-second card that answers "what is this?" before
+anything plays: the icon and name, its purpose (*Save it now. It comes back when it
+matters.* / 现在存下，需要时自动提醒你), its three headline features (*Price drops ·
+Highlights · Trips*) and those three screens. Then the recordings, in the same order as
+the screenshots, each with its caption (they play muted), and a closing card
+(*From saved to done.* / 从保存到完成). Set each **poster frame at 0:00**, the opening
+card. App Store Connect's specs, all met: 15 to 30 s, 30 fps, H.264 High Profile
+Level 4.0 at a constant 10 Mbps, a stereo AAC track (silent).
 
-| File | Slot | Size | Cuts |
+| File | Slot | Size | Cuts after the opening card |
 |---|---|---|---|
-| `iphone_en.mp4` (27.7 s) | iPhone, English | 886 × 1920 | *Same watch. Five shops. Cheapest first.* → *Share from any shop. Saved with its price.* → *Save your flight. Get reminded in time.* → *Highlight it now. Jump right back later.* → *Laterwise. From saved to done.* |
-| `iphone_duo_en.mp4` (27.4 s) | iPhone Duo, English | 1920 × 886 | The same story from the Duo's English recordings; its comparison is the open display's screenshot (the recording has none). |
-| `iphone_duo_zh-Hans.mp4` (27.8 s) | iPhone Duo, Simplified Chinese | 1920 × 886 | *同款商品 · 多家比价 · 最低价在前* → *任意网店 · 一键保存 · 价格自动记下* → *保存机票 · 起飞前 · 准时提醒* → *现在划线 · 以后一键 · 回到原处* → *留一手 · 从保存到完成* |
+| `iphone_en.mp4` (28.0 s) | iPhone, English | 886 × 1920 | Comparison → share from a shop → a highlight saved in color → the page opened again with every highlight → flight with reminders → paper |
+| `iphone_zh-Hans.mp4` (25.9 s) | iPhone, Simplified Chinese | 886 × 1920 | 比价 → 京东链接一键保存 → 彩色高亮 → 打开即见所有高亮 → 机票提醒 (the Chinese interface) |
+| `iphone_duo_en.mp4` (24.7 s) | iPhone Duo, English | 1920 × 886 | The iPhone story from the Duo's open display, its caption beside it |
+| `iphone_duo_zh-Hans.mp4` (24.9 s) | iPhone Duo, Simplified Chinese | 1920 × 886 | The same, Chinese interface |
+| `ipad_en.mp4` (20.8 s) | iPad, English | 1200 × 1600 | Comparison → share from a shop → highlights in color on the page → the item's highlights → flight with reminders |
+| `ipad_zh-Hans.mp4` (20.8 s) | iPad, Simplified Chinese | 1200 × 1600 | The same; the Chinese interface's stills, the English recordings (none in Chinese yet) |
+| `mac_en.mp4` (25.0 s) | Mac, English | 1920 × 1080 | Comparison → share from a shop → a highlight saved in color (zoomed in, so its words read) → opened again → flight with reminders |
+| `mac_zh-Hans.mp4` (25.0 s) | Mac, Simplified Chinese | 1920 × 1080 | Comparison and a share from JD in the Chinese interface; the highlight and the flight from the English recordings |
 
 The Duo's open display records at 2852 × 2006, nearly square: stretched to 1920 × 886
 it would be distorted. The Duo previews keep the footage's own proportions, its
@@ -954,17 +964,8 @@ interface; no prices in the phrase, no URLs, awards or other platforms' marks. T
 Chinese set uses the Chinese interface. Check each in App Store Connect's Preview
 before submitting.
 
-Still to capture for the best set:
-- **Chinese iPhone screens** of the ticket, highlight, paper and Later list (Chinese
-  now uses the iPhone Duo's outer display for three of them), and, if wanted, a
-  portrait Chinese preview to go with the landscape one.
-- **Mac recordings, and a Mac App Preview from them:** saving a local PDF from Finder
-  and opening it again, saving a
-  highlight from Safari's Share and opening it at its place, a product from two shops
-  compared. One 15 to 30 second preview, 1920 × 1080.
-- **Mac windows at about 1440 × 900**: the current captures fill a 16-inch screen,
-  so their text is small at App Store size. And the Chinese interface for the Mac's
-  highlight and PDF screenshots, which use the English one under Chinese captions.
+Still to capture, when there's time:
+- Chinese iPad recordings, for an iPad preview wholly in Chinese.
 - Japanese, German, French and Spanish screens (captions are ready for them).
 
 Regenerate with `python3 scripts/app_store/compose.py`,
