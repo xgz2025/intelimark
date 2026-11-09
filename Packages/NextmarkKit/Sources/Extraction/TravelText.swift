@@ -402,10 +402,11 @@ public enum TravelText {
     /// time after it ("07Jun 16:05" has no year 16).
     static func dayMentions(in text: String) -> [DayMention] {
         var found: [DayMention] = []
-        let english = #/\b(\d{1,2})[ ]?(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*(?:[ ]?(\d{4}|\d{2})(?![\d:：]))?\b/#.ignoresCase()
+        // Whole month names only: "15 Separate bags" names no day.
+        let english = #/\b(\d{1,2})[ ]?(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?(?:[ ]?(\d{4}|\d{2})(?![\d:：]))?\b/#.ignoresCase()
         for match in text.matches(of: english) {
             guard let day = Int(match.output.1), (1...31).contains(day),
-                  let month = monthNames[String(match.output.2).uppercased()] else { continue }
+                  let month = monthNames[String(match.output.2.prefix(3)).uppercased()] else { continue }
             let year = match.output.3.flatMap { Int($0) }.map { $0 < 100 ? 2000 + $0 : $0 }
             found.append(DayMention(range: match.range, year: year, month: month, day: day))
         }

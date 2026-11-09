@@ -76,6 +76,7 @@ struct ShowTextTests {
 
     @Test func aTicketWithoutAShowsDetailsIsNotOne() {
         #expect(ShowText.parse("Support ticket #4821 opened 2026-10-20", reference: reference, calendar: calendar) == nil)
+        #expect(ShowText.parse("Joe's Diner\nTicket #45 Table 6\nLocation: Main St\n2026-10-20 19:05\nTotal $42.10", reference: reference, calendar: calendar) == nil)
         #expect(ShowText.parse("Meeting at 14:05 on 2026-10-20 in room B12", reference: reference, calendar: calendar) == nil)
     }
 }

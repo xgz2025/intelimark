@@ -18,7 +18,8 @@ import Model
 /// Intelligence. Flights and trains are TravelText's, read first.
 public enum ShowText {
     static var ticketWords: Regex<Substring> {
-        #/\b(?:e-?tickets?|tickets?|admission|admit one|mobile entry)\b|门票|电子票|入场券|演出票|观演|チケット|入場券|電子チケット|公演/#.ignoresCase()
+        // Not a receipt's or a support desk's "Ticket #45".
+        #/\b(?:e-?tickets?|tickets?|admission|admit one|mobile entry)\b(?!\s*(?:#|no\b|no\.|number|id\b))|门票|电子票|入场券|演出票|观演|チケット|入場券|電子チケット|公演/#.ignoresCase()
     }
     static let startWords = ["show starts", "show time", "showtime", "start time", "starts", "begins", "performance", "event time",
                              "kick-off", "kickoff", "开演", "演出时间", "开始时间", "開演", "開始"]

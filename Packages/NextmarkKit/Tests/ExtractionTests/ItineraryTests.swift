@@ -218,5 +218,7 @@ struct ItineraryTests {
     @Test func wordsThatOnlyLookLikeTravelAreNot() {
         #expect(TravelText.parse("Market trend report: IC 2025 results, Q3 → Q4 growth", reference: reference, calendar: calendar) == nil)
         #expect(TravelText.parse("Order ID: AB1234\nDelivered 2026-10-20 14:05", reference: reference, calendar: calendar) == nil)
+        #expect(TravelText.dayMentions(in: "15 Separate bags, 3 Marbles").isEmpty)
+        #expect(TravelText.dayMentions(in: "07JUN25 · 7 June 2026 · 20 Sept").count == 3)
     }
 }
