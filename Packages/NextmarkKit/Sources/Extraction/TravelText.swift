@@ -13,29 +13,145 @@ import Model
 
 /// Flights and trains read from text: a ticket's or itinerary's PDF, the text in a
 /// screenshot of one, a calendar event's name. Says nothing unless the text clearly
-/// is one: a flight number with a route or the word "flight", or a train number
-/// between two stations.
+/// is one: an itinerary's table of legs, a flight number with a route or the word
+/// "flight", or a train number between two stations.
 public enum TravelText {
     /// - Parameter needsDate: False when the date comes from elsewhere (a calendar
     ///   event's start): the route and number are enough.
     public static func parse(
         _ text: String, reference: Date = Date(), calendar: Calendar = .current, needsDate: Bool = true
     ) -> TripFields? {
-        chineseTrain(text, reference: reference, calendar: calendar, needsDate: needsDate)
+        itinerary(text, reference: reference, calendar: calendar)
+            ?? chineseTrain(text, reference: reference, calendar: calendar, needsDate: needsDate)
+            ?? japaneseTrain(text, reference: reference, calendar: calendar, needsDate: needsDate)
+            ?? train(text, reference: reference, calendar: calendar, needsDate: needsDate)
             ?? flight(text, reference: reference, calendar: calendar, needsDate: needsDate)
+    }
+
+    // MARK: Itineraries (an agent's or an airline's table of legs, IATA style)
+
+    /// The header of an itinerary's table of legs: "ORIGIN/DES FLIGHT … DATE TIME ARRTIME".
+    static var tableHeader: Regex<Substring> { #/\b(?:ORIGIN\s*/\s*DES(?:T(?:INATION)?)?|FROM\s*/\s*TO)\b/#.ignoresCase() }
+    /// What follows the table: the fare, the payment, the notices, another passenger's page.
+    static let tableEnds = ["FORM OF PAYMENT", "FARE:", "TOTAL:", "TAX:", "RESTRICTIONS", "NOTICE", "AIRLINE PNR", "ITINERARY", "ENDORSEMENT"]
+
+    /// An itinerary laid out as a table, one row a leg: each airport its code and city
+    /// ("PVG - Shanghai" over "HND - Tokyo"), the flight as printed ("JL086"), the day
+    /// without its year ("07Jun", in the year of the itinerary's issue date), the
+    /// departure and arrival times, the takeoff and arrival terminals. A PDF's text may
+    /// come out by rows or by columns; within the table, the airports, flights, days,
+    /// times and terminals keep their order either way, so each is read in order. An
+    /// itinerary repeated for each passenger (one page each) is one trip.
+    static func itinerary(_ text: String, reference: Date, calendar: Calendar) -> TripFields? {
+        let headers = text.matches(of: tableHeader)
+        guard !headers.isEmpty else { return nil }
+        let issued = issueDate(in: text, calendar: calendar)
+        var legs: [TripLeg] = []
+        for (index, header) in headers.enumerated() {
+            var end = index + 1 < headers.count ? headers[index + 1].range.lowerBound : text.endIndex
+            let rest = text[header.range.upperBound..<end]
+            for marker in tableEnds {
+                if let found = rest.range(of: marker), found.lowerBound < end { end = found.lowerBound }
+            }
+            let table = String(text[header.range.upperBound..<end].prefix(3000))
+            for leg in tableLegs(table, issued: issued, reference: reference, calendar: calendar)
+            where !legs.contains(where: { $0.number == leg.number && $0.departure == leg.departure }) {
+                legs.append(leg)
+            }
+        }
+        guard !legs.isEmpty else { return nil }
+        return TripFields(mode: .flight, legs: legs, bookingCode: booking(in: text), origin: .text)
+    }
+
+    static func tableLegs(_ table: String, issued: Date?, reference: Date, calendar: Calendar) -> [TripLeg] {
+        let airports = table.matches(of: #/\b([A-Z]{3})[ \t]*[-–—][ \t]*(\p{Lu}[\p{L}.'’]*(?:[ ]\p{Lu}[\p{L}.'’]+\b){0,2})/#)
+            .filter { !notAirports.contains(String($0.output.1)) }
+            .map { (code: String($0.output.1), city: String($0.output.2)) }
+        let flights = table.matches(of: #/\b([A-Z][A-Z0-9]|[0-9][A-Z])([ ]?)(\d{1,4})\b/#)
+            .filter { isFlightNumber(String($0.output.1)) && !$0.output.1.allSatisfy(\.isNumber) }
+        let days = dayMentions(in: table)
+        let times = table.matches(of: #/(?:^|[^\d:])([01]?\d|2[0-3])[:：]([0-5]\d)(?![\d:])/#)
+            .map { (hour: Int($0.output.1) ?? 0, minute: Int($0.output.2) ?? 0) }
+        let terminals = table.matches(of: #/\bT(\d)\b/#).map { String($0.output.1) }
+        let count = min(airports.count / 2, flights.count, days.count)
+        guard count > 0 else { return [] }
+        var legs: [TripLeg] = []
+        for i in 0..<count {
+            let flight = flights[i]
+            let carrier = String(flight.output.1)
+            var leg = TripLeg(
+                carrier: carrier,
+                // As the itinerary prints it: "JL086", "MU 523".
+                number: carrier + String(flight.output.2) + String(flight.output.3),
+                from: airports[2 * i].city, fromCode: airports[2 * i].code,
+                to: airports[2 * i + 1].city, toCode: airports[2 * i + 1].code
+            )
+            guard let day = resolve(days[i], issued: issued, reference: reference, calendar: calendar) else { continue }
+            // Each row's departure and arrival times, or its departure alone.
+            var departure: (hour: Int, minute: Int)?
+            if times.count >= 2 * count { departure = times[2 * i] } else if times.count >= count { departure = times[i] }
+            if let departure, let leaves = calendar.date(bySettingHour: departure.hour, minute: departure.minute, second: 0, of: day) {
+                leg.departure = leaves
+                if times.count >= 2 * count {
+                    let arrival = times[2 * i + 1]
+                    if var arrives = calendar.date(bySettingHour: arrival.hour, minute: arrival.minute, second: 0, of: day) {
+                        // Landing after midnight.
+                        if arrives < leaves { arrives = calendar.date(byAdding: .day, value: 1, to: arrives) ?? arrives }
+                        leg.arrival = arrives
+                    }
+                }
+            } else {
+                leg.departure = day
+                leg.departureHasTime = false
+            }
+            // Each row's takeoff and arrival terminals: the takeoff one is where to go.
+            if terminals.count == 2 * count { leg.terminal = terminals[2 * i] }
+            legs.append(leg)
+        }
+        return legs
+    }
+
+    /// When the ticket was issued ("DATE OF ISSUE:28May25"): the year of an itinerary's
+    /// days, which it prints without one.
+    static func issueDate(in text: String, calendar: Calendar) -> Date? {
+        let label = #/(?:DATE\s+OF\s+ISSUE|ISSUE\s+DATE|DATE\s+ISSUED|ISSUED(?:\s+ON)?|出票日期|出票时间|开票日期|発券日)[:：\s]*/#.ignoresCase()
+        for match in text.matches(of: label) {
+            let after = String(text[match.range.upperBound...].prefix(24))
+            if let day = dayMentions(in: after).first, after[..<day.range.lowerBound].allSatisfy(\.isWhitespace),
+               let year = day.year, let date = calendar.date(from: DateComponents(year: year, month: day.month, day: day.day)) {
+                return date
+            }
+            // "2025-05-28", "2025年5月28日".
+            if let iso = after.firstMatch(of: #/^\s*(20\d{2})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/#),
+               let year = Int(iso.output.1), let month = Int(iso.output.2), let day = Int(iso.output.3),
+               let date = calendar.date(from: DateComponents(year: year, month: month, day: day)) {
+                return date
+            }
+        }
+        return nil
     }
 
     // MARK: Flights
 
-    static let flightWords = ["flight", "boarding pass", "boarding", "itinerary", "e-ticket", "航班", "登机", "机票", "行程单"]
-    static let departureWords = ["departure", "departs", "depart", "dep", "起飞", "出发", "计划起飞"]
+    static let flightWords = ["flight", "boarding pass", "boarding", "itinerary", "e-ticket", "航班", "登机", "机票", "行程单", "搭乗", "便名", "航空券"]
+    static let departureWords = ["departure", "departs", "depart", "dep", "起飞", "出发", "计划起飞", "出発"]
+    /// Labels before a code that isn't a flight's: a booking reference, a ticket's or an
+    /// ID's number ("PNR:", "ID NUMBER:"), unless they're the flight's ("Flight No.").
+    static var notFlightLabels: Regex<Substring> { #/\b(?:pnr|nbr|number|no|id|order|code|ref|booking|ticket|conj|tel|fax)\b|订单|证件/#.ignoresCase() }
+    static var flightLabels: Regex<Substring> { #/flight|航班|便名/#.ignoresCase() }
 
     static func flight(_ text: String, reference: Date, calendar: Calendar, needsDate: Bool) -> TripFields? {
         let lowered = text.lowercased()
         let pair = text.firstMatch(of: #/\b([A-Z]{3})\s*(?:→|->|–|—|-|>|to|至|飞往)\s*([A-Z]{3})\b/#)
-        let numbers = text.matches(of: #/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{2,4})(?![\d:：])/#)
+        // A code part of a longer one ("BR46D5", a booking reference) isn't a flight, nor
+        // one labelled as something else ("ID NUMBER:EK04").
+        let numbers = text.matches(of: #/\b([A-Z][A-Z0-9]|[0-9][A-Z])(\s?)(\d{2,4})(?![\d:：A-Za-z])/#)
         guard pair != nil || flightWords.contains(where: lowered.contains),
-              let number = numbers.first(where: { isFlightNumber(String($0.output.1)) })
+              let number = numbers.first(where: { match in
+                  let before = String(text[..<match.range.lowerBound].suffix(14))
+                  let labelledOther = before.firstMatch(of: notFlightLabels) != nil && before.firstMatch(of: flightLabels) == nil
+                  return isFlightNumber(String(match.output.1)) && !match.output.1.allSatisfy(\.isNumber) && !labelledOther
+              })
         else { return nil }
         let carrier = String(number.output.1)
         // "PVG → NRT" on a line, else each airport in its own column: its code, with its
@@ -43,7 +159,8 @@ public enum TravelText {
         let columns = pair == nil ? Self.airports(in: text) : []
         var leg = TripLeg(
             carrier: carrier,
-            number: "\(carrier) \(String(number.output.2).drop { $0 == "0" })",
+            // As the ticket prints it: "MU 523", "JL086".
+            number: carrier + (number.output.2.isEmpty ? "" : " ") + String(number.output.3),
             from: columns.count == 2 ? columns[0].city : nil,
             fromCode: pair.map { String($0.output.1) } ?? (columns.count == 2 ? columns[0].code : nil),
             to: columns.count == 2 ? columns[1].city : nil,
@@ -53,9 +170,9 @@ public enum TravelText {
         guard when != nil || !needsDate else { return nil }
         leg.departure = when?.date
         leg.departureHasTime = when?.hasTime ?? true
-        leg.seat = text.firstMatch(of: #/(?:seat|座位)[:：\s]*(\d{1,2}[A-K])\b/#.ignoresCase()).map { String($0.output.1) }
-        leg.gate = text.firstMatch(of: #/(?:gate|登机口)[:：\s]*([A-Z]?\d{1,3}[A-Z]?)\b/#.ignoresCase()).map { String($0.output.1) }
-        leg.terminal = text.firstMatch(of: #/(?:terminal|航站楼)[:：\s]*(T?\d|[A-Z])\b/#.ignoresCase()).map { String($0.output.1) }
+        leg.seat = text.firstMatch(of: #/(?:seat|座位|座席)[:：\s]*(\d{1,2}[A-K])\b/#.ignoresCase()).map { String($0.output.1) }
+        leg.gate = text.firstMatch(of: #/(?:gate|登机口|搭乗口)[:：\s]*([A-Z]?\d{1,3}[A-Z]?)\b/#.ignoresCase()).map { String($0.output.1) }
+        leg.terminal = text.firstMatch(of: #/(?:terminal|航站楼|ターミナル)[:：\s]*T?(\d|[A-Z])\b/#.ignoresCase()).map { String($0.output.1) }
         return TripFields(mode: .flight, legs: [leg], bookingCode: booking(in: text), origin: .text)
     }
 
@@ -83,12 +200,13 @@ public enum TravelText {
 
     /// A carrier code, and not a common look-alike: a time of day, a size, a unit.
     static func isFlightNumber(_ carrier: String) -> Bool {
-        let notCarriers: Set<String> = ["AM", "PM", "UK", "US", "EU", "NO", "ID", "PO", "TV", "MB", "GB", "KG", "CM", "MM", "T1", "T2", "T3"]
+        let notCarriers: Set<String> = [
+            "AM", "PM", "UK", "US", "EU", "NO", "ID", "PO", "TV", "MB", "GB", "KG", "CM", "MM", "T1", "T2", "T3", "T4", "T5",
+        ]
         return !notCarriers.contains(carrier)
     }
 
     // MARK: Chinese railway tickets (12306)
-
 
     static func chineseTrain(_ text: String, reference: Date, calendar: Calendar, needsDate: Bool) -> TripFields? {
         let stations = text.matches(of: #/(\p{Han}{2,8})\s?站/#).map { String($0.output.1) + "站" }
@@ -106,8 +224,89 @@ public enum TravelText {
         return TripFields(mode: .train, legs: [leg], bookingCode: booking(in: text), origin: .text)
     }
 
-    // MARK: Dates
+    // MARK: Japanese railway tickets (Shinkansen and limited expresses)
 
+    static var japaneseTrains: Regex<(Substring, Substring, Substring)> { #/(のぞみ|ひかり|こだま|みずほ|さくら|つばめ|はやぶさ|はやて|やまびこ|なすの|こまち|つばさ|かがやき|はくたか|あさま|つるぎ|とき|たにがわ|かもめ|サンダーバード|しらさぎ|ひだ|しなの|あずさ|かいじ|ひたち|ときわ|踊り子|成田エクスプレス|スカイライナー|はるか)\s*(\d{1,4})\s*号/# }
+
+    /// "のぞみ 23号 東京(14:03発) → 新大阪(16:30着) 11月20日 7号車 12番A席": the train and its
+    /// number, the stations it leaves and reaches (by an arrow, or by 発 and 着), the day
+    /// and time it leaves, the car and seat.
+    static func japaneseTrain(_ text: String, reference: Date, calendar: Calendar, needsDate: Bool) -> TripFields? {
+        guard let train = text.firstMatch(of: japaneseTrains) else { return nil }
+        var from: String?
+        var to: String?
+        var leaves: (Int, Int)?
+        if let route = text.firstMatch(of: #/([\p{Han}\p{Katakana}ー]{1,10})\s*(?:[（(]\s*(\d{1,2})[:：](\d{2})\s*(?:発)?\s*[)）])?\s*(?:発)?\s*(?:→|⇒|➡|▶|〜|～|->)\s*([\p{Han}\p{Katakana}ー]{1,10})/#) {
+            from = String(route.output.1)
+            to = String(route.output.4)
+            if let hour = route.output.2.flatMap({ Int($0) }), let minute = route.output.3.flatMap({ Int($0) }) { leaves = (hour, minute) }
+        } else {
+            let departs = text.firstMatch(of: #/([\p{Han}\p{Katakana}ー]{1,10})\s*(?:[（(]?\s*(\d{1,2})[:：](\d{2})\s*[)）]?)?\s*発(?![券行売送車表])/#)
+            let arrives = text.firstMatch(of: #/([\p{Han}\p{Katakana}ー]{1,10})\s*(?:[（(]?\s*(\d{1,2})[:：](\d{2})\s*[)）]?)?\s*着/#)
+            from = departs.map { String($0.output.1) }
+            to = arrives.map { String($0.output.1) }
+            if let departs, let hour = departs.output.2.flatMap({ Int($0) }), let minute = departs.output.3.flatMap({ Int($0) }) {
+                leaves = (hour, minute)
+            }
+        }
+        guard let from, let to, from != to else { return nil }
+        var leg = TripLeg(carrier: nil, number: "\(train.output.1)\(train.output.2)号", from: from, to: to)
+        if leaves == nil, let time = text.firstMatch(of: #/(\d{1,2})[:：](\d{2})\s*発/#), let hour = Int(time.output.1), let minute = Int(time.output.2) {
+            leaves = (hour, minute)
+        }
+        let day = firstDay(in: text, reference: reference, calendar: calendar)
+        guard day != nil || !needsDate else { return nil }
+        if let day {
+            if let leaves, (0...23).contains(leaves.0), (0...59).contains(leaves.1),
+               let date = calendar.date(bySettingHour: leaves.0, minute: leaves.1, second: 0, of: day) {
+                leg.departure = date
+            } else {
+                leg.departure = day
+                leg.departureHasTime = false
+            }
+        }
+        if let seat = text.firstMatch(of: #/(\d{1,2})\s*号車\s*(\d{1,2})\s*番?\s*([A-E])\s*席?/#) {
+            leg.seat = "\(seat.output.1)号車 \(seat.output.2)\(seat.output.3)"
+        }
+        return TripFields(mode: .train, legs: [leg], bookingCode: booking(in: text), origin: .text)
+    }
+
+    // MARK: Other railway tickets (Europe's, America's)
+
+    /// Whole words: "tren" isn't "trend", "rail" isn't "trail".
+    static var trainWords: Regex<Substring> { #/\b(?:train|rail|railway|bahn|deutsche bahn|sncf|eurostar|amtrak|trenitalia|renfe|ouigo|italo|zug|treno|tren|carriage|wagen|voiture)\b/#.ignoresCase() }
+
+    /// A train ticket that names its train ("ICE 123", "TGV INOUI 6201", "Train 2150"),
+    /// its stations ("Paris Gare de Lyon → Lyon Part-Dieu", or "From: … To: …") and its day.
+    static func train(_ text: String, reference: Date, calendar: Calendar, needsDate: Bool) -> TripFields? {
+        guard text.firstMatch(of: trainWords) != nil,
+              let number = text.firstMatch(of: #/\b(ICE|IC|EC|ECE|RJX?|NJ|TGV(?: INOUI)?|OUIGO|Eurostar|AVE|ALVIA|Italo|Amtrak|Acela|Train|Zug|Treno|Tren)\s*(?:No\.?|Nr\.?|#)?\s*(\d{1,5})\b/#)
+        else { return nil }
+        var from: String?
+        var to: String?
+        if let route = text.firstMatch(of: #/(\p{Lu}[\p{L}.'’\-]*(?:[ ][\p{L}.'’\-]+){0,4})[ \t]*(?:→|->|➔|►)[ \t]*(\p{Lu}[\p{L}.'’\-]*(?:[ ][\p{L}.'’\-]+){0,4})/#) {
+            from = String(route.output.1)
+            to = String(route.output.2)
+        } else if let fromLabel = text.firstMatch(of: #/(?:From|Von|De|Da|Departure station)[:：]\s*([^\n]{2,40})/#),
+                  let toLabel = text.firstMatch(of: #/(?:To|Nach|Arrival station)[:：]\s*([^\n]{2,40})/#) {
+            from = String(fromLabel.output.1).trimmingCharacters(in: .whitespaces)
+            to = String(toLabel.output.1).trimmingCharacters(in: .whitespaces)
+        }
+        guard let from, let to, from != to else { return nil }
+        var leg = TripLeg(carrier: nil, number: "\(number.output.1) \(number.output.2)", from: from, to: to)
+        let when = departure(in: text, keywords: ["departure", "departs", "depart", "dep", "abfahrt", "ab ", "départ", "partenza", "salida"],
+                             reference: reference, calendar: calendar)
+        guard when != nil || !needsDate else { return nil }
+        leg.departure = when?.date
+        leg.departureHasTime = when?.hasTime ?? true
+        let car = text.firstMatch(of: #/(?:coach|car|carriage|wagen|voiture|carrozza)\s*[:#]?\s*(\d{1,3})\b/#.ignoresCase()).map { String($0.output.1) }
+        let seat = text.firstMatch(of: #/(?:seat|platz|place|posto|asiento)\s*[:#]?\s*(\d{1,3}[A-F]?)\b/#.ignoresCase()).map { String($0.output.1) }
+        if let seat { leg.seat = car.map { "\($0) · \(seat)" } ?? seat }
+        leg.platform = text.firstMatch(of: #/(?:platform|track|gleis|voie|binario|vía)\s*[:#]?\s*(\d{1,2}[A-Z]?)\b/#.ignoresCase()).map { String($0.output.1) }
+        return TripFields(mode: .train, legs: [leg], bookingCode: booking(in: text), origin: .text)
+    }
+
+    // MARK: Dates
 
     /// The departure: a full date in the text, at the time next to a departure word
     /// (or the first time after the date that isn't a boarding time).
@@ -130,6 +329,7 @@ public enum TravelText {
             let before = times.first { match in
                 let preceding = String(text[..<match.range.lowerBound].suffix(16)).lowercased()
                 return !preceding.contains("board") && !preceding.contains("登机") && !preceding.contains("check")
+                    && !Self.isIssueContext(preceding)
             }
             chosen = before.map { (Int($0.output.1) ?? 0, Int($0.output.2) ?? 0) }
         }
@@ -138,24 +338,47 @@ public enum TravelText {
         return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day).map { ($0, true) } ?? (day, false)
     }
 
-    /// The first full date: "2026-10-20", "2026年10月20日", or one the system reads
-    /// ("20 Oct 2026", "Oct 20, 2026").
+    /// Words before a date that isn't the journey's: when the ticket was issued, booked,
+    /// bought or printed.
+    static func isIssueContext(_ before: some StringProtocol) -> Bool {
+        let lowered = before.lowercased()
+        return ["issue", "booking date", "booked", "order date", "ordered", "purchase", "printed", "created",
+                "出票", "订票", "预订日期", "下单", "开票", "購入", "発券", "予約日", "申込"].contains { lowered.contains($0) }
+    }
+
+    /// The first date of the journey: "2026-10-20", "2026年10月20日", "17.11.2026" (day
+    /// first, as Europe writes it), "07Jun" or "07JUN26" (as itineraries print it),
+    /// "11月20日", or one the system reads ("20 Oct 2026", "Oct 20, 2026"); a date labelled
+    /// as the issue or booking date is passed over. A day printed without its year is in
+    /// the year that puts it soonest after `reference` (a ticket is saved before its trip).
     static func firstDay(in text: String, reference: Date, calendar: Calendar) -> Date? {
-        if let match = text.firstMatch(of: #/(20\d{2})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})日?/#),
-           let year = Int(match.output.1), let month = Int(match.output.2), let day = Int(match.output.3),
-           let date = calendar.date(from: DateComponents(year: year, month: month, day: day)) {
-            return date
+        func journey(_ range: Range<String.Index>) -> Bool {
+            !isIssueContext(text[..<range.lowerBound].suffix(28))
+        }
+        for match in text.matches(of: #/(20\d{2})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})日?/#) where journey(match.range) {
+            if let year = Int(match.output.1), let month = Int(match.output.2), let day = Int(match.output.3),
+               (1...12).contains(month), (1...31).contains(day),
+               let date = calendar.date(from: DateComponents(year: year, month: month, day: day)) {
+                return date
+            }
         }
         // Day first, with dots, as Europe writes it: "17.11.2026".
-        if let match = text.firstMatch(of: #/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\b/#),
-           let day = Int(match.output.1), let month = Int(match.output.2), let year = Int(match.output.3),
-           (1...12).contains(month), (1...31).contains(day),
-           let date = calendar.date(from: DateComponents(year: year, month: month, day: day)) {
+        for match in text.matches(of: #/\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\b/#) where journey(match.range) {
+            if let day = Int(match.output.1), let month = Int(match.output.2), let year = Int(match.output.3),
+               (1...12).contains(month), (1...31).contains(day),
+               let date = calendar.date(from: DateComponents(year: year, month: month, day: day)) {
+                return date
+            }
+        }
+        // As itineraries and tickets print it ("07Jun", "07JUN26", "7 Jun 2026") and as
+        // Japanese and Chinese tickets do without a year ("11月20日").
+        if let mention = dayMentions(in: text).first(where: { journey($0.range) }),
+           let date = resolve(mention, issued: nil, reference: reference, calendar: calendar) {
             return date
         }
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue) else { return nil }
         for match in detector.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-            guard let date = match.date, let range = Range(match.range, in: text),
+            guard let date = match.date, let range = Range(match.range, in: text), journey(range),
                   text[range].contains(where: \.isNumber), text[range].contains(where: \.isLetter)
                     || text[range].firstMatch(of: #/\b20\d{2}\b/#) != nil,
                   abs(date.timeIntervalSince(reference)) < 2 * 365 * 86_400
@@ -165,8 +388,55 @@ public enum TravelText {
         return nil
     }
 
+    /// A day as an itinerary or a ticket prints it, with its year when it has one.
+    struct DayMention {
+        var range: Range<String.Index>
+        var year: Int?
+        var month: Int
+        var day: Int
+    }
+
+    static let monthNames = ["JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6, "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12]
+
+    /// "07Jun", "07JUN26", "7 Jun 2026", "11月20日", in the order they're written. Not a
+    /// time after it ("07Jun 16:05" has no year 16).
+    static func dayMentions(in text: String) -> [DayMention] {
+        var found: [DayMention] = []
+        let english = #/\b(\d{1,2})[ ]?(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*(?:[ ]?(\d{4}|\d{2})(?![\d:：]))?\b/#.ignoresCase()
+        for match in text.matches(of: english) {
+            guard let day = Int(match.output.1), (1...31).contains(day),
+                  let month = monthNames[String(match.output.2).uppercased()] else { continue }
+            let year = match.output.3.flatMap { Int($0) }.map { $0 < 100 ? 2000 + $0 : $0 }
+            found.append(DayMention(range: match.range, year: year, month: month, day: day))
+        }
+        for match in text.matches(of: #/(\d{1,2})\s*月\s*(\d{1,2})\s*日/#) {
+            guard let month = Int(match.output.1), let day = Int(match.output.2), (1...12).contains(month), (1...31).contains(day) else { continue }
+            // "2026年11月20日" is read with its year above.
+            let before = text[..<match.range.lowerBound]
+            if before.suffix(6).contains("年") || before.last?.isNumber == true { continue }
+            found.append(DayMention(range: match.range, year: nil, month: month, day: day))
+        }
+        return found.sorted { $0.range.lowerBound < $1.range.lowerBound }
+    }
+
+    /// The day a mention names: in its own year; else in the issue date's year (or the
+    /// next, if that's before the issue date); else in the year that puts it soonest after
+    /// `reference`, allowing a trip that began up to 60 days before.
+    static func resolve(_ mention: DayMention, issued: Date?, reference: Date, calendar: Calendar) -> Date? {
+        if let year = mention.year {
+            return calendar.date(from: DateComponents(year: year, month: mention.month, day: mention.day))
+        }
+        let anchor = issued ?? calendar.date(byAdding: .day, value: -60, to: reference) ?? reference
+        let year = calendar.component(.year, from: anchor)
+        guard let candidate = calendar.date(from: DateComponents(year: year, month: mention.month, day: mention.day)) else { return nil }
+        if candidate < calendar.startOfDay(for: anchor) {
+            return calendar.date(from: DateComponents(year: year + 1, month: mention.month, day: mention.day))
+        }
+        return candidate
+    }
+
     static func booking(in text: String) -> String? {
-        let pattern = #/(?:PNR|booking (?:ref(?:erence)?|code)|confirmation(?: (?:code|number))?|record locator|订座记录|确认号|订单号)[:：#\s]*([A-Z0-9]{5,8})\b/#
+        let pattern = #/(?:PNR|booking (?:ref(?:erence)?|code)|confirmation(?: (?:code|number))?|record locator|订座记录|确认号|订单号|予約番号|予約コード)[:：#\s]*([A-Z0-9]{5,8})\b/#
         return text.firstMatch(of: pattern.ignoresCase()).map { String($0.output.1) }
     }
 }

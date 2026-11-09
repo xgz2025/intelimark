@@ -129,6 +129,22 @@ struct ItemCardTests {
         #expect(trip.departures.first?.date == departure)
     }
 
+    /// A round trip is named by where it goes, not by the way home, whichever leg is next.
+    @Test func aRoundTripIsNamedByWhereItGoes() {
+        var trip = item(.pdf)
+        let out = Date(timeIntervalSince1970: 1_749_283_500)
+        trip.typedFields = TypedFields(trip: TripFields(mode: .flight, legs: [
+            TripLeg(carrier: "JL", number: "JL086", from: "Shanghai", fromCode: "PVG", to: "Tokyo", toCode: "HND", departure: out, terminal: "1"),
+            TripLeg(carrier: "JL", number: "JL089", from: "Tokyo", fromCode: "HND", to: "Shanghai", toCode: "PVG",
+                    departure: out.addingTimeInterval(3 * 86_400), terminal: "3"),
+        ]))
+        let card = trip.card
+        #expect(card.title == "Tokyo")
+        // As printed: "JL086", not "JL JL086" or "JL 86".
+        #expect(card.byline?.hasPrefix("JL0") == true)
+        #expect(card.snippet?.contains("Terminal") == true)
+    }
+
     @Test func aShowReadsAsItsNameDateAndVenue() {
         var show = item(.link, url: "https://tickets.example.com/order/1")
         let start = Date(timeIntervalSince1970: 1_792_500_000)

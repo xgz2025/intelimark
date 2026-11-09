@@ -180,6 +180,17 @@ public struct TripFields: Codable, Sendable, Hashable {
         } ?? legs.last
     }
 
+    /// The leg that reaches where the trip is going: the last one's, or for a trip back
+    /// to where it began (Shanghai → Tokyo, Tokyo → Shanghai) the one at its middle, so a
+    /// round trip is named by Tokyo, before, during and after it.
+    public var destinationLeg: TripLeg? {
+        guard let first = legs.first, let last = legs.last else { return nil }
+        let start = (first.fromCode ?? first.from)?.lowercased()
+        let end = (last.toCode ?? last.to)?.lowercased()
+        if legs.count >= 2, let start, start == end { return legs[legs.count / 2 - 1] }
+        return last
+    }
+
     /// When the whole trip is over: the last arrival, or the last departure.
     public var end: Date? {
         legs.compactMap { $0.arrival ?? $0.departure }.max()

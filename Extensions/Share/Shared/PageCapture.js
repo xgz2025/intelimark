@@ -91,6 +91,9 @@ function laterwisePrice() {
     ".summary-price .p-price", ".p-price .price", ".money-amount__main", ".fr-ec-price-text",
     // Apple Store
     ".rc-prices-fullprice", "[data-autom='price']",
+    // Japan: Mercari, Yodobashi, Bic Camera, Yahoo! Shopping, Rakuten, ZOZOTOWN
+    "[data-testid='price']", "#js_scl_unitPrice", ".productOwnPrice", ".bcs_price", ".elPriceNumber", ".price2",
+    ".p-goods-information__price",
     // Microdata, anywhere
     "[itemprop='price']"
   ];
@@ -210,14 +213,15 @@ function laterwisePrice() {
   // currency sign and the cents small and the rest large, each in its own element
   // (JD, Taobao): an amount counts at the size of its largest part. A discount or a
   // coupon ("Save $5", "领券减¥1") isn't the price.
-  var discount = /券|减|返|省|红包|满|补贴|\boff\b|\bsave\b|coupon/i;
+  var discount = /券|减|返|省|红包|满|补贴|\boff\b|\bsave\b|coupon|クーポン|割引|還元|相当/i;
   // The price everyone pays now, before what depends on the person: an amount labelled
   // after a subsidy or a coupon, or for members or new customers, counts for less, so a
   // plain price on the same page wins (and is still taken when it's the only one).
-  var conditional = /补贴后|券后|会员价|plus价|新人价|首单|预估|member price|with coupon|subscribe/i;
+  // A Japanese shop's price before tax ("税抜", "税別", "本体価格") is shown beside the one paid.
+  var conditional = /补贴后|券后|会员价|plus价|新人价|首单|预估|member price|with coupon|subscribe|税抜|税別|本体価格/i;
   var promotion = /福利包|抽奖|抽PLUS|年卡|赠品/i;
   // A monthly payment, or anything in a finance offer's box, isn't the price ("$45.00/mo").
-  var monthly = /\/\s?mo\b|\/\s?month|per month|a month|monthly|每月|\/月|分期/i;
+  var monthly = /\/\s?mo\b|\/\s?month|per month|a month|monthly|每月|\/月|分期|月々|分割/i;
   var finance = "[data-testid*='finance'], [class*='finance'], [class*='Finance'], [class*='installment'], [class*='Installment']," +
     " [class*='klarna'], [class*='affirm'], [class*='afterpay']";
   var priceFont = /JDZH/i;
@@ -340,16 +344,29 @@ function laterwiseShownName() {
 // (Amazon's): Amazon's main picture in its largest size (its "data-a-dynamic-image"
 // lists them), else the largest picture near the top. ShopPage.productImage reads it
 // the same way. An absolute web address, or null.
+//
+// Amazon keeps its products' pictures under /images/I/ and its own logos and badges
+// (Prime's, a deal's) under /images/G/: on an Amazon page only the first are the
+// product's. Its main picture is looked for by name, most specific first, not by
+// whichever matching element comes first on the page.
+function laterwiseIsProductPicture(address) {
+  if (!address) return false;
+  if (!/(^|\.)amazon\.[a-z.]+$/.test(location.hostname)) return true;
+  return /\/images\/I\//.test(address);
+}
 function laterwiseShownImage() {
   function absolute(source) {
     if (!source || /^data:/i.test(source)) return null;
     try {
       var address = new URL(source, location.href).href;
-      return /^https?:/.test(address) ? address : null;
+      return /^https?:/.test(address) && laterwiseIsProductPicture(address) ? address : null;
     } catch (error) { return null; }
   }
-  var main = document.querySelector("#landingImage, #imgBlkFront, #main-image, img[data-a-dynamic-image]");
-  if (main) {
+  var names = ["#landingImage", "#imgBlkFront", "#ebooksImgBlkFront", "#main-image", "#imgTagWrapperId img",
+    "#main-image-container img[data-a-dynamic-image]", "#imageBlock img[data-a-dynamic-image]", "img[data-a-dynamic-image]"];
+  for (var n = 0; n < names.length; n++) {
+    var main = document.querySelector(names[n]);
+    if (!main) continue;
     var largest = null;
     var largestArea = 0;
     try {
@@ -357,7 +374,7 @@ function laterwiseShownImage() {
       for (var address in sizes) {
         var size = sizes[address];
         var area = size && size.length === 2 ? size[0] * size[1] : 0;
-        if (area > largestArea) {
+        if (area > largestArea && absolute(address)) {
           largestArea = area;
           largest = address;
         }
@@ -434,7 +451,8 @@ function nextmarkMeta(stale) {
     var name = laterwiseShownName();
     if (name) meta["laterwise:name"] = name;
   } catch (error) {}
-  // No picture in its tags (Amazon's pages): the one it shows.
+  // No picture in its tags (Amazon's pages), or only the shop's own (a logo): the one it shows.
+  if (meta["og:image"] && !laterwiseIsProductPicture(meta["og:image"])) delete meta["og:image"];
   if (!meta["og:image"]) {
     try {
       var picture = laterwiseShownImage();

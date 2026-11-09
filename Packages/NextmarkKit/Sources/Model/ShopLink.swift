@@ -54,4 +54,37 @@ public enum ShopLink {
         ]
         return shops.contains { host == $0 || host.hasSuffix("." + $0) }
     }
+
+    /// Yen or yuan, by the shop: "¥" and "￥" are both, and a page or a price element
+    /// often says nothing more. A Japanese shop's price (a .jp address, Apple's or
+    /// Uniqlo's Japanese store, Mercari, Yodobashi…) is in yen; a Chinese shop's in yuan.
+    /// Any other currency, or a shop of neither country, keeps the one read; a price read
+    /// with none at a shop of either country is in its money.
+    public static func currency(_ code: String?, at url: URL?) -> String? {
+        guard code == nil || code == "CNY" || code == "JPY", let url else { return code }
+        if isJapanese(url) { return "JPY" }
+        if isChinese(url) { return "CNY" }
+        return code
+    }
+
+    /// A shop that sells in Japan, in yen.
+    public static func isJapanese(_ url: URL?) -> Bool {
+        guard let url, let host = url.host()?.lowercased() else { return false }
+        if host.hasSuffix(".jp") { return true }
+        let shops = ["jp.mercari.com", "yodobashi.com", "biccamera.com", "zozo.jp", "rakuten.co.jp"]
+        if shops.contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return true }
+        // A global shop's Japanese store: apple.com/jp/shop, uniqlo.com/jp/ja/….
+        let global = ["apple.com", "uniqlo.com", "gu-global.com", "muji.com", "ikea.com", "nike.com", "adidas.com", "zara.com"]
+        return global.contains(where: { host == $0 || host.hasSuffix("." + $0) }) && url.path().lowercased().hasPrefix("/jp")
+    }
+
+    /// A shop that sells in mainland China, in yuan.
+    public static func isChinese(_ url: URL?) -> Bool {
+        guard let url, let host = url.host()?.lowercased() else { return false }
+        if host.hasSuffix(".cn") || isChineseMarketplace(url) { return true }
+        let shops = ["1688.com", "suning.com", "dangdang.com", "vip.com", "goofish.com", "dewu.com", "jd.hk"]
+        if shops.contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return true }
+        let global = ["apple.com", "uniqlo.com", "muji.com", "ikea.com", "nike.com", "adidas.com", "zara.com"]
+        return global.contains(where: { host == $0 || host.hasSuffix("." + $0) }) && url.path().lowercased().hasPrefix("/cn")
+    }
 }

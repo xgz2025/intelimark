@@ -354,6 +354,9 @@ struct ProductTests {
         #expect(pinduoduo == ProductURL.key(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=ajMbTrKP3s&_x_src=share")))
         #expect(PageText.isLogoImage("https://img.example.com/static/logo-2x.png"))
         #expect(!PageText.isLogoImage("https://img.example.com/goods/12345.jpg"))
+        // Amazon's Prime badge is its own picture, not the product's.
+        #expect(PageText.isLogoImage("https://m.media-amazon.com/images/G/09/prime/primelogo._CB485939374_.png"))
+        #expect(!PageText.isLogoImage("https://m.media-amazon.com/images/I/71x2e9oZVXL._AC_SL1500_.jpg"))
         let temu = ProductURL.key(URL(string: "https://www.temu.com/goods.html?goods_id=601&_x_sessn_id=abc&refer_page_name=home"))
         #expect(temu == "temu.com/goods.html?goods_id=601")
         #expect(ProductURL.key(URL(string: "https://shop.example.com/products/coat/?utm_source=ig"))

@@ -98,7 +98,7 @@ public struct ItemExtractor: Sendable {
             var fromFile: Extraction?
             if let pdf { fromFile = try await extractFile(pdf, reference: input.capturedAt ?? Date()) }
             if let fromFile, fromFile.structured?.kind == .travel { return fromFile }
-            var fromLink = Self.addingSharedPrice(try await extractLink(input), input: input)
+            var fromLink = Self.inShopCurrency(Self.addingSharedPrice(try await extractLink(input), input: input), url: input.url)
             // The PDF is here already: no sign-in needed for it.
             if pdf != nil { fromLink.pdfNeedsSignIn = false }
             if let fromFile, fromLink.title == nil, fromLink.contentText == nil, fromLink.structured == nil { return fromFile }
@@ -122,7 +122,7 @@ public struct ItemExtractor: Sendable {
             let tags = page.meta ?? [:]
             // Named and pictured, without an "og:title" or "og:image", by the name and the
             // picture the page shows (Amazon's).
-            let picture = tags["og:image"] ?? tags["laterwise:image"]
+            let picture = [tags["og:image"], tags["laterwise:image"]].lazy.compactMap { $0 }.first { !PageText.isLogoImage($0) }
             let tagged = ProductPage.product(
                 tags: tags, title: tags["laterwise:name"], description: tags["og:description"], imageURL: picture,
                 siteName: tags["og:site_name"]
@@ -192,6 +192,10 @@ public struct ItemExtractor: Sendable {
             let text = Self.pdfText(data: resource.data)
             if let trip = text.flatMap({ TravelText.parse($0, reference: input.capturedAt ?? Date()) }) {
                 return Extraction(contentText: text, structured: StructuredData(kind: .travel, fields: TypedFields(trip: trip)))
+            }
+            // A show's, a concert's or a game's e-ticket.
+            if let ticket = text.flatMap({ ShowText.parse($0, reference: input.capturedAt ?? Date()) }) {
+                return Extraction(contentText: text, structured: StructuredData(kind: .ticket, fields: TypedFields(ticket: ticket)))
             }
             let article = Self.pdfArticle(data: resource.data)
             return Extraction(
@@ -274,6 +278,19 @@ public struct ItemExtractor: Sendable {
             ), in: words), article),
             pageDescription: description
         )
+    }
+
+    /// "¥" on a Japanese shop's page is yen, on a Chinese shop's yuan, whatever the
+    /// words around it suggested (`ShopLink.currency`).
+    static func inShopCurrency(_ extraction: Extraction, url: URL?) -> Extraction {
+        guard var product = extraction.structured?.fields.product, extraction.structured?.kind == .product else { return extraction }
+        let shop = extraction.canonicalURL ?? url
+        let currency = ShopLink.currency(product.currency, at: shop)
+        guard currency != product.currency else { return extraction }
+        product.currency = currency
+        var result = extraction
+        result.structured?.fields.product = product
+        return result
     }
 
     /// A shop's link whose page gave no price (it needs scripts, or a sign-in): the
@@ -366,15 +383,18 @@ public struct ItemExtractor: Sendable {
             let text = Self.pdfText(url: file.url)
             // An e-ticket or itinerary PDF is a trip; any other PDF a document.
             let trip = text.flatMap { TravelText.parse($0, reference: reference) }
+            // Else a show's, a concert's or a game's e-ticket.
+            let ticket = trip == nil ? text.flatMap { ShowText.parse($0, reference: reference) } : nil
             var article = Self.pdfFields(url: file.url)
             // An arXiv paper kept as its file (Safari on iPad shares the PDF, not its link):
             // its own page says who wrote it, where it appeared and what it found.
-            if trip == nil, let landing = text.flatMap(PaperLink.arXivPage(inText:)), let paper = await paperArticle(at: landing) {
+            if trip == nil, ticket == nil, let landing = text.flatMap(PaperLink.arXivPage(inText:)), let paper = await paperArticle(at: landing) {
                 article = paper.filling(from: article)
             }
             return Extraction(
                 contentText: text,
-                structured: trip.map { StructuredData(kind: .travel, fields: TypedFields(trip: $0)) },
+                structured: trip.map { StructuredData(kind: .travel, fields: TypedFields(trip: $0)) }
+                    ?? ticket.map { StructuredData(kind: .ticket, fields: TypedFields(ticket: $0)) },
                 fileFields: article.map { TypedFields(article: $0) }
             )
         }
@@ -424,6 +444,10 @@ public struct ItemExtractor: Sendable {
         guard let text = analysis.text else { return nil }
         if let trip = TravelText.parse(text, reference: reference) {
             return StructuredData(kind: .travel, fields: TypedFields(trip: trip))
+        }
+        // A screenshot of a show's, a concert's or a game's ticket.
+        if let ticket = ShowText.parse(text, reference: reference) {
+            return StructuredData(kind: .ticket, fields: TypedFields(ticket: ticket))
         }
         // A photo or screenshot of a receipt says what it is: merchant and total.
         return ReceiptParser.parse(text).map { StructuredData(kind: .receipt, fields: TypedFields(receipt: $0)) }

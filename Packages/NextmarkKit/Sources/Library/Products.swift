@@ -38,7 +38,8 @@ extension ItemRepository {
             var fields = item.typedFields ?? TypedFields()
             var product = fields.product ?? ProductFields(name: item.displayTitle, store: item.siteName, origin: origin ?? .page)
             let before = product.price
-            product.record(price: price, currency: currency, at: now)
+            // "¥" read on a Japanese shop's page is yen, on a Chinese shop's yuan.
+            product.record(price: price, currency: ShopLink.currency(currency, at: item.canonicalURL.flatMap { URL(string: $0) }), at: now)
             if let origin, product.origin != .user || origin == .user { product.origin = origin }
             fields.product = product
             // Read at last: the sign-in, if one was needed, is done.
