@@ -194,7 +194,9 @@ public struct ItemExtractor: Sendable {
             // image) has no words of its own: its pages are read as pictures, on the device.
             var pictured: ImageAnalysis?
             if !Self.hasWords(text) { pictured = try await readPictures(ofPDF: Thumbnailer.pageImages(ofPDF: resource.data)) }
-            if let pictured, let structured = Self.structured(fromPicture: pictured, reference: input.capturedAt ?? Date()) {
+            let picturedAs = pictured.flatMap { Self.structured(fromPicture: $0, reference: input.capturedAt ?? Date()) }
+            Self.logPicture(pictured, readAs: picturedAs)
+            if let pictured, let structured = picturedAs {
                 return Extraction(ocrText: pictured.text, barcodes: pictured.barcodes, structured: structured)
             }
             if let trip = text.flatMap({ TravelText.parse($0, reference: input.capturedAt ?? Date()) }) {
@@ -391,7 +393,9 @@ public struct ItemExtractor: Sendable {
             // A PDF that's a picture of its pages: its pages read as pictures, on the device.
             var pictured: ImageAnalysis?
             if !Self.hasWords(text) { pictured = try await readPictures(ofPDF: Thumbnailer.pageImages(ofPDFAt: file.url)) }
-            if let pictured, let structured = Self.structured(fromPicture: pictured, reference: reference) {
+            let picturedAs = pictured.flatMap { Self.structured(fromPicture: $0, reference: reference) }
+            Self.logPicture(pictured, readAs: picturedAs)
+            if let pictured, let structured = picturedAs {
                 return Extraction(ocrText: pictured.text, barcodes: pictured.barcodes, structured: structured, fileFields: Self.pdfFields(url: file.url).map { TypedFields(article: $0) })
             }
             // An e-ticket or itinerary PDF is a trip; any other PDF a document.
@@ -491,7 +495,7 @@ public struct ItemExtractor: Sendable {
         var texts: [String] = []
         var barcodes: [String] = []
         for page in pages {
-            guard let analysis = try await Self.analyzeWithinLimit({ try await analyzer.analyze(imageData: page) }) else { continue }
+            guard let analysis = try await Self.analyzeWithinLimit({ try await analyzer.analyze(pageData: page) }) else { continue }
             if let text = analysis.text, !text.isEmpty { texts.append(text) }
             barcodes += analysis.barcodes
         }
@@ -504,6 +508,19 @@ public struct ItemExtractor: Sendable {
 
     /// Image analysis with a time limit. Too slow or cancelled: the job is tried again
     /// later. Failed: nil, and the item goes on without the image's text.
+    /// In development builds only: a PDF's pages as text recognition read them, and what
+    /// they were read as, to see why a ticket isn't read (the App Store's builds write
+    /// none of a page's words).
+    static func logPicture(_ pictured: ImageAnalysis?, readAs structured: StructuredData?) {
+        #if DEBUG && canImport(os)
+        guard let pictured else { return }
+        let legs = structured?.fields.trip?.legs.map { leg in
+            "\(leg.number ?? "?") \(leg.fromCode ?? leg.from ?? "?")→\(leg.toCode ?? leg.to ?? "?") \(leg.departure.map { "\($0)" } ?? "?")"
+        } ?? []
+        DebugTiming.recognized(pictured.text ?? "", readAs: structured.map { "\($0.kind)" + (legs.isEmpty ? "" : " " + legs.joined(separator: "; ")) } ?? "nothing")
+        #endif
+    }
+
     static func analyzeWithinLimit(
         _ analyze: @escaping @Sendable () async throws -> ImageAnalysis
     ) async throws -> ImageAnalysis? {

@@ -403,12 +403,14 @@ extension TravelText {
             return [Port(code: String(match.output.2), city: String(match.output.1), named: true)]
         }
         if let match = trimmed.wholeMatch(of: #/([A-Z]{3})[ ]*[-–]?[ ]*(\p{Lu}\p{Ll}[\p{L}'’.\-]*(?:[ ]\p{L}[\p{L}'’.\-]*){0,2})/#),
-           usable(match.output.1) {
+           usable(match.output.1), Airports.byCode[String(match.output.1)] != nil {
             return [Port(code: String(match.output.1), city: String(match.output.2), named: true)]
         }
-        // Codes alone: "AMD", or a drawing's "SYD LAX ATL".
+        // Codes alone: "AMD", or a drawing's "SYD LAX ATL"; known airports only (not a
+        // piece of a watermark's "SAMPLE").
         if trimmed.wholeMatch(of: #/[A-Z]{3}(?:[ ]+[A-Z]{3}){0,3}/#) != nil {
-            return trimmed.split(separator: " ").filter(usable).map { Port(code: String($0), city: nil, named: false) }
+            return trimmed.split(separator: " ").filter { usable($0) && Airports.byCode[String($0)] != nil }
+                .map { Port(code: String($0), city: nil, named: false) }
         }
         return []
     }

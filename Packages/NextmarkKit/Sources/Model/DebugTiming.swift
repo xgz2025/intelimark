@@ -35,6 +35,13 @@ public enum DebugTiming {
         logger.notice("\(line, privacy: .public)")
     }
 
+    /// The text read from pictures of a PDF's pages (a ticket saved as images), and what
+    /// it was read as: to find why a ticket isn't read. Unlike the other lines it has the
+    /// page's words, so it's written only in development builds, as all of these are.
+    public static func recognized(_ text: String, readAs: String) {
+        logger.notice("⏱ picture text read as \(readAs, privacy: .public)\n\(text, privacy: .public)\n⏱ end of picture text")
+    }
+
     /// Something that sets when the steps can run: the app coming to the front.
     public static func event(_ what: String) {
         logger.notice("⏱ \(what, privacy: .public)")

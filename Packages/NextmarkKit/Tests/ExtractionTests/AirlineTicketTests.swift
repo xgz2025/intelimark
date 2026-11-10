@@ -32,12 +32,28 @@ struct AirlineTicketTests {
         formatter.timeZone = calendar.timeZone
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
         let trip = TravelText.parse(text, reference: reference, calendar: calendar)
+        // Read in Chinese or Japanese, its punctuation comes out full-width: the same trip.
+        #expect(TravelText.parse(Self.fullWidth(text), reference: reference, calendar: calendar) == trip)
         return trip?.legs.map { leg in
             let number = (leg.number ?? "?").replacingOccurrences(of: " ", with: "")
             let departure = leg.departure.map(formatter.string(from:)) ?? "?"
             let arrival = leg.arrival.map(formatter.string(from:)) ?? "?"
             return "\(number) \(leg.fromCode ?? leg.from ?? "?")-\(leg.toCode ?? leg.to ?? "?") \(departure) → \(arrival)"
         } ?? []
+    }
+
+    /// The text as Chinese text recognition gives it: "（SYD）", "14：35", "Mon，Nov 2".
+    static func fullWidth(_ text: String) -> String {
+        String(text.map { character in
+            switch character {
+            case "(": "（"
+            case ")": "）"
+            case ",": "，"
+            case ":": "："
+            case "/": "／"
+            default: character
+            }
+        })
     }
 
     static let japanAirlines = """
@@ -249,6 +265,7 @@ struct AirlineTicketTests {
             Departure Flight
             United Airlines UA 1916
             IAH
+            AMP
             PTY
             Economy, Class Q
             (Houston Intercontinental, Houston)
@@ -824,6 +841,74 @@ struct AirlineTicketTests {
     @Test func airportsAndTimesAloneAreNoTrip() {
         #expect(legs("Arrivals\nLHR 10:20 Landed\nCDG 11:05 Delayed\nWeather in London 14:00") == [])
         #expect(legs("Meeting notes\nCall with the SYD team at 10:40\nLAX office 15:00\nAgenda: Q3") == [])
+    }
+
+    /// An IATA itinerary's table read in Chinese: "HGH／SYX" is still both airports.
+    @Test func anItineraryReadWithFullWidthPunctuation() throws {
+        let text = """
+            ITINERARY
+            AIRLINE PNR：PD9F14
+            DATE OF ISSUE：2021-04-10
+            ORIGIN／DES
+            FLIGHT
+            CLASS
+            DEPART
+            DATE
+            DEPART
+            TIME
+            ARRIVE
+            TIME
+            DEPARTURE
+            TERMINAL
+            ARRIVAL
+            TERMINAL
+            HGH／SYX
+            GJ8839
+            ECONOMY
+            2021-05-01
+            13：15
+            17：45
+            T3
+            T1
+            FARE：CNY 2505.00
+            """
+        #expect(legs(text) == ["GJ8839 HGH-SYX 2021-05-01 13:15 → 2021-05-01 17:45"])
+        let trip = try #require(TravelText.parse(text, reference: reference, calendar: calendar))
+        #expect(trip.legs.first?.to == "Sanya")
+        #expect(trip.bookingCode == "PD9F14")
+        #expect(TravelText.halfWidth("～ （SYD）　１２") == "～ (SYD) 12")
+    }
+
+    /// A page's lines put in rows as laid out, whatever order recognition gave them; a
+    /// watermark across the page after them.
+    @Test func aPagesLinesInRows() {
+        func box(_ x: CGFloat, _ top: CGFloat, height: CGFloat = 0.007, width: CGFloat = 0.1) -> CGRect {
+            // Vision's coordinates: the origin at the bottom left.
+            CGRect(x: x, y: 1 - top - height, width: width, height: height)
+        }
+        // As the Japan Airlines page lays them out (its rows at 401, 429, 454, 479 and 505
+        // of 2042 pixels), given in another order.
+        let lines: [(box: CGRect, text: String)] = [
+            (box(0.68, 454 / 2042), "Terminal: 3"),
+            (box(0.30, 401 / 2042), "AMD"),
+            (box(0.20, 0.30, height: 0.5, width: 0.6), "SAMPLE"),
+            (box(0.30, 505 / 2042), "Tue, 20-Oct-2026 14:35"),
+            (box(0.10, 400 / 2042), "Japan Airlines JL 9604"),
+            (box(0.68, 429 / 2042), "(Indira Gandhi Airport, Delhi)"),
+            (box(0.68, 402 / 2042), "DEL"),
+            (box(0.30, 429 / 2042), "(Sardar Vallabhbhai Patel International"),
+            (box(0.68, 479 / 2042), "Tue, 20-Oct-2026 16:20"),
+            (box(0.30, 454 / 2042), "Airport, Ahmedabad)"),
+            (box(0.30, 479 / 2042), "Terminal: 1"),
+        ]
+        #expect(PageRows.ordered(lines) == [
+            "Japan Airlines JL 9604", "AMD", "DEL",
+            "(Sardar Vallabhbhai Patel International", "(Indira Gandhi Airport, Delhi)",
+            "Airport, Ahmedabad)", "Terminal: 3",
+            "Terminal: 1", "Tue, 20-Oct-2026 16:20",
+            "Tue, 20-Oct-2026 14:35",
+            "SAMPLE",
+        ])
     }
 
     @Test func newDayForms() {

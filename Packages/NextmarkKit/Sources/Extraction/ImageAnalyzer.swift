@@ -26,6 +26,15 @@ public struct ImageAnalysis: Sendable, Equatable {
 public protocol ImageAnalyzing: Sendable {
     func analyze(imageAt url: URL) async throws -> ImageAnalysis
     func analyze(imageData data: Data) async throws -> ImageAnalysis
+    /// A page as a picture (a PDF's that has no words of its own): its text in rows as
+    /// it's laid out, and its barcodes.
+    func analyze(pageData data: Data) async throws -> ImageAnalysis
+}
+
+extension ImageAnalyzing {
+    public func analyze(pageData data: Data) async throws -> ImageAnalysis {
+        try await analyze(imageData: data)
+    }
 }
 
 #if canImport(Vision)
@@ -51,6 +60,17 @@ public struct VisionImageAnalyzer: ImageAnalyzing {
         let labels = (try? await ClassifyImageRequest().perform(on: data)) ?? []
         let barcodes = (try? await DetectBarcodesRequest().perform(on: data)) ?? []
         return Self.analysis(text: text, labels: labels, barcodes: barcodes)
+    }
+
+    public func analyze(pageData data: Data) async throws -> ImageAnalysis {
+        let text = try await Self.recognizedText { try await $0.perform(on: data) }
+        let barcodes = (try? await DetectBarcodesRequest().perform(on: data)) ?? []
+        var analysis = Self.analysis(text: [], labels: [], barcodes: barcodes)
+        let rows = PageRows.ordered(text.compactMap { observation in
+            observation.topCandidates(1).first.map { (box: observation.boundingBox.cgRect, text: $0.string) }
+        })
+        analysis.text = rows.isEmpty ? nil : rows.joined(separator: "\n")
+        return analysis
     }
 
     /// A picture's text, read in its own language: once in the person's languages, then,

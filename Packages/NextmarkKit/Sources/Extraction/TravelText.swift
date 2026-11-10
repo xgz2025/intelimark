@@ -21,7 +21,8 @@ public enum TravelText {
     public static func parse(
         _ text: String, reference: Date = Date(), calendar: Calendar = .current, needsDate: Bool = true
     ) -> TripFields? {
-        itinerary(text, reference: reference, calendar: calendar)
+        let text = halfWidth(text)
+        return itinerary(text, reference: reference, calendar: calendar)
             ?? stopLegs(text, byName: false, reference: reference, calendar: calendar)
             ?? legList(text, reference: reference, calendar: calendar)
             ?? stopLegs(text, byName: true, reference: reference, calendar: calendar)
@@ -29,6 +30,22 @@ public enum TravelText {
             ?? japaneseTrain(text, reference: reference, calendar: calendar, needsDate: needsDate)
             ?? train(text, reference: reference, calendar: calendar, needsDate: needsDate)
             ?? flight(text, reference: reference, calendar: calendar, needsDate: needsDate)
+    }
+
+    /// Full-width letters, digits and punctuation as plain ones: text recognition in
+    /// Chinese or Japanese reads "(SYD)" as "（SYD）", "HGH/SYX" as "HGH／SYX", "14:35" as
+    /// "14：35". Not "～", which Japanese tickets write between stations.
+    static func halfWidth(_ text: String) -> String {
+        guard text.unicodeScalars.contains(where: { (0xFF01...0xFF5D).contains($0.value) || $0.value == 0x3000 }) else { return text }
+        var scalars = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            if (0xFF01...0xFF5D).contains(scalar.value), let plain = Unicode.Scalar(scalar.value - 0xFEE0) {
+                scalars.append(plain)
+            } else {
+                scalars.append(scalar.value == 0x3000 ? " " : scalar)
+            }
+        }
+        return String(scalars)
     }
 
     // MARK: Itineraries (an agent's or an airline's table of legs, IATA style)
