@@ -22,6 +22,7 @@ public enum TravelText {
         _ text: String, reference: Date = Date(), calendar: Calendar = .current, needsDate: Bool = true
     ) -> TripFields? {
         itinerary(text, reference: reference, calendar: calendar)
+            ?? legList(text, reference: reference, calendar: calendar)
             ?? chineseTrain(text, reference: reference, calendar: calendar, needsDate: needsDate)
             ?? japaneseTrain(text, reference: reference, calendar: calendar, needsDate: needsDate)
             ?? train(text, reference: reference, calendar: calendar, needsDate: needsDate)
@@ -64,36 +65,58 @@ public enum TravelText {
     }
 
     static func tableLegs(_ table: String, issued: Date?, reference: Date, calendar: Calendar) -> [TripLeg] {
-        let airports = table.matches(of: #/\b([A-Z]{3})[ \t]*[-–—][ \t]*(\p{Lu}[\p{L}.'’]*(?:[ ]\p{Lu}[\p{L}.'’]+\b){0,2})/#)
-            .filter { !notAirports.contains(String($0.output.1)) }
-            .map { (code: String($0.output.1), city: String($0.output.2)) }
+        // Each airport as its code and city ("PVG - Shanghai"), else each leg's two codes
+        // ("HGH/SYX"), its cities from the code.
+        var airports: [(code: String, city: String?)] = table
+            .matches(of: #/\b([A-Z]{3})[ \t]*[-–—][ \t]*(\p{Lu}[\p{L}.'’]*(?:[ ]\p{Lu}[\p{L}.'’]+\b){0,2})/#)
+            // Not "PVG - SYX": a second code, not a city.
+            .filter { !notAirports.contains(String($0.output.1)) && !($0.output.2.count == 3 && $0.output.2.allSatisfy(\.isUppercase)) }
+            .map { (code: String($0.output.1), city: Optional(String($0.output.2))) }
+        if airports.count < 2 {
+            airports = table.matches(of: #/\b([A-Z]{3})[ \t]*[/\-–—][ \t]*([A-Z]{3})\b/#)
+                .filter { !notAirports.contains(String($0.output.1)) && !notAirports.contains(String($0.output.2)) }
+                .flatMap { match in [String(match.output.1), String(match.output.2)] }
+                .map { (code: $0, city: Airports.city(forCode: $0)) }
+        }
         let flights = table.matches(of: #/\b([A-Z][A-Z0-9]|[0-9][A-Z])([ ]?)(\d{1,4})\b/#)
             .filter { isFlightNumber(String($0.output.1)) && !$0.output.1.allSatisfy(\.isNumber) }
         let days = dayMentions(in: table)
-        let times = table.matches(of: #/(?:^|[^\d:])([01]?\d|2[0-3])[:：]([0-5]\d)(?![\d:])/#)
+        var times = table.matches(of: #/(?:^|[^\d:])([01]?\d|2[0-3])[:：]([0-5]\d)(?![\d:])/#)
             .map { (hour: Int($0.output.1) ?? 0, minute: Int($0.output.2) ?? 0) }
         let terminals = table.matches(of: #/\bT(\d)\b/#).map { String($0.output.1) }
         let count = min(airports.count / 2, flights.count, days.count)
         guard count > 0 else { return [] }
+        // Times as reservation systems print them, without a colon ("1015"), standing alone
+        // after the day, not part of a flight's number.
+        if times.count < count {
+            let flightSpans = flights.map(\.range)
+            times = table.matches(of: #/(?:^|[\s|])([01]\d|2[0-3])([0-5]\d)(?=$|[\s|])/#)
+                .filter { match in !flightSpans.contains { $0.overlaps(match.range) } }
+                .filter { match in days.contains { $0.range.upperBound <= match.range.lowerBound } }
+                .map { (hour: Int($0.output.1) ?? 0, minute: Int($0.output.2) ?? 0) }
+        }
+        // A row may print more than one day (a fare's "not valid before/after"): each
+        // row's first. Its times: departure and arrival, or the departure alone.
+        let dayStride = days.count % count == 0 ? days.count / count : 1
+        let timeStride = times.count >= 2 * count && times.count % count == 0 ? times.count / count : (times.count >= count ? 1 : 0)
         var legs: [TripLeg] = []
         for i in 0..<count {
             let flight = flights[i]
             let carrier = String(flight.output.1)
+            let from = airports[2 * i]
+            let to = airports[2 * i + 1]
             var leg = TripLeg(
                 carrier: carrier,
                 // As the itinerary prints it: "JL086", "MU 523".
                 number: carrier + String(flight.output.2) + String(flight.output.3),
-                from: airports[2 * i].city, fromCode: airports[2 * i].code,
-                to: airports[2 * i + 1].city, toCode: airports[2 * i + 1].code
+                from: from.city, fromCode: from.code, to: to.city, toCode: to.code
             )
-            guard let day = resolve(days[i], issued: issued, reference: reference, calendar: calendar) else { continue }
-            // Each row's departure and arrival times, or its departure alone.
-            var departure: (hour: Int, minute: Int)?
-            if times.count >= 2 * count { departure = times[2 * i] } else if times.count >= count { departure = times[i] }
+            guard let day = resolve(days[i * dayStride], issued: issued, reference: reference, calendar: calendar) else { continue }
+            let departure = timeStride > 0 ? times[i * timeStride] : nil
             if let departure, let leaves = calendar.date(bySettingHour: departure.hour, minute: departure.minute, second: 0, of: day) {
                 leg.departure = leaves
-                if times.count >= 2 * count {
-                    let arrival = times[2 * i + 1]
+                if timeStride >= 2 {
+                    let arrival = times[i * timeStride + 1]
                     if var arrives = calendar.date(bySettingHour: arrival.hour, minute: arrival.minute, second: 0, of: day) {
                         // Landing after midnight.
                         if arrives < leaves { arrives = calendar.date(byAdding: .day, value: 1, to: arrives) ?? arrives }
@@ -131,6 +154,68 @@ public enum TravelText {
         return nil
     }
 
+    // MARK: Itineraries listed leg by leg (Trip.com's, an airline's confirmation)
+
+    /// "08:10, January 31, 2020 · Changchun Longjia International Airport T2 · FM9160 /
+    /// 11:00, January 31, 2020 · Pudong International Airport T1": each leg its departure
+    /// and arrival (a time with its day), its two airports by name (and the terminal after
+    /// one), and its flight. An airport's name gives its city and code where it's a known
+    /// one (Pudong is Shanghai's PVG).
+    static func legList(_ text: String, reference: Date, calendar: Calendar) -> TripFields? {
+        let days = dayMentions(in: text)
+        guard !days.isEmpty else { return nil }
+        // Each time with the day beside it, either way round ("08:10, January 31, 2020",
+        // "2020-01-31 08:10").
+        var stamps: [(date: Date, range: Range<String.Index>)] = []
+        for time in text.matches(of: #/\b([01]?\d|2[0-3])[:：]([0-5]\d)\b/#) {
+            // Not when it was booked ("Booked On: 19:06, January 29, 2020").
+            guard !isIssueContext(text[..<time.range.lowerBound].suffix(28)), let day = days.first(where: { day in
+                let gap = day.range.lowerBound >= time.range.upperBound
+                    ? text[time.range.upperBound..<day.range.lowerBound] : day.range.upperBound <= time.range.lowerBound
+                    ? text[day.range.upperBound..<time.range.lowerBound] : nil
+                return gap.map { $0.count <= 3 && $0.allSatisfy { $0 == "," || $0 == " " } } ?? false
+            }), let date = resolve(day, issued: nil, reference: reference, calendar: calendar),
+            let stamp = calendar.date(bySettingHour: Int(time.output.1) ?? 0, minute: Int(time.output.2) ?? 0, second: 0, of: date)
+            else { continue }
+            stamps.append((stamp, time.range))
+        }
+        guard stamps.count >= 2, let first = stamps.first?.range.lowerBound, let last = stamps.last?.range.upperBound else { return nil }
+        // The legs' part of the page: from the first time to a little after the last.
+        let end = text.index(last, offsetBy: 400, limitedBy: text.endIndex) ?? text.endIndex
+        let part = String(text[first..<end])
+        let airports = part.matches(of: #/(\p{Lu}[\p{L}.'’\-]*(?:[ ]\p{L}[\p{L}.'’\-]*){0,7}?[ ]Airport|\p{Han}{2,12}机场)(?:[ ]*(?:Terminal[ ]*|航站楼[ ]*)?T?(\d)\b)?/#)
+            .map { (name: String($0.output.1), terminal: $0.output.2.map(String.init)) }
+        let flights = part.matches(of: #/\b([A-Z][A-Z0-9]|[0-9][A-Z])([ ]?)(\d{2,4})(?![\d:：A-Za-z])/#)
+            .filter { isFlightNumber(String($0.output.1)) && !$0.output.1.allSatisfy(\.isNumber) }
+        let count = min(flights.count, stamps.count / 2, airports.count / 2)
+        guard count > 0 else { return nil }
+        var legs: [TripLeg] = []
+        for i in 0..<count {
+            let flight = flights[i]
+            let carrier = String(flight.output.1)
+            let from = airports[2 * i]
+            let to = airports[2 * i + 1]
+            let fromPort = Airports.airport(named: from.name)
+            let toPort = Airports.airport(named: to.name)
+            var leg = TripLeg(
+                carrier: carrier,
+                number: carrier + String(flight.output.2) + String(flight.output.3),
+                from: fromPort?.city ?? Self.shortAirportName(from.name), fromCode: fromPort?.code,
+                to: toPort?.city ?? Self.shortAirportName(to.name), toCode: toPort?.code,
+                departure: stamps[2 * i].date, arrival: stamps[2 * i + 1].date, terminal: from.terminal
+            )
+            leg.departureHasTime = true
+            legs.append(leg)
+        }
+        return TripFields(mode: .flight, legs: legs, bookingCode: booking(in: text), origin: .text)
+    }
+
+    /// "Netaji Subhas Chandra Bose International Airport" → "Netaji Subhas Chandra Bose".
+    static func shortAirportName(_ name: String) -> String {
+        let short = name.replacing(#/(?:[ ]International)?[ ]Airport$|(?:国际)?机场$/#, with: "")
+        return short.isEmpty ? name : short
+    }
+
     // MARK: Flights
 
     static let flightWords = ["flight", "boarding pass", "boarding", "itinerary", "e-ticket", "航班", "登机", "机票", "行程单", "搭乗", "便名", "航空券"]
@@ -166,6 +251,9 @@ public enum TravelText {
             to: columns.count == 2 ? columns[1].city : nil,
             toCode: pair.map { String($0.output.2) } ?? (columns.count == 2 ? columns[1].code : nil)
         )
+        // A known airport's city where the ticket gives only its code ("PVG → NRT").
+        leg.from = leg.from ?? leg.fromCode.flatMap(Airports.city(forCode:))
+        leg.to = leg.to ?? leg.toCode.flatMap(Airports.city(forCode:))
         let when = departure(in: text, keywords: departureWords, reference: reference, calendar: calendar)
         guard when != nil || !needsDate else { return nil }
         leg.departure = when?.date
@@ -403,11 +491,26 @@ public enum TravelText {
     static func dayMentions(in text: String) -> [DayMention] {
         var found: [DayMention] = []
         // Whole month names only: "15 Separate bags" names no day.
-        let english = #/\b(\d{1,2})[ ]?(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?(?:[ ]?(\d{4}|\d{2})(?![\d:：]))?\b/#.ignoresCase()
+        let english = #/\b(\d{1,2})[ ]?(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?(?:[ ]((?:19|20)\d{2})|((?:19|20)?\d{2}))?(?![\p{L}\d:：])/#.ignoresCase()
+        // A year after a space is a whole one ("7 June 2026"; "15MAR 1015" is a time);
+        // two digits only joined on ("07JUN25").
         for match in text.matches(of: english) {
             guard let day = Int(match.output.1), (1...31).contains(day),
                   let month = monthNames[String(match.output.2.prefix(3)).uppercased()] else { continue }
-            let year = match.output.3.flatMap { Int($0) }.map { $0 < 100 ? 2000 + $0 : $0 }
+            let year = (match.output.3 ?? match.output.4).flatMap { Int($0) }.map { $0 < 100 ? 2000 + $0 : $0 }
+            found.append(DayMention(range: match.range, year: year, month: month, day: day))
+        }
+        // Month first, as American and Trip.com's itineraries write it: "January 31, 2020".
+        let monthFirst = #/\b(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?[ ](\d{1,2})(?:st|nd|rd|th)?,?[ ](\d{4})\b/#.ignoresCase()
+        for match in text.matches(of: monthFirst) {
+            guard let month = monthNames[String(match.output.1.prefix(3)).uppercased()], let day = Int(match.output.2),
+                  (1...31).contains(day), let year = Int(match.output.3) else { continue }
+            found.append(DayMention(range: match.range, year: year, month: month, day: day))
+        }
+        // In full, year first: "2021-05-01", "2026/11/20", "2026年11月20日".
+        for match in text.matches(of: #/\b(20\d{2})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})日?/#) {
+            guard let year = Int(match.output.1), let month = Int(match.output.2), let day = Int(match.output.3),
+                  (1...12).contains(month), (1...31).contains(day) else { continue }
             found.append(DayMention(range: match.range, year: year, month: month, day: day))
         }
         for match in text.matches(of: #/(\d{1,2})\s*月\s*(\d{1,2})\s*日/#) {

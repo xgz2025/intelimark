@@ -29,7 +29,8 @@ built-in rules last. Each field keeps its source, shown under it in Details.
 | A Wallet pass (`.pkpass`) | Boarding passes (flight, train, bus, boat) and event tickets |
 | A calendar file (`.ics`) | Event or trip name, start, end, location |
 | A boarding pass barcode (IATA BCBP, read from any photo or PDF) | Route, flight number, date, seat, booking code |
-| Text rules (English, Chinese, Japanese) | Flight and train tickets and itineraries: an agent's IATA itinerary table (ORIGIN/DES, FLIGHT, DATE, TIME, TERMINAL; each leg, its flight as printed, "JL086"; days without a year, "07Jun", in the issue date's year; the issue and booking dates passed over); 12306 tickets; Shinkansen and limited expresses (のぞみ23号, 発/着, 号車・番・席); European and American trains (ICE 597, München Hbf → Berlin Hbf); an itinerary's airports in columns, code over city; dates day first, 17.11.2026. Show, concert and game e-tickets (`ShowText`: start and doors, venue, seat, in English, Chinese and Japanese), for devices without Apple Intelligence. Receipts |
+| Text rules (English, Chinese, Japanese) | Flight and train tickets and itineraries: an agent's IATA itinerary table (ORIGIN/DES, FLIGHT, DATE, TIME, TERMINAL; airports as "PVG - Shanghai" or codes alone, "HGH/SYX", their cities from `Airports`; each leg, its flight as printed, "JL086"; days without a year, "07Jun", in the issue date's year, or in full, "2021-05-01"; times with or without a colon; the issue and booking dates passed over); an itinerary listed leg by leg (Trip.com's: each leg's two times with their days, its airports by name, Pudong is Shanghai's PVG, its flight); 12306 tickets; Shinkansen and limited expresses (のぞみ23号, 発/着, 号車・番・席); European and American trains (ICE 597, München Hbf → Berlin Hbf); an itinerary's airports in columns, code over city; dates day first, 17.11.2026. Show, concert and game e-tickets (`ShowText`: start and doors, venue, seat, in English, Chinese and Japanese), for devices without Apple Intelligence. Receipts |
+| On-device OCR of a PDF's pages | A PDF that is a picture of its pages (a scanned ticket, an itinerary saved as an image): its first three pages read as pictures, then by the rules above; its words kept for search |
 | Document properties (PDF, Word) | Title, author, created |
 | Apple Intelligence, when available | Type, summary, dates with their roles, places, travel route and number |
 
@@ -167,6 +168,14 @@ comparing before buying.
   less than the one with it, and coupons, points back and installments ("クーポン",
   "還元", "月々") aren't the price. Their titles lose the shop's words ("【楽天市場】…：shop",
   "… by メルカリ", "ヨドバシ.com - …【無料配達】", "… - 通販 - Yahoo!ショッピング").
+- **Variants**: another size or colour of a product is a product of its own. Saved
+  from its page, it's a new item, not the one saved renamed: the link shared decides
+  (Amazon's page gives its main variant, the 256GB iPhone, as every variant's
+  canonical link; the page's own ASIN is the one chosen), and where a shop's link stays
+  the same, a name that names another storage size, screen size or colour ("512GB",
+  "15-inch", "ホワイト") does. Variants' own link parameters (Rakuten's `variantId`,
+  Uniqlo's colour and size codes, ZOZOTOWN's `did`) tell links apart. Two sizes are
+  never one comparison group: "256GB" and "512GB" aren't the same product at two prices.
 - **Amazon's picture**: its products' pictures are under `/images/I/`; its own (Prime's
   badge, a deal's) under `/images/G/` are never a product's (`PageText.isLogoImage`), and
   its main picture is looked for by name (`#landingImage` first), not by whichever

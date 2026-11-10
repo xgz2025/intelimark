@@ -338,6 +338,14 @@ struct ProductTests {
         ))
         // One word in common isn't enough; shop words don't count.
         #expect(!ProductMatching.matches(record("Amazon Essentials Wool Sweater"), record("SHEIN Wool Socks")))
+        // Another storage or screen size is another product to compare; memory isn't storage.
+        #expect(!ProductMatching.matches(record("Apple iPhone 18 Pro 256GB バーガンディ"), record("Apple iPhone 18 Pro 512GB バーガンディ")))
+        #expect(!ProductMatching.matches(record("MacBook Air 13-inch M4"), record("MacBook Air 15-inch M4")))
+        #expect(ProductMatching.matches(record("iPhone 18 Pro 256GB Black"), record("Apple iPhone 18 Pro (256 GB) - Silver")))
+        #expect(ProductMatching.variantsDiffer("iPhone 18 Pro ２５６ＧＢ", "iPhone 18 Pro 1TB"))
+        #expect(ProductMatching.variantsDiffer("Case Black", "Case White"))
+        #expect(!ProductMatching.variantsDiffer("Case Black", "Case Black, redesigned"))
+        #expect(!ProductMatching.variantsDiffer("MacBook Air M4 16GB", "MacBook Air M4 24GB"))
         // The same link, whatever the names.
         #expect(ProductMatching.matches(
             record("Coat", url: "https://www.amazon.com/dp/B0ABC12345?tag=x"), record("Something else", url: "https://amazon.com/x/dp/B0ABC12345")

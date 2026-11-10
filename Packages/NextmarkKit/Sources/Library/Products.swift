@@ -506,6 +506,8 @@ public enum ProductMatching {
         if let leftCode = left?.barcode, let rightCode = right?.barcode { return leftCode == rightCode }
         let leftName = left?.name ?? lhs.displayTitle
         let rightName = right?.name ?? rhs.displayTitle
+        // Another storage size or screen size: another product to compare ("256GB" isn't "512GB").
+        if variantsDiffer(leftName, rightName, byColor: false) { return false }
         let score = similarity(leftName, rightName)
         // Model numbers decide: "WH-1000XM5" is not "WH-1000XM4".
         let leftCodes = modelCodes(leftName)
@@ -528,6 +530,60 @@ public enum ProductMatching {
         let shared = tokens(leftName).intersection(tokens(rightName))
         let needed = shared.contains { $0.contains(where: isCJK) } ? 3 : 2
         return shared.count >= needed && score >= threshold
+    }
+
+    /// What sets one variant of a product apart in its name: its storage ("256GB", "1TB";
+    /// 64 GB or more, so a computer's memory, "16GB", doesn't count), its screen size
+    /// ("13-inch", "15インチ", "6.3英寸"), and its colour.
+    struct Variant: Equatable {
+        var storage: Set<String> = []
+        var inches: Set<String> = []
+        var colors: Set<String> = []
+    }
+
+    static let colorWords: [String: String] = [
+        "black": "black", "white": "white", "blue": "blue", "red": "red", "green": "green", "pink": "pink",
+        "purple": "purple", "gold": "gold", "silver": "silver", "gray": "gray", "grey": "gray", "yellow": "yellow",
+        "orange": "orange", "burgundy": "burgundy", "beige": "beige", "brown": "brown", "navy": "navy",
+        "midnight": "midnight", "starlight": "starlight", "graphite": "graphite",
+        "ブラック": "black", "ホワイト": "white", "ブルー": "blue", "レッド": "red", "グリーン": "green", "ピンク": "pink",
+        "パープル": "purple", "ゴールド": "gold", "シルバー": "silver", "グレー": "gray", "グレイ": "gray", "イエロー": "yellow",
+        "オレンジ": "orange", "バーガンディ": "burgundy", "ベージュ": "beige", "ブラウン": "brown", "ネイビー": "navy",
+        "ミッドナイト": "midnight", "スターライト": "starlight",
+        "黑色": "black", "白色": "white", "蓝色": "blue", "红色": "red", "绿色": "green", "粉色": "pink", "紫色": "purple",
+        "金色": "gold", "银色": "silver", "灰色": "gray", "黄色": "yellow", "橙色": "orange", "勃艮第红": "burgundy",
+        "酒红色": "burgundy", "午夜色": "midnight", "星光色": "starlight",
+    ]
+
+    static func variant(of name: String) -> Variant {
+        // Full-width letters and digits (Japanese shops' "５１２ＧＢ") as plain ones.
+        let plain = String(String.UnicodeScalarView(name.unicodeScalars.map { scalar in
+            (0xFF01...0xFF5E).contains(scalar.value) ? Unicode.Scalar(scalar.value - 0xFEE0) ?? scalar : scalar
+        })).lowercased()
+        var variant = Variant()
+        for match in plain.matches(of: #/(\d+(?:\.\d+)?)\s?(gb|tb)\b/#) {
+            guard let amount = Double(match.output.1) else { continue }
+            let gigabytes = match.output.2 == "tb" ? amount * 1024 : amount
+            if gigabytes >= 64 { variant.storage.insert("\(Int(gigabytes))") }
+        }
+        for match in plain.matches(of: #/(\d{1,2}(?:\.\d)?)\s?(?:-\s?inch|\s?inch|インチ|英寸|吋|″|")/#) {
+            variant.inches.insert(String(match.output.1))
+        }
+        // Whole words in English ("redesigned" isn't red); Japanese and Chinese have no spaces.
+        let words = Set(plain.split(whereSeparator: { !$0.isLetter }).map(String.init))
+        for (word, color) in colorWords where word.allSatisfy(\.isASCII) ? words.contains(word) : plain.contains(word) {
+            variant.colors.insert(color)
+        }
+        return variant
+    }
+
+    /// Whether two names are two variants of a product: each names a storage size, a
+    /// screen size or (with `byColor`) a colour, and they don't name the same one.
+    public static func variantsDiffer(_ lhs: String, _ rhs: String, byColor: Bool = true) -> Bool {
+        let a = variant(of: lhs)
+        let b = variant(of: rhs)
+        func differ(_ x: Set<String>, _ y: Set<String>) -> Bool { !x.isEmpty && !y.isEmpty && x != y }
+        return differ(a.storage, b.storage) || differ(a.inches, b.inches) || (byColor && differ(a.colors, b.colors))
     }
 
     /// Model numbers in a name: letters and digits together ("1000xm5", "a2337"), not
@@ -585,6 +641,8 @@ public enum ProductURL {
     static let identifyingParameters: Set<String> = [
         "id", "itemid", "item_id", "goods_id", "goodsid", "productid", "product_id", "pid", "sku", "skuid",
         "sku_id", "variant", "spuid", "spu_id", "asin",
+        // A variant's own: Rakuten's variantId, Uniqlo's colour and size codes, ZOZOTOWN's did.
+        "variantid", "variant_id", "colordisplaycode", "sizedisplaycode", "colorcode", "sizecode", "did",
     ]
 
     /// Whether a key names one product: Amazon's ASIN, a product parameter, or a path

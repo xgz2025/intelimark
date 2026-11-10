@@ -222,3 +222,160 @@ struct ItineraryTests {
         #expect(TravelText.dayMentions(in: "07JUN25 · 7 June 2026 · 20 Sept").count == 3)
     }
 }
+
+/// Tickets read from pictures of their pages (a PDF saved as an image): their text as
+/// the device reads it, line by line.
+struct PicturedTicketTests {
+    let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        return calendar
+    }()
+    let reference = Date(timeIntervalSince1970: 1_794_000_000)   // November 2026
+
+    func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date? {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))
+    }
+
+    /// An IATA itinerary whose airports are codes alone ("HGH/SYX") and whose days are in full.
+    @Test func anItineraryWithCodesAndFullDates() throws {
+        let text = """
+            ITINERARY
+            AIRLINE PNR: PD9F14
+            IE PNG: PD9F14
+            NAME: SAMPLE/JAMIE
+            ETKT NBR: 8910000000000
+            ID NUMBER: 526000000
+            CONJ NBR:
+            ISSUING AIRLINE: ZheJiang Loong Airlines
+            DATE OF ISSUE: 2021-04-10
+            ISSUING AGENT:
+            IATA CODE: 08318995
+            ORIGIN/DES
+            FLIGHT
+            CLASS
+            DEPART
+            DATE
+            DEPART
+            TIME
+            ARRIVE
+            TIME
+            DEPARTURE
+            TERMINAL
+            ARRIVAL
+            TERMINAL
+            HGH/SYX
+            GJ8839
+            ECONOMY
+            2021-05-01
+            13:15
+            17:45
+            T3
+            T1
+            FARE: CNY 2505.00
+            TAX: CNY 50.00
+            """
+        let trip = try #require(TravelText.parse(text, reference: reference, calendar: calendar))
+        #expect(trip.bookingCode == "PD9F14")
+        let leg = try #require(trip.legs.first)
+        #expect(trip.legs.count == 1)
+        #expect(leg.number == "GJ8839")
+        #expect(leg.fromCode == "HGH")
+        #expect(leg.from == "Hangzhou")
+        #expect(leg.toCode == "SYX")
+        #expect(leg.to == "Sanya")
+        #expect(leg.departure == date(2021, 5, 1, 13, 15))
+        #expect(leg.arrival == date(2021, 5, 1, 17, 45))
+        #expect(leg.terminal == "3")
+    }
+
+    /// Trip.com's itinerary: each leg its two times with their days, its two airports by
+    /// name, its flight; the time it was booked isn't a departure.
+    @Test func aTripComItineraryLegByLeg() throws {
+        let text = """
+            Booking No. 12227559266
+            Booked On: 19:06, January 29, 2020
+            Itinerary
+            (Airline Booking Reference:PFJXBN,HY5HR)
+            We advise you print out your itinerary and take it with you to ensure your trip goes as smoothly as possible.
+            Passengers
+            Name
+            Ticket Number
+            SAMPLE/ALEX
+            781-0000000001
+            Flight Details
+            Depart/Arrive Time
+            Departure/Arrival Airport
+            Flight No.
+            Class
+            08:10, January 31, 2020
+            Changchun Longjia International Airport T2
+            FM9160
+            Economy class
+            11:00, January 31, 2020
+            Pudong International Airport T1
+            Baggage Allowance
+            [Checked Baggage] 1 piece(s) per person, 23kg each piece.
+            14:25, January 31, 2020
+            Pudong International Airport T1
+            MU563
+            Economy class
+            19:15, January 31, 2020
+            Indira Gandhi International Airport T3
+            Baggage Allowance
+            06:50, February 1, 2020
+            Indira Gandhi International Airport T3
+            AI401
+            Economy class
+            09:00, February 1, 2020
+            Netaji Subhas Chandra Bose International Airport
+            Baggage Allowance
+            [Carry-on Baggage] 1 piece(s) per person, 8kg each piece. Each piece cannot exceed 35*25*22CM in size.
+            Important Information
+            1. Passengers should arrive at the airport at least 2 hours before departure.
+            """
+        let trip = try #require(TravelText.parse(text, reference: reference, calendar: calendar))
+        #expect(trip.bookingCode == "PFJXBN")
+        #expect(trip.legs.map(\.number) == ["FM9160", "MU563", "AI401"])
+        let first = try #require(trip.legs.first)
+        #expect(first.fromCode == "CGQ")
+        #expect(first.from == "Changchun")
+        #expect(first.toCode == "PVG")
+        #expect(first.to == "Shanghai")
+        #expect(first.terminal == "2")
+        #expect(first.departure == date(2020, 1, 31, 8, 10))
+        #expect(first.arrival == date(2020, 1, 31, 11, 0))
+        let last = try #require(trip.legs.last)
+        #expect(last.from == "Delhi")
+        #expect(last.to == "Kolkata")
+        #expect(last.departure == date(2020, 2, 1, 6, 50))
+    }
+
+    /// A reservation system's receipt: its times without a colon, a fare's extra days on
+    /// each row.
+    @Test func anAmadeusReceiptsColumns() throws {
+        let text = """
+            ELECTRONIC TICKET PASSENGER ITINERARY RECEIPT
+            BOOKING REF: AMADEUS: K8XQ2L
+            FROM /TO FLIGHT CL DATE DEP FARE BASIS NVB NVA BAG ST
+            FRA - FRANKFURT LH 400 Y 15MAR 1015 YOWDE 15MAR 15MAR 1PC OK
+            JFK - NEW YORK
+            ENDORSEMENTS: NON REF
+            """
+        let trip = try #require(TravelText.parse(text, reference: reference, calendar: calendar))
+        let leg = try #require(trip.legs.first)
+        #expect(leg.number == "LH 400")
+        #expect(leg.fromCode == "FRA")
+        #expect(leg.toCode == "JFK")
+        #expect(leg.departure == date(2027, 3, 15, 10, 15))
+    }
+
+    @Test func aKnownAirportsCityFromItsCode() throws {
+        let text = "Boarding pass\nFlight MU 523 PVG → NRT\n2026-12-20 Departure 14:05"
+        let leg = try #require(TravelText.parse(text, reference: reference, calendar: calendar)?.legs.first)
+        #expect(leg.from == "Shanghai")
+        #expect(leg.to == "Tokyo")
+        #expect(Airports.airport(named: "Netaji Subhas Chandra Bose International Airport")?.code == "CCU")
+        #expect(TravelText.shortAirportName("Some Regional Airport") == "Some Regional")
+    }
+}

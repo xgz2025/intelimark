@@ -190,6 +190,13 @@ public struct ItemExtractor: Sendable {
             // A PDF on the web: an e-ticket or itinerary is a trip, as a PDF file is (a
             // ticket's link from an airline's email); else its own title and author.
             let text = Self.pdfText(data: resource.data)
+            // A PDF that's a picture of its pages (a scanned ticket, an itinerary saved as an
+            // image) has no words of its own: its pages are read as pictures, on the device.
+            var pictured: ImageAnalysis?
+            if !Self.hasWords(text) { pictured = try await readPictures(ofPDF: Thumbnailer.pageImages(ofPDF: resource.data)) }
+            if let pictured, let structured = Self.structured(fromPicture: pictured, reference: input.capturedAt ?? Date()) {
+                return Extraction(ocrText: pictured.text, barcodes: pictured.barcodes, structured: structured)
+            }
             if let trip = text.flatMap({ TravelText.parse($0, reference: input.capturedAt ?? Date()) }) {
                 return Extraction(contentText: text, structured: StructuredData(kind: .travel, fields: TypedFields(trip: trip)))
             }
@@ -199,7 +206,7 @@ public struct ItemExtractor: Sendable {
             }
             let article = Self.pdfArticle(data: resource.data)
             return Extraction(
-                title: article?.headline, contentText: text,
+                title: article?.headline, contentText: text, ocrText: pictured?.text,
                 structured: article.map { StructuredData(kind: .article, fields: TypedFields(article: $0)) }
             )
         }
@@ -381,6 +388,12 @@ public struct ItemExtractor: Sendable {
         }
         if type?.conforms(to: .pdf) == true {
             let text = Self.pdfText(url: file.url)
+            // A PDF that's a picture of its pages: its pages read as pictures, on the device.
+            var pictured: ImageAnalysis?
+            if !Self.hasWords(text) { pictured = try await readPictures(ofPDF: Thumbnailer.pageImages(ofPDFAt: file.url)) }
+            if let pictured, let structured = Self.structured(fromPicture: pictured, reference: reference) {
+                return Extraction(ocrText: pictured.text, barcodes: pictured.barcodes, structured: structured, fileFields: Self.pdfFields(url: file.url).map { TypedFields(article: $0) })
+            }
             // An e-ticket or itinerary PDF is a trip; any other PDF a document.
             let trip = text.flatMap { TravelText.parse($0, reference: reference) }
             // Else a show's, a concert's or a game's e-ticket.
@@ -393,6 +406,8 @@ public struct ItemExtractor: Sendable {
             }
             return Extraction(
                 contentText: text,
+                ocrText: pictured?.text,
+                barcodes: pictured?.barcodes ?? [],
                 structured: trip.map { StructuredData(kind: .travel, fields: TypedFields(trip: $0)) }
                     ?? ticket.map { StructuredData(kind: .ticket, fields: TypedFields(ticket: $0)) },
                 fileFields: article.map { TypedFields(article: $0) }
@@ -462,6 +477,26 @@ public struct ItemExtractor: Sendable {
         guard var data = try? handle.read(upToCount: maxPlainTextCharacters * 4) else { return nil }
         URLSessionPageFetcher.dropIncompleteUTF8Tail(&data)
         return String(data: data, encoding: .utf8)
+    }
+
+    /// Whether a PDF's own text says anything: a picture of a page has none, or a stray
+    /// word or two from its header.
+    static func hasWords(_ text: String?) -> Bool {
+        (text?.lazy.filter(\.isLetter).count ?? 0) >= 40
+    }
+
+    /// The text and barcodes in pictures of a PDF's pages, read on the device; nil for none.
+    func readPictures(ofPDF pages: [Data]) async throws -> ImageAnalysis? {
+        guard let analyzer = imageAnalyzer, !pages.isEmpty else { return nil }
+        var texts: [String] = []
+        var barcodes: [String] = []
+        for page in pages {
+            guard let analysis = try await Self.analyzeWithinLimit({ try await analyzer.analyze(imageData: page) }) else { continue }
+            if let text = analysis.text, !text.isEmpty { texts.append(text) }
+            barcodes += analysis.barcodes
+        }
+        guard !texts.isEmpty || !barcodes.isEmpty else { return nil }
+        return ImageAnalysis(text: texts.isEmpty ? nil : texts.joined(separator: "\n\n"), barcodes: barcodes)
     }
 
     /// Reading text in an image normally takes a second or two.

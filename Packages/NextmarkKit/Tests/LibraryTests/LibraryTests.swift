@@ -62,6 +62,53 @@ struct LibraryTests {
         #expect(try await ingestor.ingestPending() == [highlight.id.rawValue])
     }
 
+    /// Another size of a product saved from its page is another item, not the one saved
+    /// renamed: Amazon's page for the 512GB iPhone gives the 256GB one as its canonical
+    /// link, and a shop whose link stays the same tells its variants apart by name.
+    @Test func anotherVariantIsANewItem() async throws {
+        let repository = ItemRepository(database: database)
+        let base = "https://www.amazon.co.jp/%E6%95%B4%E5%82%99%E6%B8%88%E3%81%BF%E5%93%81-Apple-iPhone18-Pro"
+        let smaller = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: base + "/dp/B0HLQ8P3F9/ref=sr_1_1?th=1"),
+            title: "Apple iPhone 18 Pro 256GB バーガンディ SIMフリー"
+        )
+        try store.commit(smaller)
+        try await ingestor.ingestPending()
+        try await repository.recordPrice(158_000, currency: "JPY", forItem: smaller.id.rawValue)
+        try await database.writer.write { db in try db.execute(sql: "DELETE FROM job") }
+
+        let larger = CaptureEnvelope(
+            id: ULID(), device: "d", surface: .shareSheet, url: URL(string: base + "/dp/B0HLQG25D5/ref=sr_1_1?th=1"),
+            title: "Apple iPhone 18 Pro 512GB バーガンディ SIMフリー",
+            pageContext: PageContext(canonicalURL: URL(string: base + "/dp/B0HLQ8P3F9"),
+                                     meta: ["laterwise:name": "Apple iPhone 18 Pro 512GB バーガンディ SIMフリー"])
+        )
+        try store.commit(larger)
+        #expect(try await ingestor.ingestPending() == [larger.id.rawValue])
+        #expect(try await repository.item(id: smaller.id.rawValue)?.typedFields?.product?.name?.contains("256GB") == true)
+        // Its own link is its own ASIN's, not the main variant's the page names.
+        #expect(try await repository.item(id: larger.id.rawValue)?.canonicalURL?.contains("B0HLQG25D5") == true)
+        #expect(ItemRecord.canonicalLink(URL(string: "https://www.example.com/a?utm_source=x"), of: URL(string: "https://www.example.com/a?utm_source=y&id=1"))?
+            .absoluteString == "https://www.example.com/a?utm_source=x")
+
+        // The same link with another colour picked on its page.
+        let link = "https://store.shopping.yahoo.co.jp/shop/item-123.html"
+        let black = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: link), title: "ケース ブラック")
+        try store.commit(black)
+        try await ingestor.ingestPending()
+        try await repository.recordPrice(1980, currency: "JPY", forItem: black.id.rawValue)
+        try await database.writer.write { db in try db.execute(sql: "DELETE FROM job") }
+        let white = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: link), title: "ケース ホワイト",
+                                    pageContext: PageContext(meta: ["laterwise:name": "ケース ホワイト"]))
+        try store.commit(white)
+        #expect(try await ingestor.ingestPending() == [white.id.rawValue])
+        // The same colour again is the same item, refreshed.
+        let blackAgain = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: link), title: "ケース ブラック",
+                                         pageContext: PageContext(meta: ["laterwise:name": "ケース ブラック"]))
+        try store.commit(blackAgain)
+        #expect(try await ingestor.ingestPending() == [black.id.rawValue])
+    }
+
     @Test func ingestsALinkWithAHighlight() async throws {
         let envelope = CaptureEnvelope(
             id: ULID(),
