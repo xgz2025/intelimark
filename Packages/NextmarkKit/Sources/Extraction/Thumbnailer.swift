@@ -92,7 +92,12 @@ public enum Thumbnailer {
         let bounds = CGRect(x: 0, y: 0, width: width, height: height)
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         context.fill(bounds)
-        context.concatenate(page.getDrawingTransform(.cropBox, rect: bounds, rotate: 0, preserveAspectRatio: true))
+        // The page's own drawing transform only ever makes a page smaller: asked for a
+        // larger picture, it draws the page at its size in the middle, its text too small
+        // to read. The picture is scaled first, then the page fitted to its own size (which
+        // turns a rotated page upright).
+        context.scaleBy(x: CGFloat(width) / size.width, y: CGFloat(height) / size.height)
+        context.concatenate(page.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: size), rotate: 0, preserveAspectRatio: true))
         context.drawPDFPage(page)
         return context.makeImage()
     }

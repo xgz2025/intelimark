@@ -998,6 +998,7 @@ struct AirlineTicketTests {
             LX B • Operated by Swiss Intemational Air Lines a
             929-26.2:08 PM］
             Manage bookie | Air Canade
+            Incrat: type: Airbus A340-5
             Passengers
             ORD →YUI
             TOLLAR
@@ -1011,6 +1012,10 @@ struct AirlineTicketTests {
         #expect(TravelText.isPrintoutStamp("9,29:26.2:08 PM"))
         #expect(TravelText.isPrintoutStamp("9/29/26, 2:08 PM"))
         #expect(!TravelText.isPrintoutStamp("20.10.2026 14:35"))
+        #expect(TravelText.isPrintoutStamp("929-26.2:08 PM］"))
+        #expect(!TravelText.isPrintoutStamp("2026-10-20 10:40 AM"))
+        #expect(!TravelText.isPrintoutStamp("10:40 AM"))
+        #expect(!TravelText.isPrintoutStamp("Depart 9/29 2:08 PM"))
     }
 
     /// Text recognition giving a table's row as one line: a flight with its two airports,

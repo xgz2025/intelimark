@@ -457,11 +457,20 @@ public enum TravelText {
         return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day).map { ($0, true) } ?? (day, false)
     }
 
-    /// A browser's printout stamp heading each page, its date and time first on the line
-    /// ("9/29/26, 2:08 PM", which text recognition may read as "9,29:26.2:08 PM"): not
-    /// the journey's time. Two digits for its year and a 12-hour time, as browsers print it.
+    /// A browser's printout stamp heading each page ("9/29/26, 2:08 PM", which text
+    /// recognition reads as "9,29:26.2:08 PM" or "929-26.2:08 PM］"): not the journey's
+    /// time. A line of a short date's digits and a 12-hour time, nothing else; not a
+    /// departure's line with words or a whole year ("2026-10-20 10:40 AM").
     static func isPrintoutStamp(_ line: Substring) -> Bool {
-        line.firstMatch(of: #/^\W*\d{1,2}[^\d\p{L}]{1,2}\d{1,2}[^\d\p{L}]{1,2}\d{2}[^\d\p{L}]{1,3}\d{1,2}[:：]\d{2}\s*[AaPp]\.?[Mm]/#) != nil
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard let time = trimmed.firstMatch(of: #/(\d{1,2})[:：](\d{2})\s*[AaPp]\.?[Mm]\.?/#),
+              trimmed[time.range.upperBound...].allSatisfy({ !$0.isLetter && !$0.isNumber })
+        else { return false }
+        let date = trimmed[..<time.range.lowerBound]
+        guard !date.contains(where: \.isLetter) else { return false }
+        let groups = date.split(whereSeparator: { !$0.isNumber })
+        let digits = groups.reduce(0) { $0 + $1.count }
+        return (3...6).contains(digits) && groups.count >= 2 && groups.allSatisfy { $0.count <= 3 }
     }
 
     /// Words before a date that isn't the journey's: when the ticket was issued, booked,
