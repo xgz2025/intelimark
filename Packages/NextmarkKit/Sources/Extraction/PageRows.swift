@@ -18,6 +18,8 @@ enum PageRows {
     /// - Parameter lines: Each line's box, in the picture's normalized coordinates (the
     ///   origin at the bottom left, as Vision gives them), and its text.
     static func ordered(_ lines: [(box: CGRect, text: String)]) -> [String] {
+        // Lines read as nothing (a region recognition couldn't read) leave no blank line.
+        let lines = lines.filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
         guard lines.count > 1 else { return lines.map(\.text) }
         // A line many times taller than most (a watermark across the page, "SAMPLE") would
         // gather everything beside it into its row: it comes last.

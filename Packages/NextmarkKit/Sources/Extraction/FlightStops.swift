@@ -139,7 +139,8 @@ extension TravelText {
         ports: [(port: Port, at: Mark)], clocks: [(hour: Int, minute: Int, at: Mark)], clockDays: [Int: DateComponents],
         portLines: Set<Int>, firstDay: DateComponents?, calendar: Calendar
     ) -> [(from: Stop, to: Stop)] {
-        var stops = pair(ports.map { $0.at }, clocks.map { $0.at }, portLines: portLines).map { portIndex, clockIndex in
+        let bare = Set(ports.indices.filter { !ports[$0].port.named })
+        var stops = pair(ports.map { $0.at }, clocks.map { $0.at }, portLines: portLines, bare: bare).map { portIndex, clockIndex in
             Stop(
                 port: ports[portIndex].port, portAt: ports[portIndex].at,
                 hour: clocks[clockIndex].hour, minute: clocks[clockIndex].minute, clockAt: clocks[clockIndex].at,
@@ -290,7 +291,10 @@ extension TravelText {
     /// Each airport with its time. A row's airports ("AMD", "DEL") come together and its
     /// times together, before or after them: each run of airports goes with the run of
     /// times beside it when they're as many, in order. What's left is aligned as written.
-    static func pair(_ ports: [Mark], _ clocks: [Mark], portLines: Set<Int>, skip: Double = 4) -> [(Int, Int)] {
+    /// A bare code (no name by it, "LAX") goes only with a time a few lines from it: one
+    /// further off is more likely a drawing's of the route than a stop.
+    static func pair(_ ports: [Mark], _ clocks: [Mark], portLines: Set<Int>, bare: Set<Int> = [], skip: Double = 4) -> [(Int, Int)] {
+        func near(_ port: Int, _ clock: Int) -> Bool { !bare.contains(port) || abs(ports[port].rank - clocks[clock].rank) <= 3 }
         // Runs: tokens of one kind one after another, a few lines apart at most, no airport
         // between (a code left out: the summary's "AMS" between its times and the leg's).
         var tokens = ports.indices.map { (port: true, index: $0, at: ports[$0]) }
@@ -313,7 +317,7 @@ extension TravelText {
             let first = runs[index], second = runs[index + 1]
             let zipped = zip(first, second).map { $0.port ? ($0, $1) : ($1, $0) }
             if first[0].port != second[0].port, first.count == second.count,
-               zipped.allSatisfy({ cost($0.0.at, $0.1.at) < 2 * skip }) {
+               zipped.allSatisfy({ cost($0.0.at, $0.1.at) < 2 * skip && near($0.0.index, $0.1.index) }) {
                 for (port, clock) in zipped {
                     pairs.append((port.index, clock.index))
                     pairedPorts.insert(port.index)
@@ -326,7 +330,7 @@ extension TravelText {
         }
         let restPorts = ports.indices.filter { !pairedPorts.contains($0) }
         let restClocks = clocks.indices.filter { !pairedClocks.contains($0) }
-        for (portIndex, clockIndex) in align(restPorts.map { ports[$0] }, restClocks.map { clocks[$0] }, skip: skip) {
+        for (portIndex, clockIndex) in align(restPorts.map { ports[$0] }, restClocks.map { clocks[$0] }, skip: skip, allowed: { near(restPorts[$0], restClocks[$1]) }) {
             pairs.append((restPorts[portIndex], restClocks[clockIndex]))
         }
         return pairs.sorted { $0.0 < $1.0 }
@@ -335,24 +339,26 @@ extension TravelText {
     /// Two-way alignment of tokens written in order (airports and times, days and times):
     /// each pair as near as can be, each token at most once, neither order crossed. A token
     /// with nothing near stays alone.
-    static func align(_ left: [Mark], _ right: [Mark], skip: Double = 4) -> [(Int, Int)] {
+    static func align(_ left: [Mark], _ right: [Mark], skip: Double = 4, allowed: (Int, Int) -> Bool = { _, _ in true }) -> [(Int, Int)] {
         let n = left.count, m = right.count
         guard n > 0, m > 0, n * m <= 40_000 else { return [] }
-        func cost(_ a: Mark, _ b: Mark) -> Double {
-            Double(abs(a.rank - b.rank)) + Double(abs(a.line - b.line)) / 4
+        // A pair not allowed costs more than leaving both alone.
+        func cost(_ i: Int, _ j: Int) -> Double {
+            guard allowed(i, j) else { return 4 * skip }
+            return Double(abs(left[i].rank - right[j].rank)) + Double(abs(left[i].line - right[j].line)) / 4
         }
         var table = Array(repeating: Array(repeating: 0.0, count: m + 1), count: n + 1)
         for i in 0...n { table[i][0] = Double(i) * skip }
         for j in 0...m { table[0][j] = Double(j) * skip }
         for i in 1...n {
             for j in 1...m {
-                table[i][j] = min(table[i - 1][j] + skip, table[i][j - 1] + skip, table[i - 1][j - 1] + cost(left[i - 1], right[j - 1]))
+                table[i][j] = min(table[i - 1][j] + skip, table[i][j - 1] + skip, table[i - 1][j - 1] + cost(i - 1, j - 1))
             }
         }
         var pairs: [(Int, Int)] = []
         var i = n, j = m
         while i > 0, j > 0 {
-            let paired = cost(left[i - 1], right[j - 1])
+            let paired = cost(i - 1, j - 1)
             if paired < 2 * skip, table[i][j] == table[i - 1][j - 1] + paired {
                 pairs.append((i - 1, j - 1))
                 i -= 1
@@ -368,10 +374,10 @@ extension TravelText {
 
     // MARK: Tokens
 
-    /// "ORD→YUL", "AMD - DEL JL 9604", "SYD › LAX › ATL", "Chicago ORD → London LHR": a
+    /// "ORD→YUL", "AMD - DEL JL 9604", "SYD › LAX › ATL", "SYD • LAX • ATL", "Chicago ORD → London LHR": a
     /// route, its airports' times written elsewhere.
     static var routeLine: Regex<Substring> {
-        #/\b[A-Z]{3}\b[ \t]*(?:→|->|➔|➝|⟶|›|»|>|–|—|-|✈|\bto\b)[ \t]*(?:\p{L}[\p{L}'’.]*[ \t]+){0,3}[A-Z]{3}\b/#
+        #/\b[A-Z]{3}\b[ \t]*(?:→|->|➔|➝|⟶|›|»|>|–|—|-|•|·|✈|\bto\b)[ \t]*(?:\p{L}[\p{L}'’.]*[ \t]+){0,3}[A-Z]{3}\b/#
     }
 
     static var terminalLabel: Regex<(Substring, Substring)> {
@@ -447,7 +453,7 @@ extension TravelText {
     /// booked or issued, a boarding or check-in time, or a printout's ("9/29/26, 2:08 PM").
     static func clocks(in line: String) -> [(hour: Int, minute: Int)] {
         let lowered = line.lowercased()
-        guard !isIssueContext(lowered), line.firstMatch(of: #/\b\d{1,2}/\d{1,2}/\d{2,4}\b/#) == nil,
+        guard !isIssueContext(lowered), line.firstMatch(of: #/\b\d{1,2}/\d{1,2}/\d{2,4}\b/#) == nil, !isPrintoutStamp(line[...]),
               !["board", "check-in", "check in", "gate clos", "登机", "搭乗", "集合"].contains(where: lowered.contains)
         else { return [] }
         return line.matches(of: #/(?:^|[^\d:：/.])([01]?\d|2[0-3])[:：]([0-5]\d)(?![\d:：])(?:[ ]?([AaPp])\.?[ ]?[Mm](?![\p{L}])\.?)?/#)

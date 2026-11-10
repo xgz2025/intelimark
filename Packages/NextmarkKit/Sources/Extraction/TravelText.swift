@@ -444,14 +444,24 @@ public enum TravelText {
         if chosen == nil, !keywordsFollowTime {
             let before = times.first { match in
                 let preceding = String(text[..<match.range.lowerBound].suffix(16)).lowercased()
+                let start = text[..<match.range.upperBound].lastIndex(of: "\n").map { text.index(after: $0) } ?? text.startIndex
+                let end = text[match.range.upperBound...].firstIndex(of: "\n") ?? text.endIndex
+                let line = text[start..<end]
                 return !preceding.contains("board") && !preceding.contains("登机") && !preceding.contains("check")
-                    && !Self.isIssueContext(preceding)
+                    && !Self.isIssueContext(preceding) && !Self.isPrintoutStamp(line)
             }
             chosen = before.map { (Int($0.output.1) ?? 0, Int($0.output.2) ?? 0) }
         }
         guard let chosen else { return (day, false) }
         let (hour, minute) = chosen
         return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day).map { ($0, true) } ?? (day, false)
+    }
+
+    /// A browser's printout stamp heading each page, its date and time first on the line
+    /// ("9/29/26, 2:08 PM", which text recognition may read as "9,29:26.2:08 PM"): not
+    /// the journey's time. Two digits for its year and a 12-hour time, as browsers print it.
+    static func isPrintoutStamp(_ line: Substring) -> Bool {
+        line.firstMatch(of: #/^\W*\d{1,2}[^\d\p{L}]{1,2}\d{1,2}[^\d\p{L}]{1,2}\d{2}[^\d\p{L}]{1,3}\d{1,2}[:：]\d{2}\s*[AaPp]\.?[Mm]/#) != nil
     }
 
     /// Words before a date that isn't the journey's: when the ticket was issued, booked,

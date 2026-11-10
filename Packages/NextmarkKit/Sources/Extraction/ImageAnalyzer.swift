@@ -110,7 +110,16 @@ public struct VisionImageAnalyzer: ImageAnalyzing {
         // the threads other work is waiting for.
         let page = await documentLines(data)
         let text = (try? await recognizedText(smallType: smallType) { try await $0.perform(on: data) }) ?? []
-        return certainty(of: page) > certainty(of: text) ? page : text
+        var best = certainty(of: page) > certainty(of: text) ? page : text
+        // A page's small print (a ticket's) also in English first, its language not
+        // guessed: guessed region by region, an English ticket's lines came out in Thai or
+        // Chinese, or empty. Kept when it's surer of more of its words.
+        if smallType {
+            var english = textRequest(preferred: ["en-US"] + Locale.preferredLanguages, smallType: true)
+            english.automaticallyDetectsLanguage = false
+            if let read = try? await english.perform(on: data), certainty(of: read) > certainty(of: best) { best = read }
+        }
+        return best
     }
 
     /// The document reader's lines, in reading order; none if it found no document.

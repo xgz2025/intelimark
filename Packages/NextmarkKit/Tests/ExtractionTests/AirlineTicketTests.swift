@@ -955,6 +955,7 @@ struct AirlineTicketTests {
             → SYD • LAX • ATL Mon, Nov2
             On me
             On Time
+            †-onlmm
             MON, NOVZ
             LAX
             On Im
@@ -973,7 +974,43 @@ struct AirlineTicketTests {
             Domestic Term Shan (Gate 172)
             SAMPLE
             """
-        for leg in legs(text) { #expect(!leg.contains("AMP")) }
+        for leg in legs(text) { #expect(!leg.contains("AMP") && !leg.contains("LAX-SYD")) }
+        // Air Canada's, its times mostly unread: its printout's stamp ("9/29/26, 2:08 PM",
+        // read as "9,29:26.2:08 PM") is no departure.
+        let airCanada = """
+            9,29:26.2:08 PM
+            Monse beking I Air Consis
+            + AIR CANADA
+            Booking confirmation
+            Flights
+            Departure • Sun 18 Oct. 2026.
+            Chicago ORD
+            Montréal YUL
+            Montréal YUL
+            London LHR
+            AC 864 • Operated by Air Canada 40
+            • This flight travels overnight
+            Return • Wed 25 Nov, 2026
+            London LHK
+            Zurich ZRH
+            Zurich ZRH
+            Zurich Airport
+            LX B • Operated by Swiss Intemational Air Lines a
+            929-26.2:08 PM］
+            Manage bookie | Air Canade
+            Passengers
+            ORD →YUI
+            TOLLAR
+            LHR →ZRE
+            Checked baggage
+            Chicago ORD → London LHR
+            """
+        for leg in TravelText.parse(airCanada, reference: reference, calendar: calendar)?.legs ?? [] {
+            #expect(leg.departure.map { calendar.component(.hour, from: $0) } != 14)
+        }
+        #expect(TravelText.isPrintoutStamp("9,29:26.2:08 PM"))
+        #expect(TravelText.isPrintoutStamp("9/29/26, 2:08 PM"))
+        #expect(!TravelText.isPrintoutStamp("20.10.2026 14:35"))
     }
 
     /// Text recognition giving a table's row as one line: a flight with its two airports,
