@@ -403,11 +403,11 @@ public struct Ingestor: Sendable {
               envelope.surface != .screenshotImport
         else { return nil }
         // Only a link that names one product: a shop's home or search page is no match.
-        // The link shared is the product saved: a page's own "canonical" link may be its
-        // main variant's (Amazon's, for every size of an iPhone), so it's used only when
-        // the link shared doesn't name a product (a short link, an app's share).
-        let shared = ProductURL.key(envelope.url).flatMap { ProductURL.namesOneProduct($0) ? $0 : nil }
-        let keys = Set([shared ?? ProductURL.key(envelope.pageContext?.canonicalURL)].compactMap { $0 })
+        // The link shared and the page's own ("canonical") link both say which, except
+        // where they name two products: Amazon gives its main variant (the 256GB iPhone)
+        // as every variant's canonical link, and the link shared is the one chosen.
+        let keys = Set([ItemRecord.canonicalLink(envelope.pageContext?.canonicalURL, of: envelope.url), envelope.url]
+            .compactMap { ProductURL.key($0) })
             .filter(ProductURL.namesOneProduct)
         guard !keys.isEmpty else { return nil }
         let shownName = Self.shownName(of: envelope)
