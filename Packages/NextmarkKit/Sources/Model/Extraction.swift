@@ -191,6 +191,18 @@ public struct TripFields: Codable, Sendable, Hashable {
         return last
     }
 
+    /// Whether a departure begins a stretch of the trip: its first leg, or one leaving a
+    /// day or more after the leg before it landed (a stay), not a connection, when the
+    /// traveller is at the airport already. Reminders come before these only.
+    public func beginsStretch(at departure: Date) -> Bool {
+        let landed = legs.compactMap { leg -> Date? in
+            guard let leaves = leg.departure, leaves < departure else { return nil }
+            return leg.arrival ?? leaves
+        }.max()
+        guard let landed else { return true }
+        return departure.timeIntervalSince(landed) >= 24 * 3600
+    }
+
     /// When the whole trip is over: the last arrival, or the last departure.
     public var end: Date? {
         legs.compactMap { $0.arrival ?? $0.departure }.max()

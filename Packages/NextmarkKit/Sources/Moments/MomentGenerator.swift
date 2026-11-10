@@ -165,8 +165,10 @@ public struct MomentGenerator: Sendable {
         }
     }
 
-    /// A Moment for each reminder time before the show starts, or before each leg
-    /// leaves. A date without a time gets one reminder, the morning before.
+    /// A Moment for each reminder time before the show starts, or before a trip sets
+    /// off: its first leg, and each leg after a stay of a day or more (the way back, the
+    /// next city); not a connection, when the traveller is at the airport already. A date
+    /// without a time gets one reminder, the morning before.
     func reminderMoments(_ item: ItemRecord, settings: MomentSettings, now: Date) -> [MomentCandidate] {
         let kind = Self.reminderKind(item)
         let times = item.reminders ?? settings.reminderDefaults[kind] ?? kind.standard
@@ -175,7 +177,10 @@ public struct MomentGenerator: Sendable {
         // As its card names it: the show's name, a trip's "Shanghai → Tokyo", not its file's.
         let title = String(item.card.title.prefix(80))
         var moments: [MomentCandidate] = []
-        for (index, anchor) in anchors.enumerated() where latest(for: anchor) > now {
+        let trip = item.saveType == .travel ? item.typedFields?.trip : nil
+        // Each departure keeps its place among them: its leg, and its reminders' slots.
+        for (index, anchor) in anchors.enumerated()
+        where latest(for: anchor) > now && trip?.beginsStretch(at: anchor.date) != false {
             let fires: [(String, Date?)] = anchor.hasTime
                 ? times.map { time -> (String, Date?) in
                     switch time {

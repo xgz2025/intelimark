@@ -285,10 +285,12 @@ struct ItemRemindersSection: View {
     }
 
     /// When a reminder rings for the next showing or departure still to come, where its
-    /// time is known.
+    /// time is known: a trip's next setting off, not a connection (`TripFields.beginsStretch`).
     private func ringDate(_ time: ReminderTime, now: Date = Date()) -> Date? {
+        let trip = item.saveType == .travel ? item.typedFields?.trip : nil
         let anchors = item.saveType == .show ? item.showStart.map { [$0] } ?? [] : item.departures
-        guard let anchor = anchors.first(where: { $0.date > now }), anchor.hasTime else { return nil }
+        guard let anchor = anchors.first(where: { $0.date > now && trip?.beginsStretch(at: $0.date) != false }), anchor.hasTime
+        else { return nil }
         let rings: Date? = switch time {
         case .before(let minutes): anchor.date.addingTimeInterval(-Double(minutes) * 60)
         case .dayBefore(let hour):

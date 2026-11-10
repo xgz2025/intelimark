@@ -55,6 +55,9 @@ The model's dates and places are kept only when the text supports them
    - Show: the evening before at 18:00, and 2 hours before.
    - Flight: 24 hours and 3 hours before.
    - Train, bus or boat: 1 hour before.
+   - A trip of several legs is reminded of where it sets off: its first leg, and each
+     leg leaving a day or more after the one before it landed (the way back, the next
+     city); not a connection (`TripFields.beginsStretch`).
 4. **Upcoming** lists shows and trips by date, soonest first.
 5. **Finish**: the morning after a show or a trip's last leg, it moves to Done,
    with Undo. Receipts, articles and products stay until finished by hand.
