@@ -51,7 +51,8 @@ public enum TravelText {
     // MARK: Itineraries (an agent's or an airline's table of legs, IATA style)
 
     /// The header of an itinerary's table of legs: "ORIGIN/DES FLIGHT … DATE TIME ARRTIME".
-    static var tableHeader: Regex<Substring> { #/\b(?:ORIGIN\s*/\s*DES(?:T(?:INATION)?)?|FROM\s*/\s*TO)\b/#.ignoresCase() }
+    /// Text recognition may lose its slash ("ORIGINDES").
+    static var tableHeader: Regex<Substring> { #/\b(?:ORIGIN\s*/?\s*DES(?:T(?:INATION)?)?|FROM\s*/\s*TO)\b/#.ignoresCase() }
     /// What follows the table: the fare, the payment, the notices, another passenger's page.
     static let tableEnds = ["FORM OF PAYMENT", "FARE:", "TOTAL:", "TAX:", "RESTRICTIONS", "NOTICE", "AIRLINE PNR", "ITINERARY", "ENDORSEMENT"]
 
@@ -246,7 +247,12 @@ public enum TravelText {
 
     static func flight(_ text: String, reference: Date, calendar: Calendar, needsDate: Bool) -> TripFields? {
         let lowered = text.lowercased()
-        let pair = text.firstMatch(of: #/\b([A-Z]{3})\s*(?:→|->|–|—|-|>|to|至|飞往)\s*([A-Z]{3})\b/#)
+        // "PVG → NRT", or "HGH/SYX" between two known airports.
+        // A Chinese ticket's city may sit between ("SHA → 北京首都 PEK").
+        let pair = text.firstMatch(of: #/\b([A-Z]{3})\s*(?:→|->|–|—|-|>|to|至|飞往)\s*(?:\p{Han}{1,10}\s*)?([A-Z]{3})\b/#)
+            ?? text.matches(of: #/\b([A-Z]{3})[ ]?/[ ]?([A-Z]{3})\b/#).first { match in
+                Airports.byCode[String(match.output.1)] != nil && Airports.byCode[String(match.output.2)] != nil
+            }
         // A code part of a longer one ("BR46D5", a booking reference) isn't a flight, nor
         // one labelled as something else ("ID NUMBER:EK04").
         let numbers = text.matches(of: #/\b([A-Z][A-Z0-9]|[0-9][A-Z])(\s?)(\d{2,4})(?![\d:：A-Za-z])/#)
@@ -527,7 +533,7 @@ public enum TravelText {
         // Month first, as American and Trip.com's itineraries write it: "January 31, 2020",
         // "Mon, Nov 2" (its year from the issue date or the reference). Not a day already
         // read the other way round ("06 Nov 26" has no "Nov 26").
-        let monthFirst = #/\b(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?[ ](\d{1,2})(?:st|nd|rd|th)?(?:,?[ ](\d{4})\b)?(?![\p{L}\d:：])/#.ignoresCase()
+        let monthFirst = #/\b(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?[ ]?(\d{1,2})(?:st|nd|rd|th)?(?:,?[ ](\d{4})\b)?(?![\p{L}\d:：])/#.ignoresCase()
         for match in text.matches(of: monthFirst) where !found.contains(where: { $0.range.overlaps(match.range) }) {
             guard let month = monthNames[String(match.output.1.prefix(3)).uppercased()], let day = Int(match.output.2),
                   (1...31).contains(day) else { continue }

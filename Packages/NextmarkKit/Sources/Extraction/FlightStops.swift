@@ -379,40 +379,53 @@ extension TravelText {
     }
 
     /// An airport by its code: in brackets after its name ("Sydney, Australia (SYD)"),
-    /// after its city ("Chicago ORD") or before it ("DEL Delhi"); or alone on its line,
-    /// as a page's columns print it ("AMD").
+    /// after its city ("Chicago ORD") or before it ("DEL Delhi"); or alone, as a page's
+    /// columns print it ("AMD"). Text recognition may give a table's row as one line
+    /// ("Japan Airlines JL 9604 AMD DEL", "Chicago ORD Montréal YUL"): each one in it.
     static func codedPorts(in line: String) -> [Port] {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         func usable(_ code: Substring) -> Bool { !notAirports.contains(String(code)) }
+        func known(_ code: Substring) -> Bool { usable(code) && Airports.byCode[String(code)] != nil }
         let bracketed = trimmed.matches(of: #/\(([A-Z]{3})\)/#).filter { usable($0.output.1) }
         if !bracketed.isEmpty {
-            // Not one in a sentence ("You change planes in Los Angeles, CA (LAX)").
+            // Each one's name: what's written since the one before.
             let small: Set<String> = ["de", "du", "des", "la", "le", "del", "di", "da", "van", "von", "der", "airport", "international", "intl", "y"]
-            let lowerWords = trimmed[..<bracketed[0].range.lowerBound].split(whereSeparator: { $0 == " " || $0 == "," })
-                .filter { $0.first?.isLowercase == true && !small.contains($0.lowercased()) }
-            if lowerWords.count >= 2 { return [] }
-            return bracketed.map { match in
-                let name = trimmed[..<match.range.lowerBound].split(separator: ",").first
-                    .map { $0.trimmingCharacters(in: .whitespaces) }
-                return Port(code: String(match.output.1), city: name.flatMap { $0.isEmpty ? nil : $0 }, named: true)
+            var ports: [Port] = []
+            var from = trimmed.startIndex
+            for match in bracketed {
+                let before = trimmed[from..<match.range.lowerBound]
+                from = match.range.upperBound
+                // Not one in a sentence ("You change planes in Los Angeles, CA (LAX)").
+                let lowerWords = before.split(whereSeparator: { $0 == " " || $0 == "," })
+                    .filter { $0.first?.isLowercase == true && !small.contains($0.lowercased()) }
+                if lowerWords.count >= 2 { continue }
+                let name = before.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) }
+                ports.append(Port(code: String(match.output.1), city: name.flatMap { $0.isEmpty ? nil : $0 }, named: true))
             }
+            return ports
         }
-        // Each of the city's words a capital's ("Chicago ORD", not "Operated by KLM").
+        // Each of the city's words a capital's ("Chicago ORD", not "Operated by KLM"); a
+        // code not known only when it's the whole line.
         if let match = trimmed.wholeMatch(of: #/(\p{Lu}[\p{L}'’.\-]*(?:[ ,]+\p{Lu}[\p{L}'’.\-]*){0,3})[ ]+([A-Z]{3})/#),
-           usable(match.output.2), match.output.1.contains(where: \.isLowercase) {
+           usable(match.output.2), match.output.1.contains(where: \.isLowercase),
+           // Not two airports in a row ("Chicago ORD Montréal YUL").
+           !match.output.1.split(whereSeparator: { $0 == " " || $0 == "," }).contains(where: { $0.count == 3 && known($0) }) {
             return [Port(code: String(match.output.2), city: String(match.output.1), named: true)]
         }
+        let cityCodes = trimmed.matches(of: #/(\p{Lu}\p{Ll}[\p{L}'’.\-]*(?:[ ]\p{Lu}\p{Ll}[\p{L}'’.\-]*){0,2})[ ]([A-Z]{3})(?![\p{L}\d])/#)
+            .filter { known($0.output.2) }
+        if !cityCodes.isEmpty {
+            return cityCodes.map { Port(code: String($0.output.2), city: String($0.output.1), named: true) }
+        }
         if let match = trimmed.wholeMatch(of: #/([A-Z]{3})[ ]*[-–]?[ ]*(\p{Lu}\p{Ll}[\p{L}'’.\-]*(?:[ ]\p{L}[\p{L}'’.\-]*){0,2})/#),
-           usable(match.output.1), Airports.byCode[String(match.output.1)] != nil {
+           known(match.output.1) {
             return [Port(code: String(match.output.1), city: String(match.output.2), named: true)]
         }
-        // Codes alone: "AMD", or a drawing's "SYD LAX ATL"; known airports only (not a
-        // piece of a watermark's "SAMPLE").
-        if trimmed.wholeMatch(of: #/[A-Z]{3}(?:[ ]+[A-Z]{3}){0,3}/#) != nil {
-            return trimmed.split(separator: " ").filter { usable($0) && Airports.byCode[String($0)] != nil }
-                .map { Port(code: String($0), city: nil, named: false) }
-        }
-        return []
+        // Codes alone ("AMD", a drawing's "SYD LAX ATL", a row's "… JL 9604 AMD DEL"):
+        // known airports only, not a piece of a watermark's "SAMPLE"; not in a sentence.
+        guard trimmed.split(separator: " ").count <= 10 else { return [] }
+        return trimmed.matches(of: #/\b([A-Z]{3})\b/#).filter { known($0.output.1) }
+            .map { Port(code: String($0.output.1), city: nil, named: false) }
     }
 
     /// An airport by its name: a known one ("Heathrow (London) Terminal 5"), or one the

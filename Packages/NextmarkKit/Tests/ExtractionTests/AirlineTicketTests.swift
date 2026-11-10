@@ -911,6 +911,168 @@ struct AirlineTicketTests {
         ])
     }
 
+    /// 1.pdf as a Mac's text recognition read it: each row of the table one line, the
+    /// header's slash lost ("ORIGINDES"), a few words misread.
+    @Test func anItineraryAsTextRecognitionReadIt() throws {
+        let text = """
+            ATI
+            ITINERARY
+            AIRLINE PNA. FD3P14
+            IE PNG: PD9F14
+            NAME: SAMPLE/JAMIE
+            ETKT NBR: 8910000000000
+            ID NUMBER: 526000000
+            CONJ NBR:
+            ISSUING AIRLINE: ZheJiang Loong Airlines
+            DATE OF ISSUE: 2021-04-10
+            ISSUING AGENT:
+            IATA CODE: 08318995
+            ORIGINDES FLIGHT CLASS OERTET DEPART ARALE DEENTURE FERRNAL
+            HGH/SYX GJ8839 ECONOMY 2021-05-01 13:15 17:45
+            FARE: CNY 2505.00
+            TAX. ONY 50.00
+            TOTAL: CNY 2555.00
+            NOTICE:
+            PLEASE ARRIVE AT RHE AIRPORT BEFORE THE CHECK-IN TIME SPECIFIED BE THE AIRLINE.
+            """
+        #expect(legs(text) == ["GJ8839 HGH-SYX 2021-05-01 13:15 → 2021-05-01 17:45"])
+        let leg = try #require(TravelText.parse(text, reference: reference, calendar: calendar)?.legs.first)
+        #expect(leg.from == "Hangzhou")
+        #expect(leg.to == "Sanya")
+        // Without the table: a flight and its route written "HGH/SYX".
+        let single = try #require(TravelText.parse("Flight GJ8839 HGH/SYX\n2021-05-01 13:15", reference: reference, calendar: calendar)?.legs.first)
+        #expect(single.fromCode == "HGH")
+        #expect(single.toCode == "SYX")
+    }
+
+    /// Delta's page as a Mac read it with a wrongly guessed language: most of it missing,
+    /// a piece of the watermark ("AMP"). What's there is read, nothing made up.
+    @Test func aPoorlyReadPageGivesWhatItHas() {
+        let text = """
+            Atlanta, GA
+            xxxXxx
+            Mon, November 2 One Way, I Fassenger
+            → SYD • LAX • ATL Mon, Nov2
+            On me
+            On Time
+            MON, NOVZ
+            LAX
+            On Im
+            SYD
+            AMP
+
+            • Layover | 1h35m
+            Yeu change planes in Les Angeles, CA (LAX)
+            2 or 2 DL0515 Airbus A32ines
+            Depart Mon, Nov 2
+            Arrive Mon. Nov
+            7:10 AM
+            On Timąłą
+            2:25 PM
+            ATL
+            Domestic Term Shan (Gate 172)
+            SAMPLE
+            """
+        for leg in legs(text) { #expect(!leg.contains("AMP")) }
+    }
+
+    /// Text recognition giving a table's row as one line: a flight with its two airports,
+    /// two airports with their cities, two times.
+    @Test func rowsReadAsOneLine() {
+        let japanAirlines = """
+            E TICKET
+            PNR: JL - XXXXXX
+            Flight Details Departure Arrival
+            Japan Airlines JL 9604 AMD DEL
+            Economy, Class N (Sardar Vallabhbhai Patel International (Indira Gandhi Airport, Delhi)
+            Aircraft 321 Airport, Ahmedabad) Terminal: 3
+            Operating Carrier: Indigo Terminal: 1 Tue, 20-Oct-2026 16:20
+            Airline PNR : Tue, 20-Oct-2026 14:35
+            ---------- Layover : 2h 45m, Indira Gandhi Airport ----------
+            Japan Airlines JL 30 DEL HND
+            Economy, Class N (Indira Gandhi Airport, Delhi) (Haneda, Tokyo)
+            Aircraft 789 Terminal: 3 Terminal: 3
+            Operating Carrier: NotSet Tue, 20-Oct-2026 19:05 Wed, 21-Oct-2026 06:20
+            Ancillary Details
+            AMD - DEL JL 9604
+            """
+        #expect(legs(japanAirlines) == [
+            "JL9604 AMD-DEL 2026-10-20 14:35 → 2026-10-20 16:20",
+            "JL30 DEL-HND 2026-10-20 19:05 → 2026-10-21 06:20",
+        ])
+        let airCanada = """
+            Departure • Sun 18 Oct, 2026
+            Economy Basic
+            Chicago ORD Montréal YUL
+            15:40 19:00
+            O'Hare International Montréal-Trudeau International
+            Airport,Terminal 2 Airport
+            AC 8484 • Operated by Air Canada Express - Jazz
+            Montréal YUL London LHR
+            22:10 10:00 (+1 day)
+            AC 864 • Operated by Air Canada
+            """
+        #expect(legs(airCanada) == [
+            "AC8484 ORD-YUL 2026-10-18 15:40 → 2026-10-18 19:00",
+            "AC864 YUL-LHR 2026-10-18 22:10 → 2026-10-19 10:00",
+        ])
+    }
+
+    /// Real e-tickets are mostly PDFs with their own text: each still reads as before.
+    @Test func ticketsWithTheirOwnText() throws {
+        let united = """
+            eTicket Itinerary and Receipt
+            Confirmation: K9X2PL
+            Flight 1 of 2 UA857
+            Tue, Oct 20, 2026
+            Departing At: 11:20 AM
+            San Francisco, CA, US (SFO)
+            Arriving At: 4:35 PM Wed, Oct 21, 2026
+            Shanghai, CN (PVG)
+            Flight 2 of 2 UA858
+            Mon, Oct 26, 2026
+            Departing At: 12:30 PM
+            Shanghai, CN (PVG)
+            Arriving At: 8:35 AM
+            San Francisco, CA, US (SFO)
+            Baggage: 2 checked bags included
+            """
+        #expect(legs(united) == [
+            "UA857 SFO-PVG 2026-10-20 11:20 → 2026-10-21 16:35",
+            "UA858 PVG-SFO 2026-10-26 12:30 → 2026-10-26 08:35",
+        ])
+        #expect(TravelText.parse(united, reference: reference, calendar: calendar)?.bookingCode == "K9X2PL")
+        // A Chinese airline's: its route with an arrow, one leg.
+        let chinese = """
+            航班 MU5101
+            上海虹桥 SHA → 北京首都 PEK
+            日期 2026-11-20 起飞 08:00 到达 10:15
+            座位 32A 登机口 C12
+            """
+        let leg = try #require(TravelText.parse(chinese, reference: reference, calendar: calendar)?.legs.first)
+        #expect(leg.number == "MU 5101" || leg.number == "MU5101")
+        #expect(leg.fromCode == "SHA")
+        #expect(leg.toCode == "PEK")
+        #expect(leg.seat == "32A")
+        // A boarding pass: its boarding time isn't the departure.
+        let pass = """
+            BOARDING PASS
+            MU 523
+            PVG Shanghai
+            NRT Tokyo
+            2026-12-20
+            Boarding 13:20
+            Departure 14:05
+            Seat 32A Gate D12
+            """
+        let boarding = try #require(TravelText.parse(pass, reference: reference, calendar: calendar)?.legs.first)
+        #expect(boarding.fromCode == "PVG")
+        #expect(boarding.toCode == "NRT")
+        #expect(boarding.seat == "32A")
+        #expect(boarding.gate == "D12")
+        #expect(boarding.departure == calendar.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 14, minute: 5)))
+    }
+
     @Test func newDayForms() {
         let days = TravelText.dayMentions(in: "Tue, 20-Oct-2026 · Sun 18 Oct, 2026 · Friday 06 Nov 26 · Mon, Nov 2 · 12 Nov 05:10")
         #expect(days.map { "\($0.year ?? 0)-\($0.month)-\($0.day)" } == ["2026-10-20", "2026-10-18", "2026-11-6", "0-11-2", "0-11-12"])

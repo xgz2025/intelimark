@@ -63,7 +63,8 @@ public struct VisionImageAnalyzer: ImageAnalyzing {
     }
 
     public func analyze(pageData data: Data) async throws -> ImageAnalysis {
-        let text = try await Self.recognizedText { try await $0.perform(on: data) }
+        // A ticket's or an itinerary's small type too, by both readers.
+        let text = await Self.pageText(data, smallType: true)
         let barcodes = (try? await DetectBarcodesRequest().perform(on: data)) ?? []
         var analysis = Self.analysis(text: [], labels: [], barcodes: barcodes)
         let rows = PageRows.ordered(text.compactMap { observation in
@@ -77,30 +78,38 @@ public struct VisionImageAnalyzer: ImageAnalyzing {
     /// when most of what was read is in another (a Chinese book on an English iPhone, a
     /// German price tag), again with that language first. Vision reads a language best
     /// first among those asked for, correcting its words as that language spells them.
+    ///
+    /// - Parameter smallType: Text down to a 250th of the picture's height (a page's
+    ///   small print), not only to a 100th.
     public static func recognizedText(
+        smallType: Bool = false,
         _ perform: (RecognizeTextRequest) async throws -> [RecognizedTextObservation]
     ) async throws -> [RecognizedTextObservation] {
-        let request = textRequest()
+        let request = textRequest(smallType: smallType)
         let observations = try await perform(request)
         let text = observations.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
         guard let language = TextLanguage.dominant(in: text),
               let lead = request.recognitionLanguages.first, !TextLanguage.isSame(lead, as: language)
         else { return observations }
-        var again = textRequest(preferred: [language] + Locale.preferredLanguages)
+        var again = textRequest(preferred: [language] + Locale.preferredLanguages, smallType: smallType)
         // Not guessed again: it's known now.
         again.automaticallyDetectsLanguage = false
-        guard let reread = try? await perform(again), !reread.isEmpty else { return observations }
+        // Kept only when it's surer of more of its words: the language can be guessed
+        // wrong from a few words (an English ticket's codes and names taken for Danish),
+        // and read in that language its words come out misspelled or not at all.
+        guard let reread = try? await perform(again), !reread.isEmpty, certainty(of: reread) > certainty(of: observations)
+        else { return observations }
         return reread
     }
 
     /// A page of text (a book's, a price tag), read as well as this device can: by the
     /// document reader, which knows 26 languages and a page's layout, and by the text
     /// reader in the page's own language; the reading surer of more of its words is kept.
-    public static func pageText(_ data: Data) async -> [RecognizedTextObservation] {
+    public static func pageText(_ data: Data, smallType: Bool = false) async -> [RecognizedTextObservation] {
         // One after the other: each keeps the device busy, and side by side they'd hold
         // the threads other work is waiting for.
         let page = await documentLines(data)
-        let text = (try? await recognizedText { try await $0.perform(on: data) }) ?? []
+        let text = (try? await recognizedText(smallType: smallType) { try await $0.perform(on: data) }) ?? []
         return certainty(of: page) > certainty(of: text) ? page : text
     }
 
@@ -121,14 +130,14 @@ public struct VisionImageAnalyzer: ImageAnalyzing {
 
     /// Reads text in the person's languages as well as English: a Chinese receipt,
     /// a Japanese menu. Vision otherwise reads English only.
-    static func textRequest(preferred: [String] = Locale.preferredLanguages) -> RecognizeTextRequest {
+    static func textRequest(preferred: [String] = Locale.preferredLanguages, smallType: Bool = false) -> RecognizeTextRequest {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
         request.automaticallyDetectsLanguage = true
         // Small type too: by default text under a 32nd of the picture's height is passed
         // over, and a book page's lines, a tag's small print or a screenshot's are smaller.
-        request.minimumTextHeightFraction = 0.01
+        request.minimumTextHeightFraction = smallType ? 0.004 : 0.01
         let supported = request.supportedRecognitionLanguages
         var languages: [Locale.Language] = []
         for identifier in preferred + ["en-US"] {
