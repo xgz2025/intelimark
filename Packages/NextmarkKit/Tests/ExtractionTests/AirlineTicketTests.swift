@@ -1,0 +1,838 @@
+//
+//  Copyright © 2026 Gaoliang Luo. All rights reserved.
+//
+//  This software and associated documentation are proprietary
+//  and confidential. Unauthorized copying, modification,
+//  distribution, or use of this software is strictly prohibited.
+//
+//  Created by Gaoliang Luo.
+//
+
+import Foundation
+import Testing
+import Model
+@testable import Extraction
+
+/// Airlines' e-tickets and confirmations saved as PDFs that are pictures (dummy samples:
+/// passenger details removed), as text recognition reads them: row by row across a page's
+/// columns, a row's taller column after its shorter one.
+struct AirlineTicketTests {
+    let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        return calendar
+    }()
+    /// November 10, 2026.
+    let reference = Date(timeIntervalSince1970: 1_794_268_800)
+
+    /// Each leg as "JL9604 AMD-DEL 2026-10-20 14:35 → 2026-10-20 16:20".
+    func legs(_ text: String) -> [String] {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        let trip = TravelText.parse(text, reference: reference, calendar: calendar)
+        return trip?.legs.map { leg in
+            let number = (leg.number ?? "?").replacingOccurrences(of: " ", with: "")
+            let departure = leg.departure.map(formatter.string(from:)) ?? "?"
+            let arrival = leg.arrival.map(formatter.string(from:)) ?? "?"
+            return "\(number) \(leg.fromCode ?? leg.from ?? "?")-\(leg.toCode ?? leg.to ?? "?") \(departure) → \(arrival)"
+        } ?? []
+    }
+
+    static let japanAirlines = """
+        E TICKET
+        PNR: JL - XXXXXX
+        Passenger Name
+        Passenger Type
+        DOB
+        Passport
+        Passport Expiry
+        Passport Issuing
+        FFN
+        Ms Sample Passenger
+        Adult
+        Flight Details
+        Departure
+        Arrival
+        Departure Flight
+        Japan Airlines JL 9604
+        AMD
+        DEL
+        Economy, Class N
+        (Sardar Vallabhbhai Patel International
+        (Indira Gandhi Airport, Delhi)
+        Aircraft 321
+        Terminal: 3
+        Airport, Ahmedabad)
+        Operating Carrier: Indigo
+        Tue, 20-Oct-2026 16:20
+        Terminal: 1
+        Airline PNR :
+        Tue, 20-Oct-2026 14:35
+        ---------- Layover : 2h 45m, Indira Gandhi Airport ----------
+        Japan Airlines JL 30
+        DEL
+        HND
+        Economy, Class N
+        (Indira Gandhi Airport, Delhi)
+        (Haneda, Tokyo)
+        Aircraft 789
+        Terminal: 3
+        Terminal: 3
+        Operating Carrier: NotSet
+        Tue, 20-Oct-2026 19:05
+        Wed, 21-Oct-2026 06:20
+        Airline PNR :
+        ---------- Layover : 2h 0m, Haneda ----------
+        Japan Airlines JL 91
+        HND
+        GMP
+        Economy, Class N
+        (Haneda, Tokyo)
+        (Gimpo International, Seoul)
+        Aircraft 788
+        Terminal: 3
+        Terminal: I
+        Operating Carrier: NotSet
+        Wed, 21-Oct-2026 08:20
+        Wed, 21-Oct-2026 10:40
+        Airline PNR :
+        Return Flight
+        Japan Airlines JL 90
+        GMP
+        HND
+        Economy, Class N
+        (Gimpo International, Seoul)
+        (Haneda, Tokyo)
+        Aircraft 73H
+        Terminal: I
+        Terminal: 3
+        Operating Carrier: NotSet
+        Tue, 27-Oct-2026 08:15
+        Tue, 27-Oct-2026 10:20
+        Airline PNR :
+        ---------- Layover : 1h 25m, Haneda ----------
+        Japan Airlines JL 39
+        HND
+        DEL
+        Economy, Class N
+        (Haneda, Tokyo)
+        (Indira Gandhi Airport, Delhi)
+        Aircraft 789
+        Terminal: 3
+        Terminal: 3
+        Operating Carrier: NotSet
+        Tue, 27-Oct-2026 11:45
+        Tue, 27-Oct-2026 18:05
+        Airline PNR :
+        ---------- Layover : 3h 50m, Indira Gandhi Airport ----------
+        Japan Airlines JL 8455
+        DEL
+        AMD
+        Economy, Class N
+        (Indira Gandhi Airport, Delhi)
+        (Sardar Vallabhbhai Patel International
+        Aircraft 321
+        Airport, Ahmedabad)
+        Terminal: 2
+        Operating Carrier: Indigo
+        Terminal: 1
+        Tue, 27-Oct-2026 21:55
+        Airline PNR :
+        Tue, 27-Oct-2026 23:40
+        Ancillary Details
+        Barcode
+        Departure Flight
+        Ms Sample Passenger
+        Baggage
+        Seat
+        Meal
+        Special Service
+        AMD - DEL
+        Cabin: 1 Pieces
+        JL 9604
+        Check-In: 2 Pieces
+        Excess: --
+        Sample for illustration - passenger details removed. dummyticketprice.com
+        """
+
+    @Test func japanAirlinesETicket() throws {
+        #expect(legs(Self.japanAirlines) == [
+            "JL9604 AMD-DEL 2026-10-20 14:35 → 2026-10-20 16:20",
+            "JL30 DEL-HND 2026-10-20 19:05 → 2026-10-21 06:20",
+            "JL91 HND-GMP 2026-10-21 08:20 → 2026-10-21 10:40",
+            "JL90 GMP-HND 2026-10-27 08:15 → 2026-10-27 10:20",
+            "JL39 HND-DEL 2026-10-27 11:45 → 2026-10-27 18:05",
+            "JL8455 DEL-AMD 2026-10-27 21:55 → 2026-10-27 23:40",
+        ])
+        let trip = try #require(TravelText.parse(Self.japanAirlines, reference: reference, calendar: calendar))
+        #expect(trip.bookingCode == "XXXXXX")
+        #expect(trip.legs.first?.from == "Ahmedabad")
+        #expect(trip.legs.first?.number == "JL 9604")
+    }
+
+    /// The same page read column by column: each airport's terminal under it.
+    @Test func anETicketReadByColumns() throws {
+        let text = """
+            E TICKET
+            PNR: SQ - XXXXXX
+            Departure Flight
+            Singapore Airlines SQ 525
+            Economy, Class W
+            Aircraft 7M8
+            Operating Carrier: SingaporeAirline
+            Airline PNR :
+            MAA
+            (Chennai International Airport, Chennai)
+            Terminal: 2
+            Fri, 23-Oct-2026 10:30
+            SIN
+            (Changi, Singapore)
+            Terminal: 0
+            Fri, 23-Oct-2026 17:40
+            Ancillary Details
+            MAA - SIN
+            SQ 525
+            """
+        #expect(legs(text) == ["SQ525 MAA-SIN 2026-10-23 10:30 → 2026-10-23 17:40"])
+        let leg = try #require(TravelText.parse(text, reference: reference, calendar: calendar)?.legs.first)
+        #expect(leg.terminal == "2")
+        #expect(leg.from == "Chennai")
+    }
+
+    @Test func singaporeAndUnitedETickets() {
+        let singapore = """
+            E TICKET
+            PNR: SQ - XXXXXX
+            Passenger Name
+            Passenger Type
+            DOB
+            Passport
+            Ms Sample Passenger
+            Adult
+            Miss Sample Passenger
+            Infant
+            Flight Details
+            Departure
+            Arrival
+            Departure Flight
+            Singapore Airlines SQ 525
+            MAA
+            SIN
+            Economy, Class W
+            (Chennai International Airport, Chennai)
+            (Changi, Singapore)
+            Aircraft 7M8
+            Terminal: 2
+            Terminal: 0
+            Operating Carrier: SingaporeAirline
+            Fri, 23-Oct-2026 10:30
+            Fri, 23-Oct-2026 17:40
+            Airline PNR :
+            Ancillary Details
+            Barcode
+            MAA - SIN
+            SQ 525
+            Important: This is an Electronic Ticket. Passsengers must carry a valid photo ID for check-in at the airport.
+            """
+        #expect(legs(singapore) == ["SQ525 MAA-SIN 2026-10-23 10:30 → 2026-10-23 17:40"])
+        let united = """
+            E TICKET
+            PNR: UA - XXXXXX
+            Passenger Name
+            Mr Sample Passenger
+            Adult
+            Flight Details
+            Departure
+            Arrival
+            Departure Flight
+            United Airlines UA 1916
+            IAH
+            PTY
+            Economy, Class Q
+            (Houston Intercontinental, Houston)
+            (Tocumen Int'l, Panama City)
+            Aircraft 739
+            Terminal: E
+            Terminal: 2
+            Operating Carrier: NotSet
+            Wed, 30-Sep-2026 10:03
+            Wed, 30-Sep-2026 14:14
+            Ancillary Details
+            IAH - PTY
+            UA 1916
+            """
+        #expect(legs(united) == ["UA1916 IAH-PTY 2026-09-30 10:03 → 2026-09-30 14:14"])
+    }
+
+    @Test func emiratesItinerary() throws {
+        let text = """
+            Add Emirates to your safe senders list
+            Emirates
+            Booking reference
+            Your itinerary
+            XXXXXX
+            Hello ,
+            Travel agency
+            booking reference
+            Thanks for your booking – please find the details of your itinerary
+            XXXXXX
+            below.
+            Multiple destinations
+            DEL DXB
+            You need a ticket in order to travel – if your booking is not fully
+            DXB NRT
+            paid for, please complete your payment online through Manage
+            NRT DXB
+            a booking, or contact your local Emirates office or your
+            DXB DEL
+            booking agent to issue your tickets.
+            Manage booking
+            We look forward to welcoming you on board.
+            The Emirates team
+            Your itinerary
+            Outbound | Delhi to Dubai | Duration: 3 hr 50 min
+            Depart
+            Arrive
+            Aircraft
+            Flight
+            Stops
+            DEL
+            DXB
+            Boeing 777-
+            EK517
+            Non-stop
+            Delhi
+            Dubai
+            300ER
+            Class / Fare
+            Duration
+            Status
+            16:15
+            18:35
+            03 hr 50 min
+            Economy
+            Confirmed
+            Friday
+            Friday
+            06 Nov 26
+            06 Nov 26
+            *Operated by Emirates
+            Onward | Dubai to Tokyo Narita | Duration: 9 hr 25 min
+            Depart
+            Arrive
+            Aircraft
+            Flight
+            Stops
+            DXB
+            NRT
+            Boeing 777-
+            EK320
+            Non-stop
+            Dubai
+            Tokyo Narita
+            300ER
+            Class / Fare
+            Duration
+            Status
+            22:45
+            13:10
+            09 hr 25 min
+            Economy
+            Confirmed
+            Friday
+            Saturday
+            06 Nov 26
+            07 Nov 26
+            *Operated by Emirates
+            Onward | Tokyo Narita to Dubai | Duration: 12 hr 10 min
+            Depart
+            Arrive
+            Aircraft
+            Flight
+            Stops
+            NRT
+            DXB
+            EK319
+            Airbus A380-800
+            Non-stop
+            Tokyo Narita
+            Dubai
+            Class / Fare
+            Duration
+            Status
+            22:20
+            05:30
+            12 hr 10 min
+            Economy
+            Confirmed
+            Friday
+            Saturday
+            27 Nov 26
+            28 Nov 26
+            *Operated by Emirates
+            Inbound | Dubai to Delhi | Duration: 3 hr 15 min
+
+            Depart
+            Arrive
+            Aircraft
+            Flight
+            Steps
+            DXB
+            DEL
+            Boeing 777-
+            EK514
+            Non-stop
+            Dubai
+            Delhi
+            300ER
+            Duration
+            Class / Fare
+            Status
+            15:10
+            19:55
+            03 hr 15 min
+            Economy
+            Confirmed
+            Saturday
+            Saturday
+            28 Nov 26
+            28 Nov 26
+            *Operated by Emirates
+            All times are local
+            """
+        #expect(legs(text) == [
+            "EK517 DEL-DXB 2026-11-06 16:15 → 2026-11-06 18:35",
+            "EK320 DXB-NRT 2026-11-06 22:45 → 2026-11-07 13:10",
+            "EK319 NRT-DXB 2026-11-27 22:20 → 2026-11-28 05:30",
+            "EK514 DXB-DEL 2026-11-28 15:10 → 2026-11-28 19:55",
+        ])
+        #expect(TravelText.parse(text, reference: reference, calendar: calendar)?.bookingCode == "XXXXXX")
+    }
+
+    /// Delta's: a summary of the whole journey, then each leg; 12-hour times; days without
+    /// a year; a drawing of the route ("SYD LAX ATL") among the times.
+    @Test func deltaConfirmation() throws {
+        let text = """
+            Atlanta, GA
+            Confirmation #
+            Mon, November 2
+            One Way, 1 Passenger
+            XXXXXX
+            SYD › LAX › ATL Mon, Nov 2
+            DL0040 Airbus A350-900 | DL0515 Airbus A321neo
+            Duration 19h 45m
+            On Time
+            On Time
+            Layover*
+            10:40am
+            2:25pm
+            1h 35m
+            On Time
+            SYD
+            LAX
+            ATL
+            MON, NOV 2
+            MON, NOV 2
+            Sydney, Australia (SYD)
+            Atlanta, GA (ATL)
+            Terminal 1
+            Domestic Term-South
+            (Gate TBD)
+            (Gate TBD)
+            This flight will change planes
+            1 of 2
+            DL0040
+            Airbus A350-900
+            Depart Mon, Nov 2
+            Arrive Mon, Nov 2
+            10:40 AM
+            SYD
+            On Time
+            5:35 AM
+            LAX
+            Sydney, Australia (SYD)
+            Los Angeles, CA (LAX)
+            Terminal 1 (Gate TBD)
+            Terminal B (Gate TBD)
+            Mr Sample Passenger
+            Basic Info, Contact & Travel Documents
+            No Loyalty Added
+            Delta Main Basic (E)
+            Accessible Services (Optional)
+
+            Layover | 1h 35m
+            You change planes in Los Angeles, CA (LAX)
+            2 of 2
+            DL0515
+            Airbus A321neo
+            Depart Mon, Nov 2
+            Arrive Mon, Nov 2
+            7:10 AM
+            2:25 PM
+            LAX
+            ATL
+            Los Angeles, CA (LAX)
+            Atlanta, GA (ATL)
+            Terminal 3 (Gate TBD)
+            Domestic Term-South (Gate TBD)
+            Complete Delta Air Lines Baggage Information
+            """
+        #expect(legs(text) == [
+            "DL0040 SYD-LAX 2026-11-02 10:40 → 2026-11-02 05:35",
+            "DL0515 LAX-ATL 2026-11-02 07:10 → 2026-11-02 14:25",
+        ])
+        let trip = try #require(TravelText.parse(text, reference: reference, calendar: calendar))
+        #expect(trip.bookingCode == "XXXXXX")
+        // A row's two terminals, in order; the second leg's row prints only one.
+        #expect(trip.legs.first?.terminal == "1")
+        #expect(trip.legs.last?.terminal == nil)
+    }
+
+    /// British Airways': airports by name only, each with its terminal.
+    @Test func britishAirwaysBooking() throws {
+        let text = """
+            BRITISH AIRWAYS
+            XXXXXX
+            London to New Delhi
+            This is not a boarding pass. You
+            Depart at 10:20, Sun 27 Sep 2026
+            still need a boarding pass
+            before you fly.
+            Heathrow (London) Terminal 5
+            BA0143, World Traveller ( S ), Confirmed, Boeing 777 jet
+            8H 45M
+            OPERATED BY BRITISH AIRWAYS
+            Arrive at 23:35, Sun 27 Sep 2026
+            Indira Gandhi Intl (New Delhi) Terminal 3
+            Your flight choices
+            Sample Passenger
+            We are unable to display
+            Drinks and meals included
+            """
+        #expect(legs(text) == ["BA0143 LHR-DEL 2026-09-27 10:20 → 2026-09-27 23:35"])
+        let leg = try #require(TravelText.parse(text, reference: reference, calendar: calendar)?.legs.first)
+        #expect(leg.terminal == "5")
+        #expect(leg.from == "London")
+        #expect(leg.to == "Delhi")
+    }
+
+    /// KLM's: the leg's summary (days, times, bare codes), then its detail without days;
+    /// the arrival after midnight.
+    @Test func klmFlightDetails() throws {
+        let text = """
+            Flight details
+            KLM
+            View your flight details and itinerary.
+            Thursday, 28 January 2027
+            Amsterdam to Mumbai Bombay
+            KLM
+            Thu, 28 Jan
+            Fri, 29 Jan
+            11:15
+            00:30
+            AMS
+            BOM
+            Scheduled
+            11:15
+            Amsterdam, Amsterdam Schiphol Airport (AMS)
+            Scheduled
+            Operated by KLM, KL877
+            Boeing 787-10
+            Duration: 8h45 , Economy Class
+            00:30+1
+            Mumbai Bombay, Chhatrapati Shivaji (BOM)
+            Get ready for your trip
+            Prepare all of your documents for a hassle-free trip. When applicable, enter any missing details and request assistance
+            if needed.
+            Sample Passenger
+            Sample Passenger
+            Manage my booking
+            Booking code : XXXXXX
+            """
+        #expect(legs(text) == ["KL877 AMS-BOM 2027-01-28 11:15 → 2027-01-29 00:30"])
+        #expect(TravelText.parse(text, reference: reference, calendar: calendar)?.bookingCode == "XXXXXX")
+    }
+
+    @Test func airFranceFlightDetails() throws {
+        let text = """
+            Flight details
+            AIRFRANCE
+            View your flight details and itinerary.
+            Thursday, 12 November 2026
+            Mumbai Bombay to Prague
+            AIRFRANCE
+            Thu, 12 Nov
+            Thu, 12 Nov
+            Thu, 12 Nov
+            05:10
+            15:20
+            17:05
+            BOM
+            CDG
+            PRG
+            Scheduled
+            Scheduled
+            05:10
+            Mumbai Bombay, Chhatrapati Shivaji (BOM)
+            Scheduled
+            Terminal 2
+            Operated by Air France, AF207
+            Boeing 777-200
+            Duration: 10h10 , Economy Class
+            10:50
+            Paris, Paris-Charles de Gaulle airport (CDG)
+            Terminal 2E
+            Transfer time: 4h30
+            15:20
+            Paris, Paris-Charles de Gaulle airport (CDG)
+            Scheduled
+            Terminal 2F
+            Operated by Air France, AF1082
+            Airbus A220-300
+            Duration: 1h45 , Economy Class
+            17:05
+            Prague, Václav Havel Airport (PRG)
+            Terminal 2
+            Get ready for your trip
+            Sample Passenger
+            Manage my booking
+            Booking reference : XXXXXX
+            Book an activity in Prague
+            Save 15% or more
+            """
+        #expect(legs(text) == [
+            "AF207 BOM-CDG 2026-11-12 05:10 → 2026-11-12 10:50",
+            "AF1082 CDG-PRG 2026-11-12 15:20 → 2026-11-12 17:05",
+        ])
+        let trip = try #require(TravelText.parse(text, reference: reference, calendar: calendar))
+        #expect(trip.legs.map(\.terminal) == ["2", "2F"])
+    }
+
+    /// Air Canada's: each airport its city and code, a row's two times under them, the
+    /// arrival's day not written ("10:00 (+1 day)"); a printout's header time; the last
+    /// row's arrival printed a little higher than its departure.
+    @Test func airCanadaBookingConfirmation() throws {
+        let text = """
+            9/29/26, 2:08 PM
+            Manage booking | Air Canada
+            AIR CANADA
+            Booking confirmation
+            XXXXXX
+            Thank you for choosing Air Canada. Below are your flight details and itinerary information for your trip.
+            IMPORTANT: This is your official itinerary/receipt. You must bring it with you to the airport check-in. Please print or retain this page for your
+            financial records (for taxation, expense claim or credit card reconciliation purposes).
+            Flights
+            Departure • Sun 18 Oct, 2026
+            Economy Basic
+            Chicago ORD
+            Montréal YUL
+            15:40
+            19:00
+            O'Hare International
+            Montréal-Trudeau International
+            Airport,Terminal 2
+            Airport
+            AC 8484 • Operated by Air Canada Express - Jazz
+            Aircraft type:Mitsubishi CRJ900
+            Duration: 2h 20m
+            Cabin: Economy Class (T)
+            Meal:Air Canada Bistro
+            Montréal YUL
+            London LHR
+            22:10
+            10:00 (+1 day)
+            Montréal-Trudeau International
+            London-Heathrow Airport,Terminal
+            Airport
+            2
+            AC 864 • Operated by Air Canada
+            Aircraft type:Airbus A330-300
+            wifi
+            Duration: 6h 50m
+            Cabin: Economy Class (T)
+            Meal:Meal, Breakfast
+            This flight travels overnight.
+            Return • Wed 25 Nov, 2026
+            London LHR
+            Zurich ZRH
+            09:00
+            11:55
+            London-Heathrow Airport,Terminal
+            Zurich Airport
+            2
+            LX 317 • Operated by Swiss International Air Lines
+            Aircraft type:Airbus A321neo
+            Duration: 1h 55m
+            Cabin: Economy Class (T)
+            Meal:Food for purchase on board
+            Chicago ORD
+            Zurich ZRH
+            16:15
+            13:05
+            Zurich Airport
+            O'Hare International
+            Airport,Terminal 5
+            LX 8 • Operated by Swiss International Air Lines
+            Sample for illustration - passenger details removed. dummyticketprice.com
+
+            9/29/26, 2:08 PM
+            Manage booking | Air Canada
+            Aircraft type:Airbus A340-300
+            Duration: 10h 10m
+            Cabin: Economy Class (T)
+            Meal:Meal, Snack
+            Passengers
+            Sample Passenger
+            Mrs Sample Passenger
+            Ticket number:
+            Seats
+            ORD→YUL
+            YUL→LHR
+            LHR→ZRH
+            ZRH→ORD
+            Purchase summary
+            Chicago ORD → London LHR
+            1st Bag
+            IN ₹8,626.00
+            """
+        #expect(legs(text) == [
+            "AC8484 ORD-YUL 2026-10-18 15:40 → 2026-10-18 19:00",
+            "AC864 YUL-LHR 2026-10-18 22:10 → 2026-10-19 10:00",
+            "LX317 LHR-ZRH 2026-11-25 09:00 → 2026-11-25 11:55",
+            "LX8 ZRH-ORD 2026-11-25 13:05 → 2026-11-25 16:15",
+        ])
+    }
+
+    /// The same pages read column by column, each block whole before the next.
+    @Test func pagesReadByColumns() {
+        let emirates = """
+            Booking reference
+            XXXXXX
+            DEL → DXB
+            DXB → NRT
+            Your itinerary
+            Outbound | Delhi to Dubai | Duration: 3 hr 50 min
+            Depart
+            DEL
+            Delhi
+            16:15
+            Friday
+            06 Nov 26
+            Arrive
+            DXB
+            Dubai
+            18:35
+            Friday
+            06 Nov 26
+            Flight
+            EK517
+            Onward | Dubai to Tokyo Narita | Duration: 9 hr 25 min
+            Depart
+            DXB
+            Dubai
+            22:45
+            Friday
+            06 Nov 26
+            Arrive
+            NRT
+            Tokyo Narita
+            13:10
+            Saturday
+            07 Nov 26
+            Flight
+            EK320
+            """
+        #expect(legs(emirates) == [
+            "EK517 DEL-DXB 2026-11-06 16:15 → 2026-11-06 18:35",
+            "EK320 DXB-NRT 2026-11-06 22:45 → 2026-11-07 13:10",
+        ])
+        let airCanada = """
+            Departure • Sun 18 Oct, 2026
+            Chicago ORD
+            15:40
+            O'Hare International
+            Airport,Terminal 2
+            Montréal YUL
+            19:00
+            Montréal-Trudeau International
+            Airport
+            AC 8484 • Operated by Air Canada Express - Jazz
+            Montréal YUL
+            22:10
+            Montréal-Trudeau International
+            Airport
+            London LHR
+            10:00 (+1 day)
+            London-Heathrow Airport,Terminal 2
+            AC 864 • Operated by Air Canada
+            """
+        #expect(legs(airCanada) == [
+            "AC8484 ORD-YUL 2026-10-18 15:40 → 2026-10-18 19:00",
+            "AC864 YUL-LHR 2026-10-18 22:10 → 2026-10-19 10:00",
+        ])
+        let delta = """
+            Confirmation #
+            XXXXXX
+            SYD › LAX › ATL Mon, Nov 2
+            DL0040 Airbus A350-900 | DL0515 Airbus A321neo
+            On Time
+            10:40am
+            MON, NOV 2
+            Sydney, Australia (SYD)
+            Terminal 1
+            SYD
+            LAX
+            ATL
+            On Time
+            2:25pm
+            MON, NOV 2
+            Atlanta, GA (ATL)
+            1 of 2
+            DL0040
+            Depart Mon, Nov 2
+            10:40 AM
+            Sydney, Australia (SYD)
+            Terminal 1 (Gate TBD)
+            SYD
+            LAX
+            Arrive Mon, Nov 2
+            5:35 AM
+            Los Angeles, CA (LAX)
+            Terminal B (Gate TBD)
+            2 of 2
+            DL0515
+            Depart Mon, Nov 2
+            7:10 AM
+            Los Angeles, CA (LAX)
+            Terminal 3 (Gate TBD)
+            LAX
+            ATL
+            Arrive Mon, Nov 2
+            2:25 PM
+            Atlanta, GA (ATL)
+            Domestic Term-South (Gate TBD)
+            """
+        #expect(legs(delta) == [
+            "DL0040 SYD-LAX 2026-11-02 10:40 → 2026-11-02 05:35",
+            "DL0515 LAX-ATL 2026-11-02 07:10 → 2026-11-02 14:25",
+        ])
+    }
+
+    /// A page that only mentions airports and times isn't a ticket.
+    @Test func airportsAndTimesAloneAreNoTrip() {
+        #expect(legs("Arrivals\nLHR 10:20 Landed\nCDG 11:05 Delayed\nWeather in London 14:00") == [])
+        #expect(legs("Meeting notes\nCall with the SYD team at 10:40\nLAX office 15:00\nAgenda: Q3") == [])
+    }
+
+    @Test func newDayForms() {
+        let days = TravelText.dayMentions(in: "Tue, 20-Oct-2026 · Sun 18 Oct, 2026 · Friday 06 Nov 26 · Mon, Nov 2 · 12 Nov 05:10")
+        #expect(days.map { "\($0.year ?? 0)-\($0.month)-\($0.day)" } == ["2026-10-20", "2026-10-18", "2026-11-6", "0-11-2", "0-11-12"])
+        #expect(TravelText.clocks(in: "10:40am · 2:25 PM · 12:05 a.m. · 00:30+1").map { "\($0.hour):\($0.minute)" } == ["10:40", "14:25", "0:5", "0:30"])
+        #expect(TravelText.clocks(in: "9/29/26, 2:08 PM").isEmpty)
+        #expect(TravelText.codedPorts(in: "Operated by KLM").isEmpty)
+        #expect(TravelText.codedPorts(in: "You change planes in Los Angeles, CA (LAX)").isEmpty)
+        #expect(TravelText.flightNumbers(in: "Airbus A350-900 | DL0515 Airbus A321neo · Aircraft 7M8").map(\.number) == ["DL0515"])
+    }
+}

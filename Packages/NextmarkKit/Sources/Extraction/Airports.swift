@@ -39,6 +39,63 @@ enum Airports {
         return nil
     }
 
+    /// Each airport's time zone: to tell a leg's departure from its arrival where a page
+    /// leaves their order unclear.
+    static let zones: [String: String] = [
+        "ADD": "Africa/Addis_Ababa", "AGP": "Europe/Madrid", "AKL": "Pacific/Auckland", "AMD": "Asia/Kolkata",
+        "AMM": "Asia/Amman", "AMS": "Europe/Amsterdam", "ARN": "Europe/Stockholm", "ATH": "Europe/Athens",
+        "ATL": "America/New_York", "AUH": "Asia/Dubai", "BAH": "Asia/Bahrain", "BCN": "Europe/Madrid",
+        "BER": "Europe/Berlin", "BKK": "Asia/Bangkok", "BLR": "Asia/Kolkata", "BNE": "Australia/Brisbane",
+        "BOG": "America/Bogota", "BOM": "Asia/Kolkata", "BOS": "America/New_York", "BRU": "Europe/Brussels",
+        "BUD": "Europe/Budapest", "CAI": "Africa/Cairo", "CAN": "Asia/Shanghai", "CCU": "Asia/Kolkata",
+        "CDG": "Europe/Paris", "CEB": "Asia/Manila", "CGK": "Asia/Jakarta", "CGO": "Asia/Shanghai",
+        "CGQ": "Asia/Shanghai", "CJU": "Asia/Seoul", "CKG": "Asia/Shanghai", "CMB": "Asia/Colombo",
+        "CMN": "Africa/Casablanca", "CNX": "Asia/Bangkok", "COK": "Asia/Kolkata", "CPH": "Europe/Copenhagen",
+        "CPT": "Africa/Johannesburg", "CSX": "Asia/Shanghai", "CTS": "Asia/Tokyo", "CTU": "Asia/Shanghai",
+        "CUN": "America/Cancun", "DAC": "Asia/Dhaka", "DAD": "Asia/Ho_Chi_Minh", "DCA": "America/New_York",
+        "DEL": "Asia/Kolkata", "DEN": "America/Denver", "DFW": "America/Chicago", "DLC": "Asia/Shanghai",
+        "DMK": "Asia/Bangkok", "DOH": "Asia/Qatar", "DPS": "Asia/Makassar", "DTW": "America/New_York",
+        "DUB": "Europe/Dublin", "DUS": "Europe/Berlin", "DWC": "Asia/Dubai", "DXB": "Asia/Dubai",
+        "EDI": "Europe/London", "EWR": "America/New_York", "EZE": "America/Argentina/Buenos_Aires", "FCO": "Europe/Rome",
+        "FOC": "Asia/Shanghai", "FRA": "Europe/Berlin", "FUK": "Asia/Tokyo", "GIG": "America/Sao_Paulo",
+        "GMP": "Asia/Seoul", "GOI": "Asia/Kolkata", "GRU": "America/Sao_Paulo", "GVA": "Europe/Zurich",
+        "HAK": "Asia/Shanghai", "HAM": "Europe/Berlin", "HAN": "Asia/Ho_Chi_Minh", "HEL": "Europe/Helsinki",
+        "HFE": "Asia/Shanghai", "HGH": "Asia/Shanghai", "HIJ": "Asia/Tokyo", "HKG": "Asia/Hong_Kong",
+        "HKT": "Asia/Bangkok", "HND": "Asia/Tokyo", "HNL": "Pacific/Honolulu", "HRB": "Asia/Shanghai",
+        "HYD": "Asia/Kolkata", "IAD": "America/New_York", "IAH": "America/Chicago", "ICN": "Asia/Seoul",
+        "IST": "Europe/Istanbul", "ITM": "Asia/Tokyo", "JED": "Asia/Riyadh", "JFK": "America/New_York",
+        "JNB": "Africa/Johannesburg", "KEF": "Atlantic/Reykjavik", "KHH": "Asia/Taipei", "KIX": "Asia/Tokyo",
+        "KMG": "Asia/Shanghai", "KOJ": "Asia/Tokyo", "KTM": "Asia/Kathmandu", "KUL": "Asia/Kuala_Lumpur",
+        "KWE": "Asia/Shanghai", "KWI": "Asia/Kuwait", "KWL": "Asia/Shanghai", "LAS": "America/Los_Angeles",
+        "LAX": "America/Los_Angeles", "LCY": "Europe/London", "LGA": "America/New_York", "LGW": "Europe/London",
+        "LHR": "Europe/London", "LHW": "Asia/Shanghai", "LIM": "America/Lima", "LIN": "Europe/Rome",
+        "LIS": "Europe/Lisbon", "LOS": "Africa/Lagos", "LTN": "Europe/London", "LYS": "Europe/Paris",
+        "MAA": "Asia/Kolkata", "MAD": "Europe/Madrid", "MAN": "Europe/London", "MCO": "America/New_York",
+        "MCT": "Asia/Muscat", "MDW": "America/Chicago", "MEL": "Australia/Sydney", "MEX": "America/Mexico_City",
+        "MFM": "Asia/Macau", "MIA": "America/New_York", "MLE": "Indian/Maldives", "MNL": "Asia/Manila",
+        "MSP": "America/Chicago", "MUC": "Europe/Berlin", "MXP": "Europe/Rome", "NAP": "Europe/Rome",
+        "NBO": "Africa/Nairobi", "NCE": "Europe/Paris", "NGB": "Asia/Shanghai", "NGO": "Asia/Tokyo",
+        "NKG": "Asia/Shanghai", "NNG": "Asia/Shanghai", "NRT": "Asia/Tokyo", "OKA": "Asia/Tokyo",
+        "OPO": "Europe/Lisbon", "ORD": "America/Chicago", "ORY": "Europe/Paris", "OSL": "Europe/Oslo",
+        "PDX": "America/Los_Angeles", "PEK": "Asia/Shanghai", "PER": "Australia/Perth", "PHL": "America/New_York",
+        "PHX": "America/Phoenix", "PKX": "Asia/Shanghai", "PMI": "Europe/Madrid", "PNH": "Asia/Phnom_Penh",
+        "PRG": "Europe/Prague", "PTY": "America/Panama", "PUS": "Asia/Seoul", "PVG": "Asia/Shanghai",
+        "RGN": "Asia/Yangon", "RUH": "Asia/Riyadh", "SAN": "America/Los_Angeles", "SAW": "Europe/Istanbul",
+        "SCL": "America/Santiago", "SDJ": "Asia/Tokyo", "SEA": "America/Los_Angeles", "SFO": "America/Los_Angeles",
+        "SGN": "Asia/Ho_Chi_Minh", "SHA": "Asia/Shanghai", "SHE": "Asia/Shanghai", "SIN": "Asia/Singapore",
+        "SJC": "America/Los_Angeles", "STN": "Europe/London", "SYD": "Australia/Sydney", "SYX": "Asia/Shanghai",
+        "SZX": "Asia/Shanghai", "TAO": "Asia/Shanghai", "TFU": "Asia/Shanghai", "TLV": "Asia/Jerusalem",
+        "TNA": "Asia/Shanghai", "TPE": "Asia/Taipei", "TSA": "Asia/Taipei", "TSN": "Asia/Shanghai",
+        "TYN": "Asia/Shanghai", "URC": "Asia/Urumqi", "VCE": "Europe/Rome", "VIE": "Europe/Vienna",
+        "WAW": "Europe/Warsaw", "WNZ": "Asia/Shanghai", "WUH": "Asia/Shanghai", "XIY": "Asia/Shanghai",
+        "XMN": "Asia/Shanghai", "YUL": "America/Toronto", "YVR": "America/Vancouver", "YYC": "America/Edmonton",
+        "YYZ": "America/Toronto", "ZRH": "Europe/Zurich",
+    ]
+
+    static func timeZone(forCode code: String) -> TimeZone? {
+        zones[code.uppercased()].flatMap(TimeZone.init(identifier:))
+    }
+
     static let byCode: [String: Airport] = Dictionary(all.map { ($0.code, $0) }, uniquingKeysWith: { first, _ in first })
 
     static let all: [Airport] = [
@@ -232,6 +289,7 @@ enum Airports {
         .init(code: "SCL", city: "Santiago", names: ["arturo merino benítez", "arturo merino benitez"]),
         .init(code: "BOG", city: "Bogotá", names: ["el dorado"]),
         .init(code: "LIM", city: "Lima", names: ["jorge chávez", "jorge chavez"]),
+        .init(code: "PTY", city: "Panama City", names: ["tocumen"]),
         // Oceania
         .init(code: "SYD", city: "Sydney", names: ["kingsford smith"]),
         .init(code: "MEL", city: "Melbourne", names: ["tullamarine"]),

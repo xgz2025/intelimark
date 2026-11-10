@@ -22,7 +22,9 @@ public enum TravelText {
         _ text: String, reference: Date = Date(), calendar: Calendar = .current, needsDate: Bool = true
     ) -> TripFields? {
         itinerary(text, reference: reference, calendar: calendar)
+            ?? stopLegs(text, byName: false, reference: reference, calendar: calendar)
             ?? legList(text, reference: reference, calendar: calendar)
+            ?? stopLegs(text, byName: true, reference: reference, calendar: calendar)
             ?? chineseTrain(text, reference: reference, calendar: calendar, needsDate: needsDate)
             ?? japaneseTrain(text, reference: reference, calendar: calendar, needsDate: needsDate)
             ?? train(text, reference: reference, calendar: calendar, needsDate: needsDate)
@@ -268,6 +270,9 @@ public enum TravelText {
     static let notAirports: Set<String> = [
         "FOR", "NEW", "THE", "AND", "VIA", "PNR", "UTC", "GMT", "USD", "EUR", "CNY", "RMB", "JPY", "GBP", "AIR", "ETA", "ETD",
         "ARR", "DEP", "TBA", "TBD", "VAT", "TAX", "FEE", "PAX", "ADT", "CHD", "INF", "ONE", "WAY", "NON", "YES",
+        "DOB", "FFN", "MRS", "MOB", "TEL", "FAX", "OUT", "ALL", "AED", "INR", "SGD", "HKD", "AUD", "CAD", "KRW", "THB",
+        // Airlines' names in capitals.
+        "KLM", "JAL", "ANA", "SAS", "TAP", "LOT",
         // A ticket's days and months: "SAT Nov 21".
         "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN",
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
@@ -486,26 +491,30 @@ public enum TravelText {
 
     static let monthNames = ["JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6, "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12]
 
-    /// "07Jun", "07JUN26", "7 Jun 2026", "11月20日", in the order they're written. Not a
-    /// time after it ("07Jun 16:05" has no year 16).
+    /// "07Jun", "07JUN26", "7 Jun 2026", "20-Oct-2026", "Sun 18 Oct, 2026", "06 Nov 26",
+    /// "Nov 2", "11月20日", in the order they're written. Not a time after it ("07Jun 16:05"
+    /// has no year 16).
     static func dayMentions(in text: String) -> [DayMention] {
         var found: [DayMention] = []
         // Whole month names only: "15 Separate bags" names no day.
-        let english = #/\b(\d{1,2})[ ]?(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?(?:[ ]((?:19|20)\d{2})|((?:19|20)?\d{2}))?(?![\p{L}\d:：])/#.ignoresCase()
-        // A year after a space is a whole one ("7 June 2026"; "15MAR 1015" is a time);
-        // two digits only joined on ("07JUN25").
+        let english = #/\b(\d{1,2})[ \-]?(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?(?:,?[ \-]((?:19|20)\d{2})|[ ]([23]\d)|((?:19|20)?\d{2}))?(?![\p{L}\d:：])/#.ignoresCase()
+        // A year after a space is a whole one ("7 June 2026"; "15MAR 1015" is a time), or
+        // this decade's or the next's in two digits ("06 Nov 26"); other two digits only
+        // joined on ("07JUN25").
         for match in text.matches(of: english) {
             guard let day = Int(match.output.1), (1...31).contains(day),
                   let month = monthNames[String(match.output.2.prefix(3)).uppercased()] else { continue }
-            let year = (match.output.3 ?? match.output.4).flatMap { Int($0) }.map { $0 < 100 ? 2000 + $0 : $0 }
+            let year = (match.output.3 ?? match.output.4 ?? match.output.5).flatMap { Int($0) }.map { $0 < 100 ? 2000 + $0 : $0 }
             found.append(DayMention(range: match.range, year: year, month: month, day: day))
         }
-        // Month first, as American and Trip.com's itineraries write it: "January 31, 2020".
-        let monthFirst = #/\b(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?[ ](\d{1,2})(?:st|nd|rd|th)?,?[ ](\d{4})\b/#.ignoresCase()
-        for match in text.matches(of: monthFirst) {
+        // Month first, as American and Trip.com's itineraries write it: "January 31, 2020",
+        // "Mon, Nov 2" (its year from the issue date or the reference). Not a day already
+        // read the other way round ("06 Nov 26" has no "Nov 26").
+        let monthFirst = #/\b(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?[ ](\d{1,2})(?:st|nd|rd|th)?(?:,?[ ](\d{4})\b)?(?![\p{L}\d:：])/#.ignoresCase()
+        for match in text.matches(of: monthFirst) where !found.contains(where: { $0.range.overlaps(match.range) }) {
             guard let month = monthNames[String(match.output.1.prefix(3)).uppercased()], let day = Int(match.output.2),
-                  (1...31).contains(day), let year = Int(match.output.3) else { continue }
-            found.append(DayMention(range: match.range, year: year, month: month, day: day))
+                  (1...31).contains(day) else { continue }
+            found.append(DayMention(range: match.range, year: match.output.3.flatMap { Int($0) }, month: month, day: day))
         }
         // In full, year first: "2021-05-01", "2026/11/20", "2026年11月20日".
         for match in text.matches(of: #/\b(20\d{2})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})日?/#) {
@@ -540,7 +549,20 @@ public enum TravelText {
     }
 
     static func booking(in text: String) -> String? {
-        let pattern = #/(?:PNR|booking (?:ref(?:erence)?|code)|confirmation(?: (?:code|number))?|record locator|订座记录|确认号|订单号|予約番号|予約コード)[:：#\s]*([A-Z0-9]{5,8})\b/#
-        return text.firstMatch(of: pattern.ignoresCase()).map { String($0.output.1) }
+        // "PNR: JL - ABC123": the airline's code, then the booking's.
+        let pattern = #/(?:PNR|booking (?:ref(?:erence)?|code)|confirmation(?: (?:code|number))?|record locator|订座记录|确认号|订单号|予約番号|予約コード)[:：#\s]*(?:[A-Z0-9]{2}[ ]*-[ ]*)?([A-Z0-9]{5,8})\b/#
+        // The code in capitals and digits: not the next word ("Booking confirmation Thank").
+        func isCode(_ code: String) -> Bool { code == code.uppercased() && code.contains(where: \.isLetter) || code.allSatisfy(\.isNumber) }
+        if let code = text.matches(of: pattern.ignoresCase()).lazy.map({ String($0.output.1) }).first(where: isCode) { return code }
+        // A label on its own, its code a few lines on (a page's columns read row by row:
+        // "Confirmation #" … "ABC123").
+        let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+        let label = #/(?:PNR|booking (?:ref(?:erence)?|code)|confirmation(?: (?:code|number))?|record locator|订座记录|确认号|予約番号)[ ]*[:：#]?/#.ignoresCase()
+        for (index, line) in lines.enumerated() where line.wholeMatch(of: label) != nil {
+            if let code = lines[(index + 1)..<min(lines.count, index + 4)].first(where: { $0.wholeMatch(of: #/[A-Z0-9]{5,8}/#) != nil && isCode($0) }) {
+                return code
+            }
+        }
+        return nil
     }
 }
