@@ -43,6 +43,8 @@ extension TravelText {
         var clockAt: Mark
         var day: DateComponents?
         var instant: Date?
+        /// Where the same stop is written again (a summary's, then its leg's).
+        var alsoAt: [Int] = []
         /// Its day was written by it, not taken from another stop.
         var dayGiven: Bool { givenDay != nil }
         var givenDay: DateComponents?
@@ -79,6 +81,15 @@ extension TravelText {
         let portLines = Set(ports.map { $0.at.line })
         guard !flights.isEmpty, ports.count >= 2, clocks.count >= 2, ports.count <= 200, clocks.count <= 200 else { return nil }
 
+        // A year far from the one most of the page's days have is a misreading ("6 Nov 20"
+        // for "06 Nov 26"): theirs.
+        let years = days.compactMap(\.day.year)
+        if let usual = Dictionary(grouping: years, by: { $0 }).max(by: { $0.value.count < $1.value.count }),
+           usual.value.count >= 2 {
+            for index in days.indices {
+                if let year = days[index].day.year, abs(year - usual.key) > 1 { days[index].day.year = usual.key }
+            }
+        }
         // The journey's first day: the year of days written without one, and the day of
         // stops written without any.
         let issued = issueDate(in: text, calendar: calendar)
@@ -121,7 +132,9 @@ extension TravelText {
                 to: leg.to.port.code.flatMap(Airports.city(forCode:)) ?? leg.to.port.city, toCode: leg.to.port.code,
                 departure: localDate(leg.from, calendar: calendar), arrival: localDate(leg.to, calendar: calendar)
             )
-            trip.terminal = terminal(of: leg.from.portAt.line, lines: lines.count, terminals: terminals, busy: busy, portLines: portLines)
+            // Its terminal where any of its mentions has one.
+            trip.terminal = ([leg.from.portAt.line] + leg.from.alsoAt).lazy
+                .compactMap { terminal(of: $0, lines: lines.count, terminals: terminals, busy: busy, portLines: portLines) }.first
             result.append(trip)
         }
         guard result.contains(where: { $0.number != nil }) else { return nil }
@@ -192,8 +205,12 @@ extension TravelText {
         // Each stop once (a summary repeats them), in the order they happen.
         var timeline: [(stop: Stop, instant: Date)] = []
         for stop in stops {
-            guard let when = stop.instant, !timeline.contains(where: { $0.stop.port.key == stop.port.key && $0.instant == when }) else { continue }
-            timeline.append((stop, when))
+            guard let when = stop.instant else { continue }
+            if let same = timeline.firstIndex(where: { $0.stop.port.key == stop.port.key && $0.instant == when }) {
+                timeline[same].stop.alsoAt.append(stop.portAt.line)
+            } else {
+                timeline.append((stop, when))
+            }
         }
         timeline.sort { $0.instant < $1.instant }
         var legs: [(from: Stop, to: Stop)] = []
@@ -297,10 +314,11 @@ extension TravelText {
         func near(_ port: Int, _ clock: Int) -> Bool { !bare.contains(port) || abs(ports[port].rank - clocks[clock].rank) <= 3 }
         // Runs: tokens of one kind one after another, a few lines apart at most, no airport
         // between (a code left out: the summary's "AMS" between its times and the leg's).
-        var tokens = ports.indices.map { (port: true, index: $0, at: ports[$0]) }
+        typealias Token = (port: Bool, index: Int, at: Mark)
+        var tokens: [Token] = ports.indices.map { (port: true, index: $0, at: ports[$0]) }
             + clocks.indices.map { (port: false, index: $0, at: clocks[$0]) }
         tokens.sort { ($0.at.line, $0.port ? 0 : 1) < ($1.at.line, $1.port ? 0 : 1) }
-        var runs: [[(port: Bool, index: Int, at: Mark)]] = []
+        var runs: [[Token]] = []
         for token in tokens {
             if let last = runs.last?.last, last.port == token.port, token.at.line - last.at.line <= 4,
                token.port || !portLines.contains(where: { $0 > last.at.line && $0 < token.at.line }) {
@@ -312,20 +330,28 @@ extension TravelText {
         func cost(_ a: Mark, _ b: Mark) -> Double { Double(abs(a.rank - b.rank)) + Double(abs(a.line - b.line)) / 4 }
         var pairs: [(Int, Int)] = []
         var pairedPorts = Set<Int>(), pairedClocks = Set<Int>()
-        var index = 0
-        while index + 1 < runs.count {
-            let first = runs[index], second = runs[index + 1]
-            let zipped = zip(first, second).map { $0.port ? ($0, $1) : ($1, $0) }
-            if first[0].port != second[0].port, first.count == second.count,
-               zipped.allSatisfy({ cost($0.0.at, $0.1.at) < 2 * skip && near($0.0.index, $0.1.index) }) {
-                for (port, clock) in zipped {
-                    pairs.append((port.index, clock.index))
-                    pairedPorts.insert(port.index)
-                    pairedClocks.insert(clock.index)
+        // Each run with the one beside it, as many each, from the top; then, further apart, a
+        // row's runs of two or more left beside each other (a summary's times, then its
+        // airports under the route's drawing).
+        var usedRuns = Set<Int>()
+        for (limit, smallest) in [(2 * skip, 1), (4 * skip, 2)] {
+            var index = 0
+            while index + 1 < runs.count {
+                let first = runs[index], second = runs[index + 1]
+                let zipped = zip(first, second).map { $0.port ? ($0, $1) : ($1, $0) }
+                if !usedRuns.contains(index), !usedRuns.contains(index + 1), first[0].port != second[0].port,
+                   first.count == second.count, first.count >= smallest,
+                   zipped.allSatisfy({ cost($0.0.at, $0.1.at) < limit && near($0.0.index, $0.1.index) }) {
+                    usedRuns.formUnion([index, index + 1])
+                    for (port, clock) in zipped {
+                        pairs.append((port.index, clock.index))
+                        pairedPorts.insert(port.index)
+                        pairedClocks.insert(clock.index)
+                    }
+                    index += 2
+                } else {
+                    index += 1
                 }
-                index += 2
-            } else {
-                index += 1
             }
         }
         let restPorts = ports.indices.filter { !pairedPorts.contains($0) }

@@ -1115,6 +1115,246 @@ struct AirlineTicketTests {
         #expect(boarding.departure == calendar.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 14, minute: 5)))
     }
 
+    // MARK: As a Mac read the samples (PDFs of pictures), recognition's misreadings kept
+
+    static let deltaAsRead = """
+        Atlanta, GA
+        Confirmation #
+        XXXXXX
+        Mon, November 2 One Way, 1 Passenger
+        → SYD • LAX • ATL Mon, Novz
+        DL0040 Airbus A350-900 | DL0515 Airbus A321neo
+        Duration 19h 45m
+        On Time
+        On Time
+        LayoverẠi
+        1h 35m
+        10:40am
+        2:25pm
+        → - On Time-
+        SYD
+        LAX
+        ATL
+        MON, NOV 2
+        MON, NOV 2
+        Sydney, Australia (SYD)
+        Atlanta, GA (ATL)
+        Terminal 1
+        Domestic Term-South
+        (Gate TBD)
+        (Gate TBD)
+        • This flight will change planes
+        1 of 2
+        DL0040 Airbus A350-900
+        Depart Mon, Nov 2
+        Arrive Mon, Nov 2
+        10:40 AM
+        →
+        - On Time -
+        5:35 AM
+        SYD
+        LAX
+        Sydney, Australia (SYD)
+        Los Angeles, CA (LAX)
+        Terminal 1 (Gate TBD)
+        Terminal B (Gate TBD)
+        Mr Sample Passenger
+        Basic Info, Contact & Travel Documents
+        No Loyalty Added
+        Delta Main Basic (E)
+        Accessible Services (Optional) •
+        Sample for illustration - passenger details removed. dummyticketprice.com
+
+        Layover | 1h 35m
+        You change planes in Los Angeles, CA (LAX)
+        2of2
+        DL0515 Airbus A321neo
+        Depart Mon, Nov 2
+        Arrive Mon, Nov 2
+        7:10 AM
+        → On Time -
+        2:25 PM
+        LAX
+        ATL
+        Los Angeles, CA (LAX)
+        Atlanta, GA (ATL)
+        Terminal 3 (Gate TBD)
+        Domestic Term-South (Gate TBD)
+        Complete Delta Air Lines Baggage Information
+        Baggage fees will be assessed at the time you check in
+        Final baggage fees will be assessed and charged at time of check-in. Baggage fees may change based on the class of service or
+        frequent flyer status.
+        All prices are (USD) unless otherwise noted.If your travel qualifies for Trip Insurance, you can add it within Trip Details after
+        booking or prior to purchasing a ticket.
+        View Change & Cancellation Policies
+        Sample for illustration - passenger details removed. dummyticketprice.com
+        SAMPL
+        """
+
+    static let emiratesAsRead = """
+        Add Emirates to your safe senders list
+        Emirates
+        Booking reference
+        xxxxxx
+        Your itinerary
+        Travel agency
+        Hello
+        booking reference
+        xxxxxx
+        Thanks for your booking - please find the details of your itinerary
+        Multiple destinations
+        below.
+        DEL + DXB
+        You need a ticket in order to travel - if your booking is not fully
+        DXB ( NRT
+        paid for, please complete your payment online through Manage
+        NRT + DXB
+        a booking, or contact your local Emirates office or your
+        booking agent to issue your tickets.
+        DXB () DEL
+        Please read our terms and conditions, conditions of
+        Manage booking
+        carriage and conditions of contract. If you have any
+        questions, check our FAQS or please get in touch with
+        us again.
+        We look forward to welcoming you on board.
+        Kind regards,
+        The Emirates team
+        The carriage of certain hazardous materials like aerosols, fireworks and inflammable liquids aboard the
+        aircraft is forbidden. Personal motorised vehicles such as hoverboards, mini-Segways and smart or
+        self-balancing wheels, are also forbidden on our flights as they contain large lithium batteries. For
+        safety reasons, we can't accept these as part of checked-in baggage or as hand luggage. If you do not
+        understand this restriction, further information may be obtained from your airline.
+        The United Arab Emirates (UAE) has a very strict, zero-tolerance, anti-drugs policy. All airports within
+        the UAE conduct thorough searches using highly sensitive equipment. Possession of any amounts of
+        illegal drugs by travellers entering or transiting the UAE will be subject to punishment.
+        Your itinerary
+        > Outbound | Delhi to Dubai | Duration: 3 hr 50 min
+        Depart
+        Arrive
+        DEL
+        DXB
+        Non-stop
+        Dubai
+        16:15
+        18:35
+        + Duratior
+        Class / Fare
+        Status
+        3 hr 50 mir
+        Economy
+        Confirmed
+        6 Nov 20
+        *Operated by Emirates
+        • Onward | Dubai to Tokyo Narita | Duration: 9 hr 25 min
+        Depart
+        Arrive
+        DXB
+        NRT
+        * Non stop
+        K32
+        Dubai
+        Tokyo Narita
+        22:45
+        13:10
+        Duration
+        • Class / Fare
+        Statu
+        09 hr 25 min
+        Economy
+        * Confirmed
+        06 Nov 26
+        07 Nov 20
+        *Operated by Emirates
+        > Onward | Tokyo Narita to Dubai | Duration: 12 hr 10 min
+        Depart
+        Arrive
+        NRT
+        DXB
+        Aircrat
+        Arous A380-800 + Son-sto
+        Tokyo Narita
+        Dubai
+        22:20
+        05:30
+        C
+        Duration
+        • Class / Fare
+        Of Statumed
+        Friday
+        baturda
+        12 hr 10 min
+        economy
+        27 Nov 26
+        28 Nov 26
+        *Operated by Emirates
+        C Inbound | Dubai to Delhi | Duration: 3 hr 15 min
+        Sample for illustration - passenger details removed. dummyticketprice.com
+
+        Depart
+        DXB
+        DEL
+        • Fligh
+        1+ Sons
+        Dubai
+        Delhi
+        Non-stop
+        15:10
+        19:55
+        Class / Fare
+        Status
+        3 hr 15 min
+        Economy
+        Confirmed
+        28 Nov 26
+        28 Nov 26
+        ẠỊOperated by Emirates
+        All times are local
+        Passengers
+        Mr Sample Passenger
+        Add your membership number or join now to enjoy free Onboard Wi-Fi
+        with Emirates Skywards
+        Contact information for this booking
+        Email
+        Booking.com
+        Dowered by B Z
+        * CarTrawler
+        CONF
+        Emirates Skywards
+        Emirates | Skywards
+        Book a hotel and earn
+        Book Home Check-in for safer
+        Hire a car and earn Skywards
+        Skywards Miles
+        and smoother travel
+        Miles
+        Please do not reply to this email. Download and install Adobe PDF Reader to view the attachments
+        This email has been sent to you by Emirates, a corporation established by Emiri Decree no. 2 of 1985 in Dubai.
+        UAE. Corporate Headquarters: Emirates Group Headquarters, Airport Road, PO Box 686, Dubai, UAE
+        © 2026 Emirates. All rights reserved.
+        Follow Emirates
+        Update your Emirates Skywards profile | Contact us | Privacy policy
+        Sample for illustration - passenger details removed. dummyticketprice.com
+        SAM
+        """
+
+    @Test func deltaAsAMacReadIt() throws {
+        #expect(legs(Self.deltaAsRead) == [
+            "DL0040 SYD-LAX 2026-11-02 10:40 → 2026-11-02 05:35",
+            "DL0515 LAX-ATL 2026-11-02 07:10 → 2026-11-02 14:25",
+        ])
+    }
+
+    /// Its years misread ("6 Nov 20" for "06 Nov 26"), most flight numbers unread.
+    @Test func emiratesAsAMacReadIt() throws {
+        #expect(legs(Self.emiratesAsRead).map { $0.split(separator: " ").dropFirst().joined(separator: " ") } == [
+            "DEL-DXB 2026-11-06 16:15 → 2026-11-06 18:35",
+            "DXB-NRT 2026-11-06 22:45 → 2026-11-07 13:10",
+            "NRT-DXB 2026-11-27 22:20 → 2026-11-28 05:30",
+            "DXB-DEL 2026-11-28 15:10 → 2026-11-28 19:55",
+        ])
+    }
+
     @Test func newDayForms() {
         let days = TravelText.dayMentions(in: "Tue, 20-Oct-2026 · Sun 18 Oct, 2026 · Friday 06 Nov 26 · Mon, Nov 2 · 12 Nov 05:10")
         #expect(days.map { "\($0.year ?? 0)-\($0.month)-\($0.day)" } == ["2026-10-20", "2026-10-18", "2026-11-6", "0-11-2", "0-11-12"])
