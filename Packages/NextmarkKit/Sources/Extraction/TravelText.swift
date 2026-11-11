@@ -346,19 +346,42 @@ public enum TravelText {
     /// a seat for each passenger, "检票口A20").
     static func chineseTrain(_ text: String, reference: Date, calendar: Calendar, needsDate: Bool) -> TripFields? {
         guard let number = text.firstMatch(of: #/(?:^|[^A-Za-z0-9])([GDCZTKYLS]\d{1,4})(?!\d)/#) else { return nil }
-        func isAppWord(_ word: some StringProtocol) -> Bool { chineseAppWords.contains { word.contains($0) } }
+        // Not the app's links and labels, nor a day of the week ("周六"; "周口东" is a station).
+        func isAppWord(_ word: some StringProtocol) -> Bool {
+            chineseAppWords.contains { word.contains($0) } || String(word).wholeMatch(of: #/(?:周|星期)[一二三四五六日天]/#) != nil
+        }
+        func isStation(_ word: some StringProtocol) -> Bool {
+            (2...7).contains(word.count) && word.allSatisfy({ $0.unicodeScalars.allSatisfy(\.properties.isIdeographic) }) && !isAppWord(word)
+        }
         var stations = text.matches(of: #/(\p{Han}{2,8})\s?站/#).map { String($0.output.1) + "站" }.filter { !isAppWord($0) }
         // The order's screen: each station written alone, the train number between them.
         let lines = text.components(separatedBy: .newlines)
         let numberLine = text[..<number.output.1.startIndex].filter { $0 == "\n" }.count
         var departureLine: Int?
-        if stations.count < 2 || stations[0] == stations[1], chineseTrainWords.contains(where: text.contains) {
+        var stationTimes: [(hour: Int, minute: Int)] = []
+        let isTrainPage = chineseTrainWords.contains(where: text.contains)
+        // Each station alone on its line, its time on the next ("长沙南" over "09:19"), however
+        // far apart recognition gives the screen's columns: the first two, leaving and arriving.
+        if stations.count < 2 || stations[0] == stations[1], isTrainPage {
+            let trimmed = lines.map { $0.trimmingCharacters(in: .whitespaces) }
+            var found: [(name: String, hour: Int, minute: Int)] = []
+            for index in trimmed.indices.dropLast() where isStation(trimmed[index]) && !found.contains(where: { $0.name == trimmed[index] }) {
+                if let time = trimmed[index + 1].wholeMatch(of: #/([01]?\d|2[0-3])[:：]([0-5]\d)/#),
+                   let hour = Int(time.output.1), let minute = Int(time.output.2) {
+                    found.append((trimmed[index], hour, minute))
+                }
+            }
+            if found.count >= 2 {
+                stations = [found[0].name, found[1].name]
+                stationTimes = [(found[0].hour, found[0].minute), (found[1].hour, found[1].minute)]
+            }
+        }
+        if stations.count < 2 || stations[0] == stations[1], isTrainPage {
             let numberColumn = lines[numberLine].split(separator: " ").firstIndex { $0.contains(number.output.1) } ?? 0
             var before: (name: String, line: Int)?
             var after: String?
             for index in max(0, numberLine - 3)...min(lines.count - 1, numberLine + 3) {
-                for (column, word) in lines[index].split(separator: " ").enumerated()
-                where (2...7).contains(word.count) && word.allSatisfy({ $0.unicodeScalars.allSatisfy(\.properties.isIdeographic) }) && !isAppWord(word) {
+                for (column, word) in lines[index].split(separator: " ").enumerated() where isStation(word) {
                     if (index, column) < (numberLine, numberColumn) {
                         before = (String(word), index)
                     } else if after == nil, (index, column) > (numberLine, numberColumn) {
@@ -375,8 +398,8 @@ public enum TravelText {
         var leg = TripLeg(carrier: nil, number: String(number.output.1), from: stations[0], to: stations[1])
         var when = departure(in: text, keywords: ["开", "发车", "出发"], reference: reference, calendar: calendar, keywordsFollowTime: true)
         // On the order's screen, the times under the stations: leaving, then arriving.
-        if let departureLine, let day = when?.date, when?.hasTime == false {
-            let times = lines[departureLine..<min(lines.count, numberLine + 7)]
+        if let day = when?.date, when?.hasTime == false, departureLine != nil || !stationTimes.isEmpty {
+            let times = !stationTimes.isEmpty ? stationTimes.map { ($0.hour, $0.minute) } : lines[(departureLine ?? 0)..<min(lines.count, numberLine + 7)]
                 .filter { !isIssueContext($0) }
                 .flatMap { $0.matches(of: #/(?:^|[^\d:：])([01]?\d|2[0-3])[:：]([0-5]\d)(?![\d:：])/#) }
                 .compactMap { match in Int(match.output.1).flatMap { hour in Int(match.output.2).map { (hour, $0) } } }

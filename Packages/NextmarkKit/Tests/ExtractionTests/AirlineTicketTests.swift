@@ -1410,7 +1410,56 @@ struct AirlineTicketTests {
             二等座 04车 02F号
             二等座 04车 02D号
             """
-        for text in [rows, merged] {
+        // As a Mac read it: the screen's columns one after another, the destination and its
+        // time near the end; "周六" after the date.
+        let columns = """
+            20:221
+            订单详情
+            订单号：E215779470
+            长沙南
+            09:19
+            G1348
+            经停站
+            历时4小时23分
+            发车时间：2021年07月03日 周六
+            变更到站
+            罗…（中国居民身份证）
+            二等座 04车 02F号
+            已支付
+            退改说明
+            改签
+            成人票
+            罗某某（中国居民身份证）
+            二等座 04车 02D号
+            已支付
+            退改说明
+            成人票
+            收起A
+            预订酒店上海、
+            07-03
+            入住
+            ：1晚
+            订餐・特产
+            去预定＞
+            07-04离店
+            更多服务
+            约车服务
+            去预定＞
+            •••
+            下单时间：2021-06-19
+            上海虹桥
+            13:42
+            检票口A20
+            退票
+            · 478
+            详情＞
+            订䬸
+            购乘意险
+            领红包预订＞
+            旅游服务
+            去查看＞
+            """
+        for text in [rows, merged, columns] {
             let trip = try #require(TravelText.parse(text, reference: reference, calendar: calendar))
             #expect(trip.mode == .train)
             #expect(trip.bookingCode == "E215779470")
