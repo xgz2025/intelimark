@@ -429,9 +429,12 @@ public struct ItemExtractor: Sendable {
             else {
                 return Extraction(fileFields: photo.map { TypedFields(photo: $0) })
             }
+            let structured = Self.structured(fromPicture: analysis, reference: photo?.takenAt ?? reference)
+            // A screenshot of a ticket or an order (12306's), as a PDF's pictured pages are.
+            if structured != nil || analysis.text.map(TravelText.mayBeTravel) == true { Self.logPicture(analysis, readAs: structured) }
             return Extraction(
                 ocrText: analysis.text, imageLabels: analysis.labels, barcodes: analysis.barcodes,
-                structured: Self.structured(fromPicture: analysis, reference: photo?.takenAt ?? reference),
+                structured: structured,
                 fileFields: photo.map { TypedFields(photo: $0) }
             )
         }
@@ -506,10 +509,9 @@ public struct ItemExtractor: Sendable {
     /// Reading text in an image normally takes a second or two.
     static let analysisTimeLimit: TimeInterval = 60
 
-    /// Image analysis with a time limit. Too slow or cancelled: the job is tried again
-    /// later. Failed: nil, and the item goes on without the image's text.
-    /// In development builds only: a PDF's pages as text recognition read them, and what
-    /// they were read as, to see why a ticket isn't read (the App Store's builds write
+    /// In development builds only: a PDF's pages, or a screenshot that looks like a
+    /// ticket, as text recognition read them, and what they were read as, to see why a
+    /// ticket isn't read (the App Store's builds write
     /// none of a page's words).
     static func logPicture(_ pictured: ImageAnalysis?, readAs structured: StructuredData?) {
         #if DEBUG && canImport(os)
@@ -521,6 +523,8 @@ public struct ItemExtractor: Sendable {
         #endif
     }
 
+    /// Image analysis with a time limit. Too slow or cancelled: the job is tried again
+    /// later. Failed: nil, and the item goes on without the image's text.
     static func analyzeWithinLimit(
         _ analyze: @escaping @Sendable () async throws -> ImageAnalysis
     ) async throws -> ImageAnalysis? {

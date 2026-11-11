@@ -324,6 +324,14 @@ public enum TravelText {
 
     // MARK: Chinese railway tickets (12306)
 
+    /// Whether a picture's text looks like a ticket's, read or not: development builds
+    /// write such a picture's text to the console, to see why it isn't read.
+    static func mayBeTravel(_ text: String) -> Bool {
+        let lowered = text.lowercased()
+        return flightWords.contains(where: lowered.contains) || chineseTrainWords.contains(where: text.contains)
+            || text.firstMatch(of: trainWords) != nil
+    }
+
     /// Words of a 12306 order's screen that are no station: its links and labels
     /// ("经停站", "变更到站", "改签", "二等座", "成人票", "订单详情").
     static let chineseAppWords = [
