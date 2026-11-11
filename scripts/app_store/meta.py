@@ -378,7 +378,81 @@ def description(lang, platform):
     return "\n\n".join(parts)
 
 
-LIMITS = dict(name=30, subtitle=30, promo=170, keywords=100, description=4000, iap_name=30, iap_desc=45)
+# What's New, for the version being submitted: each line for both platforms ("all") or
+# one ("ios": Safari's Share on iPhone and iPad, which the Mac's never lost the link of).
+VERSION = "1.0.1"
+WHATS_NEW = {
+    "en": [
+        ("all", "Laterwise now speaks Traditional Chinese."),
+        ("all", "Airline e-tickets and booking confirmations are read leg by leg — even PDFs that are pictures of their pages — plus more itinerary layouts and 12306 order screenshots."),
+        ("all", "Smarter trip reminders: before you set off and before your return, not before every connection."),
+        ("all", "Shopping in Japan: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi and more, with prices in yen."),
+        ("all", "Another size or colour of a product is saved as its own item, so you can track both."),
+        ("ios", "Share › Laterwise in Safari keeps the page's link more reliably."),
+        ("all", "Concert and event tickets are read too, plus many smaller fixes."),
+    ],
+    "zh-Hans": [
+        ("all", "新增繁体中文。"),
+        ("all", "按航段读取航空公司的电子客票和预订确认单，连只有图片的 PDF 也能识别；支持更多行程单格式和 12306 订单截图。"),
+        ("all", "行程提醒更贴心：只在出发前和返程前提醒，不再每次转机都提醒。"),
+        ("all", "支持日本网店：Amazon.co.jp、乐天、Yahoo! 购物、LOHACO、Mercari、友都八喜等，价格以日元显示。"),
+        ("all", "同一商品的不同容量或颜色会分别保存，两个都能追踪价格。"),
+        ("ios", "从 Safari 分享到“留一手”时，更可靠地保存网页链接。"),
+        ("all", "还能识别演唱会和活动门票，并修复了多处问题。"),
+    ],
+    "zh-Hant": [
+        ("all", "新增繁體中文。"),
+        ("all", "按航段讀取航空公司的電子機票與訂位確認單，連只有圖片的 PDF 也能辨識；支援更多行程單格式與 12306 訂單截圖。"),
+        ("all", "行程提醒更貼心：只在出發前與回程前提醒，不再每次轉機都提醒。"),
+        ("all", "支援日本網店：Amazon.co.jp、樂天、Yahoo! 購物、LOHACO、Mercari、友都八喜等，價格以日圓顯示。"),
+        ("all", "同一商品的不同容量或顏色會分別儲存，兩者都能追蹤價格。"),
+        ("ios", "從 Safari 分享到「留一手」時，更可靠地儲存網頁連結。"),
+        ("all", "也能辨識演唱會與活動門票，並修正了多項問題。"),
+    ],
+    "ja": [
+        ("all", "繁体字中国語に対応しました。"),
+        ("all", "航空会社のeチケットや予約確認書を区間ごとに読み取ります。画像だけのPDFにも対応し、さらに多くの旅程表や12306の注文画面のスクリーンショットも読み取れます。"),
+        ("all", "旅のお知らせがよりスマートに：乗り継ぎごとではなく、出発前と帰りの出発前にお知らせします。"),
+        ("all", "日本のショップに対応：Amazon.co.jp、楽天市場、Yahoo!ショッピング、LOHACO、メルカリ、ヨドバシなど。価格は円で表示されます。"),
+        ("all", "同じ商品の別の容量やカラーは別のアイテムとして保存され、両方の価格を追えます。"),
+        ("ios", "Safariの「共有」から「あとで使う」に保存する時、ページのリンクをより確実に保存します。"),
+        ("all", "コンサートやイベントのチケットも読み取れるようになったほか、さまざまな不具合を修正しました。"),
+    ],
+    "de": [
+        ("all", "Laterwise spricht jetzt auch traditionelles Chinesisch."),
+        ("all", "E-Tickets und Buchungsbestätigungen von Airlines werden Flug für Flug gelesen – auch PDFs, die nur aus Bildern bestehen –, dazu weitere Reiseplan-Formate und Bestellungen von 12306."),
+        ("all", "Klügere Reiseerinnerungen: vor dem Abflug und vor der Rückreise, nicht vor jedem Umstieg."),
+        ("all", "Japanische Shops: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi und mehr, mit Preisen in Yen."),
+        ("all", "Eine andere Größe oder Farbe eines Produkts wird als eigenes Objekt gesichert – so verfolgst du beide."),
+        ("ios", "Teilen › Laterwise in Safari behält den Link der Seite zuverlässiger."),
+        ("all", "Auch Konzert- und Eventtickets werden erkannt, dazu viele kleinere Verbesserungen."),
+    ],
+    "fr": [
+        ("all", "Laterwise parle désormais chinois traditionnel."),
+        ("all", "Les billets électroniques et confirmations de réservation des compagnies aériennes sont lus vol par vol, même les PDF qui ne sont que des images, ainsi que d’autres formats d’itinéraires et les commandes 12306."),
+        ("all", "Des rappels de voyage plus malins : avant le départ et avant le retour, pas avant chaque correspondance."),
+        ("all", "Boutiques japonaises : Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi et d’autres, avec les prix en yens."),
+        ("all", "Une autre capacité ou couleur d’un produit est enregistrée à part, pour suivre les deux."),
+        ("ios", "Partager › Laterwise dans Safari conserve plus sûrement le lien de la page."),
+        ("all", "Les billets de concert et d’événement sont aussi reconnus, et de nombreuses petites corrections."),
+    ],
+    "es": [
+        ("all", "Laterwise ya está en chino tradicional."),
+        ("all", "Lee los billetes electrónicos y confirmaciones de reserva de las aerolíneas vuelo a vuelo, incluso PDF que solo son imágenes, además de más formatos de itinerario y pedidos de 12306."),
+        ("all", "Recordatorios de viaje más inteligentes: antes de salir y antes de volver, no antes de cada escala."),
+        ("all", "Tiendas japonesas: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi y más, con precios en yenes."),
+        ("all", "Otra capacidad o color de un producto se guarda como un elemento propio, para seguir ambos."),
+        ("ios", "Compartir › Laterwise en Safari conserva el enlace de la página de forma más fiable."),
+        ("all", "También reconoce entradas de conciertos y eventos, y muchas pequeñas correcciones."),
+    ],
+}
+
+
+def whats_new(lang, platform):
+    return "\n".join("• " + text for where, text in WHATS_NEW[lang] if where in ("all", platform))
+
+
+LIMITS = dict(name=30, subtitle=30, promo=170, keywords=100, description=4000, whats_new=4000, iap_name=30, iap_desc=45)
 problems = []
 for lang, d in L.items():
     for field in ("name", "subtitle"):
@@ -392,6 +466,10 @@ for lang, d in L.items():
             problems.append(f"{lang} keywords {platform} {len(k)}")
         if len(description(lang, platform)) > LIMITS["description"]:
             problems.append(f"{lang} description {platform}")
+        if lang not in WHATS_NEW:
+            problems.append(f"{lang} has no What's New")
+        elif len(whats_new(lang, platform)) > LIMITS["whats_new"]:
+            problems.append(f"{lang} whats_new {platform}")
     for key in ("monthly", "yearly", "lifetime"):
         n, s = d["iap"][key]
         if len(n) > LIMITS["iap_name"] or len(s) > LIMITS["iap_desc"]:

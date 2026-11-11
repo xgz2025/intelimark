@@ -4,12 +4,13 @@ What to enter in App Store Connect for Laterwise, in its seven languages. Genera
 `scripts/app_store/listing.py` from `meta.py` (listing) and `notes.py` (review notes),
 which check every field against App Store Connect's limits: name and subtitle 30
 characters, promotional text 170, keywords 100 (commas, no spaces), description 4,000,
-review notes 4,000, an in-app purchase's display name 30 and description 45. Edit
-those files, not this one, and run `python3 scripts/app_store/listing.py`.
+review notes 4,000, What's New 4,000, an in-app purchase's display name 30 and
+description 45. Edit those files, not this one, and run
+`python3 scripts/app_store/listing.py`.
 
 Name and subtitle belong to the app (App Information) and are shared by iOS and macOS.
-Promotional text, description and keywords belong to each platform's version, so each
-has its own below. App Review's notes aren't localized: one English text per platform.
+Promotional text, description, keywords and What's New belong to each platform's
+version, so each has its own below (What's New for the version being submitted). App Review's notes aren't localized: one English text per platform.
 
 ## How the listing is built
 
@@ -104,6 +105,18 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
+**What's New in Version 1.0.1** (650/4000)
+
+```text
+• Laterwise now speaks Traditional Chinese.
+• Airline e-tickets and booking confirmations are read leg by leg — even PDFs that are pictures of their pages — plus more itinerary layouts and 12306 order screenshots.
+• Smarter trip reminders: before you set off and before your return, not before every connection.
+• Shopping in Japan: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi and more, with prices in yen.
+• Another size or colour of a product is saved as its own item, so you can track both.
+• Share › Laterwise in Safari keeps the page's link more reliably.
+• Concert and event tickets are read too, plus many smaller fixes.
+```
+
 ### 简体中文 (`zh-Hans`)
 
 **Promotional Text** (51/170)
@@ -160,6 +173,18 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 
 使用条款：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 隐私政策：https://www.veloworkspaces.com/laterwise/privacy/
+```
+
+**What's New in Version 1.0.1** (257/4000)
+
+```text
+• 新增繁体中文。
+• 按航段读取航空公司的电子客票和预订确认单，连只有图片的 PDF 也能识别；支持更多行程单格式和 12306 订单截图。
+• 行程提醒更贴心：只在出发前和返程前提醒，不再每次转机都提醒。
+• 支持日本网店：Amazon.co.jp、乐天、Yahoo! 购物、LOHACO、Mercari、友都八喜等，价格以日元显示。
+• 同一商品的不同容量或颜色会分别保存，两个都能追踪价格。
+• 从 Safari 分享到“留一手”时，更可靠地保存网页链接。
+• 还能识别演唱会和活动门票，并修复了多处问题。
 ```
 
 ### 繁體中文（台灣、香港） (`zh-Hant`)
@@ -220,6 +245,18 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隱私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
+**What's New in Version 1.0.1** (257/4000)
+
+```text
+• 新增繁體中文。
+• 按航段讀取航空公司的電子機票與訂位確認單，連只有圖片的 PDF 也能辨識；支援更多行程單格式與 12306 訂單截圖。
+• 行程提醒更貼心：只在出發前與回程前提醒，不再每次轉機都提醒。
+• 支援日本網店：Amazon.co.jp、樂天、Yahoo! 購物、LOHACO、Mercari、友都八喜等，價格以日圓顯示。
+• 同一商品的不同容量或顏色會分別儲存，兩者都能追蹤價格。
+• 從 Safari 分享到「留一手」時，更可靠地儲存網頁連結。
+• 也能辨識演唱會與活動門票，並修正了多項問題。
+```
+
 ### 日本語 (`ja`)
 
 **Promotional Text** (77/170)
@@ -276,6 +313,18 @@ Web ページ、PDF、航空券、商品をワンタップで保存。出発前�
 
 利用規約：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 プライバシーポリシー：https://www.veloworkspaces.com/laterwise/privacy/
+```
+
+**What's New in Version 1.0.1** (364/4000)
+
+```text
+• 繁体字中国語に対応しました。
+• 航空会社のeチケットや予約確認書を区間ごとに読み取ります。画像だけのPDFにも対応し、さらに多くの旅程表や12306の注文画面のスクリーンショットも読み取れます。
+• 旅のお知らせがよりスマートに：乗り継ぎごとではなく、出発前と帰りの出発前にお知らせします。
+• 日本のショップに対応：Amazon.co.jp、楽天市場、Yahoo!ショッピング、LOHACO、メルカリ、ヨドバシなど。価格は円で表示されます。
+• 同じ商品の別の容量やカラーは別のアイテムとして保存され、両方の価格を追えます。
+• Safariの「共有」から「あとで使う」に保存する時、ページのリンクをより確実に保存します。
+• コンサートやイベントのチケットも読み取れるようになったほか、さまざまな不具合を修正しました。
 ```
 
 ### Deutsch (`de`)
@@ -336,6 +385,18 @@ Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/st
 Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
+**What's New in Version 1.0.1** (712/4000)
+
+```text
+• Laterwise spricht jetzt auch traditionelles Chinesisch.
+• E-Tickets und Buchungsbestätigungen von Airlines werden Flug für Flug gelesen – auch PDFs, die nur aus Bildern bestehen –, dazu weitere Reiseplan-Formate und Bestellungen von 12306.
+• Klügere Reiseerinnerungen: vor dem Abflug und vor der Rückreise, nicht vor jedem Umstieg.
+• Japanische Shops: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi und mehr, mit Preisen in Yen.
+• Eine andere Größe oder Farbe eines Produkts wird als eigenes Objekt gesichert – so verfolgst du beide.
+• Teilen › Laterwise in Safari behält den Link der Seite zuverlässiger.
+• Auch Konzert- und Eventtickets werden erkannt, dazu viele kleinere Verbesserungen.
+```
+
 ### Français (`fr`)
 
 **Promotional Text** (160/170)
@@ -394,6 +455,18 @@ Conditions d’utilisation : https://www.apple.com/legal/internet-services/itune
 Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
+**What's New in Version 1.0.1** (765/4000)
+
+```text
+• Laterwise parle désormais chinois traditionnel.
+• Les billets électroniques et confirmations de réservation des compagnies aériennes sont lus vol par vol, même les PDF qui ne sont que des images, ainsi que d’autres formats d’itinéraires et les commandes 12306.
+• Des rappels de voyage plus malins : avant le départ et avant le retour, pas avant chaque correspondance.
+• Boutiques japonaises : Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi et d’autres, avec les prix en yens.
+• Une autre capacité ou couleur d’un produit est enregistrée à part, pour suivre les deux.
+• Partager › Laterwise dans Safari conserve plus sûrement le lien de la page.
+• Les billets de concert et d’événement sont aussi reconnus, et de nombreuses petites corrections.
+```
+
 ### Español (España y México) (`es`)
 
 **Promotional Text** (160/170)
@@ -450,6 +523,18 @@ La versión gratuita mantiene siempre guardado ilimitado, búsqueda, sincronizac
 
 Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
+```
+
+**What's New in Version 1.0.1** (711/4000)
+
+```text
+• Laterwise ya está en chino tradicional.
+• Lee los billetes electrónicos y confirmaciones de reserva de las aerolíneas vuelo a vuelo, incluso PDF que solo son imágenes, además de más formatos de itinerario y pedidos de 12306.
+• Recordatorios de viaje más inteligentes: antes de salir y antes de volver, no antes de cada escala.
+• Tiendas japonesas: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi y más, con precios en yenes.
+• Otra capacidad o color de un producto se guarda como un elemento propio, para seguir ambos.
+• Compartir › Laterwise en Safari conserva el enlace de la página de forma más fiable.
+• También reconoce entradas de conciertos y eventos, y muchas pequeñas correcciones.
 ```
 
 ## macOS app
@@ -511,6 +596,17 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
+**What's New in Version 1.0.1** (583/4000)
+
+```text
+• Laterwise now speaks Traditional Chinese.
+• Airline e-tickets and booking confirmations are read leg by leg — even PDFs that are pictures of their pages — plus more itinerary layouts and 12306 order screenshots.
+• Smarter trip reminders: before you set off and before your return, not before every connection.
+• Shopping in Japan: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi and more, with prices in yen.
+• Another size or colour of a product is saved as its own item, so you can track both.
+• Concert and event tickets are read too, plus many smaller fixes.
+```
+
 ### 简体中文 (`zh-Hans`)
 
 **Promotional Text** (51/170)
@@ -566,6 +662,17 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 
 使用条款：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 隐私政策：https://www.veloworkspaces.com/laterwise/privacy/
+```
+
+**What's New in Version 1.0.1** (224/4000)
+
+```text
+• 新增繁体中文。
+• 按航段读取航空公司的电子客票和预订确认单，连只有图片的 PDF 也能识别；支持更多行程单格式和 12306 订单截图。
+• 行程提醒更贴心：只在出发前和返程前提醒，不再每次转机都提醒。
+• 支持日本网店：Amazon.co.jp、乐天、Yahoo! 购物、LOHACO、Mercari、友都八喜等，价格以日元显示。
+• 同一商品的不同容量或颜色会分别保存，两个都能追踪价格。
+• 还能识别演唱会和活动门票，并修复了多处问题。
 ```
 
 ### 繁體中文（台灣、香港） (`zh-Hant`)
@@ -625,6 +732,17 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隱私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
+**What's New in Version 1.0.1** (224/4000)
+
+```text
+• 新增繁體中文。
+• 按航段讀取航空公司的電子機票與訂位確認單，連只有圖片的 PDF 也能辨識；支援更多行程單格式與 12306 訂單截圖。
+• 行程提醒更貼心：只在出發前與回程前提醒，不再每次轉機都提醒。
+• 支援日本網店：Amazon.co.jp、樂天、Yahoo! 購物、LOHACO、Mercari、友都八喜等，價格以日圓顯示。
+• 同一商品的不同容量或顏色會分別儲存，兩者都能追蹤價格。
+• 也能辨識演唱會與活動門票，並修正了多項問題。
+```
+
 ### 日本語 (`ja`)
 
 **Promotional Text** (78/170)
@@ -680,6 +798,17 @@ Web ページ、PDF、航空券、商品をワンクリックで保存。出発�
 
 利用規約：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 プライバシーポリシー：https://www.veloworkspaces.com/laterwise/privacy/
+```
+
+**What's New in Version 1.0.1** (315/4000)
+
+```text
+• 繁体字中国語に対応しました。
+• 航空会社のeチケットや予約確認書を区間ごとに読み取ります。画像だけのPDFにも対応し、さらに多くの旅程表や12306の注文画面のスクリーンショットも読み取れます。
+• 旅のお知らせがよりスマートに：乗り継ぎごとではなく、出発前と帰りの出発前にお知らせします。
+• 日本のショップに対応：Amazon.co.jp、楽天市場、Yahoo!ショッピング、LOHACO、メルカリ、ヨドバシなど。価格は円で表示されます。
+• 同じ商品の別の容量やカラーは別のアイテムとして保存され、両方の価格を追えます。
+• コンサートやイベントのチケットも読み取れるようになったほか、さまざまな不具合を修正しました。
 ```
 
 ### Deutsch (`de`)
@@ -739,6 +868,17 @@ Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/st
 Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
+**What's New in Version 1.0.1** (640/4000)
+
+```text
+• Laterwise spricht jetzt auch traditionelles Chinesisch.
+• E-Tickets und Buchungsbestätigungen von Airlines werden Flug für Flug gelesen – auch PDFs, die nur aus Bildern bestehen –, dazu weitere Reiseplan-Formate und Bestellungen von 12306.
+• Klügere Reiseerinnerungen: vor dem Abflug und vor der Rückreise, nicht vor jedem Umstieg.
+• Japanische Shops: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi und mehr, mit Preisen in Yen.
+• Eine andere Größe oder Farbe eines Produkts wird als eigenes Objekt gesichert – so verfolgst du beide.
+• Auch Konzert- und Eventtickets werden erkannt, dazu viele kleinere Verbesserungen.
+```
+
 ### Français (`fr`)
 
 **Promotional Text** (159/170)
@@ -796,6 +936,17 @@ Conditions d’utilisation : https://www.apple.com/legal/internet-services/itune
 Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
+**What's New in Version 1.0.1** (687/4000)
+
+```text
+• Laterwise parle désormais chinois traditionnel.
+• Les billets électroniques et confirmations de réservation des compagnies aériennes sont lus vol par vol, même les PDF qui ne sont que des images, ainsi que d’autres formats d’itinéraires et les commandes 12306.
+• Des rappels de voyage plus malins : avant le départ et avant le retour, pas avant chaque correspondance.
+• Boutiques japonaises : Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi et d’autres, avec les prix en yens.
+• Une autre capacité ou couleur d’un produit est enregistrée à part, pour suivre les deux.
+• Les billets de concert et d’événement sont aussi reconnus, et de nombreuses petites corrections.
+```
+
 ### Español (España y México) (`es`)
 
 **Promotional Text** (159/170)
@@ -851,6 +1002,17 @@ La versión gratuita mantiene siempre guardado ilimitado, búsqueda, sincronizac
 
 Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
+```
+
+**What's New in Version 1.0.1** (624/4000)
+
+```text
+• Laterwise ya está en chino tradicional.
+• Lee los billetes electrónicos y confirmaciones de reserva de las aerolíneas vuelo a vuelo, incluso PDF que solo son imágenes, además de más formatos de itinerario y pedidos de 12306.
+• Recordatorios de viaje más inteligentes: antes de salir y antes de volver, no antes de cada escala.
+• Tiendas japonesas: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi y más, con precios en yenes.
+• Otra capacidad o color de un producto se guarda como un elemento propio, para seguir ambos.
+• También reconoce entradas de conciertos y eventos, y muchas pequeñas correcciones.
 ```
 
 ## App Review Information

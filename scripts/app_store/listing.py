@@ -37,12 +37,13 @@ What to enter in App Store Connect for Laterwise, in its seven languages. Genera
 `scripts/app_store/listing.py` from `meta.py` (listing) and `notes.py` (review notes),
 which check every field against App Store Connect's limits: name and subtitle 30
 characters, promotional text 170, keywords 100 (commas, no spaces), description 4,000,
-review notes 4,000, an in-app purchase's display name 30 and description 45. Edit
-those files, not this one, and run `python3 scripts/app_store/listing.py`.
+review notes 4,000, What's New 4,000, an in-app purchase's display name 30 and
+description 45. Edit those files, not this one, and run
+`python3 scripts/app_store/listing.py`.
 
 Name and subtitle belong to the app (App Information) and are shared by iOS and macOS.
-Promotional text, description and keywords belong to each platform's version, so each
-has its own below. App Review's notes aren't localized: one English text per platform.
+Promotional text, description, keywords and What's New belong to each platform's
+version, so each has its own below (What's New for the version being submitted). App Review's notes aren't localized: one English text per platform.
 
 ## How the listing is built
 
@@ -84,6 +85,9 @@ for platform, title in (("ios", "iOS app"), ("mac", "macOS app")):
         desc = meta.description(lang, platform)
         w(f"**Description** ({len(desc)}/4000)\n")
         w(block(desc) + "\n")
+        news = meta.whats_new(lang, platform)
+        w(f"**What's New in Version {meta.VERSION}** ({len(news)}/4000)\n")
+        w(block(news) + "\n")
 
 w("## App Review Information\n")
 w("""No sign-in is required, so leave **Sign-in required** off. Attach the screen
