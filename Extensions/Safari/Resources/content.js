@@ -562,6 +562,7 @@ function laterwiseShownImage() {
   // noted, its link, title and description, for the share sheet to find: the top page
   // only, as it's shown or shown again; the latest only; never in a private window.
   // `loaded`: the page has just loaded, so nothing selected on it before still is.
+  let pageNotedAt = 0;
   function notePage(loaded) {
     if (window.top !== window || !/^https?:/i.test(document.URL)) return true;
     if (document.visibilityState !== "visible") {
@@ -573,6 +574,7 @@ function laterwiseShownImage() {
     try {
       name = laterwiseShownName();
     } catch (error) {}
+    pageNotedAt = Date.now();
     browser.runtime.sendMessage({
       type: "page",
       url: document.URL,
@@ -610,6 +612,20 @@ function laterwiseShownImage() {
     // A page that changes its address without loading (a shop's, a feed's), or comes back
     // from the back-forward cache, is noted again: the share sheet then finds the page on
     // screen, not the one before it.
+    // And when it's used (touched, scrolled, typed in), at most every 20 seconds: Safari
+    // on iPhone may not say a tab is shown again, and it sometimes shares a page without
+    // running its share script, so without its link; the share sheet then finds this
+    // note, which is the page just used.
+    if (window.top === window) {
+      for (const kind of ["touchstart", "pointerdown", "keydown", "scroll"]) {
+        document.addEventListener(kind, () => {
+          if (document.visibilityState !== "visible" || Date.now() - pageNotedAt < 20000) return;
+          try {
+            notePage();
+          } catch (error) {}
+        }, { capture: true, passive: true });
+      }
+    }
     // Its title too, which such a page sets a moment after its address (and only then: a
     // title that keeps changing, a chat's unread count or a clock, isn't noted each time).
     if (window.top === window) {
