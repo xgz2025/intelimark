@@ -185,7 +185,7 @@ enum WebPagePriceReader {
         guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil || signInRequired else { return nil }
         return RenderedPage(
             price: price, text: text, description: description, linkPrice: linkPrice, name: name, deal: deal,
-            fullPrice: fullPrice, imageURL: image, store: store, signInRequired: signInRequired
+            fullPrice: fullPrice, imageURL: image, store: store, signInRequired: signInRequired, finalURL: page
         )
     }
 

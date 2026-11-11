@@ -418,7 +418,10 @@ public actor PipelineRunner {
             if price == nil || fewWords || unnamed, let url = input.url, ProductPage.isShop(url), !ShopLink.opensOnlyInApp(url), let pageRenderer,
                let page = await pageRenderer(url) {
                 if price == nil, let shown = page.price ?? page.linkPrice {
-                    try await repository.recordPrice(shown.price, currency: shown.currency, origin: shown.origin, forItem: job.itemID, now: now)
+                    // In the currency of the shop the page ended up at: a short link's
+                    // (amzn.asia's "￥" is amazon.co.jp's yen).
+                    let currency = ShopLink.currency(shown.currency, at: page.finalURL)
+                    try await repository.recordPrice(shown.price, currency: currency, origin: shown.origin, forItem: job.itemID, now: now)
                     price = .found(shown.price)
                     isProduct = true
                 }

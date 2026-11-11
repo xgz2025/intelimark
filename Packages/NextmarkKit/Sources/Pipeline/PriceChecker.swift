@@ -63,7 +63,7 @@ public struct PriceChecker: Sendable {
            let product = ItemExtractor.extraction(fromHTML: html, baseURL: resource.finalURL).typedFields?.product,
            let price = product.price {
             if let itemID { try? await repository.recordDeal(product.deal, forItem: itemID, now: now) }
-            return ShownPrice(price: price, currency: product.currency, origin: product.origin ?? .page)
+            return ShownPrice(price: price, currency: ShopLink.currency(product.currency, at: resource.finalURL), origin: product.origin ?? .page)
         }
         let page = await renderer?(url)
         if let itemID, let page {
@@ -91,7 +91,12 @@ public struct PriceChecker: Sendable {
                 try? await repository.recordFullPrice(page.fullPrice, forItem: itemID, now: now)
             }
         }
-        return page?.price
+        // In the currency of the shop the page ended up at (a short link's).
+        return page?.price.map { shown in
+            var shown = shown
+            shown.currency = ShopLink.currency(shown.currency, at: page?.finalURL)
+            return shown
+        }
     }
 
     /// Several products, a few at a time.

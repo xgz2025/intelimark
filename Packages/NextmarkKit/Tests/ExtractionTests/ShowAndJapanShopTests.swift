@@ -89,6 +89,11 @@ struct JapanShopTests {
         #expect(ShopLink.currency("CNY", at: URL(string: "https://jp.mercari.com/item/m123")) == "JPY")
         #expect(ShopLink.currency("CNY", at: URL(string: "https://www.yodobashi.com/product/100000001/")) == "JPY")
         #expect(ShopLink.currency("CNY", at: URL(string: "https://lohaco.yahoo.co.jp/store/h-lohaco/item/x/")) == "JPY")
+        // Amazon's Japanese app shares its short link: "￥" there is yen; its dollars stay.
+        let short = URL(string: "https://amzn.asia/d/0abcDEF")
+        #expect(ShopLink.currency("CNY", at: short) == "JPY")
+        #expect(ShopLink.currency("SGD", at: short) == "SGD")
+        #expect(ShopLink.currency(nil, at: short) == nil)
         #expect(ShopLink.currency("CNY", at: URL(string: "https://www.apple.com/jp/shop/buy-iphone")) == "JPY")
         #expect(ShopLink.currency("JPY", at: URL(string: "https://item.jd.com/100.html")) == "CNY")
         #expect(ShopLink.currency("JPY", at: URL(string: "https://www.apple.com.cn/shop/buy-iphone")) == "CNY")

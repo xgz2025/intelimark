@@ -166,7 +166,9 @@ comparing before buying.
   (`ProductPage.shopHosts`). "¥" and "￥" are yen on a Japanese shop's page and yuan on a
   Chinese shop's, whatever the words around them say (`ShopLink.currency`, applied when
   a page is read, when a price is recorded, and to a price check's news; a price kept
-  before in the other is relabelled, its history kept). Without a shop's link (a
+  before in the other is relabelled, its history kept). A price read from the page a
+  link ended up at is in that shop's currency (`RenderedPage.finalURL`), and "￥" by
+  Amazon's short link in Asia (`amzn.asia`, what its Japanese app shares) is yen. Without a shop's link (a
   screenshot of a shopping app), "￥" in Japanese words (kana, or 価 and 込, which Chinese
   doesn't write) is yen, unless they say 元 or 人民币. Yen shows as Apple formats it for
   the person's language ("¥1,980", "JP¥1,980" in Chinese); "元" is only ever yuan

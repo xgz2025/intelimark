@@ -63,6 +63,18 @@ struct ProductTests {
         #expect(product.priceHistory?.map(\.price) == [179_800, 169_800])
     }
 
+    /// Saved by Amazon's short link (its page out of reach): its "￥" is yen too.
+    @Test func anAmazonShortLinksPriceIsInYen() async throws {
+        let id = try await product("iPhone 18 Pro", price: 179_800, url: "https://amzn.asia/d/0abcDEF")
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
+            item.typedFields?.product?.currency = "CNY"
+            try item.update(db)
+        }
+        try await items.recordPrice(179_800, currency: "CNY", forItem: id, now: now.addingTimeInterval(86_400))
+        #expect(try await items.item(id: id)?.typedFields?.product?.currency == "JPY")
+    }
+
     @Test func aBrowsersDescriptionFillsOnlyAMissingOne() async throws {
         let id = try await product("Wool Coat", price: 120, url: "https://shop.example.com/coat")
         try await items.fillPageDescription("Find many great new & used options for Wool Coat at the best prices.", forItem: id, now: now)

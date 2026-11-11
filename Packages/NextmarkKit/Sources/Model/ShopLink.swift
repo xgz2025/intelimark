@@ -64,6 +64,9 @@ public enum ShopLink {
         guard code == nil || code == "CNY" || code == "JPY", let url else { return code }
         if isJapanese(url) { return "JPY" }
         if isChinese(url) { return "CNY" }
+        // Amazon's short link in Asia (its Japanese app shares it): of its shops there, only
+        // Japan's prices in "¥" (Singapore's and Australia's are in dollars).
+        if code == "CNY", let host = url.host()?.lowercased(), host == "amzn.asia" || host.hasSuffix(".amzn.asia") { return "JPY" }
         return code
     }
 
