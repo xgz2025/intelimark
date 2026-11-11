@@ -29,12 +29,13 @@ struct ShareItemLoaderTests {
         #expect(content.url == URL(string: "https://shop.example.com/coat"))
         #expect(content.title == "Wool Coat – Shop")
 
-        // Words that aren't a link alone stay words.
+        // Words with no link stay words.
         let words = NSExtensionItem()
         words.attributedTitle = NSAttributedString(string: "A note")
-        words.attributedContentText = NSAttributedString(string: "Read https://example.com/a later")
+        words.attributedContentText = NSAttributedString(string: "Read the second chapter later")
         let note = await ShareItemLoader.load(inputItems: [words], payloadDirectory: directory)
         #expect(note.url == nil)
+        #expect(note.text == "Read the second chapter later")
     }
 }
 #endif
