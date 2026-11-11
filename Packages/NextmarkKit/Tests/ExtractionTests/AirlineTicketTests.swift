@@ -1474,6 +1474,19 @@ struct AirlineTicketTests {
         }
     }
 
+    /// "￥" is yen in Japanese (Amazon's and Yodobashi's "￥1,980"), yuan in Chinese.
+    @Test func yenOrYuanByTheWords() {
+        #expect(ReceiptParser.currencyCode(in: "Amazon.co.jp 価格：￥1,980 税込") == "JPY")
+        #expect(ReceiptParser.currencyCode(in: "ヨドバシ ￥1,980（税込）ポイント") == "JPY")
+        #expect(ReceiptParser.currencyCode(in: "合计 ￥19.80 实付") == "CNY")
+        #expect(ReceiptParser.currencyCode(in: "价格 ￥19.80 の 小林") == "CNY")
+        #expect(PriceText.currency("￥", in: "価格：￥1,980 税込 送料無料") == "JPY")
+        #expect(PriceText.currency("￥", in: "到手价 ￥19.80 包邮") == "CNY")
+        #expect(PagePictureReader.currency("CNY", words: "カートに入れる ￥1,980 今すぐ買う") == "JPY")
+        #expect(PagePictureReader.currency("CNY", words: "加入购物车 ￥19.80 立即购买") == "CNY")
+        #expect(PagePictureReader.currency("CNY", words: "人民币 ￥19.80 カートに入れる") == "CNY")
+    }
+
     @Test func newDayForms() {
         let days = TravelText.dayMentions(in: "Tue, 20-Oct-2026 · Sun 18 Oct, 2026 · Friday 06 Nov 26 · Mon, Nov 2 · 12 Nov 05:10")
         #expect(days.map { "\($0.year ?? 0)-\($0.month)-\($0.day)" } == ["2026-10-20", "2026-10-18", "2026-11-6", "0-11-2", "0-11-12"])

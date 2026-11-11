@@ -369,7 +369,10 @@ public enum PriceText {
         case "£", "GBP": "GBP"
         case "₩": "KRW"
         case "₹": "INR"
-        case "元", "RMB", "CNY", "￥": "CNY"
+        case "元", "RMB", "CNY": "CNY"
+        // Full-width, as Chinese shops write it and Japanese ones too ("￥1,980"): yen on a
+        // page in Japanese.
+        case "￥": ReceiptParser.isJapanese(text) && !text.contains("元") ? "JPY" : "CNY"
         case "円", "JPY": "JPY"
         // Yuan or yen: the words around it say which, else where the person is.
         case "¥": ReceiptParser.currencyCode(in: text) ?? "JPY"

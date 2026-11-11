@@ -165,7 +165,12 @@ comparing before buying.
   ZOZOTOWN, Yodobashi, Bic Camera, Uniqlo and Muji's Japanese stores, Qoo10…) are shops
   (`ProductPage.shopHosts`). "¥" and "￥" are yen on a Japanese shop's page and yuan on a
   Chinese shop's, whatever the words around them say (`ShopLink.currency`, applied when
-  a page is read and when a price is recorded). Their price elements are read by name
+  a page is read, when a price is recorded, and to a price check's news; a price kept
+  before in the other is relabelled, its history kept). Without a shop's link (a
+  screenshot of a shopping app), "￥" in Japanese words (kana, or 価 and 込, which Chinese
+  doesn't write) is yen, unless they say 元 or 人民币. Yen shows as Apple formats it for
+  the person's language ("¥1,980", "JP¥1,980" in Chinese); "元" is only ever yuan
+  (Japanese writes yuan as "元"). Their price elements are read by name
   (Mercari's `data-testid="price"`, Yodobashi's `#js_scl_unitPrice`, Yahoo!'s
   `.elPriceNumber`, Rakuten's `.price2`…), a price before tax ("税抜", "税別") counts for
   less than the one with it, and coupons, points back and installments ("クーポン",

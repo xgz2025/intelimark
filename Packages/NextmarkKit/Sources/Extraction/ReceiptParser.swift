@@ -123,6 +123,13 @@ public enum ReceiptParser {
         return nil
     }
 
+    /// Text in Japanese: a few kana among its words, or a character only Japanese writes
+    /// ("価格", "税込": Chinese writes 价 or 價, and has no 込).
+    static func isJapanese(_ text: String) -> Bool {
+        text.unicodeScalars.lazy.filter { (0x3041...0x30FA).contains($0.value) }.prefix(3).count >= 3
+            || text.contains("価") || text.contains("込") || text.contains("税抜")
+    }
+
     static func currencyCode(in text: String) -> String? {
         let upper = text.uppercased()
         for code in ["USD", "EUR", "GBP", "JPY", "CNY", "RMB", "KRW", "CAD", "AUD", "CHF", "HKD", "SGD", "INR"]
@@ -134,7 +141,10 @@ public enum ReceiptParser {
         if text.contains("₩") { return "KRW" }
         if text.contains("₹") { return "INR" }
         if text.contains("円") { return "JPY" }
-        // ¥ is both yuan and yen: Chinese receipts say so in words.
+        // "¥" and "￥" are both yuan and yen: in Japanese (Amazon's or Yodobashi's "￥1,980"),
+        // yen, unless it says yuan.
+        if isJapanese(text), text.contains("¥") || text.contains("￥"), !text.contains("元"), !text.contains("人民币") { return "JPY" }
+        // Chinese receipts say so in words.
         let chinese = ["元", "￥", "合计", "总计", "实收", "找零", "收银", "人民币", "发票", "小票", "应收", "实付"]
         if chinese.contains(where: text.contains) { return "CNY" }
         if text.contains("¥") { return Locale.current.region == .chinaMainland ? "CNY" : "JPY" }

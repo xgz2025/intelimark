@@ -47,6 +47,22 @@ struct ProductTests {
         #expect(product.changeSinceSaved == -21)
     }
 
+    /// A Japanese shop's price kept as yuan ("￥" read as it) is yen: a check relabels it
+    /// and keeps its history, and reads the page's "￥" as yen.
+    @Test func aJapaneseShopsPriceIsInYen() async throws {
+        let id = try await product("iPhone 18 Pro", price: 179_800, url: "https://www.amazon.co.jp/dp/B0HLQ8P3F9")
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
+            item.typedFields?.product?.currency = "CNY"
+            try item.update(db)
+        }
+        let before = try await items.recordPrice(169_800, currency: "CNY", forItem: id, now: now.addingTimeInterval(86_400))
+        #expect(before == 179_800)
+        let product = try #require(try await items.item(id: id)?.typedFields?.product)
+        #expect(product.currency == "JPY")
+        #expect(product.priceHistory?.map(\.price) == [179_800, 169_800])
+    }
+
     @Test func aBrowsersDescriptionFillsOnlyAMissingOne() async throws {
         let id = try await product("Wool Coat", price: 120, url: "https://shop.example.com/coat")
         try await items.fillPageDescription("Find many great new & used options for Wool Coat at the best prices.", forItem: id, now: now)

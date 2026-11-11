@@ -40,16 +40,19 @@ public struct PriceChecker: Sendable {
             return .unavailable
         }
         let price = read.price
+        // In the shop's currency: "￥" on a Japanese shop's page is yen (`ShopLink.currency`),
+        // as it's recorded and as the news of a change says it.
+        let shopCurrency = ShopLink.currency(read.currency, at: url)
         // Another currency than before (the shop showed another region's page) starts over.
-        let previousCurrency = item.typedFields?.product?.currency
+        let previousCurrency = ShopLink.currency(item.typedFields?.product?.currency, at: url)
         guard let before = try? await repository.recordPrice(
-            price, currency: read.currency, origin: read.origin, forItem: itemID, now: now
+            price, currency: shopCurrency, origin: read.origin, forItem: itemID, now: now
         ) else {
             return .found(price)
         }
-        if let previousCurrency, let currency = read.currency, previousCurrency != currency { return .found(price) }
-        if price < before - 0.005 { return .dropped(from: before, to: price, currency: read.currency) }
-        if price > before + 0.005 { return .rose(from: before, to: price, currency: read.currency) }
+        if let previousCurrency, let currency = shopCurrency, previousCurrency != currency { return .found(price) }
+        if price < before - 0.005 { return .dropped(from: before, to: price, currency: shopCurrency) }
+        if price > before + 0.005 { return .rose(from: before, to: price, currency: shopCurrency) }
         return .unchanged(price)
     }
 
