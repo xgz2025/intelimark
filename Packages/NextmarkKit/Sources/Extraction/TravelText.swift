@@ -354,8 +354,9 @@ public enum TravelText {
             (2...7).contains(word.count) && word.allSatisfy({ $0.unicodeScalars.allSatisfy(\.properties.isIdeographic) }) && !isAppWord(word)
         }
         var stations = text.matches(of: #/(\p{Han}{2,8})\s?站/#).map { String($0.output.1) + "站" }.filter { !isAppWord($0) }
-        // The order's screen: each station written alone, the train number between them.
-        let lines = text.components(separatedBy: .newlines)
+        // The order's screen: each station written alone, the train number between them
+        // (lines as counted below, by "\n" alone).
+        let lines = text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "\r")) }
         let numberLine = text[..<number.output.1.startIndex].filter { $0 == "\n" }.count
         var departureLine: Int?
         var stationTimes: [(hour: Int, minute: Int)] = []
