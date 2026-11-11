@@ -511,8 +511,7 @@ public struct ItemExtractor: Sendable {
 
     /// In development builds only: a PDF's pages, or a screenshot that looks like a
     /// ticket, as text recognition read them, and what they were read as, to see why a
-    /// ticket isn't read (the App Store's builds write
-    /// none of a page's words).
+    /// ticket isn't read. The App Store's builds write none of a page's words.
     static func logPicture(_ pictured: ImageAnalysis?, readAs structured: StructuredData?) {
         #if DEBUG && canImport(os)
         guard let pictured else { return }

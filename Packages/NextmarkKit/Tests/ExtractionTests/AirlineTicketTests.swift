@@ -1362,7 +1362,7 @@ struct AirlineTicketTests {
         let rows = """
             20:22
             订单详情
-            订单号:E215779470
+            订单号:E100000001
             下单时间:2021-06-19
             长沙南
             G1348
@@ -1402,7 +1402,7 @@ struct AirlineTicketTests {
         let merged = """
             20:22
             订单详情
-            订单号:E215779470 下单时间:2021-06-19
+            订单号:E100000001 下单时间:2021-06-19
             长沙南 G1348 经停站 上海虹桥
             09:19 历时4小时23分 13:42
             发车时间：2021年07月03日 周六 检票口A20
@@ -1415,7 +1415,7 @@ struct AirlineTicketTests {
         let columns = """
             20:221
             订单详情
-            订单号：E215779470
+            订单号：E100000001
             长沙南
             09:19
             G1348
@@ -1462,7 +1462,7 @@ struct AirlineTicketTests {
         for text in [rows, merged, columns] {
             let trip = try #require(TravelText.parse(text, reference: reference, calendar: calendar))
             #expect(trip.mode == .train)
-            #expect(trip.bookingCode == "E215779470")
+            #expect(trip.bookingCode == "E100000001")
             let leg = try #require(trip.legs.first)
             #expect(leg.number == "G1348")
             #expect(leg.from == "长沙南")

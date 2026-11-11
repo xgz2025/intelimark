@@ -53,6 +53,9 @@ extension TravelText {
     /// - Parameter byName: Airports by their names ("Heathrow (London) Terminal 5"), for
     ///   a page that gives no codes.
     static func stopLegs(_ text: String, byName: Bool, reference: Date, calendar: Calendar) -> TripFields? {
+        // A ticket's or a booking's words: not an article that names flights and their times.
+        let lowered = text.lowercased()
+        guard ticketWords.contains(where: lowered.contains) else { return nil }
         let lines = text.components(separatedBy: .newlines)
         guard lines.count <= 600 else { return nil }
         var ports: [(port: Port, at: Mark)] = []
@@ -397,6 +400,12 @@ extension TravelText {
         }
         return pairs.reversed()
     }
+
+    /// Words every airline's e-ticket or confirmation has one of.
+    static let ticketWords = [
+        "ticket", "itinerary", "booking", "confirmation", "reservation", "pnr", "depart", "flight", "boarding",
+        "航班", "机票", "行程", "订单", "搭乗", "予約", "航空券", "便名",
+    ]
 
     // MARK: Tokens
 

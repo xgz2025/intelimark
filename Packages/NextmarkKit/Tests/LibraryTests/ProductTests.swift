@@ -387,6 +387,9 @@ struct ProductTests {
         // Pinduoduo's shared links are all goods1.html, told apart by their share code.
         let pinduoduo = ProductURL.key(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=ajMbTrKP3s"))
         #expect(pinduoduo != ProductURL.key(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=QRtDwtBmwT")))
+        // ZOZOTOWN's colour and size is its `did`; elsewhere `did` is a device's, not a product's.
+        #expect(ProductURL.key(URL(string: "https://zozo.jp/shop/x/goods/123/?did=456")) == "zozo.jp/shop/x/goods/123?did=456")
+        #expect(ProductURL.key(URL(string: "https://news.example.com/story?did=abc")) == "news.example.com/story")
         #expect(pinduoduo == ProductURL.key(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=ajMbTrKP3s&_x_src=share")))
         #expect(PageText.isLogoImage("https://img.example.com/static/logo-2x.png"))
         #expect(!PageText.isLogoImage("https://img.example.com/goods/12345.jpg"))

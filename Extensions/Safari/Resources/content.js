@@ -610,21 +610,27 @@ function laterwiseShownImage() {
     // A page that changes its address without loading (a shop's, a feed's), or comes back
     // from the back-forward cache, is noted again: the share sheet then finds the page on
     // screen, not the one before it.
-    // Its title too, which such a page sets a moment after its address.
+    // Its title too, which such a page sets a moment after its address (and only then: a
+    // title that keeps changing, a chat's unread count or a clock, isn't noted each time).
     if (window.top === window) {
       let notedURL = document.URL;
       let notedTitle = document.title;
+      let movedAt = Date.now();
       window.addEventListener("pageshow", (event) => {
         if (!event.persisted) return;
         notedURL = document.URL;
         notedTitle = document.title;
+        movedAt = Date.now();
         try {
           notePage();
         } catch (error) {}
       });
       setInterval(() => {
-        if (document.visibilityState !== "visible" || (document.URL === notedURL && document.title === notedTitle)) return;
+        if (document.visibilityState !== "visible") return;
         const moved = document.URL !== notedURL;
+        const retitled = document.title !== notedTitle && Date.now() - movedAt < 5000;
+        if (!moved && !retitled) return;
+        if (moved) movedAt = Date.now();
         notedURL = document.URL;
         notedTitle = document.title;
         try {

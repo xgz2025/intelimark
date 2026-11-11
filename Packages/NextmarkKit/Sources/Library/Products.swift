@@ -644,8 +644,8 @@ public enum ProductURL {
     static let identifyingParameters: Set<String> = [
         "id", "itemid", "item_id", "goods_id", "goodsid", "productid", "product_id", "pid", "sku", "skuid",
         "sku_id", "variant", "spuid", "spu_id", "asin",
-        // A variant's own: Rakuten's variantId, Uniqlo's colour and size codes, ZOZOTOWN's did.
-        "variantid", "variant_id", "colordisplaycode", "sizedisplaycode", "colorcode", "sizecode", "did",
+        // A variant's own: Rakuten's variantId, Uniqlo's colour and size codes.
+        "variantid", "variant_id", "colordisplaycode", "sizedisplaycode", "colorcode", "sizecode",
     ]
 
     /// Whether a key names one product: Amazon's ASIN, a product parameter, or a path
@@ -676,8 +676,10 @@ public enum ProductURL {
         if host.contains("amazon."), let asin = path.firstMatch(of: #/(?:/dp/|/gp/product/|/gp/aw/d/)([A-Z0-9]{10})/#) {
             return "\(host)/dp/\(asin.output.1)"
         }
-        // Pinduoduo's shared links are all goods1.html: the product is its share code (`ps`).
-        let identifying = ShopLink.sharesItsLogo(url) ? identifyingParameters.union(["ps"]) : identifyingParameters
+        // Pinduoduo's shared links are all goods1.html: the product is its share code (`ps`);
+        // ZOZOTOWN's colour and size is `did` (elsewhere a device's or an ad's, not a product's).
+        var identifying = ShopLink.sharesItsLogo(url) ? identifyingParameters.union(["ps"]) : identifyingParameters
+        if host == "zozo.jp" || host.hasSuffix(".zozo.jp") { identifying.insert("did") }
         let kept = (components.queryItems ?? [])
             .filter { identifying.contains($0.name.lowercased()) && !($0.value ?? "").isEmpty }
             .map { "\($0.name.lowercased())=\($0.value ?? "")" }
