@@ -181,7 +181,11 @@ function laterwisePrice() {
   var walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null);
   var best = null;
   var bestScore = 0;
+  // A while at most: a page grown huge (an endless feed of prices) would take seconds,
+  // and the product's own price is near its top, walked first.
+  var started = Date.now();
   for (var n = 0, node = walker.nextNode(); node && n < 20000; n++, node = walker.nextNode()) {
+    if ((n & 63) === 0 && Date.now() - started > 700) break;
     if (!sign.test(node.nodeValue || "")) continue;
     var element = node.parentElement;
     for (var depth = 0; element && depth < 3; depth++, element = element.parentElement) {
@@ -603,6 +607,31 @@ function laterwiseShownImage() {
         notePage();
       } catch (error) {}
     });
+    // A page that changes its address without loading (a shop's, a feed's), or comes back
+    // from the back-forward cache, is noted again: the share sheet then finds the page on
+    // screen, not the one before it.
+    // Its title too, which such a page sets a moment after its address.
+    if (window.top === window) {
+      let notedURL = document.URL;
+      let notedTitle = document.title;
+      window.addEventListener("pageshow", (event) => {
+        if (!event.persisted) return;
+        notedURL = document.URL;
+        notedTitle = document.title;
+        try {
+          notePage();
+        } catch (error) {}
+      });
+      setInterval(() => {
+        if (document.visibilityState !== "visible" || (document.URL === notedURL && document.title === notedTitle)) return;
+        const moved = document.URL !== notedURL;
+        notedURL = document.URL;
+        notedTitle = document.title;
+        try {
+          notePage(moved);
+        } catch (error) {}
+      }, 1000);
+    }
   }
 
   // On the page (Pro; Docs/highlights.md): the highlights saved on it drawn again, each

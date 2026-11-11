@@ -183,7 +183,11 @@ function laterwisePrice() {
   var walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null);
   var best = null;
   var bestScore = 0;
+  // A while at most: a page grown huge (an endless feed of prices) would take seconds,
+  // and the product's own price is near its top, walked first.
+  var started = Date.now();
   for (var n = 0, node = walker.nextNode(); node && n < 20000; n++, node = walker.nextNode()) {
+    if ((n & 63) === 0 && Date.now() - started > 700) break;
     if (!sign.test(node.nodeValue || "")) continue;
     var element = node.parentElement;
     for (var depth = 0; element && depth < 3; depth++, element = element.parentElement) {

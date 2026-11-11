@@ -84,6 +84,17 @@ public enum ShareItemLoader {
                 break
             }
         }
+        // Still no link, with a title or words from elsewhere: the item's own words, when
+        // they're a link alone (Safari may give the page's link only there).
+        if content.url == nil {
+            for case let item as NSExtensionItem in inputItems {
+                guard let text = item.attributedContentText?.string.trimmingCharacters(in: .whitespacesAndNewlines),
+                      let link = SharedText.firstLink(in: text), text == link.absoluteString
+                else { continue }
+                content.url = link
+                break
+            }
+        }
         content.promoteLinkText()
         content.useFileNameAsTitle()
         return content

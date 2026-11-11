@@ -236,7 +236,11 @@ function laterwisePrice() {
   var walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null);
   var best = null;
   var bestScore = 0;
+  // A while at most: a page grown huge (an endless feed of prices) would take seconds,
+  // and the product's own price is near its top, walked first.
+  var started = Date.now();
   for (var n = 0, node = walker.nextNode(); node && n < 20000; n++, node = walker.nextNode()) {
+    if ((n & 63) === 0 && Date.now() - started > 700) break;
     if (!sign.test(node.nodeValue || "")) continue;
     var element = node.parentElement;
     for (var depth = 0; element && depth < 3; depth++, element = element.parentElement) {
@@ -425,7 +429,14 @@ function nextmarkHeadIsStale() {
   });
 }
 
-function nextmarkMeta(stale) {
+// What the share sheet waits for: the page's link and title, its tags and structured
+// data, at once; its shown name, picture and price, and its words, only while this
+// much time has gone by. A page grown huge (an endless feed, a shop's page left open)
+// takes seconds to search, and Safari doesn't wait for a script that long: the page
+// would come without its results, and so without its link.
+var NEXTMARK_BUDGET_MS = 1200;
+
+function nextmarkMeta(stale, inTime) {
   var meta = {};
   // A head left from another page tells nothing of this one.
   (stale ? [] : NEXTMARK_META_KEYS).forEach(function (key) {
@@ -447,18 +458,20 @@ function nextmarkMeta(stale) {
     var code = currency.getAttribute("content") || currency.textContent;
     if (code) meta["itemprop:priceCurrency"] = code.trim().slice(0, 10);
   }
+  if (!inTime()) return meta;
   try {
     var name = laterwiseShownName();
     if (name) meta["laterwise:name"] = name;
   } catch (error) {}
   // No picture in its tags (Amazon's pages), or only the shop's own (a logo): the one it shows.
   if (meta["og:image"] && !laterwiseIsProductPicture(meta["og:image"])) delete meta["og:image"];
-  if (!meta["og:image"]) {
+  if (!meta["og:image"] && inTime()) {
     try {
       var picture = laterwiseShownImage();
       if (picture) meta["laterwise:image"] = picture.slice(0, 1000);
     } catch (error) {}
   }
+  if (!inTime()) return meta;
   try {
     var shown = laterwisePrice();
     if (shown) {
@@ -470,7 +483,33 @@ function nextmarkMeta(stale) {
   return meta;
 }
 
+// The page's words, its first few thousand characters: as shown (innerText), or on a
+// page too big to lay out as text in time, its text as written, scripts and styles left out.
+function nextmarkExcerpt(inTime) {
+  if (!document.body) return null;
+  if (inTime() && document.getElementsByTagName("*").length < 20000) return document.body.innerText.slice(0, 4000);
+  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: function (node) {
+      var parent = node.parentElement;
+      return parent && /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(parent.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  var parts = [];
+  var length = 0;
+  for (var node = walker.nextNode(), n = 0; node && length < 4000 && n < 20000; node = walker.nextNode(), n++) {
+    var words = node.nodeValue.replace(/\s+/g, " ").trim();
+    if (!words) continue;
+    parts.push(words);
+    length += words.length + 1;
+  }
+  return parts.join("\n").slice(0, 4000);
+}
+
 function nextmarkCapturePage() {
+  var started = Date.now();
+  function inTime() {
+    return Date.now() - started < NEXTMARK_BUDGET_MS;
+  }
   var selection = window.getSelection();
   var exact = selection ? selection.toString().trim() : "";
   // A long selection is cut at a word; the text after the cut isn't its suffix.
@@ -489,12 +528,15 @@ function nextmarkCapturePage() {
     title: document.title,
     lang: document.documentElement.lang || null,
     canonical: canonical ? canonical.href : null,
-    excerpt: document.body ? document.body.innerText.slice(0, 4000) : null,
+    excerpt: null,
     jsonLD: Array.prototype.slice
       .call(scripts, 0, 5)
       .map(function (script) { return script.textContent.slice(0, 20000); }),
-    meta: nextmarkMeta(stale)
+    meta: nextmarkMeta(stale, inTime)
   };
+  try {
+    result.excerpt = nextmarkExcerpt(inTime);
+  } catch (error) {}
   if (exact) {
     result.selection = {
       exact: exact,
