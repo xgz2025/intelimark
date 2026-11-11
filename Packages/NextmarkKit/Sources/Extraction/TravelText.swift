@@ -324,19 +324,73 @@ public enum TravelText {
 
     // MARK: Chinese railway tickets (12306)
 
+    /// Words of a 12306 order's screen that are no station: its links and labels
+    /// ("经停站", "变更到站", "改签", "二等座", "成人票", "订单详情").
+    static let chineseAppWords = [
+        "经停", "变更", "改签", "退", "订单", "详情", "检票", "历时", "支付", "订餐", "乘意险", "酒店", "入住", "离店",
+        "收起", "服务", "预订", "预定", "票", "座", "候补", "查看", "特产", "红包", "证", "时间", "乘车", "出行", "车次", "日期",
+    ]
+    /// Words only a train ticket or order has: its stations may be written without "站".
+    static let chineseTrainWords = ["12306", "车次", "发车", "检票", "二等座", "一等座", "商务座", "硬座", "硬卧", "软卧", "无座", "列车", "高铁", "动车", "经停站"]
+
+    /// A 12306 ticket ("上海虹桥站 G1234 北京南站 … 14:05开 05车12A号"), or the order's screen in
+    /// the app ("长沙南" over "09:19", "G1348", "上海虹桥" over "13:42", "发车时间：2021年07月03日",
+    /// a seat for each passenger, "检票口A20").
     static func chineseTrain(_ text: String, reference: Date, calendar: Calendar, needsDate: Bool) -> TripFields? {
-        let stations = text.matches(of: #/(\p{Han}{2,8})\s?站/#).map { String($0.output.1) + "站" }
-        guard stations.count >= 2, stations[0] != stations[1],
-              let number = text.firstMatch(of: #/(?:^|[^A-Za-z0-9])([GDCZTKYLS]\d{1,4})(?!\d)/#)
-        else { return nil }
+        guard let number = text.firstMatch(of: #/(?:^|[^A-Za-z0-9])([GDCZTKYLS]\d{1,4})(?!\d)/#) else { return nil }
+        func isAppWord(_ word: some StringProtocol) -> Bool { chineseAppWords.contains { word.contains($0) } }
+        var stations = text.matches(of: #/(\p{Han}{2,8})\s?站/#).map { String($0.output.1) + "站" }.filter { !isAppWord($0) }
+        // The order's screen: each station written alone, the train number between them.
+        let lines = text.components(separatedBy: .newlines)
+        let numberLine = text[..<number.output.1.startIndex].filter { $0 == "\n" }.count
+        var departureLine: Int?
+        if stations.count < 2 || stations[0] == stations[1], chineseTrainWords.contains(where: text.contains) {
+            let numberColumn = lines[numberLine].split(separator: " ").firstIndex { $0.contains(number.output.1) } ?? 0
+            var before: (name: String, line: Int)?
+            var after: String?
+            for index in max(0, numberLine - 3)...min(lines.count - 1, numberLine + 3) {
+                for (column, word) in lines[index].split(separator: " ").enumerated()
+                where (2...7).contains(word.count) && word.allSatisfy({ $0.unicodeScalars.allSatisfy(\.properties.isIdeographic) }) && !isAppWord(word) {
+                    if (index, column) < (numberLine, numberColumn) {
+                        before = (String(word), index)
+                    } else if after == nil, (index, column) > (numberLine, numberColumn) {
+                        after = String(word)
+                    }
+                }
+            }
+            if let before, let after, before.name != after {
+                stations = [before.name, after]
+                departureLine = before.line
+            }
+        }
+        guard stations.count >= 2, stations[0] != stations[1] else { return nil }
         var leg = TripLeg(carrier: nil, number: String(number.output.1), from: stations[0], to: stations[1])
-        let when = departure(in: text, keywords: ["开", "发车", "出发"], reference: reference, calendar: calendar, keywordsFollowTime: true)
+        var when = departure(in: text, keywords: ["开", "发车", "出发"], reference: reference, calendar: calendar, keywordsFollowTime: true)
+        // On the order's screen, the times under the stations: leaving, then arriving.
+        if let departureLine, let day = when?.date, when?.hasTime == false {
+            let times = lines[departureLine..<min(lines.count, numberLine + 7)]
+                .filter { !isIssueContext($0) }
+                .flatMap { $0.matches(of: #/(?:^|[^\d:：])([01]?\d|2[0-3])[:：]([0-5]\d)(?![\d:：])/#) }
+                .compactMap { match in Int(match.output.1).flatMap { hour in Int(match.output.2).map { (hour, $0) } } }
+            if let leaves = times.first, let date = calendar.date(bySettingHour: leaves.0, minute: leaves.1, second: 0, of: day) {
+                when = (date, true)
+                if times.count > 1, var arrives = calendar.date(bySettingHour: times[1].0, minute: times[1].1, second: 0, of: day) {
+                    if arrives < date { arrives = calendar.date(byAdding: .day, value: 1, to: arrives) ?? arrives }
+                    leg.arrival = arrives
+                }
+            }
+        }
         guard when != nil || !needsDate else { return nil }
         leg.departure = when?.date
         leg.departureHasTime = when?.hasTime ?? true
-        if let seat = text.firstMatch(of: #/(\d{1,2})车(\d{1,3}[A-F]?)号/#) {
-            leg.seat = "\(seat.output.1)车\(seat.output.2)号"
+        // Each passenger's seat ("04车 02F号", "04车 02D号").
+        var seats: [String] = []
+        for seat in text.matches(of: #/(\d{1,2})\s*车\s*(\d{1,3}[A-F]?)\s*号/#) {
+            let written = "\(seat.output.1)车\(seat.output.2)号"
+            if !seats.contains(written) { seats.append(written) }
         }
+        if !seats.isEmpty { leg.seat = seats.joined(separator: ", ") }
+        leg.gate = text.firstMatch(of: #/检票口\s*[:：]?\s*([A-Z]?\d{1,3}[A-Z]?)/#).map { String($0.output.1) }
         return TripFields(mode: .train, legs: [leg], bookingCode: booking(in: text), origin: .text)
     }
 
@@ -433,8 +487,9 @@ public enum TravelText {
         let times = text.matches(of: #/(?:^|\D)([01]?\d|2[0-3])[:：]([0-5]\d)(?!\d)/#)
         var chosen: (Int, Int)?
         for match in times {
+            // A word after the time on its line ("14:05开"), not a label under it ("发车时间").
             let around = keywordsFollowTime
-                ? String(text[match.range.upperBound...].prefix(3))
+                ? String(text[match.range.upperBound...].prefix(5).prefix { $0 != "\n" }).replacingOccurrences(of: "时间", with: "")
                 : String(text[..<match.range.lowerBound].suffix(24)).lowercased()
             if keywords.contains(where: around.contains) {
                 chosen = (Int(match.output.1) ?? 0, Int(match.output.2) ?? 0)
@@ -592,7 +647,7 @@ public enum TravelText {
 
     static func booking(in text: String) -> String? {
         // "PNR: JL - ABC123": the airline's code, then the booking's.
-        let pattern = #/(?:PNR|booking (?:ref(?:erence)?|code)|confirmation(?: (?:code|number))?|record locator|订座记录|确认号|订单号|予約番号|予約コード)[:：#\s]*(?:[A-Z0-9]{2}[ ]*-[ ]*)?([A-Z0-9]{5,8})\b/#
+        let pattern = #/(?:PNR|booking (?:ref(?:erence)?|code)|confirmation(?: (?:code|number))?|record locator|订座记录|确认号|订单号|予約番号|予約コード)[:：#\s]*(?:[A-Z0-9]{2}[ ]*-[ ]*)?([A-Z0-9]{5,12})\b/#
         // The code in capitals and digits: not the next word ("Booking confirmation Thank").
         func isCode(_ code: String) -> Bool { code == code.uppercased() && code.contains(where: \.isLetter) || code.allSatisfy(\.isNumber) }
         if let code = text.matches(of: pattern.ignoresCase()).lazy.map({ String($0.output.1) }).first(where: isCode) { return code }

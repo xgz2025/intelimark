@@ -1355,6 +1355,76 @@ struct AirlineTicketTests {
         ])
     }
 
+    /// A 12306 order's screen in the app: its stations written without "站", beside the
+    /// train number with the app's links ("经停站", "变更到站"); the times under them; a
+    /// seat for each of two passengers; the phone's own clock at the top.
+    @Test func a12306OrderScreenshot() throws {
+        let rows = """
+            20:22
+            订单详情
+            订单号:E215779470
+            下单时间:2021-06-19
+            长沙南
+            G1348
+            经停站
+            上海虹桥
+            09:19
+            历时4小时23分
+            13:42
+            发车时间：2021年07月03日 周六
+            检票口A20
+            变更到站
+            改签
+            退票
+            罗某某 (中国居民身份证)
+            成人票
+            ¥478
+            二等座 04车 02F号
+            详情 >
+            已支付
+            退改说明
+            订餐
+            购乘意险
+            罗某某 (中国居民身份证)
+            成人票
+            ¥478
+            二等座 04车 02D号
+            详情 >
+            已支付
+            退改说明
+            收起
+            预订酒店 上海
+            07-03 入住 1晚 07-04 离店
+            领红包预订 >
+            更多服务
+            """
+        // Read in rows, or with a row's words on one line.
+        let merged = """
+            20:22
+            订单详情
+            订单号:E215779470 下单时间:2021-06-19
+            长沙南 G1348 经停站 上海虹桥
+            09:19 历时4小时23分 13:42
+            发车时间：2021年07月03日 周六 检票口A20
+            变更到站 改签 退票
+            二等座 04车 02F号
+            二等座 04车 02D号
+            """
+        for text in [rows, merged] {
+            let trip = try #require(TravelText.parse(text, reference: reference, calendar: calendar))
+            #expect(trip.mode == .train)
+            #expect(trip.bookingCode == "E215779470")
+            let leg = try #require(trip.legs.first)
+            #expect(leg.number == "G1348")
+            #expect(leg.from == "长沙南")
+            #expect(leg.to == "上海虹桥")
+            #expect(leg.departure == calendar.date(from: DateComponents(year: 2021, month: 7, day: 3, hour: 9, minute: 19)))
+            #expect(leg.arrival == calendar.date(from: DateComponents(year: 2021, month: 7, day: 3, hour: 13, minute: 42)))
+            #expect(leg.seat == "04车02F号, 04车02D号")
+            #expect(leg.gate == "A20")
+        }
+    }
+
     @Test func newDayForms() {
         let days = TravelText.dayMentions(in: "Tue, 20-Oct-2026 · Sun 18 Oct, 2026 · Friday 06 Nov 26 · Mon, Nov 2 · 12 Nov 05:10")
         #expect(days.map { "\($0.year ?? 0)-\($0.month)-\($0.day)" } == ["2026-10-20", "2026-10-18", "2026-11-6", "0-11-2", "0-11-12"])
