@@ -236,26 +236,27 @@ MAC_LATER = {
 
 # The set for each device, in the order people care about: the scene, then the
 # screenshot per UI language ("en" for the English UI, which the other Latin-script
-# languages and Japanese use until theirs is shot).
+# languages use, and Japanese where its own isn't shot: the iPhone's is, in the
+# screenshots repo's "iPhone/Japannese" folder, as it's spelt there).
 SETS = {
     "iphone": [
-        ("price", {"en": "iPhone/Price_Compare.PNG", "zh-Hans": "iPhone/Chinese/Price_Compare_Chinese.PNG"}),
-        ("highlight", {"en": "iPhone/Highlight.PNG", "zh-Hans": "iPhone/Chinese/highlight.PNG"}),
-        ("ticket", {"en": "iPhone/Airline_ticket.PNG", "zh-Hans": "iPhone/Chinese/airline_ticket.PNG"}),
-        ("article", {"en": "iPhone/Article.PNG", "zh-Hans": "iPhone/Chinese/Article.PNG"}),
+        ("price", {"en": "iPhone/Price_Compare.PNG", "zh-Hans": "iPhone/Chinese/Price_Compare_Chinese.PNG", "ja": "iPhone/Japannese/price_compare.PNG"}),
+        ("highlight", {"en": "iPhone/Highlight.PNG", "zh-Hans": "iPhone/Chinese/highlight.PNG", "ja": "iPhone/Japannese/highlight.PNG"}),
+        ("ticket", {"en": "iPhone/Airline_ticket.PNG", "zh-Hans": "iPhone/Chinese/airline_ticket.PNG", "ja": "iPhone/Japannese/airline_ticket.PNG"}),
+        ("article", {"en": "iPhone/Article.PNG", "zh-Hans": "iPhone/Chinese/Article.PNG", "ja": "iPhone/Japannese/Article.PNG"}),
         ("book", {"zh-Hans": "iPhone/Chinese/book_pages_scan.PNG"}),
-        ("later", {"en": "iPhone/Later_List.PNG", "zh-Hans": "iPhone_Duo/Chinese/outside_later_list.png"}),
+        ("later", {"en": "iPhone/Later_List.PNG", "zh-Hans": "iPhone_Duo/Chinese/outside_later_list.png", "ja": "iPhone/Japannese/Later_List.PNG"}),
     ],
     # 6.1" iPhone (1179x2556): the 6.9" set, scaled.
     "iphone_61": [],
     # 6.1" iPhone in landscape (2556x1179): the iPhone set's screens.
     "iphone_landscape": [
-        ("price", {"en": "iPhone/Price_Compare.PNG", "zh-Hans": "iPhone/Chinese/Price_Compare_Chinese.PNG"}),
-        ("highlight", {"en": "iPhone/Highlight.PNG", "zh-Hans": "iPhone/Chinese/highlight.PNG"}),
-        ("ticket", {"en": "iPhone/Airline_ticket.PNG", "zh-Hans": "iPhone/Chinese/airline_ticket.PNG"}),
-        ("article", {"en": "iPhone/Article.PNG", "zh-Hans": "iPhone/Chinese/Article.PNG"}),
+        ("price", {"en": "iPhone/Price_Compare.PNG", "zh-Hans": "iPhone/Chinese/Price_Compare_Chinese.PNG", "ja": "iPhone/Japannese/price_compare.PNG"}),
+        ("highlight", {"en": "iPhone/Highlight.PNG", "zh-Hans": "iPhone/Chinese/highlight.PNG", "ja": "iPhone/Japannese/highlight.PNG"}),
+        ("ticket", {"en": "iPhone/Airline_ticket.PNG", "zh-Hans": "iPhone/Chinese/airline_ticket.PNG", "ja": "iPhone/Japannese/airline_ticket.PNG"}),
+        ("article", {"en": "iPhone/Article.PNG", "zh-Hans": "iPhone/Chinese/Article.PNG", "ja": "iPhone/Japannese/Article.PNG"}),
         ("book", {"zh-Hans": "iPhone/Chinese/book_pages_scan.PNG"}),
-        ("later", {"en": "iPhone/Later_List.PNG", "zh-Hans": "iPhone_Duo/Chinese/outside_later_list.png"}),
+        ("later", {"en": "iPhone/Later_List.PNG", "zh-Hans": "iPhone_Duo/Chinese/outside_later_list.png", "ja": "iPhone/Japannese/Later_List.PNG"}),
     ],
     "ipad": [
         ("price", {"en": "ipad/English/price_compare.png", "zh-Hans": "ipad/Chinese/price_compare.png"}),
@@ -303,8 +304,14 @@ if __name__ == "__main__":
         for lang in ("en", "zh-Hans", "ja", "de", "fr", "es"):
             number = 0
             for scene, sources in scenes:
-                # Chinese captions go on the Chinese UI only; the others on the English UI.
-                source = sources.get("zh-Hans") if lang == "zh-Hans" else sources.get("en")
+                # Chinese captions go on the Chinese UI only; Japanese on the Japanese UI
+                # where it's shot, else the English; the others on the English UI.
+                if lang == "zh-Hans":
+                    source = sources.get("zh-Hans")
+                elif lang == "ja":
+                    source = sources.get("ja") or sources.get("en")
+                else:
+                    source = sources.get("en")
                 if not source:
                     continue
                 if only and f"{device}/{lang}" not in only:

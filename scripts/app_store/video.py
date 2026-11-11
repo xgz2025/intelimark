@@ -30,20 +30,23 @@ ICON = os.path.join(os.path.dirname(os.path.dirname(c.HERE)), "App/Shared/Assets
 FADE = 0.3
 CARD = 2.2
 
-NAME = {"en": "Laterwise", "zh-Hans": "留一手"}
+NAME = {"en": "Laterwise", "zh-Hans": "留一手", "ja": "あとで使う"}
 PURPOSE = {
     "en": ("Save it now.", "It comes back when it matters."),
     "zh-Hans": ("现在存下", "需要时自动提醒你"),
+    "ja": ("いま保存して", "ちょうどいい時にお知らせ"),
 }
 FEATURES = {
     "en": "Price drops · Highlights · Trips",
     "zh-Hans": "比价降价 · 高亮摘录 · 行程提醒",
+    "ja": "値下がり · ハイライト · 旅の予定",
 }
-CLOSING = {"en": "From saved to done.", "zh-Hans": "从保存到完成"}
+CLOSING = {"en": "From saved to done.", "zh-Hans": "从保存到完成", "ja": "保存から完了まで"}
 # The three screens of the opening card, as the header's: a ticket, a comparison, a highlight.
 CARD_SCREENS = {
     "en": ["iPhone/Airline_ticket.PNG", "iPhone/Price_Compare.PNG", "iPhone/Highlight.PNG"],
     "zh-Hans": ["iPhone/Chinese/airline_ticket.PNG", "iPhone/Chinese/Price_Compare_Chinese.PNG", "iPhone/Chinese/highlight.PNG"],
+    "ja": ["iPhone/Japannese/airline_ticket.PNG", "iPhone/Japannese/price_compare.PNG", "iPhone/Japannese/highlight.PNG"],
 }
 MAC_CARD_SCREEN = {"en": "Mac/Later_list.png", "zh-Hans": "Mac/Later_list_Chinese.png"}
 
@@ -92,6 +95,18 @@ PREVIEWS = {
         ("iPhone/Chinese/highlight.mov", 4.0, 10.0, 1.4, ("彩色高亮", "直接标在网页上")),
         ("iPhone/Chinese/highlight.mov", 36.0, 49.0, 2.6, ("以后打开", "高亮都在原处")),
         ("iPhone/Chinese/airline_ticket.MP4", 5.0, 17.0, 2.3, ("保存机票", "起飞前准时提醒")),
+        ("@end", 0, CARD, 1, ()),
+    ]),
+    # Its flight and paper scenes start after the save sheet (whose title there is
+    # Safari's "スタートページ"), at the item.
+    "iphone_ja": ("iphone", "ja", [
+        ("@card", 0, CARD, 1, ()),
+        ("iPhone/Japannese/online_shopping_price_comparing.mov", 28.0, 31.0, 1.0, ("同じiPhone、3つのショップ", "最安値が先頭に")),
+        ("iPhone/Japannese/online_shopping_price_comparing.mov", 3.0, 15.0, 2.0, ("どの店からでも共有", "価格ごと保存")),
+        ("iPhone/Japannese/highlights.mp4", 4.0, 9.0, 1.25, ("ページの上で", "カラーでハイライト")),
+        ("iPhone/Japannese/highlights.mp4", 28.0, 35.0, 1.75, ("あとで開けば", "ハイライトがそのまま")),
+        ("iPhone/Japannese/airline_ticket.mp4", 15.0, 22.0, 1.4, ("航空券を保存", "出発前にお知らせ")),
+        ("iPhone/Japannese/Add_Article.mp4", 12.0, 17.0, 1.25, ("論文も記事も", "読みたい時に")),
         ("@end", 0, CARD, 1, ()),
     ]),
     "iphone_duo_en": ("duo", "en", [
