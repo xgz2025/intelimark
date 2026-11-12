@@ -24,12 +24,12 @@ OUT = os.path.join(os.environ.get("OUTPUT_DIR", os.path.join(kit.HERE, "out")))
 
 LINES = {
     "hero": {"en": "Saved it…\n*and_forgot?*", "zh": "收藏了\n*就忘了？*", "ja": "保存して\n*忘れてない？*"},
-    "money": {"en": "Same watch.\n*$26_cheaper.*", "zh": "同一台|iPhone\n*省¥300*", "ja": "同じ時計が\n*$26安い*"},
+    "money": {"en": "Same watch.\n*$26_cheaper.*", "zh": "同一台|iPhone\n*省¥300*", "ja": "同じiPhoneが\n*¥36,100安い*"},
     "youtube": {"en": "Your saves,\n*finally_useful.*", "zh": "收藏|不再\n*吃灰*", "ja": "保存したもの、\n*ちゃんと使える*"},
 }
 SCREENS = {
-    "hero": {"en": "iPhone/Later_List.PNG", "zh": "iPhone/Chinese/highlight.PNG", "ja": "iPhone/Later_List.PNG"},
-    "money": {"en": "iPhone/Price_Compare.PNG", "zh": "iPhone/Chinese/online_shopping_price_comparing.mp4@65.5", "ja": "iPhone/Price_Compare.PNG"},
+    "hero": {"en": "iPhone/Later_List.PNG", "zh": "iPhone/Chinese/highlight.PNG", "ja": "iPhone/Japannese/Later_List.PNG"},
+    "money": {"en": "iPhone/Price_Compare.PNG", "zh": "iPhone/Chinese/online_shopping_price_comparing.mp4@65.5", "ja": "iPhone/Japannese/price_compare.PNG"},
 }
 MAC = {"en": "Mac/Later_list.png", "zh": "Mac/Later_list_Chinese.png", "ja": "Mac/Later_list.png"}
 NAME = {"en": "Laterwise", "zh": "留一手", "ja": "あとで使う"}

@@ -526,7 +526,8 @@ def money(lang):
     f.caption(t + a.length * 0.55, s.end, c["m_cheap"], **v)
     t = s.end
     a = src["watch"]
-    if lang == "zh":
+    if lang in ("zh", "ja"):
+        # Their own recordings: no card from the English one's dollar prices.
         s = Shot(f, "iphone", t, [a], cams=[(0, 0.5, 0.42, 1.05), (a.length, 0.5, 0.40, 1.2)])
     else:
         card = price_card(f, round(f.W * 0.70))

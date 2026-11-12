@@ -79,7 +79,7 @@ Upload the 9:16 file as a Reel, choose the cover from `…_cover.png` (the 3:4 g
 > ✈️ 出発前にフライトをリマインド
 > 🏷️ 最安値のショップが一番上に
 > 🖍️ ハイライトはページにそのまま
-> 📚 論文は今夜、忘れずに
+> 📚 論文は明日の朝、忘れずに
 >
 > iPhone・iPad・Macで無料。プロフィールのリンクから📲
 >
@@ -87,7 +87,7 @@ Upload the 9:16 file as a Reel, choose the cover from `…_cover.png` (the 3:4 g
 
 ### Japanese: money
 
-> 同じ時計なのに、5ショップで$26の差👀
+> 同じiPhoneなのに、3ショップで¥36,100の差👀
 >
 > 共有するだけで同じ商品をまとめて、最安値を一番上に。自動価格チェック（Pro）で値下がりもお知らせ。
 >
@@ -170,7 +170,7 @@ First reply, for both: `Get Laterwise on the App Store: <App Store link>`
 
 ### Japanese: money
 
-> 同じ時計なのに、5ショップで$26の差😳
+> 同じiPhoneなのに、3ショップで¥36,100の差😳
 >
 > 共有するだけで同じ商品をまとめて、最安値を一番上に。自動価格チェック（Pro）で値下がりもお知らせ。
 >
@@ -219,7 +219,7 @@ On Shorts, add `#shorts`.
 
 ### Money
 
-> 同じ時計なのに5ショップで$26の差。共有するだけで最安値が一番上に💡
+> 同じiPhoneなのに3ショップで¥36,100の差。共有するだけで最安値が一番上に💡
 > #節約術 #iPhone便利機能 #神アプリ #お買い物 #おすすめアプリ
 
 固定コメント：`App Storeで「あとで使う」を検索（iPhone・iPad・Mac 無料）`
@@ -230,7 +230,7 @@ On Shorts, add `#shorts`.
 |---|---|---|
 | en | Laterwise — Save it now. It comes back when it matters. | Laterwise brings your saves back at the right moment: price comparisons that put the cheapest shop first, highlights that stay on the page, reminders before your flight, papers you actually read. On iPhone, iPad and Mac, sorted on your device. Download: <App Store link> |
 | zh | 留一手｜收藏不再吃灰：比价、划重点、行程提醒 | 存下来，该用时提醒你：同款比价最低价排第一、网页划重点下次还在、机票起飞前提醒、论文今晚提醒你读。iPhone · iPad · Mac，整理全在你的设备上。下载：<App Store 链接> |
-| ja | あとで使う｜保存したものを、必要な時に。 | 最安値が一番上に並ぶ価格比較、ページに残るハイライト、出発前のリマインド、今夜読む論文。iPhone・iPad・Mac対応、整理はデバイス上で。ダウンロード：<App Storeリンク> |
+| ja | あとで使う｜保存したものを、必要な時に。 | 最安値が一番上に並ぶ価格比較、ページに残るハイライト、出発前のリマインド、明日の朝に読む論文。iPhone・iPad・Mac対応、整理はデバイス上で。ダウンロード：<App Storeリンク> |
 
 Upload the 4K file as it is: YouTube's 4K 60 fps processing gives the sharpest result on every screen.
 
