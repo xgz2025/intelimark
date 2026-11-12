@@ -49,6 +49,36 @@ public enum Thumbnailer {
 
     static func firstPage(of url: URL, maxPixelSize: Int) -> CGImage? {
         guard let document = CGPDFDocument(url as CFURL), let page = document.page(at: 1) else { return nil }
+        return render(page, maxPixelSize: maxPixelSize)
+    }
+
+    /// The first pages of a PDF as pictures (PNG), to read a PDF that is a picture of its
+    /// pages: a scanned ticket, an itinerary saved as an image. Large enough for its text.
+    public static func pageImages(ofPDFAt url: URL, maxPages: Int = 3, maxPixelSize: Int = 2400) -> [Data] {
+        CGPDFDocument(url as CFURL).map { pageImages(of: $0, maxPages: maxPages, maxPixelSize: maxPixelSize) } ?? []
+    }
+
+    public static func pageImages(ofPDF data: Data, maxPages: Int = 3, maxPixelSize: Int = 2400) -> [Data] {
+        guard let provider = CGDataProvider(data: data as CFData), let document = CGPDFDocument(provider) else { return [] }
+        return pageImages(of: document, maxPages: maxPages, maxPixelSize: maxPixelSize)
+    }
+
+    static func pageImages(of document: CGPDFDocument, maxPages: Int, maxPixelSize: Int) -> [Data] {
+        let count = min(document.numberOfPages, maxPages)
+        guard count > 0 else { return [] }
+        var images: [Data] = []
+        for index in 1...count {
+            guard let page = document.page(at: index), let image = render(page, maxPixelSize: maxPixelSize) else { continue }
+            let data = NSMutableData()
+            guard let output = CGImageDestinationCreateWithData(data as CFMutableData, UTType.png.identifier as CFString, 1, nil)
+            else { continue }
+            CGImageDestinationAddImage(output, image, nil)
+            if CGImageDestinationFinalize(output) { images.append(data as Data) }
+        }
+        return images
+    }
+
+    static func render(_ page: CGPDFPage, maxPixelSize: Int) -> CGImage? {
         var size = page.getBoxRect(.cropBox).size
         if page.rotationAngle % 180 != 0 { size = CGSize(width: size.height, height: size.width) }
         guard size.width > 0, size.height > 0 else { return nil }
@@ -62,7 +92,12 @@ public enum Thumbnailer {
         let bounds = CGRect(x: 0, y: 0, width: width, height: height)
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         context.fill(bounds)
-        context.concatenate(page.getDrawingTransform(.cropBox, rect: bounds, rotate: 0, preserveAspectRatio: true))
+        // The page's own drawing transform only ever makes a page smaller: asked for a
+        // larger picture, it draws the page at its size in the middle, its text too small
+        // to read. The picture is scaled first, then the page fitted to its own size (which
+        // turns a rotated page upright).
+        context.scaleBy(x: CGFloat(width) / size.width, y: CGFloat(height) / size.height)
+        context.concatenate(page.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: size), rotate: 0, preserveAspectRatio: true))
         context.drawPDFPage(page)
         return context.makeImage()
     }

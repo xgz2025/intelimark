@@ -360,6 +360,8 @@ final class AppModel {
     func becameActive() async {
         #if DEBUG && canImport(os)
         DebugTiming.event("Laterwise came to the front")
+        // What the share extension was handed since (its own log doesn't reach this console).
+        if let shared = ShareDiagnostics.take() { DebugTiming.event("share extension said:\n\(shared)") }
         #endif
         ReviewPrompt.noteActiveDay()
         // Back from another app: what was shared there while Laterwise was suspended is

@@ -305,6 +305,13 @@ public struct Ingestor: Sendable {
         return parts.url
     }
 
+    /// The name the page shows now: to tell another size or colour, chosen on the same
+    /// page, from the product saved.
+    static func shownName(of envelope: CaptureEnvelope) -> String? {
+        let meta = envelope.pageContext?.meta
+        return meta?["laterwise:name"] ?? meta?["og:title"] ?? envelope.title
+    }
+
     /// A link or a file saved again, with nothing new (no highlight, no note): the one
     /// already saved comes back to Later, with the new intent and reminder if any, and
     /// no second copy is made. Saved twice within a minute (before it was read) it's the
@@ -331,6 +338,11 @@ public struct Ingestor: Sendable {
                 }
             }
             guard var item = found else { return nil }
+            // Another size or colour of a product, picked on the same page: a save of its own.
+            if item.typedFields?.product != nil, let shown = Self.shownName(of: envelope),
+               let saved = item.typedFields?.product?.name ?? item.sourceTitle, ProductMatching.variantsDiffer(saved, shown) {
+                return nil
+            }
             Self.resurface(&item, with: envelope, now: now)
             try item.update(db)
             try Self.addReminder(from: envelope, to: item.id, now: now, db: db)
@@ -391,9 +403,14 @@ public struct Ingestor: Sendable {
               envelope.surface != .screenshotImport
         else { return nil }
         // Only a link that names one product: a shop's home or search page is no match.
-        let keys = Set([envelope.url, envelope.pageContext?.canonicalURL].compactMap { ProductURL.key($0) })
+        // The link shared and the page's own ("canonical") link both say which, except
+        // where they name two products: Amazon gives its main variant (the 256GB iPhone)
+        // as every variant's canonical link, and the link shared is the one chosen.
+        let keys = Set([ItemRecord.canonicalLink(envelope.pageContext?.canonicalURL, of: envelope.url), envelope.url]
+            .compactMap { ProductURL.key($0) })
             .filter(ProductURL.namesOneProduct)
         guard !keys.isEmpty else { return nil }
+        let shownName = Self.shownName(of: envelope)
         return try await database.writer.write { db -> String? in
             // Products, and links not read yet (saved twice before the first was read).
             let products = try ItemRecord
@@ -402,8 +419,16 @@ public struct Ingestor: Sendable {
                 .filter(Column("typedFields").like("%\"product\"%") || Column("extractVersion") == 0)
                 .fetchAll(db)
             guard var item = products.first(where: { product in
-                (product.saveType == .product || product.extractVersion == 0) && product.anchor == nil
-                    && ProductURL.key(product.canonicalURL.flatMap { URL(string: $0) }).map(keys.contains) == true
+                guard (product.saveType == .product || product.extractVersion == 0) && product.anchor == nil,
+                      ProductURL.key(product.canonicalURL.flatMap { URL(string: $0) }).map(keys.contains) == true
+                else { return false }
+                // Another size or colour picked on the same page (a shop whose link stays the
+                // same) is another product to keep: a new item, not this one renamed.
+                if let shownName, let saved = product.typedFields?.product?.name ?? product.sourceTitle,
+                   ProductMatching.variantsDiffer(saved, shownName) {
+                    return false
+                }
+                return true
             }) else { return nil }
             // Saved again: it's wanted again, so it's back in Later.
             if item.status != .inbox && item.status != .active { item.status = .inbox }

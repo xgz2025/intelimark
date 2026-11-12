@@ -47,6 +47,34 @@ struct ProductTests {
         #expect(product.changeSinceSaved == -21)
     }
 
+    /// A Japanese shop's price kept as yuan ("￥" read as it) is yen: a check relabels it
+    /// and keeps its history, and reads the page's "￥" as yen.
+    @Test func aJapaneseShopsPriceIsInYen() async throws {
+        let id = try await product("iPhone 18 Pro", price: 179_800, url: "https://www.amazon.co.jp/dp/B0HLQ8P3F9")
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
+            item.typedFields?.product?.currency = "CNY"
+            try item.update(db)
+        }
+        let before = try await items.recordPrice(169_800, currency: "CNY", forItem: id, now: now.addingTimeInterval(86_400))
+        #expect(before == 179_800)
+        let product = try #require(try await items.item(id: id)?.typedFields?.product)
+        #expect(product.currency == "JPY")
+        #expect(product.priceHistory?.map(\.price) == [179_800, 169_800])
+    }
+
+    /// Saved by Amazon's short link (its page out of reach): its "￥" is yen too.
+    @Test func anAmazonShortLinksPriceIsInYen() async throws {
+        let id = try await product("iPhone 18 Pro", price: 179_800, url: "https://amzn.asia/d/0abcDEF")
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
+            item.typedFields?.product?.currency = "CNY"
+            try item.update(db)
+        }
+        try await items.recordPrice(179_800, currency: "CNY", forItem: id, now: now.addingTimeInterval(86_400))
+        #expect(try await items.item(id: id)?.typedFields?.product?.currency == "JPY")
+    }
+
     @Test func aBrowsersDescriptionFillsOnlyAMissingOne() async throws {
         let id = try await product("Wool Coat", price: 120, url: "https://shop.example.com/coat")
         try await items.fillPageDescription("Find many great new & used options for Wool Coat at the best prices.", forItem: id, now: now)
@@ -338,6 +366,14 @@ struct ProductTests {
         ))
         // One word in common isn't enough; shop words don't count.
         #expect(!ProductMatching.matches(record("Amazon Essentials Wool Sweater"), record("SHEIN Wool Socks")))
+        // Another storage or screen size is another product to compare; memory isn't storage.
+        #expect(!ProductMatching.matches(record("Apple iPhone 18 Pro 256GB バーガンディ"), record("Apple iPhone 18 Pro 512GB バーガンディ")))
+        #expect(!ProductMatching.matches(record("MacBook Air 13-inch M4"), record("MacBook Air 15-inch M4")))
+        #expect(ProductMatching.matches(record("iPhone 18 Pro 256GB Black"), record("Apple iPhone 18 Pro (256 GB) - Silver")))
+        #expect(ProductMatching.variantsDiffer("iPhone 18 Pro ２５６ＧＢ", "iPhone 18 Pro 1TB"))
+        #expect(ProductMatching.variantsDiffer("Case Black", "Case White"))
+        #expect(!ProductMatching.variantsDiffer("Case Black", "Case Black, redesigned"))
+        #expect(!ProductMatching.variantsDiffer("MacBook Air M4 16GB", "MacBook Air M4 24GB"))
         // The same link, whatever the names.
         #expect(ProductMatching.matches(
             record("Coat", url: "https://www.amazon.com/dp/B0ABC12345?tag=x"), record("Something else", url: "https://amazon.com/x/dp/B0ABC12345")
@@ -351,9 +387,15 @@ struct ProductTests {
         // Pinduoduo's shared links are all goods1.html, told apart by their share code.
         let pinduoduo = ProductURL.key(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=ajMbTrKP3s"))
         #expect(pinduoduo != ProductURL.key(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=QRtDwtBmwT")))
+        // ZOZOTOWN's colour and size is its `did`; elsewhere `did` is a device's, not a product's.
+        #expect(ProductURL.key(URL(string: "https://zozo.jp/shop/x/goods/123/?did=456")) == "zozo.jp/shop/x/goods/123?did=456")
+        #expect(ProductURL.key(URL(string: "https://news.example.com/story?did=abc")) == "news.example.com/story")
         #expect(pinduoduo == ProductURL.key(URL(string: "https://mobile.yangkeduo.com/goods1.html?ps=ajMbTrKP3s&_x_src=share")))
         #expect(PageText.isLogoImage("https://img.example.com/static/logo-2x.png"))
         #expect(!PageText.isLogoImage("https://img.example.com/goods/12345.jpg"))
+        // Amazon's Prime badge is its own picture, not the product's.
+        #expect(PageText.isLogoImage("https://m.media-amazon.com/images/G/09/prime/primelogo._CB485939374_.png"))
+        #expect(!PageText.isLogoImage("https://m.media-amazon.com/images/I/71x2e9oZVXL._AC_SL1500_.jpg"))
         let temu = ProductURL.key(URL(string: "https://www.temu.com/goods.html?goods_id=601&_x_sessn_id=abc&refer_page_name=home"))
         #expect(temu == "temu.com/goods.html?goods_id=601")
         #expect(ProductURL.key(URL(string: "https://shop.example.com/products/coat/?utm_source=ig"))

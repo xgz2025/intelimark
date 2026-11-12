@@ -64,7 +64,8 @@ extension ItemRecord {
             card.style = .travel
             // Named by where it goes ("Munich"), its route under it ("New York (JFK) → Munich (MUC)").
             let leg = fields?.trip?.currentLeg()
-            if userTitle == nil, let destination = leg?.to ?? leg?.toCode { card.title = destination }
+            let goal = fields?.trip?.destinationLeg ?? leg
+            if userTitle == nil, let destination = goal?.to ?? goal?.toCode ?? leg?.to ?? leg?.toCode { card.title = destination }
             let route = leg.flatMap { leg in
                 [leg.fromLabel, leg.toLabel].contains(nil) ? nil : "\(leg.fromLabel ?? "") → \(leg.toLabel ?? "")"
             }

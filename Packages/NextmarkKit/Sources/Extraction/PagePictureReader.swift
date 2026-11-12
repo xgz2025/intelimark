@@ -69,6 +69,13 @@ public enum PagePictureReader {
     /// "¥" is yuan or yen, and a price on its own line doesn't say which: the page's
     /// words do. Chinese without Japanese kana is a Chinese shop's page.
     static func currency(_ found: String?, words: String) -> String? {
+        // "￥" read as yuan on a screen in Japanese (Amazon's app in Japan): yen, unless it
+        // says yuan.
+        let upper = words.uppercased()
+        if found == "CNY", ReceiptParser.isJapanese(words), !words.contains("元"), !words.contains("人民币"),
+           !upper.contains("CNY"), !upper.contains("RMB") {
+            return "JPY"
+        }
         guard found == nil || found == "JPY" else { return found }
         let scalars = words.unicodeScalars
         let kana = scalars.contains { (0x3040...0x30FF).contains($0.value) }

@@ -98,7 +98,7 @@ public struct ItemExtractor: Sendable {
             var fromFile: Extraction?
             if let pdf { fromFile = try await extractFile(pdf, reference: input.capturedAt ?? Date()) }
             if let fromFile, fromFile.structured?.kind == .travel { return fromFile }
-            var fromLink = Self.addingSharedPrice(try await extractLink(input), input: input)
+            var fromLink = Self.inShopCurrency(Self.addingSharedPrice(try await extractLink(input), input: input), url: input.url)
             // The PDF is here already: no sign-in needed for it.
             if pdf != nil { fromLink.pdfNeedsSignIn = false }
             if let fromFile, fromLink.title == nil, fromLink.contentText == nil, fromLink.structured == nil { return fromFile }
@@ -122,7 +122,7 @@ public struct ItemExtractor: Sendable {
             let tags = page.meta ?? [:]
             // Named and pictured, without an "og:title" or "og:image", by the name and the
             // picture the page shows (Amazon's).
-            let picture = tags["og:image"] ?? tags["laterwise:image"]
+            let picture = [tags["og:image"], tags["laterwise:image"]].lazy.compactMap { $0 }.first { !PageText.isLogoImage($0) }
             let tagged = ProductPage.product(
                 tags: tags, title: tags["laterwise:name"], description: tags["og:description"], imageURL: picture,
                 siteName: tags["og:site_name"]
@@ -190,12 +190,25 @@ public struct ItemExtractor: Sendable {
             // A PDF on the web: an e-ticket or itinerary is a trip, as a PDF file is (a
             // ticket's link from an airline's email); else its own title and author.
             let text = Self.pdfText(data: resource.data)
+            // A PDF that's a picture of its pages (a scanned ticket, an itinerary saved as an
+            // image) has no words of its own: its pages are read as pictures, on the device.
+            var pictured: ImageAnalysis?
+            if !Self.hasWords(text) { pictured = try await readPictures(ofPDF: Thumbnailer.pageImages(ofPDF: resource.data)) }
+            let picturedAs = pictured.flatMap { Self.structured(fromPicture: $0, reference: input.capturedAt ?? Date()) }
+            Self.logPicture(pictured, readAs: picturedAs)
+            if let pictured, let structured = picturedAs {
+                return Extraction(ocrText: pictured.text, barcodes: pictured.barcodes, structured: structured)
+            }
             if let trip = text.flatMap({ TravelText.parse($0, reference: input.capturedAt ?? Date()) }) {
                 return Extraction(contentText: text, structured: StructuredData(kind: .travel, fields: TypedFields(trip: trip)))
             }
+            // A show's, a concert's or a game's e-ticket.
+            if let ticket = text.flatMap({ ShowText.parse($0, reference: input.capturedAt ?? Date()) }) {
+                return Extraction(contentText: text, structured: StructuredData(kind: .ticket, fields: TypedFields(ticket: ticket)))
+            }
             let article = Self.pdfArticle(data: resource.data)
             return Extraction(
-                title: article?.headline, contentText: text,
+                title: article?.headline, contentText: text, ocrText: pictured?.text,
                 structured: article.map { StructuredData(kind: .article, fields: TypedFields(article: $0)) }
             )
         }
@@ -274,6 +287,19 @@ public struct ItemExtractor: Sendable {
             ), in: words), article),
             pageDescription: description
         )
+    }
+
+    /// "¥" on a Japanese shop's page is yen, on a Chinese shop's yuan, whatever the
+    /// words around it suggested (`ShopLink.currency`).
+    static func inShopCurrency(_ extraction: Extraction, url: URL?) -> Extraction {
+        guard var product = extraction.structured?.fields.product, extraction.structured?.kind == .product else { return extraction }
+        let shop = extraction.canonicalURL ?? url
+        let currency = ShopLink.currency(product.currency, at: shop)
+        guard currency != product.currency else { return extraction }
+        product.currency = currency
+        var result = extraction
+        result.structured?.fields.product = product
+        return result
     }
 
     /// A shop's link whose page gave no price (it needs scripts, or a sign-in): the
@@ -364,17 +390,30 @@ public struct ItemExtractor: Sendable {
         }
         if type?.conforms(to: .pdf) == true {
             let text = Self.pdfText(url: file.url)
+            // A PDF that's a picture of its pages: its pages read as pictures, on the device.
+            var pictured: ImageAnalysis?
+            if !Self.hasWords(text) { pictured = try await readPictures(ofPDF: Thumbnailer.pageImages(ofPDFAt: file.url)) }
+            let picturedAs = pictured.flatMap { Self.structured(fromPicture: $0, reference: reference) }
+            Self.logPicture(pictured, readAs: picturedAs)
+            if let pictured, let structured = picturedAs {
+                return Extraction(ocrText: pictured.text, barcodes: pictured.barcodes, structured: structured, fileFields: Self.pdfFields(url: file.url).map { TypedFields(article: $0) })
+            }
             // An e-ticket or itinerary PDF is a trip; any other PDF a document.
             let trip = text.flatMap { TravelText.parse($0, reference: reference) }
+            // Else a show's, a concert's or a game's e-ticket.
+            let ticket = trip == nil ? text.flatMap { ShowText.parse($0, reference: reference) } : nil
             var article = Self.pdfFields(url: file.url)
             // An arXiv paper kept as its file (Safari on iPad shares the PDF, not its link):
             // its own page says who wrote it, where it appeared and what it found.
-            if trip == nil, let landing = text.flatMap(PaperLink.arXivPage(inText:)), let paper = await paperArticle(at: landing) {
+            if trip == nil, ticket == nil, let landing = text.flatMap(PaperLink.arXivPage(inText:)), let paper = await paperArticle(at: landing) {
                 article = paper.filling(from: article)
             }
             return Extraction(
                 contentText: text,
-                structured: trip.map { StructuredData(kind: .travel, fields: TypedFields(trip: $0)) },
+                ocrText: pictured?.text,
+                barcodes: pictured?.barcodes ?? [],
+                structured: trip.map { StructuredData(kind: .travel, fields: TypedFields(trip: $0)) }
+                    ?? ticket.map { StructuredData(kind: .ticket, fields: TypedFields(ticket: $0)) },
                 fileFields: article.map { TypedFields(article: $0) }
             )
         }
@@ -390,9 +429,12 @@ public struct ItemExtractor: Sendable {
             else {
                 return Extraction(fileFields: photo.map { TypedFields(photo: $0) })
             }
+            let structured = Self.structured(fromPicture: analysis, reference: photo?.takenAt ?? reference)
+            // A screenshot of a ticket or an order (12306's), as a PDF's pictured pages are.
+            if structured != nil || analysis.text.map(TravelText.mayBeTravel) == true { Self.logPicture(analysis, readAs: structured) }
             return Extraction(
                 ocrText: analysis.text, imageLabels: analysis.labels, barcodes: analysis.barcodes,
-                structured: Self.structured(fromPicture: analysis, reference: photo?.takenAt ?? reference),
+                structured: structured,
                 fileFields: photo.map { TypedFields(photo: $0) }
             )
         }
@@ -425,6 +467,10 @@ public struct ItemExtractor: Sendable {
         if let trip = TravelText.parse(text, reference: reference) {
             return StructuredData(kind: .travel, fields: TypedFields(trip: trip))
         }
+        // A screenshot of a show's, a concert's or a game's ticket.
+        if let ticket = ShowText.parse(text, reference: reference) {
+            return StructuredData(kind: .ticket, fields: TypedFields(ticket: ticket))
+        }
         // A photo or screenshot of a receipt says what it is: merchant and total.
         return ReceiptParser.parse(text).map { StructuredData(kind: .receipt, fields: TypedFields(receipt: $0)) }
     }
@@ -440,8 +486,41 @@ public struct ItemExtractor: Sendable {
         return String(data: data, encoding: .utf8)
     }
 
+    /// Whether a PDF's own text says anything: a picture of a page has none, or a stray
+    /// word or two from its header.
+    static func hasWords(_ text: String?) -> Bool {
+        (text?.lazy.filter(\.isLetter).count ?? 0) >= 40
+    }
+
+    /// The text and barcodes in pictures of a PDF's pages, read on the device; nil for none.
+    func readPictures(ofPDF pages: [Data]) async throws -> ImageAnalysis? {
+        guard let analyzer = imageAnalyzer, !pages.isEmpty else { return nil }
+        var texts: [String] = []
+        var barcodes: [String] = []
+        for page in pages {
+            guard let analysis = try await Self.analyzeWithinLimit({ try await analyzer.analyze(pageData: page) }) else { continue }
+            if let text = analysis.text, !text.isEmpty { texts.append(text) }
+            barcodes += analysis.barcodes
+        }
+        guard !texts.isEmpty || !barcodes.isEmpty else { return nil }
+        return ImageAnalysis(text: texts.isEmpty ? nil : texts.joined(separator: "\n\n"), barcodes: barcodes)
+    }
+
     /// Reading text in an image normally takes a second or two.
     static let analysisTimeLimit: TimeInterval = 60
+
+    /// In development builds only: a PDF's pages, or a screenshot that looks like a
+    /// ticket, as text recognition read them, and what they were read as, to see why a
+    /// ticket isn't read. The App Store's builds write none of a page's words.
+    static func logPicture(_ pictured: ImageAnalysis?, readAs structured: StructuredData?) {
+        #if DEBUG && canImport(os)
+        guard let pictured else { return }
+        let legs = structured?.fields.trip?.legs.map { leg in
+            "\(leg.number ?? "?") \(leg.fromCode ?? leg.from ?? "?")→\(leg.toCode ?? leg.to ?? "?") \(leg.departure.map { "\($0)" } ?? "?")"
+        } ?? []
+        DebugTiming.recognized(pictured.text ?? "", readAs: structured.map { "\($0.kind)" + (legs.isEmpty ? "" : " " + legs.joined(separator: "; ")) } ?? "nothing")
+        #endif
+    }
 
     /// Image analysis with a time limit. Too slow or cancelled: the job is tried again
     /// later. Failed: nil, and the item goes on without the image's text.

@@ -91,6 +91,9 @@ function laterwisePrice() {
     ".summary-price .p-price", ".p-price .price", ".money-amount__main", ".fr-ec-price-text",
     // Apple Store
     ".rc-prices-fullprice", "[data-autom='price']",
+    // Japan: Mercari, Yodobashi, Bic Camera, Yahoo! Shopping, Rakuten, ZOZOTOWN
+    "[data-testid='price']", "#js_scl_unitPrice", ".productOwnPrice", ".bcs_price", ".elPriceNumber", ".price2",
+    ".p-goods-information__price",
     // Microdata, anywhere
     "[itemprop='price']"
   ];
@@ -210,14 +213,15 @@ function laterwisePrice() {
   // currency sign and the cents small and the rest large, each in its own element
   // (JD, Taobao): an amount counts at the size of its largest part. A discount or a
   // coupon ("Save $5", "领券减¥1") isn't the price.
-  var discount = /券|减|返|省|红包|满|补贴|\boff\b|\bsave\b|coupon/i;
+  var discount = /券|减|返|省|红包|满|补贴|\boff\b|\bsave\b|coupon|クーポン|割引|還元|相当/i;
   // The price everyone pays now, before what depends on the person: an amount labelled
   // after a subsidy or a coupon, or for members or new customers, counts for less, so a
   // plain price on the same page wins (and is still taken when it's the only one).
-  var conditional = /补贴后|券后|会员价|plus价|新人价|首单|预估|member price|with coupon|subscribe/i;
+  // A Japanese shop's price before tax ("税抜", "税別", "本体価格") is shown beside the one paid.
+  var conditional = /补贴后|券后|会员价|plus价|新人价|首单|预估|member price|with coupon|subscribe|税抜|税別|本体価格/i;
   var promotion = /福利包|抽奖|抽PLUS|年卡|赠品/i;
   // A monthly payment, or anything in a finance offer's box, isn't the price ("$45.00/mo").
-  var monthly = /\/\s?mo\b|\/\s?month|per month|a month|monthly|每月|\/月|分期/i;
+  var monthly = /\/\s?mo\b|\/\s?month|per month|a month|monthly|每月|\/月|分期|月々|分割/i;
   var finance = "[data-testid*='finance'], [class*='finance'], [class*='Finance'], [class*='installment'], [class*='Installment']," +
     " [class*='klarna'], [class*='affirm'], [class*='afterpay']";
   var priceFont = /JDZH/i;
@@ -232,7 +236,11 @@ function laterwisePrice() {
   var walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null);
   var best = null;
   var bestScore = 0;
+  // A while at most: a page grown huge (an endless feed of prices) would take seconds,
+  // and the product's own price is near its top, walked first.
+  var started = Date.now();
   for (var n = 0, node = walker.nextNode(); node && n < 20000; n++, node = walker.nextNode()) {
+    if ((n & 63) === 0 && Date.now() - started > 700) break;
     if (!sign.test(node.nodeValue || "")) continue;
     var element = node.parentElement;
     for (var depth = 0; element && depth < 3; depth++, element = element.parentElement) {
@@ -340,16 +348,29 @@ function laterwiseShownName() {
 // (Amazon's): Amazon's main picture in its largest size (its "data-a-dynamic-image"
 // lists them), else the largest picture near the top. ShopPage.productImage reads it
 // the same way. An absolute web address, or null.
+//
+// Amazon keeps its products' pictures under /images/I/ and its own logos and badges
+// (Prime's, a deal's) under /images/G/: on an Amazon page only the first are the
+// product's. Its main picture is looked for by name, most specific first, not by
+// whichever matching element comes first on the page.
+function laterwiseIsProductPicture(address) {
+  if (!address) return false;
+  if (!/(^|\.)amazon\.[a-z.]+$/.test(location.hostname)) return true;
+  return /\/images\/I\//.test(address);
+}
 function laterwiseShownImage() {
   function absolute(source) {
     if (!source || /^data:/i.test(source)) return null;
     try {
       var address = new URL(source, location.href).href;
-      return /^https?:/.test(address) ? address : null;
+      return /^https?:/.test(address) && laterwiseIsProductPicture(address) ? address : null;
     } catch (error) { return null; }
   }
-  var main = document.querySelector("#landingImage, #imgBlkFront, #main-image, img[data-a-dynamic-image]");
-  if (main) {
+  var names = ["#landingImage", "#imgBlkFront", "#ebooksImgBlkFront", "#main-image", "#imgTagWrapperId img",
+    "#main-image-container img[data-a-dynamic-image]", "#imageBlock img[data-a-dynamic-image]", "img[data-a-dynamic-image]"];
+  for (var n = 0; n < names.length; n++) {
+    var main = document.querySelector(names[n]);
+    if (!main) continue;
     var largest = null;
     var largestArea = 0;
     try {
@@ -357,7 +378,7 @@ function laterwiseShownImage() {
       for (var address in sizes) {
         var size = sizes[address];
         var area = size && size.length === 2 ? size[0] * size[1] : 0;
-        if (area > largestArea) {
+        if (area > largestArea && absolute(address)) {
           largestArea = area;
           largest = address;
         }
@@ -408,7 +429,14 @@ function nextmarkHeadIsStale() {
   });
 }
 
-function nextmarkMeta(stale) {
+// What the share sheet waits for: the page's link and title, its tags and structured
+// data, at once; its shown name, picture and price, and its words, only while this
+// much time has gone by. A page grown huge (an endless feed, a shop's page left open)
+// takes seconds to search, and Safari doesn't wait for a script that long: the page
+// would come without its results, and so without its link.
+var NEXTMARK_BUDGET_MS = 1200;
+
+function nextmarkMeta(stale, inTime) {
   var meta = {};
   // A head left from another page tells nothing of this one.
   (stale ? [] : NEXTMARK_META_KEYS).forEach(function (key) {
@@ -430,17 +458,20 @@ function nextmarkMeta(stale) {
     var code = currency.getAttribute("content") || currency.textContent;
     if (code) meta["itemprop:priceCurrency"] = code.trim().slice(0, 10);
   }
+  if (!inTime()) return meta;
   try {
     var name = laterwiseShownName();
     if (name) meta["laterwise:name"] = name;
   } catch (error) {}
-  // No picture in its tags (Amazon's pages): the one it shows.
-  if (!meta["og:image"]) {
+  // No picture in its tags (Amazon's pages), or only the shop's own (a logo): the one it shows.
+  if (meta["og:image"] && !laterwiseIsProductPicture(meta["og:image"])) delete meta["og:image"];
+  if (!meta["og:image"] && inTime()) {
     try {
       var picture = laterwiseShownImage();
       if (picture) meta["laterwise:image"] = picture.slice(0, 1000);
     } catch (error) {}
   }
+  if (!inTime()) return meta;
   try {
     var shown = laterwisePrice();
     if (shown) {
@@ -452,7 +483,33 @@ function nextmarkMeta(stale) {
   return meta;
 }
 
+// The page's words, its first few thousand characters: as shown (innerText), or on a
+// page too big to lay out as text in time, its text as written, scripts and styles left out.
+function nextmarkExcerpt(inTime) {
+  if (!document.body) return null;
+  if (inTime() && document.getElementsByTagName("*").length < 20000) return document.body.innerText.slice(0, 4000);
+  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: function (node) {
+      var parent = node.parentElement;
+      return parent && /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(parent.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  var parts = [];
+  var length = 0;
+  for (var node = walker.nextNode(), n = 0; node && length < 4000 && n < 20000; node = walker.nextNode(), n++) {
+    var words = node.nodeValue.replace(/\s+/g, " ").trim();
+    if (!words) continue;
+    parts.push(words);
+    length += words.length + 1;
+  }
+  return parts.join("\n").slice(0, 4000);
+}
+
 function nextmarkCapturePage() {
+  var started = Date.now();
+  function inTime() {
+    return Date.now() - started < NEXTMARK_BUDGET_MS;
+  }
   var selection = window.getSelection();
   var exact = selection ? selection.toString().trim() : "";
   // A long selection is cut at a word; the text after the cut isn't its suffix.
@@ -471,12 +528,15 @@ function nextmarkCapturePage() {
     title: document.title,
     lang: document.documentElement.lang || null,
     canonical: canonical ? canonical.href : null,
-    excerpt: document.body ? document.body.innerText.slice(0, 4000) : null,
+    excerpt: null,
     jsonLD: Array.prototype.slice
       .call(scripts, 0, 5)
       .map(function (script) { return script.textContent.slice(0, 20000); }),
-    meta: nextmarkMeta(stale)
+    meta: nextmarkMeta(stale, inTime)
   };
+  try {
+    result.excerpt = nextmarkExcerpt(inTime);
+  } catch (error) {}
   if (exact) {
     result.selection = {
       exact: exact,

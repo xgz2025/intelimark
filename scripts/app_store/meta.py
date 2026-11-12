@@ -8,7 +8,7 @@
 #
 #  Created by Gaoliang Luo.
 #
-# App Store listing in six languages: checks App Store Connect's limits and writes
+# App Store listing in seven languages (Chinese both Simplified and Traditional): checks App Store Connect's limits and writes
 # the Markdown document.
 import sys
 
@@ -114,6 +114,56 @@ L["zh-Hans"] = dict(
              yearly=("留一手 Pro 年度", "全部 Pro 功能，按年订阅更划算"),
              lifetime=("留一手 Pro 终身版", "全部 Pro 功能，一次购买，永久使用")),
 )
+
+L["zh-Hant"] = dict(
+    label="繁體中文（台灣、香港）",
+    name="留一手：儲存·整理·提醒",
+    subtitle="稍後閱讀、商品比價、行程提醒",
+    promo={"ios": "一鍵儲存網頁、PDF、機票和商品。「留一手」會在需要時提醒你：起飛前、降價時，開啟就回到你劃線的地方。",
+           "mac": "一鍵儲存網頁、PDF、機票和商品。「留一手」會在需要時提醒你：起飛前、降價時，開啟就回到你劃線的地方。"},
+    keywords={"ios": "收藏,書籤,剪報,網頁,連結,螢光筆,畫重點,劃線,摘錄,讀書筆記,論文,文章,購物,降價,價格追蹤,願望清單,購物清單,機票,高鐵,火車票,演唱會,旅行,待辦,備忘,截圖,閱讀清單,PDF",
+              "mac": "收藏,書籤,剪報,網頁,連結,螢光筆,畫重點,劃線,摘錄,讀書筆記,論文,文章,購物,降價,價格追蹤,願望清單,機票,高鐵,火車票,演唱會,旅行,待辦,備忘,閱讀清單,PDF,Mac"},
+    intro="現在存下，到時再用。\n\n「留一手」是會在合適時機提醒你的稍後閱讀 App。在 Safari 或任意 App 中分享網頁、PDF、機票或商品，點一下儲存的用意，剩下的交給「留一手」。",
+    sections=[
+        ("隨處儲存", [
+            ("ios", "在 Safari 或任意 App 中分享；也可以複製連結，在「稍後」中輕點「貼上」"),
+            ("mac", "在 Safari 或任意 App 中分享，使用 Safari 中的「留一手」按鈕、⌥⌘S 快速儲存，或任意 App 的「服務」選單"),
+            ("mac", "Finder、預覽或 Safari 中的 PDF：隨手儲存，一點即可重新開啟"),
+            ("all", "重點摘錄：在 Safari 中選中文字即可儲存。同一網頁的重點標記集中在一個項目裡，每一處開啟都直接回到網頁上的位置"),
+            ("all", "Pro：每頁重點標記不限數量，五種顏色，直接在 Safari 網頁上標記，再次開啟時仍會顯示（免費版每頁 3 處）"),
+            ("all", "文章與論文：自動識別標題、作者和摘要，PDF 也可以，數學公式顯示為真正的符號"),
+            ("all", "機票與行程：機票、火車票和演出票自動變成行程，帶上日期和目的地"),
+            ("all", "商品：從購物網站儲存名稱、價格和圖片"),
+        ]),
+        ("到點提醒", [
+            ("all", "航班或演出前提醒你：提前一天、提前幾小時，由你決定"),
+            ("all", "為想讀的內容設定「閱讀」提醒"),
+            ("all", "每週回顧：每週花幾分鐘，讀一讀、做一做，或放下"),
+            ("all", "「下一步行動」把你決定要做的事集中在一處"),
+        ]),
+        ("聰明購物", [
+            ("all", "同一件商品從幾家店儲存，自動並排比較，最便宜的排在最前"),
+            ("all", "自動價格追蹤替你盯價，降價了就通知你（Pro）"),
+            ("ios", "在實體店掃描價籤，記下價格和商店"),
+        ]),
+        ("自動整理", [
+            ("all", "每條儲存都記得你的用意：閱讀、購買、嘗試、前往、決定、參考或給某人"),
+            ("all", "智慧分組歸攏相關內容，簡報為每組總結要點和下一步（Pro）"),
+            ("all", "按關鍵詞或按意思搜尋：標題、筆記、重點標記，以及照片和截圖裡的文字"),
+            ("ios", "截圖整理：把「照片」中的截圖分門別類：收據、票據、商品和筆記"),
+        ]),
+        ("隱私至上", "「留一手」沒有自己的伺服器，也無需註冊帳號。你儲存的內容只留在你的裝置上，並僅透過你自己的 iCloud 同步。識別、整理和搜尋都在裝置上完成（支援時使用 Apple Intelligence）。我們不收集任何資料。"),
+        ("留一手 Pro", "免費版始終可以無限儲存、搜尋、同步，並使用每週回顧。Pro 增加自動價格追蹤、價格比較、重點標記集中儲存並在網頁上彩色顯示、適時提醒、簡報、無限智慧分組等功能。"),
+    ],
+    pro=["可選擇按月或按年訂閱（年度方案先享 14 天免費試用），或一次性購買終身版。",
+         "確認購買後將從你的 Apple 帳號扣款。訂閱會自動續期，除非在當前週期結束前至少 24 小時取消。可在 Apple 帳號設定中管理或取消訂閱。"],
+    footer=f"使用條款：{TERMS}\n隱私政策：{PRIVACY}",
+    iap=dict(group="留一手 Pro",
+             monthly=("留一手 Pro 月度", "自動價格追蹤、適時提醒、簡報等全部 Pro 功能"),
+             yearly=("留一手 Pro 年度", "全部 Pro 功能，按年訂閱更划算"),
+             lifetime=("留一手 Pro 終身版", "全部 Pro 功能，一次購買，永久使用")),
+)
+
 
 L["ja"] = dict(
     label="日本語",
@@ -328,7 +378,81 @@ def description(lang, platform):
     return "\n\n".join(parts)
 
 
-LIMITS = dict(name=30, subtitle=30, promo=170, keywords=100, description=4000, iap_name=30, iap_desc=45)
+# What's New, for the version being submitted: each line for both platforms ("all") or
+# one ("ios": Safari's Share on iPhone and iPad, which the Mac's never lost the link of).
+VERSION = "1.0.1"
+WHATS_NEW = {
+    "en": [
+        ("all", "Laterwise now speaks Traditional Chinese."),
+        ("all", "Airline e-tickets and booking confirmations are read leg by leg — even PDFs that are pictures of their pages — plus more itinerary layouts and 12306 order screenshots."),
+        ("all", "Smarter trip reminders: before you set off and before your return, not before every connection."),
+        ("all", "Shopping in Japan: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi and more, with prices in yen."),
+        ("all", "Another size or colour of a product is saved as its own item, so you can track both."),
+        ("ios", "Share › Laterwise in Safari keeps the page's link more reliably."),
+        ("all", "Concert and event tickets are read too, plus many smaller fixes."),
+    ],
+    "zh-Hans": [
+        ("all", "新增繁体中文。"),
+        ("all", "按航段读取航空公司的电子客票和预订确认单，连只有图片的 PDF 也能识别；支持更多行程单格式和 12306 订单截图。"),
+        ("all", "行程提醒更贴心：只在出发前和返程前提醒，不再每次转机都提醒。"),
+        ("all", "支持日本网店：Amazon.co.jp、乐天、Yahoo! 购物、LOHACO、Mercari、友都八喜等，价格以日元显示。"),
+        ("all", "同一商品的不同容量或颜色会分别保存，两个都能追踪价格。"),
+        ("ios", "从 Safari 分享到“留一手”时，更可靠地保存网页链接。"),
+        ("all", "还能识别演唱会和活动门票，并修复了多处问题。"),
+    ],
+    "zh-Hant": [
+        ("all", "新增繁體中文。"),
+        ("all", "按航段讀取航空公司的電子機票與訂位確認單，連只有圖片的 PDF 也能辨識；支援更多行程單格式與 12306 訂單截圖。"),
+        ("all", "行程提醒更貼心：只在出發前與回程前提醒，不再每次轉機都提醒。"),
+        ("all", "支援日本網店：Amazon.co.jp、樂天、Yahoo! 購物、LOHACO、Mercari、友都八喜等，價格以日圓顯示。"),
+        ("all", "同一商品的不同容量或顏色會分別儲存，兩者都能追蹤價格。"),
+        ("ios", "從 Safari 分享到「留一手」時，更可靠地儲存網頁連結。"),
+        ("all", "也能辨識演唱會與活動門票，並修正了多項問題。"),
+    ],
+    "ja": [
+        ("all", "繁体字中国語に対応しました。"),
+        ("all", "航空会社のeチケットや予約確認書を区間ごとに読み取ります。画像だけのPDFにも対応し、さらに多くの旅程表や12306の注文画面のスクリーンショットも読み取れます。"),
+        ("all", "旅のお知らせがよりスマートに：乗り継ぎごとではなく、出発前と帰りの出発前にお知らせします。"),
+        ("all", "日本のショップに対応：Amazon.co.jp、楽天市場、Yahoo!ショッピング、LOHACO、メルカリ、ヨドバシなど。価格は円で表示されます。"),
+        ("all", "同じ商品の別の容量やカラーは別のアイテムとして保存され、両方の価格を追えます。"),
+        ("ios", "Safariの「共有」から「あとで使う」に保存する時、ページのリンクをより確実に保存します。"),
+        ("all", "コンサートやイベントのチケットも読み取れるようになったほか、さまざまな不具合を修正しました。"),
+    ],
+    "de": [
+        ("all", "Laterwise spricht jetzt auch traditionelles Chinesisch."),
+        ("all", "E-Tickets und Buchungsbestätigungen von Airlines werden Flug für Flug gelesen – auch PDFs, die nur aus Bildern bestehen –, dazu weitere Reiseplan-Formate und Bestellungen von 12306."),
+        ("all", "Klügere Reiseerinnerungen: vor dem Abflug und vor der Rückreise, nicht vor jedem Umstieg."),
+        ("all", "Japanische Shops: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi und mehr, mit Preisen in Yen."),
+        ("all", "Eine andere Größe oder Farbe eines Produkts wird als eigenes Objekt gesichert – so verfolgst du beide."),
+        ("ios", "Teilen › Laterwise in Safari behält den Link der Seite zuverlässiger."),
+        ("all", "Auch Konzert- und Eventtickets werden erkannt, dazu viele kleinere Verbesserungen."),
+    ],
+    "fr": [
+        ("all", "Laterwise parle désormais chinois traditionnel."),
+        ("all", "Les billets électroniques et confirmations de réservation des compagnies aériennes sont lus vol par vol, même les PDF qui ne sont que des images, ainsi que d’autres formats d’itinéraires et les commandes 12306."),
+        ("all", "Des rappels de voyage plus malins : avant le départ et avant le retour, pas avant chaque correspondance."),
+        ("all", "Boutiques japonaises : Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi et d’autres, avec les prix en yens."),
+        ("all", "Une autre capacité ou couleur d’un produit est enregistrée à part, pour suivre les deux."),
+        ("ios", "Partager › Laterwise dans Safari conserve plus sûrement le lien de la page."),
+        ("all", "Les billets de concert et d’événement sont aussi reconnus, et de nombreuses petites corrections."),
+    ],
+    "es": [
+        ("all", "Laterwise ya está en chino tradicional."),
+        ("all", "Lee los billetes electrónicos y confirmaciones de reserva de las aerolíneas vuelo a vuelo, incluso PDF que solo son imágenes, además de más formatos de itinerario y pedidos de 12306."),
+        ("all", "Recordatorios de viaje más inteligentes: antes de salir y antes de volver, no antes de cada escala."),
+        ("all", "Tiendas japonesas: Amazon.co.jp, Rakuten, Yahoo! Shopping, LOHACO, Mercari, Yodobashi y más, con precios en yenes."),
+        ("all", "Otra capacidad o color de un producto se guarda como un elemento propio, para seguir ambos."),
+        ("ios", "Compartir › Laterwise en Safari conserva el enlace de la página de forma más fiable."),
+        ("all", "También reconoce entradas de conciertos y eventos, y muchas pequeñas correcciones."),
+    ],
+}
+
+
+def whats_new(lang, platform):
+    return "\n".join("• " + text for where, text in WHATS_NEW[lang] if where in ("all", platform))
+
+
+LIMITS = dict(name=30, subtitle=30, promo=170, keywords=100, description=4000, whats_new=4000, iap_name=30, iap_desc=45)
 problems = []
 for lang, d in L.items():
     for field in ("name", "subtitle"):
@@ -342,6 +466,10 @@ for lang, d in L.items():
             problems.append(f"{lang} keywords {platform} {len(k)}")
         if len(description(lang, platform)) > LIMITS["description"]:
             problems.append(f"{lang} description {platform}")
+        if lang not in WHATS_NEW:
+            problems.append(f"{lang} has no What's New")
+        elif len(whats_new(lang, platform)) > LIMITS["whats_new"]:
+            problems.append(f"{lang} whats_new {platform}")
     for key in ("monthly", "yearly", "lifetime"):
         n, s = d["iap"][key]
         if len(n) > LIMITS["iap_name"] or len(s) > LIMITS["iap_desc"]:

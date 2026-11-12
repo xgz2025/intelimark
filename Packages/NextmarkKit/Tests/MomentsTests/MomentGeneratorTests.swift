@@ -238,6 +238,29 @@ extension MomentGeneratorTests {
         #expect(moments(items: [trip]).isEmpty)
     }
 
+    /// A trip is reminded of where it sets off: its first leg, and the first after a stay
+    /// (the way back), not its connections.
+    @Test func connectionsGetNoReminders() {
+        var trip = item("Seoul", createdAt: clock.now)
+        trip.typedFields = TypedFields(trip: TripFields(mode: .flight, legs: [
+            TripLeg(number: "JL 9604", fromCode: "AMD", toCode: "DEL", departure: clock.date(15, 9), arrival: clock.date(15, 11)),
+            TripLeg(number: "JL 30", fromCode: "DEL", toCode: "HND", departure: clock.date(15, 14), arrival: clock.date(16, 1)),
+            TripLeg(number: "JL 91", fromCode: "HND", toCode: "GMP", departure: clock.date(16, 3), arrival: clock.date(16, 5)),
+            // A week in Seoul; then home, with a connection of 20 hours in Tokyo.
+            TripLeg(number: "JL 90", fromCode: "GMP", toCode: "HND", departure: clock.date(23, 8), arrival: clock.date(23, 10)),
+            TripLeg(number: "JL 39", fromCode: "HND", toCode: "DEL", departure: clock.date(24, 6), arrival: clock.date(24, 14)),
+        ]))
+        trip.dates = trip.typedFields?.structuredDates ?? []
+        trip.reminders = [.before(minutes: 180)]
+        let reminders = moments(items: [trip]).sorted { $0.fireDate < $1.fireDate }
+        #expect(reminders.map(\.fireDate) == [clock.date(15, 6), clock.date(23, 5)])
+        #expect(reminders.first?.body.hasPrefix("JL 9604 AMD → DEL") == true)
+        #expect(reminders.last?.body.hasPrefix("JL 90 GMP → HND") == true)
+        // Legs without their arrivals: a day from the one before leaving.
+        let unknownArrivals = TripFields(mode: .flight, legs: [clock.date(15, 9), clock.date(15, 13), clock.date(17, 9)].map { TripLeg(departure: $0) })
+        #expect(unknownArrivals.legs.compactMap(\.departure).map(unknownArrivals.beginsStretch(at:)) == [true, false, true])
+    }
+
     @Test func setRemindersKeepTheirTimeInQuietHoursAndAboveTheDailyLimit() {
         let early = MomentCandidate(targetID: "a", fireDate: clock.date(11, 5), reason: .departure, slot: "before-180.0")
         let others = (0..<5).map { MomentCandidate(targetID: "b\($0)", fireDate: clock.date(11, 12), reason: .deadline) }

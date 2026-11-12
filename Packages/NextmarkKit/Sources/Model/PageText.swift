@@ -69,7 +69,13 @@ public enum PageText {
 
     /// A picture that's a site's logo or icon, not what the page is about.
     public static func isLogoImage(_ address: String?) -> Bool {
-        guard let path = address.flatMap({ URL(string: $0) })?.path().lowercased() else { return false }
+        guard let url = address.flatMap({ URL(string: $0) }) else { return false }
+        let path = url.path().lowercased()
+        // Amazon's own pictures (Prime's badge, a deal's): its products' are under /images/I/.
+        if let host = url.host()?.lowercased(), host.hasSuffix("media-amazon.com") || host.hasSuffix("ssl-images-amazon.com"),
+           path.contains("/images/g/") {
+            return true
+        }
         return ["logo", "favicon", "touch-icon", "apple-icon", "/icon"].contains { path.contains($0) }
     }
 
@@ -98,6 +104,11 @@ public enum PageText {
             "amazonit", "amazoncojp", "amazonin", "amazoncn", "walmart", "walmartcom", "bestbuy", "bestbuycom",
             "target", "targetcom", "etsy", "etsycom", "ebay", "ebaycom", "costco", "costcocom", "aliexpress",
             "aliexpresscom", "temucom", "sheincom",
+            // Japan's shops, as their pages that aren't a product's are titled.
+            "楽天市場", "楽天", "rakuten", "rakutenichiba", "yahooショッピング", "yahoo", "paypayモール", "paypayフリマ",
+            "メルカリ", "mercari", "zozotown", "zozo", "ヨドバシcom", "ヨドバシ", "ビックカメラcom", "ビックカメラ",
+            "lohaco", "qoo10", "aupayマーケット", "ユニクロ", "uniqlo", "無印良品", "muji", "ニトリ", "ニトリネット",
+            "通販", "公式通販", "オンラインストア", "公式オンラインストア",
             // Its slogan, as JD's home page has it: "京东(JD.COM)-正品低价、品质保障、配送及时、轻松购物！".
             "正品低价品质保障配送及时轻松购物", "多快好省", "理想生活上天猫",
         ]

@@ -239,11 +239,15 @@ public enum ShopBrowser {
     @MainActor
     public static func productImage(in view: WKWebView) async -> String? {
         let script = """
+            // Amazon keeps its products' pictures under /images/I/ and its own logos and
+            // badges (Prime's) under /images/G/: on an Amazon page only the first are the product's.
+            var amazon = /(^|\\.)amazon\\.[a-z.]+$/.test(location.hostname);
             function absolute(source) {
-              if (!source) return null;
+              if (!source || /^data:/i.test(source)) return null;
               try {
                 var address = new URL(source, location.href).href;
-                return /^https?:/.test(address) ? address : null;
+                if (!/^https?:/.test(address)) return null;
+                return !amazon || /\\/images\\/I\\//.test(address) ? address : null;
               } catch (error) { return null; }
             }
             // Not a logo or an icon: Pinduoduo's tag is its own logo, whatever the product.
@@ -252,9 +256,13 @@ public enum ShopBrowser {
             var tagged = tag && absolute(tag.getAttribute("content"));
             if (tagged && !/logo|favicon|touch-icon|apple-icon|\\/icon/i.test(new URL(tagged).pathname)) return tagged;
             // Amazon's main picture, on the computer's page and the phone's: its largest size
-            // (its "data-a-dynamic-image" lists them), as laterwiseShownImage reads it.
-            var landing = document.querySelector("#landingImage, #imgBlkFront, #main-image, img[data-a-dynamic-image]");
-            if (landing) {
+            // (its "data-a-dynamic-image" lists them), as laterwiseShownImage reads it, looked
+            // for by name, most specific first.
+            var names = ["#landingImage", "#imgBlkFront", "#ebooksImgBlkFront", "#main-image", "#imgTagWrapperId img",
+              "#main-image-container img[data-a-dynamic-image]", "#imageBlock img[data-a-dynamic-image]", "img[data-a-dynamic-image]"];
+            for (var n = 0; n < names.length; n++) {
+              var landing = document.querySelector(names[n]);
+              if (!landing) continue;
               var largest = null;
               var largestArea = 0;
               try {
@@ -262,7 +270,7 @@ public enum ShopBrowser {
                 for (var address in sizes) {
                   var size = sizes[address];
                   var area = size && size.length === 2 ? size[0] * size[1] : 0;
-                  if (area > largestArea) {
+                  if (area > largestArea && absolute(address)) {
                     largestArea = area;
                     largest = address;
                   }
@@ -270,7 +278,7 @@ public enum ShopBrowser {
               } catch (error) {}
               var main = absolute(landing.getAttribute("data-old-hires")) || absolute(largest)
                 || absolute(landing.currentSrc || landing.src);
-              if (main && !/^data:/i.test(main)) return main;
+              if (main) return main;
             }
             var best = null;
             var bestArea = 0;

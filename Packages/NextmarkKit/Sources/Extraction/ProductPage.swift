@@ -25,6 +25,12 @@ public enum ProductPage {
         "tb.cn", "jd.hk", "pinduoduo", "goofish.", "1688.com", "dewu.", "otto.de", "bol.com", "cdiscount.", "fnac.",
         "allegro.", "argos.", "johnlewis.", "currys.", "mediamarkt.", "vinted.", "aboutyou.", "homedepot.", "lowes.",
         "macys.", "nordstrom.", "wayfair.", "kohls.", "sephora.", "ulta.", "newegg.",
+        // Japan's shops and marketplaces (Rakuten and Mercari are above).
+        "shopping.yahoo.co.jp", "paypaymall.yahoo.co.jp", "paypayfleamarket.yahoo.co.jp", "auctions.yahoo.co.jp",
+        "lohaco.yahoo.co.jp", "zozo.jp", "yodobashi.com", "biccamera.com", "qoo10.", "lohaco.", "wowma.jp", "fril.jp", "nitori-net.jp",
+        "muji.com", "gu-global.com", "joshinweb.jp", "edion.com", "ksdenki.com", "nojima.co.jp", "yamada-denkiweb.com",
+        "kojima.net", "sofmap.com", "askul.co.jp", "monotaro.com", "loft.co.jp", "hands.net", "abc-mart.net",
+        "hmv.co.jp", "tower.jp", "dinos.co.jp", "shop-list.com",
         // Next, by its countries' sites (a bare "next." would be any "next" domain).
         "next.co.uk", "next.com.au", "next.us", "next.ie", "next.de", "next.eu", "next.jp", "next.ae", "next.com.cn",
     ]
@@ -363,7 +369,10 @@ public enum PriceText {
         case "£", "GBP": "GBP"
         case "₩": "KRW"
         case "₹": "INR"
-        case "元", "RMB", "CNY", "￥": "CNY"
+        case "元", "RMB", "CNY": "CNY"
+        // Full-width, as Chinese shops write it and Japanese ones too ("￥1,980"): yen on a
+        // page in Japanese.
+        case "￥": ReceiptParser.isJapanese(text) && !text.contains("元") ? "JPY" : "CNY"
         case "円", "JPY": "JPY"
         // Yuan or yen: the words around it say which, else where the person is.
         case "¥": ReceiptParser.currencyCode(in: text) ?? "JPY"
@@ -429,12 +438,16 @@ public struct RenderedPage: Sendable, Equatable {
     public var store: String?
     /// The page was the shop's sign-in: it shows the product only to signed-in people.
     public var signInRequired = false
+    /// Where the page ended up (a short link's shop: amzn.asia's amazon.co.jp), whose
+    /// currency its "¥" is in.
+    public var finalURL: URL?
 
     public init(
         price: ShownPrice?, text: String?, description: String? = nil, linkPrice: ShownPrice? = nil,
         name: String? = nil, deal: ProductFields.Deal? = nil, fullPrice: Double? = nil, imageURL: String? = nil,
-        store: String? = nil, signInRequired: Bool = false
+        store: String? = nil, signInRequired: Bool = false, finalURL: URL? = nil
     ) {
+        self.finalURL = finalURL
         self.signInRequired = signInRequired
         self.store = store
         self.imageURL = imageURL

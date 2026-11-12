@@ -89,6 +89,7 @@ final class ShareViewController: UIViewController {
             let title = item.attributedTitle?.length ?? 0
             let text = item.attributedContentText?.length ?? 0
             logger.notice("share item: attachments [\(types, privacy: .public)], title \(title) chars, text \(text) chars")
+            ShareDiagnostics.note("share item: attachments [\(types)], title \(title) chars, text \(text) chars")
         }
     }
 
@@ -98,6 +99,7 @@ final class ShareViewController: UIViewController {
         let text = content.text?.count ?? 0
         let files = content.files.count
         logger.notice("share content \(stage, privacy: .public): link \(link, privacy: .public), page script \(script, privacy: .public), text \(text) chars, files \(files)")
+        ShareDiagnostics.note("share content \(stage): link \(link), page script \(script), text \(text) chars, files \(files)")
     }
     #endif
 

@@ -13,8 +13,14 @@ import Testing
 import Model
 
 struct TimeLimitTests {
+    // A limit far longer than the work, for the tests that aren't about the limit: on a
+    // CI machine running every suite at once, image analysis can hold the shared threads
+    // for several seconds (7.6 s seen), and the work can't even start until one is free,
+    // while the limit's dispatch timer fires on time, as it's meant to.
+    static let roomy: TimeInterval = 120
+
     @Test func fastWorkReturnsItsResult() async throws {
-        #expect(try await withTimeLimit(5) { 42 } == 42)
+        #expect(try await withTimeLimit(Self.roomy) { 42 } == 42)
     }
 
     @Test func slowWorkGivesUpOnTime() async {
@@ -39,7 +45,7 @@ struct TimeLimitTests {
     @Test func errorsArePassedOn() async {
         struct Failure: Error {}
         await #expect(throws: Failure.self) {
-            try await withTimeLimit(5) { () async throws -> Int in throw Failure() }
+            try await withTimeLimit(Self.roomy) { () async throws -> Int in throw Failure() }
         }
     }
 }

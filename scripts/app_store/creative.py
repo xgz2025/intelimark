@@ -43,6 +43,7 @@ SCREENS = {
     "en": ["iPhone/Airline_ticket.PNG", "iPhone/Price_Compare.PNG", "iPhone/Highlight.PNG"],
     "zh-Hans": ["iPhone/Chinese/airline_ticket.PNG", "iPhone/Chinese/Price_Compare_Chinese.PNG",
                 "iPhone/Chinese/highlight.PNG"],
+    "ja": ["iPhone/Japannese/airline_ticket.PNG", "iPhone/Japannese/price_compare.PNG", "iPhone/Japannese/highlight.PNG"],
 }
 
 

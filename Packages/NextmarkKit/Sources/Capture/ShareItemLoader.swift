@@ -84,6 +84,17 @@ public enum ShareItemLoader {
                 break
             }
         }
+        // Still no link, with a title or words from elsewhere: the item's own words, when
+        // they're a link alone (Safari may give the page's link only there).
+        if content.url == nil {
+            for case let item as NSExtensionItem in inputItems {
+                guard let text = item.attributedContentText?.string.trimmingCharacters(in: .whitespacesAndNewlines),
+                      let link = SharedText.firstLink(in: text), text == link.absoluteString
+                else { continue }
+                content.url = link
+                break
+            }
+        }
         content.promoteLinkText()
         content.useFileNameAsTitle()
         return content
@@ -106,6 +117,12 @@ public enum ShareItemLoader {
         provider.loadItem(forTypeIdentifier: UTType.propertyList.identifier, options: nil) { loaded, _ in
             // The results may come as the property list's data rather than its dictionary.
             let item: Any? = (loaded as? Data).flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) } ?? (loaded as Any?)
+            #if DEBUG
+            let keys = ((item as? NSDictionary)?.allKeys as? [String])?.joined(separator: ",") ?? item.map { String(describing: type(of: $0)) } ?? "nothing"
+            let scriptResults = (item as? NSDictionary)?[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any]
+            let scriptLink = (scriptResults?["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "none"
+            ShareDiagnostics.note("page script item: [\(keys)], results \(scriptResults.map { "\($0.count) keys" } ?? "none"), link \(scriptLink)")
+            #endif
             guard
                 let dictionary = item as? NSDictionary,
                 let results = dictionary[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any]

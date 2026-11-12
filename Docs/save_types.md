@@ -29,7 +29,8 @@ built-in rules last. Each field keeps its source, shown under it in Details.
 | A Wallet pass (`.pkpass`) | Boarding passes (flight, train, bus, boat) and event tickets |
 | A calendar file (`.ics`) | Event or trip name, start, end, location |
 | A boarding pass barcode (IATA BCBP, read from any photo or PDF) | Route, flight number, date, seat, booking code |
-| Text rules (English and Chinese) | Flight and train tickets and itineraries (e.g. 12306 tickets; an itinerary's airports in columns, code over city; dates day first, 17.11.2026), receipts |
+| Text rules (English, Chinese, Japanese) | Flight and train tickets and itineraries: an agent's IATA itinerary table (ORIGIN/DES, FLIGHT, DATE, TIME, TERMINAL; airports as "PVG - Shanghai" or codes alone, "HGH/SYX", their cities from `Airports`; each leg, its flight as printed, "JL086"; days without a year, "07Jun", in the issue date's year, or in full, "2021-05-01"; times with or without a colon; the issue and booking dates passed over); an itinerary listed leg by leg (Trip.com's: each leg's two times with their days, its airports by name, Pudong is Shanghai's PVG, its flight); an airline's own e-ticket or confirmation (`FlightStops`: Japan Airlines, Singapore, United, Emirates, Delta, British Airways, KLM, Air France and Air Canada's layouts; each airport, by code or name, matched with its time whether the text came out row by row or column by column, the stops put in the order they happen by each airport's time zone, so a page's summary only repeats them and a row whose arrival is printed higher still reads right; days as "20-Oct-2026", "06 Nov 26", "Mon, Nov 2"; 12-hour times; a row's two terminals); 12306 tickets, and the order's screen in the app (its stations written without "站" beside the train number, its links "经停站" and "变更到站" passed over, the times under the stations, each passenger's seat, the 检票口); Shinkansen and limited expresses (のぞみ23号, 発/着, 号車・番・席); European and American trains (ICE 597, München Hbf → Berlin Hbf); an itinerary's airports in columns, code over city; dates day first, 17.11.2026. Show, concert and game e-tickets (`ShowText`: start and doors, venue, seat, in English, Chinese and Japanese), for devices without Apple Intelligence. Receipts |
+| On-device OCR of a PDF's pages | A PDF that is a picture of its pages (a scanned ticket, an itinerary saved as an image): its first three pages read as pictures (down to small print, a 250th of the page's height; by the document reader and the text reader, the surer kept), their lines put in rows as laid out (`PageRows`: top to bottom, each row from the left, a watermark last), full-width punctuation from Chinese or Japanese recognition read as plain, then by the rules above; its words kept for search. Development builds write what was read, and what it was read as, to the console ("⏱ picture text") |
 | Document properties (PDF, Word) | Title, author, created |
 | Apple Intelligence, when available | Type, summary, dates with their roles, places, travel route and number |
 
@@ -54,6 +55,9 @@ The model's dates and places are kept only when the text supports them
    - Show: the evening before at 18:00, and 2 hours before.
    - Flight: 24 hours and 3 hours before.
    - Train, bus or boat: 1 hour before.
+   - A trip of several legs is reminded of where it sets off: its first leg, and each
+     leg leaving a day or more after the one before it landed (the way back, the next
+     city); not a connection (`TripFields.beginsStretch`).
 4. **Upcoming** lists shows and trips by date, soonest first.
 5. **Finish**: the morning after a show or a trip's last leg, it moves to Done,
    with Undo. Receipts, articles and products stay until finished by hand.
@@ -157,6 +161,35 @@ comparing before buying.
   "mobile.yangkeduo.com") takes the name its page shows (its title tags, headline or
   goods-name element), never the shop's own name; a name the app's text or the person
   gave stays.
+- **Japan's shops** (Amazon.co.jp, Rakuten, Yahoo! Shopping and LOHACO, Mercari,
+  ZOZOTOWN, Yodobashi, Bic Camera, Uniqlo and Muji's Japanese stores, Qoo10…) are shops
+  (`ProductPage.shopHosts`). "¥" and "￥" are yen on a Japanese shop's page and yuan on a
+  Chinese shop's, whatever the words around them say (`ShopLink.currency`, applied when
+  a page is read, when a price is recorded, and to a price check's news; a price kept
+  before in the other is relabelled, its history kept). A price read from the page a
+  link ended up at is in that shop's currency (`RenderedPage.finalURL`), and "￥" by
+  Amazon's short link in Asia (`amzn.asia`, what its Japanese app shares) is yen. Without a shop's link (a
+  screenshot of a shopping app), "￥" in Japanese words (kana, or 価 and 込, which Chinese
+  doesn't write) is yen, unless they say 元 or 人民币. Yen shows as Apple formats it for
+  the person's language ("¥1,980", "JP¥1,980" in Chinese); "元" is only ever yuan
+  (Japanese writes yuan as "元"). Their price elements are read by name
+  (Mercari's `data-testid="price"`, Yodobashi's `#js_scl_unitPrice`, Yahoo!'s
+  `.elPriceNumber`, Rakuten's `.price2`…), a price before tax ("税抜", "税別") counts for
+  less than the one with it, and coupons, points back and installments ("クーポン",
+  "還元", "月々") aren't the price. Their titles lose the shop's words ("【楽天市場】…：shop",
+  "… by メルカリ", "ヨドバシ.com - …【無料配達】", "… - 通販 - Yahoo!ショッピング").
+- **Variants**: another size or colour of a product is a product of its own. Saved
+  from its page, it's a new item, not the one saved renamed: the link shared decides
+  (Amazon's page gives its main variant, the 256GB iPhone, as every variant's
+  canonical link; the page's own ASIN is the one chosen), and where a shop's link stays
+  the same, a name that names another storage size, screen size or colour ("512GB",
+  "15-inch", "ホワイト") does. Variants' own link parameters (Rakuten's `variantId`,
+  Uniqlo's colour and size codes, ZOZOTOWN's `did`) tell links apart. Two sizes are
+  never one comparison group: "256GB" and "512GB" aren't the same product at two prices.
+- **Amazon's picture**: its products' pictures are under `/images/I/`; its own (Prime's
+  badge, a deal's) under `/images/G/` are never a product's (`PageText.isLogoImage`), and
+  its main picture is looked for by name (`#landingImage` first), not by whichever
+  matching element the page has first.
 - **Which price**: the one everyone pays now, after the shop's own sale price, but
   before what depends on the person (a coupon to claim, a subsidy, a member or
   new-customer price): prices are compared across shops, so they must be alike. An
