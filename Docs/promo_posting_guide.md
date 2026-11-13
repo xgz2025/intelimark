@@ -2,7 +2,7 @@
 
 Post these only once the Mac app, the in-app purchases and the subscriptions are all approved, and Laterwise shows up in App Store search. Focus markets for this launch: **US, China mainland and Japan**.
 
-The videos are rendered by `scripts/promo` (`promo.py --final`, then `cover.py`).
+The videos are rendered by `scripts/promo` (`promo.py --final`, then `cover.py`; the TikTok short cuts by `tiktok.py`).
 
 ## Files per language
 
@@ -223,6 +223,72 @@ On Shorts, add `#shorts`.
 > #節約術 #iPhone便利機能 #神アプリ #お買い物 #おすすめアプリ
 
 固定コメント：`App Storeで「あとで使う」を検索（iPhone・iPad・Mac 無料）`
+
+## TikTok short cuts: three hooks to test (English and Japanese)
+
+The first hero videos held only 22% (English) and 11% (Japanese) of viewers past 3 seconds. They opened on a pile of small screenshots with a vague line, and showed the logo at 3 seconds. Both read as an ad. `scripts/promo/tiktok.py` renders shorter cuts made for the first 3 seconds:
+
+- **Full screen:** the phone's own screen fills the frame, like a creator's screen recording, not a phone on a branded background.
+- **Hook on the first frame:** a specific line is already on screen at the first frame, over the payoff itself. Nothing fades in.
+- **App named last:** Laterwise appears only at the end, beside a question people answer in the comments.
+- **Loops:** 10–12 seconds, ending on the screen it began with, so it loops.
+
+| File (`out/TikTok/<language>/`) | Hook | Comment prompt |
+|---|---|---|
+| `Laterwise_tiktok_price_<lang>.mp4` | the same product, cheaper at another shop ($26 / ¥36,100) | Which shop would you have bought from? |
+| `Laterwise_tiktok_shots_<lang>.mp4` | screenshots saved "for later" and never seen again | How many screenshots do you have? |
+| `Laterwise_tiktok_highlight_<lang>.mp4` | "Stop screenshotting articles, do this instead" | Screenshot or bookmark? |
+
+Each also comes as `…_sfx-only.mp4`.
+
+### How to post them
+
+1. **Sound:** post the `_sfx-only` version and add a sound in TikTok's editor at 10–20%. On a Business account, choose from the Commercial Music Library. Use the full version for Spark Ads.
+2. **One per day:** a different hook each day, not all three at once. Post at local peak times: US 7–9 pm Eastern, Japan 12–13 or 19–22 JST.
+3. **Don't delete or repost:** keep a video that does poorly, and don't post the same file twice. Make a new hook instead.
+4. **Reply in the first hour:** answer every comment, and reply to the best one with a video. A pinned comment that asks the video's question gets people answering it.
+5. **Write the post text for search:** people search TikTok, so put the words they'd type in the text, as below.
+6. **Wait for 500 views:** before judging a video, wait until it has at least 500 views. At 50–100 views the 3-second figure is mostly noise. Then post more of the hook that held best, with new footage or a new first line.
+
+### English
+
+**price**
+> I almost paid $26 more for the exact same Apple Watch 😭 This iPhone app checks every shop and puts the cheapest first. Which shop would you have picked?
+> #iphoneapps #savemoney #shoppinghack #amazonfinds #applewatch #iphonetips
+
+Pinned comment: `It's called Laterwise (free on the App Store). Which shop do you usually buy from? 👇`
+
+**shots**
+> POV: your camera roll is 90% screenshots you'll "look at later" 💀 Now they come back right when I need them.
+> #screenshots #productivity #iphonetips #iphoneapps #studytok #organization
+
+Pinned comment: `Drop your screenshot count 👇 (app: Laterwise, free)`
+
+**highlight**
+> Stop screenshotting articles. Highlight right on the page and open it later exactly where you left off.
+> #studytips #studytok #productivity #iphoneapps #readingtips #iphonetips
+
+Pinned comment: `Team screenshot or team bookmark? 👇 (app: Laterwise, free)`
+
+### Japanese
+
+**price**
+> 同じiPhoneなのに¥36,100も高く買うところだった😭 共有するだけで全ショップを最安値順に並べてくれるアプリ。みんなはどこで買う派？
+> #節約術 #iPhone便利機能 #神アプリ #お買い物 #楽天 #Amazon
+
+固定コメント：`アプリ名は「あとで使う」（無料）。いつもどこで買ってる？👇`
+
+**shots**
+> 「あとで見る」つもりのスクショ、結局一度も見返してない…あるある😇 今は必要な時に向こうから戻ってくる。
+> #スクショ #あるある #iPhone便利機能 #神アプリ #整理術 #仕事効率化
+
+固定コメント：`スクショ何枚ある？👇（アプリ：あとで使う・無料）`
+
+**highlight**
+> 記事のスクショ、もうやめて。ページに直接ハイライトして、あとで開けばそのまま残ってる。
+> #勉強垢 #読書記録 #iPhone便利機能 #神アプリ #仕事効率化 #勉強法
+
+固定コメント：`スクショ派？ブックマーク派？👇（アプリ：あとで使う・無料）`
 
 ## YouTube (16:9, 4K)
 
