@@ -12,10 +12,13 @@
 # phone's own screen, full-bleed, as a creator's screen recording; the hook line
 # already on screen at the first frame, over the payoff itself; movement from the first
 # frame; the app named only at the end, beside a question people answer in the
-# comments; an ending that loops back to the start. Three hooks per language:
+# comments; an ending that loops back to the start. Three hooks:
 #   price      the same product, cheaper at another shop (money, a number)
 #   shots      the screenshots saved "for later" and never seen again (relatable)
 #   highlight  "stop screenshotting articles, do this instead" (a how-to)
+# English and Japanese for TikTok; Simplified Chinese for Douyin and Xiaohongshu, which
+# take a video showing other shops' pages as an ad for those shops: no price cut there,
+# and no shop's page among its camera roll's screenshots.
 # Usage: tiktok.py [--preview t,t,...] [kind_lang ...]   e.g. tiktok.py price_ja
 #        (default: all; renders the film, its sound, and the sfx-only version)
 import glob
@@ -279,6 +282,8 @@ def grid_tiles(lang, n=140):
     for pattern in (own, "iPhone/*.", "iPhone_Duo/*/*.", "iPhone/Chinese/*."):
         for ext in ("mov", "mp4", "MP4", "PNG", "png", "JPG"):
             sources += sorted(glob.glob(os.path.join(kit.ROOT, pattern + ext)))
+    if lang in NO_SHOPS:
+        sources = [p for p in sources if not any(w in os.path.basename(p).lower() for w in SHOP_WORDS)]
     seen, tiles = set(), []
     for path in sources:
         if path in seen:
@@ -289,8 +294,9 @@ def grid_tiles(lang, n=140):
         else:
             dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
                                        capture_output=True, text=True).stdout or 0)
-            for k in range(int(dur // 2.5)):
-                tiles.append((path, 1.0 + k * 2.5))
+            first = 3.0 if lang in NO_SHOPS else 1.0
+            for k in range(int((dur - first) // 2.5) + 1):
+                tiles.append((path, first + k * 2.5))
     rng = np.random.default_rng(11)
     rng.shuffle(tiles)
     out = []
@@ -395,6 +401,10 @@ def ending(film, start, end, question, name_line):
 # Footage -----------------------------------------------------------------------------
 
 _JA = "iPhone/Japannese/"
+_ZH = "iPhone/Chinese/"
+# Douyin and Xiaohongshu read another shop's page in a video as an ad for that shop.
+NO_SHOPS = {"zh"}
+SHOP_WORDS = ("shop", "price", "taobao", "product", "scan", "result")
 _SHOP_EN = "iPhone/online_shopping_price_comparing.mov"
 _SHOP_JA = _JA + "online_shopping_price_comparing.mov"
 _SHEET_JA = (0.0, 0.53, 1.0, 0.70)
@@ -436,6 +446,18 @@ SRC = {
         "read": Clip(_JA + "Add_Article.mp4", 7.6, 11.2, 1.05, taps=[(8.0, 0.19, 0.354), (9.25, 0.75, 0.595)]),
         "later": Clip(_JA + "Later_List.PNG", 0, 0, 1.0, still=True),
     },
+    "zh": {
+        "hl_add": Clip(_ZH + "highlight.mov", 6.5, 10.1, 1.2),
+        "hl_add_cam": (0.5, 0.60, 1.08),
+        "hl_more": Clip(_ZH + "highlight.mov", 14.6, 19.2, 1.8),
+        "hl_more_cam": (0.5, 0.62, 1.06),
+        "hl_open": Clip(_ZH + "highlight.mov", 38.0, 43.6, 2.0),
+        "hl_end": Clip(_ZH + "highlight.mov", 43.6, 43.6, 1.0, still=True),
+        "trip": Clip(_ZH + "airline_ticket.MP4", 13.9, 18.2, 1.4),
+        "read": Clip(_ZH + "Add_Article.MP4", 5.8, 10.2, 1.25, taps=[(6.6, 0.19, 0.354), (8.8, 0.72, 0.598)]),
+        # The Later list with the paper and the flight on top (and no shop's item).
+        "later": Clip(_ZH + "Add_Article.MP4", 14.3, 14.3, 1.0, still=True),
+    },
 }
 
 COPY = {
@@ -473,6 +495,19 @@ COPY = {
         "hl_q": "スクショ派？\nブックマーク派？👇",
         "name": "あとで使う（無料）",
     },
+    "zh": {
+        "shots_hook": "说好“以后再看”\n存下的*截图*",
+        "shots_count": "截图 2,847 张",
+        "shots_never": "*一次*都没再看过💀",
+        "shots_back": "现在它们会\n*在需要时*自己回来",
+        "shots_read": "想读的论文\n*明早提醒我读*📚",
+        "shots_q": "你相册里\n有多少张截图？👇",
+        "hl_hook": "别再截图\n保存文章了\n*试试这个*👇",
+        "hl_more": "直接在网页上*划重点*",
+        "hl_open": "下次打开\n*重点都还在原处*",
+        "hl_q": "你是截图党\n还是收藏党？👇",
+        "name": "留一手（免费）",
+    },
 }
 
 
@@ -490,6 +525,8 @@ def _hold(clip, seconds):
 
 
 def price(lang):
+    if lang in NO_SHOPS:
+        raise SystemExit(f"price_{lang}: shops' pages can't be shown on {lang}'s platforms")
     f, s, c = _film("price", lang), SRC[lang], COPY[lang]
     fx, fy = s["compare_cam"]
     t = 0.0
@@ -574,10 +611,11 @@ def finish(kind, lang):
     cues = os.path.join(WORK, f"{name}_cues.json")
     prefix = os.path.join(WORK, name)
     subprocess.run([sys.executable, os.path.join(kit.HERE, "audio.py"), cues, prefix], check=True)
-    folder = os.path.join(OUT, "TikTok", {"en": "English", "ja": "Japanese"}[lang])
+    platform = "douyin" if lang == "zh" else "tiktok"
+    folder = os.path.join(OUT, {"en": "TikTok/English", "ja": "TikTok/Japanese", "zh": "Douyin"}[lang])
     os.makedirs(folder, exist_ok=True)
     for suffix, wav, target in (("", prefix + "_mix.wav", -14), ("_sfx-only", prefix + "_sfx.wav", -16)):
-        out = os.path.join(folder, f"Laterwise_tiktok_{kind}_{lang}{suffix}.mp4")
+        out = os.path.join(folder, f"Laterwise_{platform}_{kind}_{lang}{suffix}.mp4")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
                         "-af", promo.loudness(wav, target), "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-ac", "2",
                         "-shortest", "-movflags", "+faststart", out], check=True)
@@ -590,7 +628,7 @@ if __name__ == "__main__":
     if args and args[0] == "--preview":
         preview = [float(v) for v in args[1].split(",")]
         args = args[2:]
-    names = args or [f"{k}_{l}" for k in FILMS for l in ("en", "ja")]
+    names = args or [f"{k}_{l}" for k in FILMS for l in ("en", "ja", "zh") if not (k == "price" and l in NO_SHOPS)]
     os.makedirs(WORK, exist_ok=True)
     for name in names:
         kind, lang = name.split("_")

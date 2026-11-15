@@ -104,37 +104,36 @@ Post the Chinese videos as video notes. RedNote shows the title in the feed: kee
 - No URLs, QR codes or other platforms' names in the note: RedNote limits the reach of notes that send people elsewhere. "App Store 搜「留一手」" is fine.
 - Avoid absolute advertising words such as 最好, 第一名 or 全网最低. "最低价排第一" describes how the list is sorted, which is fine.
 
-### Hero
+**Post only the two Douyin cuts here** (`out/Douyin/Laterwise_douyin_shots_zh.mp4` and `…_highlight_zh.mp4`). RedNote and Douyin treat a video that shows other shops' pages (Taobao, JD, Amazon…) as an ad for those shops. So don't post the hero or money videos, or a price cut, on either platform, and don't name shops in the note's text. The two cuts show no shop's page or item, even in their camera roll's screenshots.
 
-**标题：** 收藏夹吃灰的人，一定要试试
+### Shots
 
-> 每次看到好东西就收藏，然后……再也没打开过😅
+**标题：** 你相册里有多少张截图？
+
+> 说好“以后再看”的截图，一次都没再打开过……😇
 >
-> 「留一手」把你存下的东西，在该用的时候送回来👇
-> ✈️ 机票存进来，起飞前准时提醒
-> 🏷️ 淘宝、京东、官网同款比价，最低价排第一
-> 🖍️ 网页直接划重点，下次打开还在
-> 📚 论文先存下，今晚提醒你读
+> 现在用「留一手」，存下的东西会在需要的时候自己回来：
+> ✈️ 机票存进来，起飞前提醒
+> 📚 想读的论文，第二天早上提醒你读
 > 📱 iPhone / iPad / Mac 都能用，整理全在你的设备上
+>
+> 评论区报一下你的截图数量👇
+> App Store 搜「留一手」免费下载～
+>
+> #截图 #效率工具 #iPhone技巧 #宝藏App #收纳整理
+
+### Highlight
+
+**标题：** 别再截图保存文章了
+
+> 看到好文章就截图？下次根本找不到😅
+>
+> 用「留一手」直接在网页上划重点，下次打开，重点都还在原处🖍️
+> 你是截图党还是收藏党？评论区说说👇
 >
 > App Store 搜「留一手」免费下载～
 >
-> #宝藏App #效率工具 #iPhone技巧 #收藏夹吃灰 #苹果App
-
-### Money
-
-**标题：** 同一台iPhone，三家差了300块！
-
-> 买之前多看一眼，¥300 就省下来了💰
->
-> 在淘宝、京东看到喜欢的，复制链接到「留一手」：
-> ✅ 同款商品自动归到一组
-> ✅ 最低价排第一，一眼看清
-> ✅ 开启自动价格追踪（Pro），降价马上知道
->
-> iPhone / iPad / Mac 通用，App Store 搜「留一手」
->
-> #省钱攻略 #比价 #宝藏App #双十一 #iPhone技巧
+> #学习方法 #读书笔记 #效率工具 #iPhone技巧 #宝藏App
 
 ---
 
@@ -198,17 +197,21 @@ On Shorts, add `#shorts`.
 
 ## Douyin (抖音): China mainland
 
-### Hero
+Post only the two cuts in `out/Douyin/` (`scripts/promo/tiktok.py shots_zh highlight_zh`): see the note under RedNote. Not the hero or money videos, and no price cut. Post the `_sfx-only` version with a sound from Douyin's own library. They open the same way as the TikTok cuts: hook line at the first frame, the app named at the end beside a question.
 
-> 收藏夹吃灰？「留一手」帮你在该用的时候想起来：机票起飞前提醒、网店比价最低价排第一、网页划重点下次还在。iPhone / iPad / Mac 都能用，App Store 免费下载～
-> #效率工具 #iPhone技巧 #宝藏App #收藏夹吃灰 #省钱攻略 #苹果App
+### Shots
 
-### Money
+> 说好“以后再看”的截图，你一次都没再看过吧💀 现在它们会在需要的时候自己回来：机票起飞前提醒、论文第二天早上提醒你读。你相册里有多少张截图？
+> #截图 #效率工具 #iPhone技巧 #宝藏App #收纳整理 #苹果App
 
-> 同一台 iPhone，三家店差了 ¥300！淘宝、京东链接一粘贴，「留一手」自动比价，最低价排第一，还能开启降价提醒。
-> #省钱攻略 #比价 #iPhone技巧 #宝藏App #双十一
+置顶评论：`报一下你的截图数量👇（App Store 搜「留一手」，免费）`
 
-置顶评论：`App Store 搜「留一手」免费下载（iPhone · iPad · Mac）`
+### Highlight
+
+> 别再截图保存文章了！直接在网页上划重点，下次打开重点都还在原处。你是截图党还是收藏党？
+> #学习方法 #读书笔记 #效率工具 #iPhone技巧 #宝藏App #苹果App
+
+置顶评论：`截图党还是收藏党？👇（App Store 搜「留一手」，免费）`
 
 ## TikTok and YouTube Shorts: Japanese
 
