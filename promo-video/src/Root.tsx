@@ -1,0 +1,88 @@
+//
+//  Copyright © 2026 Gaoliang Luo. All rights reserved.
+//
+//  This software and associated documentation are proprietary
+//  and confidential. Unauthorized copying, modification,
+//  distribution, or use of this software is strictly prohibited.
+//
+//  Created by Gaoliang Luo.
+//
+
+import React from "react";
+import { Composition, Folder } from "remotion";
+import type { Lang } from "./copy";
+import {
+  LaterwisePromo,
+  PROMO_DURATION,
+  SCENES,
+  type PromoProps,
+} from "./LaterwisePromo";
+import { CallToAction } from "./scenes/CallToAction";
+import { Features } from "./scenes/Features";
+import { Hook } from "./scenes/Hook";
+import { Reveal } from "./scenes/Reveal";
+import { FPS, HEIGHT, WIDTH } from "./theme";
+
+const LANGS: { lang: Lang; id: string }[] = [
+  { lang: "en", id: "Laterwise-TikTok-EN" },
+  { lang: "ja", id: "Laterwise-TikTok-JA" },
+  { lang: "zh", id: "Laterwise-TikTok-ZH" },
+];
+
+export const RemotionRoot: React.FC = () => (
+  <>
+    <Folder name="TikTok">
+      {LANGS.map(({ lang, id }) => (
+        <Composition
+          key={id}
+          id={id}
+          component={LaterwisePromo}
+          width={WIDTH}
+          height={HEIGHT}
+          fps={FPS}
+          durationInFrames={PROMO_DURATION}
+          defaultProps={{ lang, showSafeZones: false } satisfies PromoProps}
+        />
+      ))}
+    </Folder>
+    {/* Each scene on its own timeline, for editing in the Studio. */}
+    <Folder name="Scenes">
+      <Composition
+        id="Hook"
+        component={Hook}
+        width={WIDTH}
+        height={HEIGHT}
+        fps={FPS}
+        durationInFrames={SCENES.hook.duration}
+        defaultProps={{ lang: "en" as Lang }}
+      />
+      <Composition
+        id="Reveal"
+        component={Reveal}
+        width={WIDTH}
+        height={HEIGHT}
+        fps={FPS}
+        durationInFrames={SCENES.reveal.duration}
+        defaultProps={{ lang: "en" as Lang }}
+      />
+      <Composition
+        id="Features"
+        component={Features}
+        width={WIDTH}
+        height={HEIGHT}
+        fps={FPS}
+        durationInFrames={SCENES.features.duration}
+        defaultProps={{ lang: "en" as Lang }}
+      />
+      <Composition
+        id="CallToAction"
+        component={CallToAction}
+        width={WIDTH}
+        height={HEIGHT}
+        fps={FPS}
+        durationInFrames={SCENES.cta.duration}
+        defaultProps={{ lang: "en" as Lang }}
+      />
+    </Folder>
+  </>
+);

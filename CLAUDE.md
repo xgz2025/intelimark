@@ -16,6 +16,7 @@ App Group's `Inbox/` envelopes).
 - `App/Shared`, `App/iOS`, `App/macOS` — app targets (composition root is `AppModel`).
 - `Extensions/` — Share, Safari Web Extension, Widgets.
 - `Packages/NextmarkKit` — all shared code and tests (Swift Testing).
+- `promo-video/` — the 20-second TikTok promo in Remotion (Node, its own dependencies; see its README). Not part of the app build.
 
 ## Rules
 - Extensions link only `Model`, `Capture`, `CaptureUI`, `DesignSystem`. They never open the database or run AI; they write capture envelopes (`EnvelopeStore`) and exit.

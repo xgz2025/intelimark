@@ -1,0 +1,40 @@
+{
+  "name": "laterwise-promo-video",
+  "version": "1.0.0",
+  "description": "Laterwise 20-second TikTok promo (Remotion), in English, Japanese and Chinese",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "private": true,
+  "dependencies": {
+    "@remotion/cli": "4.0.544",
+    "@remotion/google-fonts": "4.0.544",
+    "@remotion/media": "4.0.544",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.544"
+  },
+  "devDependencies": {
+    "@remotion/eslint-config-flat": "4.0.544",
+    "@types/react": "19.3.0",
+    "@types/web": "0.0.166",
+    "eslint": "10.12.0",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion bundle",
+    "lint": "eslint src && tsc",
+    "assets": "scripts/prepare-assets.sh",
+    "render:en": "remotion render Laterwise-TikTok-EN out/Laterwise_TikTok_en.mp4 --codec=h264 --crf=18",
+    "render:ja": "remotion render Laterwise-TikTok-JA out/Laterwise_TikTok_ja.mp4 --codec=h264 --crf=18",
+    "render:zh": "remotion render Laterwise-TikTok-ZH out/Laterwise_TikTok_zh.mp4 --codec=h264 --crf=18",
+    "render": "npm run render:en && npm run render:ja && npm run render:zh",
+    "upgrade": "remotion upgrade"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}
