@@ -26,6 +26,34 @@ with its reading reminder instead of price comparison, its reveal shows the
 welcome screen instead of the Later list, and it has no URL (Chinese platforms
 limit posts that link out; the end says where to search on the App Store instead).
 
+## Feature cuts (12 s each)
+
+Three shorter videos, each making one promise, in the same three languages:
+1080 × 1920, 30 fps, 360 frames. Each opens on a full-screen hook (on screen from
+the first frame), shows the feature in the main video's phone-and-lens style, and
+ends on a question for the comments beside the app's name.
+
+| Compositions | Feature | Output |
+|---|---|---|
+| `Laterwise-Shots-EN/JA/ZH` | Screenshot Rescue: the camera roll races past a counter; every screenshot is read, sorted into receipts, tickets, recipes and quotes, and the rest cleared from Photos | `out/cuts/Laterwise_shots_<lang>.mp4` |
+| `Laterwise-Book-EN/JA/ZH` | Book pages: the scanner on a book, then one searchable PDF, titled by its page numbers, in the book's own group | `out/cuts/Laterwise_book_<lang>.mp4` |
+| `Laterwise-Group-EN/JA/ZH` | Grouping: the same product saved from several shops lands in one group, cheapest first | `out/cuts/Laterwise_group_<lang>.mp4` |
+
+The footage these cuts have, and don't have:
+
+- **Screenshot Rescue has no screen recording.** Only its intro sheet was captured,
+  in Chinese. So the Chinese cut shows that sheet, and all three show the reading and
+  sorting as an animation of real screenshots (the camera-roll tiles), labelled with
+  the app's own four kinds. Record the feature to replace it.
+- **Book pages has no Japanese recording.** The Japanese cut plays the English one
+  under Japanese captions.
+- **Grouping shows shops' pages and products in every language**, so the Chinese
+  grouping cut is for TikTok only, not Douyin or RedNote (`Docs/promo_posting_guide.md`).
+  The Chinese screenshot and book cuts show no shop's page or product, so they suit
+  Douyin and RedNote.
+
+The words are in `src/cuts/copy.ts`; the cuts in `src/cuts/`.
+
 ## Safe zones
 
 Everything that must be read stays inside 80–918 px across and 150–1536 px down:
@@ -68,7 +96,11 @@ npm run build      # bundle (the check that the project builds)
 ```
 
 ```bash
-npm run render     # all three MP4s into out/ (or render:en, render:ja, render:zh)
+npm run render     # the three 20-second MP4s into out/ (or render:en, render:ja, render:zh)
+```
+
+```bash
+npm run render:cuts   # the nine feature cuts into out/cuts/
 ```
 
 Remotion downloads its own headless Chrome on the first render. Where it can't
@@ -80,7 +112,7 @@ Remotion downloads its own headless Chrome on the first render. Where it can't
 `public/` holds trimmed, silent clips of the screen recordings and JPEGs of the
 screenshots, cut from the screenshots repository
 ([xgz2025/Laterwise_screenshots](https://github.com/xgz2025/Laterwise_screenshots))
-by `scripts/prepare-assets.sh` (needs ffmpeg). They're committed (about 7 MB), so
+by `scripts/prepare-assets.sh` (needs ffmpeg). They're committed (about 19 MB), so
 the project renders without that repository. To change a clip, edit its times in
 the script and run:
 
@@ -103,6 +135,9 @@ existing promo videos use in every language (`scripts/promo/badges` on the
   on the coral marker, `_` keeps a phrase together.
 - `src/components/`: the kinetic text, the CSS iPhone, the lens, the
   notification banner, backdrops and icons.
+- `src/cuts/`: the feature cuts (`ShotsCut`, `FootageCut` for book pages and
+  grouping), their words, and the pieces they share (the full-screen hook, the
+  camera roll, the ending).
 
 Remotion is free for individuals and companies of up to three people; larger
 teams need a [company licence](https://www.remotion.dev/docs/license).

@@ -12,6 +12,12 @@ import React from "react";
 import { Composition, Folder } from "remotion";
 import type { Lang } from "./copy";
 import {
+  CUT_DURATION,
+  FootageCut,
+  type FootageCutProps,
+} from "./cuts/FootageCut";
+import { ShotsCut, type ShotsCutProps } from "./cuts/ShotsCut";
+import {
   LaterwisePromo,
   PROMO_DURATION,
   SCENES,
@@ -42,6 +48,57 @@ export const RemotionRoot: React.FC = () => (
           fps={FPS}
           durationInFrames={PROMO_DURATION}
           defaultProps={{ lang, showSafeZones: false } satisfies PromoProps}
+        />
+      ))}
+    </Folder>
+    {/* The 12-second feature cuts: Screenshot Rescue, book pages, grouping. */}
+    <Folder name="Feature-cuts">
+      {LANGS.map(({ lang }) => (
+        <Composition
+          key={`shots-${lang}`}
+          id={`Laterwise-Shots-${lang.toUpperCase()}`}
+          component={ShotsCut}
+          width={WIDTH}
+          height={HEIGHT}
+          fps={FPS}
+          durationInFrames={CUT_DURATION}
+          defaultProps={{ lang, showSafeZones: false } satisfies ShotsCutProps}
+        />
+      ))}
+      {LANGS.map(({ lang }) => (
+        <Composition
+          key={`book-${lang}`}
+          id={`Laterwise-Book-${lang.toUpperCase()}`}
+          component={FootageCut}
+          width={WIDTH}
+          height={HEIGHT}
+          fps={FPS}
+          durationInFrames={CUT_DURATION}
+          defaultProps={
+            {
+              lang,
+              kind: "book",
+              showSafeZones: false,
+            } satisfies FootageCutProps
+          }
+        />
+      ))}
+      {LANGS.map(({ lang }) => (
+        <Composition
+          key={`group-${lang}`}
+          id={`Laterwise-Group-${lang.toUpperCase()}`}
+          component={FootageCut}
+          width={WIDTH}
+          height={HEIGHT}
+          fps={FPS}
+          durationInFrames={CUT_DURATION}
+          defaultProps={
+            {
+              lang,
+              kind: "group",
+              showSafeZones: false,
+            } satisfies FootageCutProps
+          }
         />
       ))}
     </Folder>

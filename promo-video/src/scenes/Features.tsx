@@ -50,10 +50,12 @@ const LENS_W = 760;
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-const FeatureBeat: React.FC<{ feature: Feature; lang: Lang }> = ({
-  feature,
-  lang,
-}) => {
+// One beat: also used by the feature cuts (src/cuts), with longer durations.
+export const FeatureBeat: React.FC<{
+  feature: Feature;
+  lang: Lang;
+  duration?: number;
+}> = ({ feature, lang, duration = BEAT }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   // Starts a few frames "early" so a beat is already arriving on its first frame.
@@ -62,22 +64,22 @@ const FeatureBeat: React.FC<{ feature: Feature; lang: Lang }> = ({
     fps,
     config: { damping: 17, stiffness: 150, mass: 0.8 },
   });
-  const exit = interpolate(frame, [BEAT - 9, BEAT], [0, 1], {
+  const exit = interpolate(frame, [duration - 9, duration], [0, 1], {
     ...clamp,
     easing: Easing.in(Easing.cubic),
   });
   const lensIn = spring({
-    frame: frame - 28,
+    frame: frame - Math.round(duration * 0.35),
     fps,
     config: { damping: 13, stiffness: 160, mass: 0.7 },
   });
   const bannerIn = spring({
-    frame: frame - 44,
+    frame: frame - Math.round(duration * 0.55),
     fps,
     config: { damping: 15, stiffness: 150, mass: 0.8 },
   });
   const stickerIn = spring({
-    frame: frame - 46,
+    frame: frame - Math.round(duration * 0.575),
     fps,
     config: { damping: 9, stiffness: 200, mass: 0.6 },
   });
@@ -122,7 +124,7 @@ const FeatureBeat: React.FC<{ feature: Feature; lang: Lang }> = ({
           style={{
             translate: `${interpolate(enter, [0, 1], [820, 0]) + exit * -1000}px 0px`,
             transform: `rotateY(${interpolate(enter, [0, 1], [-38, 0]) + exit * 30}deg)`,
-            scale: interpolate(frame, [0, BEAT], [0.97, 1.03]),
+            scale: interpolate(frame, [0, duration], [0.97, 1.03]),
             filter: `blur(${motionBlur}px)`,
           }}
         >

@@ -32,6 +32,7 @@
     "render:ja": "remotion render Laterwise-TikTok-JA out/Laterwise_TikTok_ja.mp4 --codec=h264 --crf=18",
     "render:zh": "remotion render Laterwise-TikTok-ZH out/Laterwise_TikTok_zh.mp4 --codec=h264 --crf=18",
     "render": "npm run render:en && npm run render:ja && npm run render:zh",
+    "render:cuts": "remotion render Laterwise-Shots-EN out/cuts/Laterwise_shots_en.mp4 --codec=h264 --crf=18 && remotion render Laterwise-Shots-JA out/cuts/Laterwise_shots_ja.mp4 --codec=h264 --crf=18 && remotion render Laterwise-Shots-ZH out/cuts/Laterwise_shots_zh.mp4 --codec=h264 --crf=18 && remotion render Laterwise-Book-EN out/cuts/Laterwise_book_en.mp4 --codec=h264 --crf=18 && remotion render Laterwise-Book-JA out/cuts/Laterwise_book_ja.mp4 --codec=h264 --crf=18 && remotion render Laterwise-Book-ZH out/cuts/Laterwise_book_zh.mp4 --codec=h264 --crf=18 && remotion render Laterwise-Group-EN out/cuts/Laterwise_group_en.mp4 --codec=h264 --crf=18 && remotion render Laterwise-Group-JA out/cuts/Laterwise_group_ja.mp4 --codec=h264 --crf=18 && remotion render Laterwise-Group-ZH out/cuts/Laterwise_group_zh.mp4 --codec=h264 --crf=18",
     "upgrade": "remotion upgrade"
   },
   "allowScripts": {
