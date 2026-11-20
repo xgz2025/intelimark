@@ -40,9 +40,11 @@ WORK = promo.WORK
 W, H = 1080, 1920
 RED = (238, 52, 52)
 EMOJI = os.environ.get("EMOJI_FONT", "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")
-# TikTok's own overlays: the tabs along the top, the buttons down the right, the
-# caption and sound along the bottom fifth. Words stay between them.
-TEXT_CX, TEXT_TOP, TEXT_W = W * 0.45, H * 0.12, W * 0.84
+# TikTok's own overlays: the tabs or search bar along the top, the buttons down the
+# right, the caption and sound along the bottom fifth. Words stay between them. And a
+# 9:16 film fills a taller iPhone screen (19.5:9) by its height, so up to 9% of each
+# side is cut off: the words keep clear of both edges (x from 0.095 to 0.795 of W).
+TEXT_CX, TEXT_TOP, TEXT_W = W * 0.445, H * 0.14, W * 0.70
 
 
 # Words -------------------------------------------------------------------------------
@@ -378,7 +380,8 @@ def camera_roll(film, start, end, stop_at, count_text):
 def ending(film, start, end, question, name_line):
     q = text_block(film.lang, question, 92)
     icon = kit.app_icon(140, shadow=False)
-    name = text_block(film.lang, name_line, 60)
+    # The icon and the name together keep within the words' width.
+    name = text_block(film.lang, name_line, 60, max_w=TEXT_W - icon.width - 10)
 
     def draw(canvas, t, d):
         # The screen steps back a little, so the question is the thing to read.
