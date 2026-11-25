@@ -67,7 +67,12 @@ struct SchemaOrgTests {
         #expect(structured.kind == .article)
         #expect(structured.fields.article?.author == "Ann")
         #expect(structured.fields.article?.publisher == "Times")
-        #expect(structured.fields.article?.publishedAt == ISO8601DateFormatter().date(from: "2026-10-01T00:00:00Z"))
+        // A date alone is that day where the user is (local midnight), as
+        // `aDateWithoutATimeIsThatDayWhereTheUserIs` checks: not UTC's midnight, which
+        // would only match on a machine set to UTC.
+        let published = try #require(structured.fields.article?.publishedAt)
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour], from: published)
+        #expect(parts.year == 2026 && parts.month == 10 && parts.day == 1 && parts.hour == 0)
     }
 
     @Test func productBeatsArticleOnTheSamePage() {
