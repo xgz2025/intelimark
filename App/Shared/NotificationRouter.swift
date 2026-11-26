@@ -26,31 +26,44 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Send
         self.handle = handle
     }
 
+    // The completion-handler forms, not the `async` ones: an `async` delegate method runs
+    // on a background thread and its answer reaches UIKit from there, which ends the app
+    // ("Call must be made on main thread") the moment a notification is tapped. Each
+    // answer here is given on the main thread, once the tap has been carried out.
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
+    ) {
+        Task { @MainActor in completionHandler([.banner, .list, .sound]) }
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let content = response.notification.request.content
-        guard let moment = MomentResponse(
-            actionIdentifier: response.actionIdentifier,
-            userInfo: content.userInfo,
-            title: content.title,
-            body: content.body
-        ) else { return }
-        #if os(iOS)
-        // The window the tap opened: UIKit's, so read on the main thread. This method runs
-        // off it, and reading `targetScene` there ends the app ("Call must be made on main
-        // thread"). The response isn't marked Sendable, but nothing changes it once handed
-        // over, and only this one read happens on the main thread.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+    ) {
+        // The response isn't marked Sendable, but nothing changes it once handed over,
+        // and it's read only on the main thread from here on.
         nonisolated(unsafe) let tapped = response
-        let scene = await MainActor.run { tapped.targetScene?.session.persistentIdentifier }
-        #else
-        let scene: String? = nil
-        #endif
-        await handle(moment, scene)
+        let handle = self.handle
+        Task { @MainActor in
+            defer { completionHandler() }
+            let content = tapped.notification.request.content
+            guard let moment = MomentResponse(
+                actionIdentifier: tapped.actionIdentifier,
+                userInfo: content.userInfo,
+                title: content.title,
+                body: content.body
+            ) else { return }
+            #if os(iOS)
+            // The window the tap opened: UIKit's, read here on the main thread.
+            let scene = tapped.targetScene?.session.persistentIdentifier
+            #else
+            let scene: String? = nil
+            #endif
+            await handle(moment, scene)
+        }
     }
 }
