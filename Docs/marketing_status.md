@@ -7,9 +7,8 @@ pull requests.
 
 ## Repositories and state
 - **App:** `xgz2025/intelimark`. v1.0.2 (build 11) is on `main` and released.
-  - `claude/promo-videos` (where this file is) has commits not on `main`: promo video
-    scripts (`scripts/promo/`), TikTok/Douyin cuts, `Docs/promo_posting_guide.md` and this
-    file. Decide whether to merge it.
+  - `claude/promo-videos` holds the promo video scripts (`scripts/promo/`), TikTok/Douyin
+    cuts, `Docs/promo_posting_guide.md` and this file; a pull request merges it into `main`.
 - **Website:** `xgz2025/veloworkspaces-website`, branch `claude/vibrant-goodall-480fxl`.
   - Commit `ce70628` removes the ended PROMO80 launch offer from `laterwise/index.html`,
     `assets/style.css` and `laterwise/support/index.html`. It's pushed, with no PR yet.
@@ -32,7 +31,7 @@ pull requests.
   Marketing copy must label these as Pro.
 - **Privacy:** no server and no account; data stays on the device and in the user's iCloud.
 
-## App Store custom product pages (all waiting for review, except Read later and Trips: live)
+## App Store custom product pages (all four approved and live, Dec 3)
 | Page | First screenshots | Organic keywords |
 |---|---|---|
 | Read later | save an article → highlights → Weekly Review | manager, save, highlight, pdf, paper |
@@ -62,12 +61,18 @@ promotion. So the ads, through unattributed and later-search downloads, likely d
 the 11, not TikTok.
 
 **Plan** (the upload set, `Laterwise_AppleAds_US_bulk.zip`, was sent to me separately):
-- 3 campaigns:
+- 4 campaigns, because Apple Ads budgets are per campaign; each daily budget sits above its
+  highest bid:
   - US Reading, ¥25/day: Read later, Bookmarks, Highlighter (test), Competitors → Read later page.
-  - US Shopping & Trips, ¥15/day: Price comparison → A, Price tracker → B, Trips (test) → Trips.
-  - US Discovery, ¥5/day: Search Match, on the default page.
-- Exact match throughout, plus broad negatives.
-- Turn the ads on when the pages are approved. Review each ad group after 3 weeks: a tap rate
+  - US Price, ¥15/day: Price comparison → A, Price tracker → B.
+  - US Trips, ¥8/day: Trips (test) → Trips page. Kept apart so the price groups can't spend
+    its budget, and so its results read on their own.
+  - US Discovery, ¥8/day: the old `laterwise_brand` campaign renamed. Its Keywords and Prices
+    groups stay paused; only Search Match (¥5, default page) runs, with its 60 old exact
+    negatives plus 29 more: the new keywords, so it leaves them to their groups.
+- Exact match throughout, plus broad campaign negatives ("insta" only on Discovery, so it can
+  never block "instapaper"). "laterwise" stays negative: no brand bidding for now.
+- Turn the ads on now that the pages are approved. Review each ad group after 3 weeks: a tap rate
   under 2% means the ad doesn't match; conversion under 15% means the page loses people.
 - **Highlight page:** not now. Real "web highlighter" search volume is tiny. Build one only if
   the Highlighter ad group has a good tap rate but clearly worse conversion than Read later.
@@ -91,6 +96,6 @@ the 11, not TikTok.
    - Compare view UI polish.
    - Japanese price chart date labels are truncated (「11月9…」); use short dates (11/9).
    - Re-check what else the PRD (`Docs/prd.md`) and product strategy list for the next release.
-2. **Apple Ads:** set up the bulk plan once the pages are approved, then read the results with
+2. **Apple Ads:** set up the bulk plan (pages approved Dec 3), then read the results with
    me after 3 weeks.
 3. **Website:** decide on the PROMO80 PR and the FAQ wording.
