@@ -33,4 +33,5 @@ test.log
 # App Store assets made by scripts/app_store
 scripts/app_store/out/
 scripts/promo/out/
+scripts/guides/out/
 __pycache__/
