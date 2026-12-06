@@ -84,6 +84,19 @@ public enum ShareItemLoader {
                 break
             }
         }
+        // A link from a shopping app with the words it shares beside it (Sephora's "Check out
+        // this product at Sephora.com - … - Berry", Amazon's), given as the item's words when
+        // its text attachment gave none: they name the variant chosen, which the link,
+        // the same for every one, doesn't. Not Safari's: its page script says more.
+        if content.url != nil, content.page == nil, content.text?.isEmpty ?? true {
+            for case let item as NSExtensionItem in inputItems {
+                guard let text = item.attributedContentText?.string.trimmingCharacters(in: .whitespacesAndNewlines),
+                      !text.isEmpty, text != content.url?.absoluteString, SharedText.firstLink(in: text)?.absoluteString != text
+                else { continue }
+                content.appendText(String(text.prefix(maxInlineTextCharacters)))
+                break
+            }
+        }
         // Still no link, with a title or words from elsewhere: the item's own words, when
         // they're a link alone (Safari may give the page's link only there).
         if content.url == nil {
@@ -207,8 +220,32 @@ public enum ShareItemLoader {
         _ = provider.loadObject(ofClass: URL.self) { url, _ in completion(url) }
     }
 
+    /// The provider's text: as a string where it reads as one, else its plain-text item
+    /// as the app gave it (a string, attributed text, UTF-8 data or a link).
     static func loadText(from provider: NSItemProvider, completion: @escaping @Sendable (String?) -> Void) {
-        _ = provider.loadObject(ofClass: String.self) { text, _ in completion(text) }
+        guard provider.canLoadObject(ofClass: NSString.self) else {
+            loadPlainTextItem(from: provider, completion: completion)
+            return
+        }
+        _ = provider.loadObject(ofClass: String.self) { text, _ in
+            if let text, !text.isEmpty {
+                completion(text)
+            } else {
+                loadPlainTextItem(from: provider, completion: completion)
+            }
+        }
+    }
+
+    static func loadPlainTextItem(from provider: NSItemProvider, completion: @escaping @Sendable (String?) -> Void) {
+        provider.loadItem(forTypeIdentifier: UTType.plainText.identifier, options: nil) { item, _ in
+            switch item {
+            case let text as String: completion(text)
+            case let text as NSAttributedString: completion(text.string)
+            case let data as Data: completion(String(data: data, encoding: .utf8))
+            case let url as URL: completion(url.absoluteString)
+            default: completion(nil)
+            }
+        }
     }
 
     /// The type a provider's file comes in: not a link, nor Safari's page-script results.

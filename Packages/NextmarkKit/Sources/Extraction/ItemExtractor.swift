@@ -58,7 +58,7 @@ public enum ExtractionError: Error, Equatable {
 public struct ItemExtractor: Sendable {
     static let maxPlainTextCharacters = 20_000
 
-    private let fetcher: any PageFetcher
+    let fetcher: any PageFetcher
     private let imageAnalyzer: (any ImageAnalyzing)?
     private let placeNamer: (any PlaceNaming)?
 
@@ -99,6 +99,8 @@ public struct ItemExtractor: Sendable {
             if let pdf { fromFile = try await extractFile(pdf, reference: input.capturedAt ?? Date()) }
             if let fromFile, fromFile.structured?.kind == .travel { return fromFile }
             var fromLink = Self.inShopCurrency(Self.addingSharedPrice(try await extractLink(input), input: input), url: input.url)
+            // A Shopify shop's variant, picked on its page: its own price and picture.
+            fromLink = await withShopifyVariant(fromLink, url: input.url)
             // The PDF is here already: no sign-in needed for it.
             if pdf != nil { fromLink.pdfNeedsSignIn = false }
             if let fromFile, fromLink.title == nil, fromLink.contentText == nil, fromLink.structured == nil { return fromFile }

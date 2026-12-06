@@ -34,7 +34,7 @@ public struct PriceChecker: Sendable {
     public func check(_ itemID: String, now: Date = Date()) async -> Outcome {
         guard let item = try? await repository.item(id: itemID),
               let url = item.canonicalURL.flatMap({ URL(string: $0) }), url.scheme == "https" || url.scheme == "http",
-              let read = await price(at: url, forItem: itemID, now: now)
+              let read = await price(at: url, forItem: itemID, currency: item.typedFields?.product?.currency, now: now)
         else {
             try? await repository.markPriceChecked(forItem: itemID, now: now)
             return .unavailable
@@ -58,7 +58,13 @@ public struct PriceChecker: Sendable {
 
     /// The page's price: from the page as fetched when it states one (its tags or
     /// schema.org data), else as a browser shows it (Amazon, Target, Shein…).
-    func price(at url: URL, forItem itemID: String? = nil, now: Date = Date()) async -> ShownPrice? {
+    func price(at url: URL, forItem itemID: String? = nil, currency: String? = nil, now: Date = Date()) async -> ShownPrice? {
+        // A Shopify shop's variant: its price in the product's own data, which the page
+        // shows only once its scripts run (`ShopifyProduct`), in the currency it had.
+        if ShopifyProduct.dataURL(for: url) != nil,
+           let price = await ItemExtractor(fetcher: fetcher, imageAnalyzer: nil, placeNamer: nil).shopifyVariant(at: url)?.price {
+            return ShownPrice(price: price, currency: currency, origin: .page)
+        }
         if let resource = try? await fetcher.fetch(url), (200..<300).contains(resource.statusCode), let html = resource.text,
            let product = ItemExtractor.extraction(fromHTML: html, baseURL: resource.finalURL).typedFields?.product,
            let price = product.price {

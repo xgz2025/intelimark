@@ -40,7 +40,13 @@ enum WebPagePriceReader {
             DebugTiming.log("render waited", url, since: asked)
             let started = ContinuousClock.now
             let page = await render(url)
-            let outcome = page == nil ? "nothing" : page?.price != nil ? "price" : page?.signInRequired == true ? "sign-in" : "no price"
+            var outcome = page == nil ? "nothing" : page?.price != nil ? "price" : page?.signInRequired == true ? "sign-in" : "no price"
+            // Which price, and on which page (its path, which names Amazon's ASIN), to see a
+            // variant's wrong price.
+            if let price = page?.price {
+                outcome += " \(price.price) \(price.currency ?? "?") (\(price.origin == .page ? "shop's element" : "picked out"))"
+            }
+            if let path = page?.finalURL?.path() { outcome += " at \(path.prefix(80))" }
             DebugTiming.log("render", url, since: started, outcome)
             return page
         }
@@ -82,6 +88,7 @@ enum WebPagePriceReader {
         // the same twice, since pages show placeholders while they load.
         try? await Task.sleep(for: .seconds(2))
         var followed = false
+        var selected = false
         var loads = 1
         var continued = 0
         var askedToSignIn = false
@@ -127,6 +134,14 @@ enum WebPagePriceReader {
             if !followed, let product = ProductPage.productLink(behind: view.url) {
                 followed = true
                 view.load(URLRequest(url: product, timeoutInterval: 15))
+                try? await Task.sleep(for: .seconds(2))
+                continue
+            }
+            // An Amazon variant's page (a short link from its app leads there): with the
+            // variant selected, whose price it then shows, not the range of all of them.
+            if !selected, let variant = ShopLink.amazonVariantSelected(view.url) {
+                selected = true
+                view.load(URLRequest(url: variant, timeoutInterval: 15))
                 try? await Task.sleep(for: .seconds(2))
                 continue
             }
@@ -176,10 +191,12 @@ enum WebPagePriceReader {
         let fullPrice = askedToSignIn ? nil : await ShopBrowser.fullPrice(in: view, above: price?.price)
         // JD shows its prices only to signed-in people; Pinduoduo and Taobao send others
         // to their sign-in, or (Pinduoduo) show only their name and logo, with an
-        // ordinary title. A Chinese marketplace's page with no price wants a sign-in.
+        // ordinary title. A Chinese marketplace's page with no price wants a sign-in. A shop's
+        // bot protection turning the page away ("Access Denied", Sephora's) isn't a sign-in.
         let page = view.url ?? url
         let signInRequired = price == nil && linkPrice == nil && (
-            askedToSignIn || PageText.isGate(title: view.title) || PageText.isSignInPage(view.url) || ProductPage.isJD(page)
+            askedToSignIn || PageText.isGate(title: view.title) && !PageText.isBlockPage(title: view.title)
+                || PageText.isSignInPage(view.url) || ProductPage.isJD(page)
                 || (ShopLink.isChineseMarketplace(page) && !ShopLink.opensOnlyInApp(page))
         )
         guard price != nil || text != nil || description != nil || linkPrice != nil || name != nil || signInRequired else { return nil }

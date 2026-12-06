@@ -106,7 +106,16 @@ function laterwisePrice() {
   function priced(element) {
     if (!element) return null;
     var text = clean(element.getAttribute("content") || element.textContent);
-    return text.length <= 40 && /\d/.test(text) && money.test(text) && !masked.test(text) ? text : null;
+    return text.length <= 40 && /\d/.test(text) && money.test(text) && !masked.test(text) && !isRange(text) ? text : null;
+  }
+  // A price range ("$24.00 - $36.00", a product's variants' together) isn't one price.
+  function isRange(text) {
+    var found = text.match(/(?:US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d(?:[\d.,]*\d)?|\d(?:[\d.,]*\d)?\s?(?:€|元|円)/g);
+    if (!found) return false;
+    for (var r = 1; r < found.length; r++) {
+      if (found[r].replace(/\s/g, "") !== found[0].replace(/\s/g, "")) return true;
+    }
+    return false;
   }
   function currency() {
     var tag = document.querySelector("meta[property='product:price:currency'], meta[property='og:price:currency'], [itemprop='priceCurrency']");

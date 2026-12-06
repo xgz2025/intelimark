@@ -88,6 +88,20 @@ public enum ShopLink {
         return url.path().firstMatch(of: #/(?:/dp/|/gp/product/|/gp/aw/d/)([A-Z0-9]{10})(?![A-Z0-9])/#).map { String($0.output.1) }
     }
 
+    /// An Amazon product's page with its own variant selected (`psc=1`): without it, the
+    /// page of one of a product's variants may show the price range of all of them
+    /// ("$24.00 – $36.00"), or the main variant's price. Nil for a page that has it
+    /// already, or isn't an Amazon product's.
+    public static func amazonVariantSelected(_ url: URL?) -> URL? {
+        guard let url, amazonASIN(url) != nil, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        var items = parts.queryItems ?? []
+        guard !items.contains(where: { $0.name == "psc" && $0.value == "1" }) else { return nil }
+        items.removeAll { $0.name == "psc" || $0.name == "th" }
+        items += [URLQueryItem(name: "th", value: "1"), URLQueryItem(name: "psc", value: "1")]
+        parts.queryItems = items
+        return parts.url
+    }
+
     /// The canonical link names another variant of the product than the page's own, so
     /// the page's address, the one chosen, is the one to keep. Amazon names its main
     /// variant (Berry) as the page of every variant (Acai Mango).

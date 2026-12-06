@@ -125,6 +125,66 @@ struct ShopVariantTests {
         #expect(plain?.imageURL == "https://soldejaneiro.com/cdn/shop/files/mist.jpg")
     }
 
+    // MARK: Shopify's product data
+
+    /// What `/products/lip-sleeping-mask.js` says: every variant, in cents.
+    static let shopifyData = """
+        {"id": 8123, "title": "Lip Sleeping Mask", "handle": "lip-sleeping-mask", "vendor": "LANEIGE",
+         "featured_image": "//us.laneige.com/cdn/shop/files/berry.jpg?v=1",
+         "variants": [
+           {"id": 50569510125620, "title": "Berry", "name": "Lip Sleeping Mask - Berry", "price": 2400, "available": true,
+            "featured_image": {"src": "https://us.laneige.com/cdn/shop/files/berry.jpg?v=1"}},
+           {"id": 47711788924980, "title": "Gummy Bear", "name": "Lip Sleeping Mask - Gummy Bear", "price": 2600, "available": false,
+            "featured_image": {"src": "//us.laneige.com/cdn/shop/files/gummy.jpg?v=2"}}
+         ]}
+        """
+
+    @Test func aShopifyLinksDataAddressIsItsProducts() {
+        let link = URL(string: "https://us.laneige.com/products/lip-sleeping-mask?_su_rec=abc&_su_rec_id=x-1&variant=47711788924980")
+        #expect(ShopifyProduct.dataURL(for: link)?.absoluteString == "https://us.laneige.com/products/lip-sleeping-mask.js")
+        let underCollection = URL(string: "https://soldejaneiro.com/collections/mists/products/cheirosa-62-hair-body-fragrance-mist?variant=1")
+        #expect(ShopifyProduct.dataURL(for: underCollection)?.absoluteString == "https://soldejaneiro.com/products/cheirosa-62-hair-body-fragrance-mist.js")
+        // No variant named, or not a product's page.
+        #expect(ShopifyProduct.dataURL(for: URL(string: "https://us.laneige.com/products/lip-sleeping-mask")) == nil)
+        #expect(ShopifyProduct.dataURL(for: URL(string: "https://us.laneige.com/collections/lips?variant=1")) == nil)
+    }
+
+    @Test func aShopifyVariantIsReadFromItsData() throws {
+        let link = URL(string: "https://us.laneige.com/products/lip-sleeping-mask?variant=47711788924980")
+        let variant = try #require(ShopifyProduct.variant(named: link, inData: Data(Self.shopifyData.utf8)))
+        #expect(variant.name == "Lip Sleeping Mask - Gummy Bear")
+        #expect(variant.price == 26)
+        #expect(variant.imageURL == "https://us.laneige.com/cdn/shop/files/gummy.jpg?v=2")
+        #expect(variant.isAvailable == false)
+        #expect(ShopifyProduct.variant(named: URL(string: "https://us.laneige.com/products/lip-sleeping-mask?variant=1"), inData: Data(Self.shopifyData.utf8)) == nil)
+    }
+
+    /// Saved from Safari after picking Gummy Bear on the page: what Safari read is still the
+    /// default shade's (Berry's), as the page was first opened. The shade's own data wins.
+    @Test func aShadePickedOnAShopifyPageIsSavedAsItself() async throws {
+        let link = try #require(URL(string: "https://us.laneige.com/products/lip-sleeping-mask?_su_rec=abc&variant=47711788924980"))
+        let fetcher = FakeFetcher { url in
+            let body = url.path().hasSuffix(".js") ? Self.shopifyData : "<html></html>"
+            let type = url.path().hasSuffix(".js") ? "application/javascript" : "text/html"
+            return FetchedResource(data: Data(body.utf8), mimeType: type, textEncodingName: "utf-8", finalURL: url, statusCode: 200)
+        }
+        let page = PageContext(
+            canonicalURL: URL(string: "https://us.laneige.com/products/lip-sleeping-mask"),
+            excerpt: "Lip Sleeping Mask. A leave-on lip mask.",
+            jsonLD: [#"{"@type": "Product", "name": "Lip Sleeping Mask", "image": "https://us.laneige.com/cdn/shop/files/berry.jpg", "offers": {"@type": "Offer", "price": "24.00", "priceCurrency": "USD"}}"#],
+            meta: ["og:image": "http://us.laneige.com/cdn/shop/files/berry.jpg?v=1"]
+        )
+        let extraction = try await ItemExtractor(fetcher: fetcher, imageAnalyzer: nil, placeNamer: nil)
+            .extract(ExtractionInput(kind: .link, url: link, pageContext: page))
+        let product = try #require(extraction.structured?.fields.product)
+        #expect(product.price == 26)
+        #expect(product.currency == "USD")
+        #expect(product.name == "Lip Sleeping Mask - Gummy Bear")
+        #expect(product.imageURL == "https://us.laneige.com/cdn/shop/files/gummy.jpg?v=2")
+        #expect(extraction.heroImageURL?.absoluteString == "https://us.laneige.com/cdn/shop/files/gummy.jpg?v=2")
+        #expect(fetcher.requests.map { $0.path() } == ["/products/lip-sleeping-mask.js"])
+    }
+
     // MARK: Sephora's app
 
     /// Sephora's page: every shade in its own data, with its `skuId`, price and picture.

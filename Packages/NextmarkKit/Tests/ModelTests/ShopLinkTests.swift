@@ -56,6 +56,15 @@ struct ShopLinkTests {
                                       resolved: URL(string: "https://www.sephora.com/product/lip-sleeping-mask-P420652?skuId=2")))
     }
 
+    @Test func anAmazonVariantsPageIsOpenedWithItSelected() {
+        let page = URL(string: "https://www.amazon.com/dp/B0D1ACAIMG?ref_=cm_sw_r_apan&th=1")
+        #expect(ShopLink.amazonVariantSelected(page)?.absoluteString == "https://www.amazon.com/dp/B0D1ACAIMG?ref_=cm_sw_r_apan&th=1&psc=1")
+        // Selected already, or not an Amazon product's page: nothing to do.
+        #expect(ShopLink.amazonVariantSelected(URL(string: "https://www.amazon.com/dp/B0D1ACAIMG?psc=1")) == nil)
+        #expect(ShopLink.amazonVariantSelected(URL(string: "https://a.co/d/01KOImPU")) == nil)
+        #expect(ShopLink.amazonVariantSelected(URL(string: "https://www.amazon.com/s?k=lip+mask")) == nil)
+    }
+
     @Test func picturesAreLoadedOverHTTPS() {
         #expect(PageText.secureImage("http://us.laneige.com/cdn/shop/files/a.jpg") == "https://us.laneige.com/cdn/shop/files/a.jpg")
         #expect(PageText.secureImage("//img.ltwebstatic.com/a.jpg") == "https://img.ltwebstatic.com/a.jpg")

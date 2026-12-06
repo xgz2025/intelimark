@@ -37,5 +37,42 @@ struct ShareItemLoaderTests {
         #expect(note.url == nil)
         #expect(note.text == "Read the second chapter later")
     }
+
+    /// Sephora's app: its link as an attachment, and the product's name, with the shade
+    /// chosen, as the item's words. The words are kept: the link is the same for every shade.
+    @Test func aShoppingAppsWordsBesideItsLinkAreKept() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let link = try #require(URL(string: "https://www.sephora.com/product/lip-sleeping-mask-P420652"))
+        let words = "Check out this product at Sephora.com - LANEIGE Lip Sleeping Mask – Intense Hydration Lip Treatment with Vitamin C - Berry"
+        let item = NSExtensionItem()
+        item.attributedContentText = NSAttributedString(string: words)
+        item.attachments = [NSItemProvider(item: link as NSURL, typeIdentifier: "public.url")]
+        let content = await ShareItemLoader.load(inputItems: [item], payloadDirectory: directory)
+        #expect(content.url == link)
+        #expect(content.text == words)
+
+        // Words that are only the link add nothing.
+        let bare = NSExtensionItem()
+        bare.attributedContentText = NSAttributedString(string: link.absoluteString)
+        bare.attachments = [NSItemProvider(item: link as NSURL, typeIdentifier: "public.url")]
+        let linkOnly = await ShareItemLoader.load(inputItems: [bare], payloadDirectory: directory)
+        #expect(linkOnly.url == link)
+        #expect(linkOnly.text == nil)
+    }
+
+    /// Text given as a plain-text item that isn't read as a string object: still read.
+    @Test func plainTextGivenAsDataIsRead() async throws {
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(forTypeIdentifier: "public.utf8-plain-text", visibility: .all) { completion in
+            completion(Data("LANEIGE Lip Sleeping Mask - Berry".utf8), nil)
+            return nil
+        }
+        let text = await withCheckedContinuation { continuation in
+            ShareItemLoader.loadText(from: provider) { continuation.resume(returning: $0) }
+        }
+        #expect(text == "LANEIGE Lip Sleeping Mask - Berry")
+    }
 }
 #endif
