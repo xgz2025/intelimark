@@ -63,8 +63,8 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | E1 | Amazon: a variant chosen in the app keeps its own price | §5.6 | S | Built |
 | E2 | Sephora app: each shade or size shared is its own product | §5.7 | M | Built |
 | E3 | Shopify shops (LANEIGE US, Sol de Janeiro): pictures, and the chosen variant's price | §5.8 | S–M | Built |
-| E4 | A product's variant (style, size, shade) read and shown | §5.10 | S–M | In progress |
-| E5 | Other shops' variant links (Target, eBay, Zara, Ulta, Wayfair…) and stale Safari pages | §5.10 | S | In progress |
+| E4 | A product's variant (style, size, shade) read and shown | §5.10 | S–M | Built |
+| E5 | Other shops' variant links (Target, eBay, Zara, Ulta, Wayfair…) and stale Safari pages | §5.10 | S | Built |
 | E6 | Back-in-stock alerts (Pro, with the price watch) | §5.11 | S | Not started |
 | E7 | Watching widget for the Home and Lock Screen (Pro, with the price watch) | §5.12 | S–M | Not started |
 | **F** | **Release** | | | |
