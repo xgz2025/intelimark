@@ -563,8 +563,8 @@ public struct GroupRepository: Sendable {
             // An automatic group takes its Brief's name, but a comparison keeps its
             // product's: the Brief named "LANEIGE Lip Sleeping Mask" from three shops
             // "Mask". A name the person typed (`userTitle`) is shown over either.
-            if group.aiTitle == nil
-                || (group.kind == .smart && !ProductMatching.isComparison(Self.briefMembers(of: id, db: db))) {
+            let isComparison = try ProductMatching.isComparison(Self.briefMembers(of: id, db: db))
+            if group.aiTitle == nil || (group.kind == .smart && !isComparison) {
                 group.aiTitle = brief.title
             }
             try group.update(db)
