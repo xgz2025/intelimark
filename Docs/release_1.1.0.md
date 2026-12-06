@@ -7,11 +7,65 @@
 2. **Book scans.** The scanned text should be accurate, searchable in every language, and
    exportable as a real, readable text PDF.
 
-The rest comes from the 1.0 handoff's next jobs: an in-app review prompt at good
-moments, a Redeem Code button, the redesigned Screenshots search, Compare polish, and
-the Japanese price chart's truncated dates.
+The rest comes from the 1.0 handoff's next jobs and from use:
+- an in-app review prompt at good moments
+- a Redeem Code button
+- the redesigned Screenshots search
+- Compare polish
+- the Japanese price chart's truncated dates
+- three shopping fixes (§5.6–5.8): Amazon variants' prices, Sephora app variants, and
+  Shopify shops' pictures
 
-Status: **proposed**. The decisions still open are listed in §8.
+Status: **scope agreed** (Dec 6). The decisions are recorded in §8, and the progress of every
+job is tracked in §0.
+
+## 0. Jobs and progress
+
+One row per job. Status is one of:
+- **Not started**
+- **In progress**
+- **Built**: on the branch, with CI green; checks by eye still to do
+- **Done**: built and checked
+
+The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
+
+| ID | Job | Section | Size | Status |
+|---|---|---|---|---|
+| **A** | **PDF articles** | | | |
+| A1 | Read Subject, Keywords and XMP (`PDFXMP`); placeholder titles and authors | §2.1–2.2 | M | Not started |
+| A2 | Subject rules: a citation gives venue and DOI, prose gives the brief | §2.2 | S | Not started |
+| A3 | First-page fallbacks: title, abstract, keywords, DOI and arXiv ID | §2.3 | M | Not started |
+| A4 | Landing-page rules for about 20 paper platforms | §2.4 | M | Not started |
+| A5 | DOI lookup on Crossref, said in the privacy notes | §2.4 | S | Not started |
+| A6 | Keywords as chips on the item; authors, keywords and abstract in semantic search | §2.5 | S | Not started |
+| **B** | **Search** | | | |
+| B1 | Search facets: authors, venue, DOI, publisher, PDF and AI keywords, abstract | §4 | S | Not started |
+| B2 | Chinese and Japanese words found mid-sentence (segmented index); migration `v8-search` and backfill | §4 | M | Not started |
+| **C** | **Book scans** | | | |
+| C1 | Keep the reading with the scan; the item's text from it, every page (fixes B1 and B2 of §3.1) | §3.1 | M | Not started |
+| C2 | Keep the reading order: two columns, spreads (B3) | §3.1 | S | Not started |
+| C3 | Place each line under its words in the PDF (B4) | §3.1 | S | Not started |
+| C4 | `PageTextLayout`: paragraphs, hyphens, Chinese and Japanese lines, running heads (B5, B6) | §3.1 | M | Not started |
+| C5 | Roman page numbers, the language list, the scanning tip (B7, B8) | §3.1 | XS | Not started |
+| C6 | OCR regression set and character error rate in CI | §3.1 | M | Not started |
+| C7 | Export Text as PDF (Free), Copy Text, Export as Markdown | §3.2 | M | Not started |
+| **D** | **From the handoff** | | | |
+| D1 | Review prompt at more good moments | §5.1 | S | Not started |
+| D2 | Redeem Code in the paywall and Settings | §5.2 | S | Not started |
+| D3 | Screenshots search, Photos-style | §5.3 | M | Built |
+| D4 | Compare polish: the six handoff items and the three related fixes | §5.4 | M | Built |
+| D5 | Price chart dates as short dates | §5.5 | XS | Not started |
+| **E** | **Shopping fixes** | | | |
+| E1 | Amazon: a variant chosen in the app keeps its own price | §5.6 | S | Not started |
+| E2 | Sephora app: each shade or size shared is its own product | §5.7 | M | Not started |
+| E3 | Shopify shops (LANEIGE US, Sol de Janeiro): pictures, and the chosen variant's price | §5.8 | S–M | Not started |
+| **F** | **Release** | | | |
+| F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
+| F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
+| F3 | Translations of new strings (ja, zh-Hans, zh-Hant, de, fr, es), checked by a native speaker | — | S | In progress |
+| F4 | QA: paper platforms list, OCR set, migration, shopping fixes, the checks by eye for D3 and D4 | §6 | M | Not started |
+| F5 | App Store: What's New, screenshots if the Compare or Screenshots screens appear in them | §7 | S | Not started |
+| F6 | Submit 1.1.0 | §7 | — | Not started |
 
 ## 1. Scope at a glance
 
@@ -21,18 +75,22 @@ Status: **proposed**. The decisions still open are listed in §8.
 | 2 | Paper platforms: more PDF links mapped to their article pages, DOI lookup | Enhancement | Free | M |
 | 3 | Search: authors, keywords, venue and DOI searchable; Chinese and Japanese words found mid-sentence | Bug fix + enhancement | Free | M |
 | 4 | Book scan text accuracy (reading order, all pages kept, hyphens, line placement) | Bug fixes | Free | M |
-| 5 | Book scan: export the text as a reading PDF | Enhancement | See §8 | M |
+| 5 | Book scan: export the text as a reading PDF | Enhancement | Free | M |
 | 6 | Screenshots search redesign (Photos-style) | Enhancement | Free | M |
 | 7 | Review prompt at more good moments | Enhancement | — | S |
 | 8 | Redeem Code (paywall and Settings) | Enhancement | — | S |
 | 9 | Compare view polish | Polish | Pro (as today) | S–M |
 | 10 | Price chart dates as short dates (Japanese "11/9", not 「11月9…」) | Bug fix | Pro (as today) | XS |
+| 11 | Amazon: a variant chosen in the app keeps its own price | Bug fix | Free | S |
+| 12 | Sephora app: each variant shared is its own product | Bug fix | Free | M |
+| 13 | Shopify shops: pictures, and the chosen variant's price | Bug fix | Free | S–M |
 
 S is up to 2 days, M is 3–5 days, XS is under half a day.
 
 **Not in 1.1.0.** The PRD and the strategy doc call the AI-sessions "Work" release (S2–S7,
-the Friday Recap R1, R3) "1.1". This plan moves it to **1.2**, so 1.1.0 can ship in January
-with the fixes above. See §8.
+the Friday Recap R1, R3) "1.1". It moves to **1.2**, so 1.1.0 can ship in January with the
+fixes above. The PRD, the strategy doc and the sessions spec now say 1.2, and the Work
+release's follow-ups say 1.3.
 
 ## 2. PDF articles
 
@@ -397,6 +455,111 @@ truncated. Use short numeric dates with fewer marks:
 
 This gives "11/9" in Japanese, Chinese and US English, and "9/11" where the day comes first.
 
+### 5.6 Amazon: a variant chosen in the app keeps its own price
+
+**Seen.** The person chooses a variant in the Amazon app and shares it:
+- The default product is https://a.co/d/0digls15, Style: Berry.
+- The chosen variant is https://a.co/d/0by9psUg, Style: Acai Mango + Lip Topper Duo.
+
+Laterwise shows the chosen variant's picture, but Berry's price.
+
+**Why (from the code; to confirm on a device).**
+- The app shares only a short link. Laterwise follows it to the chosen variant's page
+  (`/dp/<its ASIN>`), whose picture is right.
+- Amazon's page names its main variant as the canonical link of every variant. When a short
+  link is resolved, `ItemRepository.applyExtraction` replaces the item's link with that
+  canonical link, which is Berry's.
+- The rule that keeps the chosen ASIN (`ItemRecord.canonicalLink`) is used for Safari saves,
+  but not here. From then on, price checks read Berry's page.
+- A second possible cause, if the first price is already wrong: the price is read from the
+  page's list of styles, whose first entry is Berry's, rather than from the chosen variant's
+  price.
+
+**Fix.**
+- Carry the address the short link ended at in `Extraction`.
+- When Amazon's canonical link names another ASIN, keep the one reached
+  (`canonicalLink`).
+- Read the price from the chosen variant's price block, not from the first price on the
+  page.
+
+**Check.**
+- On a device, save both links with the development log on (it prints the price found and
+  where), and see two items with two prices.
+- Unit test: a short link resolved to a variant's page, with the main variant as canonical,
+  keeps the variant's ASIN.
+
+### 5.7 Sephora app: each variant shared is its own product
+
+**Seen.** Sephora's app shares the same link for every variant. Only the text names the
+shade, and the picture is the shade's:
+
+> Check out this product at Sephora.com - LANEIGE Lip Sleeping Mask – Intense Hydration Lip
+> Treatment with Vitamin C - **Berry** + picture + https://www.sephora.com/product/lip-sleeping-mask-P420652
+>
+> … - **Strawberry Shortcake** + picture + (the same link)
+
+Saving the second shade says the product was added already. sephora.com doesn't have this
+problem, because each variant's link has its `skuId`.
+
+**Why.**
+- A second save of a link that names one product refreshes the item already saved
+  (`Ingestor.refreshProduct`, `bringBack`), unless the two names name different variants.
+- `ProductMatching.variantsDiffer` knows storage sizes, screen sizes and colour words. It
+  doesn't know shade names like "Berry" or "Strawberry Shortcake", so the two shares look like
+  one product.
+
+**Fix, in two steps:**
+
+1. **Tell variants apart by the shared name.**
+   - When two shared names are the same up to their last " - " part, and that part differs
+     ("Berry", "Strawberry Shortcake"), they're two variants, so the second becomes a new
+     item.
+   - Sharing Strawberry Shortcake again refreshes the Strawberry Shortcake item.
+   - This keeps the shared picture as the item's.
+   - It works for any shop whose app shares one link for every variant.
+2. **Give each variant its own link.**
+   - Sephora's product page lists every SKU with its variant name and `skuId`.
+   - Find the SKU named in the share and save the item as `…-P420652?skuId=…`, the link a
+     save from sephora.com gets.
+   - The variant's price, picture and price checks are then its own, and a save of the same
+     shade from the app and from the website are one item.
+   - Sephora's page is read in the built-in browser renderer, because it turns plain fetches
+     away.
+   - If the SKU isn't found, step 1 still keeps the shades apart. Price checks then read the
+     product's default price, which is the same for most shades.
+
+**Check.**
+- Unit tests: two Sephora shares differing only in shade make two items, and the same shade
+  twice makes one.
+- On a device: Berry, then Strawberry Shortcake, from the app, then Strawberry Shortcake from
+  sephora.com. Expect two items, each with its own `skuId` link.
+
+### 5.8 Shopify shops: pictures, and the chosen variant's price
+
+**Seen.** Products saved from https://us.laneige.com/products/lip-sleeping-mask-topper?variant=50569510748212
+and https://soldejaneiro.com/products/cheirosa-62-hair-body-fragrance-mist show no picture.
+
+**Why (from the code; to confirm on a device).**
+- Both shops run on Shopify. Shopify's themes write the page's `og:image` as a plain
+  `http://` address, with an `https://` copy in `og:image:secure_url`.
+- Laterwise takes `og:image` first (`HTMLParser`). iOS's App Transport Security refuses
+  plain-http picture loads, and the app has no exception, so nothing shows.
+- A related problem: `?variant=` picks a variant, but the page's schema.org data lists every
+  variant's offer, and Laterwise takes the first, which is the default variant's price.
+
+**Fix.**
+- Prefer `og:image:secure_url`, and load any `http://` picture address as `https://`.
+- For a Shopify shop (its pictures under `/cdn/shop/` or `cdn.shopify.com`), read the
+  product's own data at `/products/<handle>.js`. It holds every variant's id, price, picture
+  and availability, so the one in `?variant=` gives the right price and picture.
+- If a shop turns plain fetches away, the built-in browser renderer reads the page, as for
+  other shops.
+
+**Check.**
+- Unit tests: a Shopify page with an `http://` `og:image` gives an `https://` picture, and a
+  `?variant=` link takes that variant's price and picture from the `.js` data.
+- On a device: both links, and the Sol de Janeiro page if it's served only to browsers.
+
 ## 6. Testing
 
 - **Unit tests (Swift Testing, on the CI runner).**
@@ -428,17 +591,17 @@ This gives "11/9" in Japanese, Chinese and US English, and "9/11" where the day 
 
 ## 7. Timeline
 
-Apple's review slows over the holidays, so 1.1.0 is aimed at mid-January. A 1.0.3 before
-the holidays is optional (see §8).
+Apple's review slows over the holidays, so 1.1.0 is aimed at mid-January. There's no 1.0.3:
+the quick fixes ship in 1.1.0.
 
 | Week | Work |
 |---|---|
-| Dec 7–11 | Quick fixes: chart dates, Redeem Code, review moments, B1 (no page lost), B3, B7 |
-| Dec 14–18 | PDF metadata: XMP, subject and keywords, first-page fallbacks; landing-page rules |
-| Dec 21 – Jan 1 | Search migration (facets and CJK); Crossref; book scan reading kept, `PageTextLayout` |
-| Jan 4–8 | Reading PDF export; Screenshots search redesign; Compare polish |
-| Jan 11–15 | QA (manual list, OCR set, migration); localization (ja, zh-Hans, zh-Hant strings); App Store text and screenshots |
-| Jan 18 | Submit 1.1.0 |
+| Dec 7–11 | Quick fixes: chart dates (D5), Redeem Code (D2), review moments (D1), every scanned page kept (C1), reading order (C2), roman numerals (C5); shopping fixes E1 and E3 |
+| Dec 14–18 | PDF metadata (A1–A3); landing-page rules (A4); Sephora variants (E2) |
+| Dec 21 – Jan 1 | Search migration (B1, B2); Crossref (A5); line placement and `PageTextLayout` (C3, C4); keyword chips (A6) |
+| Jan 4–8 | Reading PDF export (C7); OCR regression set (C6); checks by eye for the Screenshots search and Compare (D3, D4) |
+| Jan 11–15 | QA (F4); translations checked (F3); privacy notes (F2); App Store text and screenshots (F5) |
+| Jan 18 | Submit 1.1.0 (F6) |
 
 **What's new (draft, for the App Store):**
 
@@ -449,21 +612,19 @@ the holidays is optional (see §8).
 - Book scans read more accurately, and every page is searchable.
 - New: export the text of scanned pages as a clean, readable PDF.
 - A redesigned Screenshots search, and a Redeem Code button for offer codes.
+- Price comparison reads better: each shop on its own row, with how much more it costs.
+- Variants chosen in the Amazon and Sephora apps are saved with their own price, and
+  more shops show their product pictures.
 
 Pro features are labelled Pro in the listing, as always: saving more than one page per
 scan, price comparison and the price watch.
 
-## 8. Decisions needed
+## 8. Decisions (made Dec 6)
 
-1. **Work release.** Should the AI-sessions "Work" release (Friday Recap) move from 1.1 to
-   **1.2**? The plan assumes yes, and `prd.md` and `product_strategy.md` would be updated to
-   match.
-2. **Free or Pro: reading PDF export.** Recommended **Free**, for the pages a scan saved.
-   Free already saves one page per scan, so the Pro reason to upgrade (whole scans) stays,
-   and the feature is easy to show off.
-3. **Crossref lookups.** Should Laterwise send a paper's DOI to Crossref? It's only the
-   DOI, as the book scan sends only the ISBN, and it would be said in the privacy notes.
-   Recommended yes.
-4. **1.0.3 before the holidays.** Should the quick fixes from Dec 7–11 (chart dates, the
-   lost book-scan pages) ship as 1.0.3 before the holidays? Recommended only if a review
-   slot is available by about Dec 17.
+1. **Work release: 1.2.** The AI-sessions "Work" release (the Friday Recap) moves from 1.1 to
+   1.2, and its follow-ups from 1.2 to 1.3. `prd.md`, `product_strategy.md` and
+   `ai_sessions_spec.md` are updated.
+2. **Reading PDF export: Free**, for the pages a scan saved. Saving whole scans stays Pro.
+3. **Crossref: yes.** Only a paper's DOI is sent, and the privacy notes say so (F2).
+4. **No 1.0.3.** The quick fixes ship in 1.1.0.
+5. **Compare polish:** as the Dec 6 handoff lists it (§5.4).

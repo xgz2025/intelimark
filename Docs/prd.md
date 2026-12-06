@@ -9,7 +9,7 @@
   (on-device image understanding, Private Cloud Compute model) light up
   automatically with `#available`.
 - **Primary users:** planners (trips, home, gifts, shopping decisions),
-  knowledge workers, students. From 1.1, also people who work across
+  knowledge workers, students. From 1.2, also people who work across
   several AI tools and need weekly or monthly reports (see
   `ai_sessions_spec.md`).
 - **Principles**
@@ -41,7 +41,7 @@
 
 ## 3. Feature list
 
-Priority: **P0** = MVP (1.0) · **P1** = 1.1–1.2 · **P2** = later / validate first.
+Priority: **P0** = MVP (1.0) · **P1** = 1.1–1.3 · **P2** = later / validate first.
 
 ### 3.1 Capture
 
@@ -123,15 +123,15 @@ Full spec: `ai_sessions_spec.md`.
 | ID | Feature | Pri |
 |---|---|---|
 | S1 | **Manual capture of AI links and selected answers** through the share sheet and Services, linked to the session when the URL is known. | P0 |
-| S2 | **Safari site adapters**, opt-in per site: auto-capture conversations on ChatGPT, Claude, Gemini, Perplexity and claude.ai/code as **Log** items, updated incrementally. Includes a health check. | P1 (1.1) |
-| S3 | **Import data exports** (ChatGPT, Claude, Gemini Takeout) to backfill history with timestamps. | P1 (1.1) |
-| S4 | **Coding-agent transcripts on Mac** (Claude Code, Codex CLI) from user-granted folders. | P1 (1.2) |
-| S5 | **Session Digest:** goal, outcome, status, decisions, artifacts, open questions, next steps (which become suggested Actions). Secrets are redacted before storage. | P1 (1.1) |
-| S6 | **Workstreams:** cross-tool grouping by entities, meaning and time; suggested, never forced. | P1 (1.1) |
-| S7 | **Timeline:** days → workstreams → sessions and items, with active time. | P1 (1.1) |
-| R1 | **Recap:** weekly report and standup templates; every bullet cites its sources; editable; export to Markdown, Mail, Notes, Pages or PDF. Friday Moment. | P1 (1.1) |
-| R2 | **Monthly review, brag document, client timesheet** templates; calendar evidence; optional PCC polish. | P1 (1.2) |
-| R3 | **"Keep on this Mac"** per source (excluded from iCloud). | P1 (1.1) |
+| S2 | **Safari site adapters**, opt-in per site: auto-capture conversations on ChatGPT, Claude, Gemini, Perplexity and claude.ai/code as **Log** items, updated incrementally. Includes a health check. | P1 (1.2) |
+| S3 | **Import data exports** (ChatGPT, Claude, Gemini Takeout) to backfill history with timestamps. | P1 (1.2) |
+| S4 | **Coding-agent transcripts on Mac** (Claude Code, Codex CLI) from user-granted folders. | P1 (1.3) |
+| S5 | **Session Digest:** goal, outcome, status, decisions, artifacts, open questions, next steps (which become suggested Actions). Secrets are redacted before storage. | P1 (1.2) |
+| S6 | **Workstreams:** cross-tool grouping by entities, meaning and time; suggested, never forced. | P1 (1.2) |
+| S7 | **Timeline:** days → workstreams → sessions and items, with active time. | P1 (1.2) |
+| R1 | **Recap:** weekly report and standup templates; every bullet cites its sources; editable; export to Markdown, Mail, Notes, Pages or PDF. Friday Moment. | P1 (1.2) |
+| R2 | **Monthly review, brag document, client timesheet** templates; calendar evidence; optional PCC polish. | P1 (1.3) |
+| R3 | **"Keep on this Mac"** per source (excluded from iCloud). | P1 (1.2) |
 | S8 | Chrome extension (localhost bridge); MCP `log_work` server so agents log themselves. | P2 |
 
 ### 3.8 Platform, sync and account
@@ -163,7 +163,7 @@ Full spec: `ai_sessions_spec.md`.
 
 **1.0 ships:** C1–C5, C8, C9, C12, U1–U6, F1, F2 (filters), F5, G1–G3, G6,
 A1, A2, A4 (view), A5, M1, M2, M5, S1, P1, P2, P4, P5, P7. The data model
-reserves AI sessions, the Log status and activity spans, so the 1.1 "Work"
+reserves AI sessions, the Log status and activity spans, so the 1.2 "Work"
 update (S2, S3, S5–S7, R1, R3) is purely additive.
 
 **Measures of success (first 90 days):**

@@ -38,8 +38,8 @@ Three guardrails keep it from diluting the core product:
 2. **Mac first.** That's where people run several AI tools side by side and
    where capture is technically possible (§3). The iPhone gets reading,
    search, Recap review and manual capture.
-3. **Ships as the 1.1 "Work" update, not in 1.0.** The 1.0 data model
-   reserves the session kind, the Log status and activity spans, so 1.1 is
+3. **Ships as the 1.2 "Work" update, not in 1.0.** (Moved from 1.1, which is a quality release: `release_1.1.0.md`.) The 1.0 data model
+   reserves the session kind, the Log status and activity spans, so 1.2 is
    purely additive.
 
 ---
@@ -63,9 +63,9 @@ Three guardrails keep it from diluting the core product:
 | Source | iPhone / iPad | Mac | Mechanism | Pri |
 |---|---|---|---|---|
 | **Manual: link or selected text** from any AI app | ✅ | ✅ | Share sheet / Services (C1, C4). A text selection from a chat becomes a normal save, linked to its session when the URL is known. | P0 (1.0) |
-| **Web AI apps in Safari** (chatgpt.com, claude.ai, gemini.google.com, perplexity.ai, copilot.microsoft.com, claude.ai/code) | ✅ (Safari) | ✅ | Safari Web Extension **site adapters**: a content script reads the conversation DOM, watches it with a `MutationObserver`, and sends incremental turns to the app via native messaging. **Opt-in per site.** | P1 (1.1) |
-| **Data exports** (ChatGPT *Export data* `conversations.json`, Claude *Export data*, Gemini via Google Takeout) | ✅ (Files) | ✅ | Import adapters. They backfill history with real per-message timestamps, so recaps work from day one. | P1 (1.1) |
-| **Coding agents' local transcripts** (Claude Code `~/.claude/projects/**/*.jsonl`, Codex CLI `~/.codex/sessions/**/*.jsonl`) | — | ✅ | User grants the folder once (`NSOpenPanel`, showing hidden files) → security-scoped bookmark → FSEvents watch → JSONL adapter. Gives the working directory/repo, timestamps, prompts, files touched, commands, and commit/PR links. | P1 (1.2) |
+| **Web AI apps in Safari** (chatgpt.com, claude.ai, gemini.google.com, perplexity.ai, copilot.microsoft.com, claude.ai/code) | ✅ (Safari) | ✅ | Safari Web Extension **site adapters**: a content script reads the conversation DOM, watches it with a `MutationObserver`, and sends incremental turns to the app via native messaging. **Opt-in per site.** | P1 (1.2) |
+| **Data exports** (ChatGPT *Export data* `conversations.json`, Claude *Export data*, Gemini via Google Takeout) | ✅ (Files) | ✅ | Import adapters. They backfill history with real per-message timestamps, so recaps work from day one. | P1 (1.2) |
+| **Coding agents' local transcripts** (Claude Code `~/.claude/projects/**/*.jsonl`, Codex CLI `~/.codex/sessions/**/*.jsonl`) | — | ✅ | User grants the folder once (`NSOpenPanel`, showing hidden files) → security-scoped bookmark → FSEvents watch → JSONL adapter. Gives the working directory/repo, timestamps, prompts, files touched, commands, and commit/PR links. | P1 (1.3) |
 | **Desktop chat apps** (ChatGPT for Mac, Claude desktop) | — | ⚠️ | No API. Reading their windows would need Accessibility permission, which a sandboxed Mac App Store app can't use. Covered by share links, Services, exports and the web versions. | — |
 | **Chrome / Arc / Edge** | — | ⚠️ | The same WebExtension code as a Chrome extension, talking to the app over a localhost bridge (the sandbox allows a loopback server). Distributed outside the App Store; separate review. | P2 |
 | **Agents logging themselves** | — | ✅ | A local MCP server (bundled helper) with `log_work(summary, links)` and `save(url, note)` tools, so an agent writes its own end-of-task summary. Best quality and cheapest to process. | P2 (spike) |
@@ -222,7 +222,7 @@ weekly rollups ──────────┴─► report sections (template
   the draft for tone with a larger model, with the same grounding check
   afterwards.
 
-### 5.4 Quality bar (go/no-go for 1.1)
+### 5.4 Quality bar (go/no-go for 1.2)
 
 Eval set: 50 real sessions (mixed chat and coding) and 4 weeks of activity
 from beta testers, contributed with consent.
@@ -306,11 +306,11 @@ Work transcripts are the most sensitive data the app will hold, so:
 | Release | Scope |
 |---|---|
 | **1.0** | Data model reserved (§7); manual capture of AI links and text; ActivitySpan recorded for all items. |
-| **1.1 "Work"** | Safari site adapters (ChatGPT, Claude, Gemini, Perplexity, claude.ai/code), export imports, prefilter + digest, workstreams, Timeline, Weekly report and Standup templates, Friday Moment. |
-| **1.2** | Claude Code and Codex folder adapters, Monthly review, Brag doc, Timesheet, calendar evidence, PCC polish. |
+| **1.2 "Work"** | Safari site adapters (ChatGPT, Claude, Gemini, Perplexity, claude.ai/code), export imports, prefilter + digest, workstreams, Timeline, Weekly report and Standup templates, Friday Moment. |
+| **1.3** | Claude Code and Codex folder adapters, Monthly review, Brag doc, Timesheet, calendar evidence, PCC polish. |
 | **Later** | Chrome extension + localhost bridge, MCP `log_work` server for agents, Cursor/Copilot adapters, team-shared recaps. |
 
-**Validate before building 1.1:** add a "Weekly recap from your AI chats"
+**Validate before building 1.2:** add a "Weekly recap from your AI chats"
 waitlist option to the fake-door page (product_strategy §5), and in the
 1.0 beta ask testers to import one ChatGPT or Claude export for the
 eval set.
