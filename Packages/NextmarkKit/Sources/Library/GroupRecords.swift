@@ -160,8 +160,19 @@ extension ItemRecord {
             facts: typedFields?.digestFacts ?? [],
             keywords: keywords,
             dates: dates,
-            places: places
+            places: places,
+            offer: offer
         )
+    }
+
+    /// Its shop and price, when it's a product with both.
+    var offer: ItemDigest.Offer? {
+        guard saveType == .product, let product = typedFields?.product, let price = product.price,
+              let shop = ShopName.readable(
+                  store: product.store, siteName: siteName, host: canonicalURL.flatMap { URL(string: $0) }?.host()
+              )
+        else { return nil }
+        return ItemDigest.Offer(shop: shop, price: price, currency: product.currency)
     }
 }
 

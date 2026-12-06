@@ -56,7 +56,30 @@ public enum ProductName {
             text = String(match.output.1).trimmingCharacters(in: .whitespaces)
         }
         text = Self.withoutPromotion(text)
+        text = Self.withoutShopCode(text)
         return text.isEmpty ? name : text
+    }
+
+    /// The name without the shop's own number for it at its end: Sephora's "Lip
+    /// Sleeping Mask P420652", "… SKU: 6505727", "… Item #10294", a long run of digits.
+    /// A model number stays: "WH-1000XM5", "A2337" and "V15" aren't a shop's codes.
+    static func withoutShopCode(_ name: String) -> String {
+        let codes: [Regex<Substring>] = [
+            // A label, then a code with a digit in it: "Item Tracker" keeps its name.
+            #/(?i)\s*[(\[]?\s*\b(?:sku|item\s*(?:no\.?|number|code|#)?|art\.?\s*-?nr\.?)\s*[:#]?\s*(?=[a-z0-9\-]{4,}\s*[)\]]?$)[a-z\-]*\d[a-z0-9\-]*\s*[)\]]?$/#,
+            #/\s+[A-Z]\d{5,8}$/#,
+            #/\s+#\d{4,}$/#,
+            #/\s+\d{7,}$/#,
+        ]
+        var text = name
+        for code in codes {
+            guard let match = text.firstMatch(of: code) else { continue }
+            let rest = text[..<match.range.lowerBound].trimmingCharacters(in: .whitespaces)
+            // Something to call it is left: a word, not only a brand's initials.
+            guard rest.contains(where: \.isLetter), rest.count >= 3 else { continue }
+            text = rest
+        }
+        return text
     }
 
     /// A Chinese shop's name for its goods without the promotion around it: a bracketed

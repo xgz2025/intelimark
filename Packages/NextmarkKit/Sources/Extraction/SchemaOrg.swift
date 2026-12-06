@@ -207,7 +207,8 @@ public enum SchemaOrg {
             price: price,
             currency: string(offer?["priceCurrency"]) ?? string(first(offer?["priceSpecification"])?["priceCurrency"]),
             availability: string(offer?["availability"]).map { $0.components(separatedBy: "/").last ?? $0 },
-            description: string(node["description"]).map { String($0.prefix(500)) },
+            // Some shops' (Sephora's) is HTML: its words only.
+            description: string(node["description"]).map { String(PageText.withoutTags($0).prefix(500)) },
             imageURL: imageURL(node["image"]),
             store: name(of: offer?["seller"]),
             origin: .page

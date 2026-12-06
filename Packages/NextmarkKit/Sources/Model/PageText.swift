@@ -42,6 +42,28 @@ public enum PageText {
         return lines.joined(separator: "\n")
     }
 
+    /// A description without the HTML a page left in it: Sephora's "<p>Shop LANEIGE's
+    /// …</p>", or the same escaped ("&lt;p&gt;…"). A tag starts with a letter or a slash,
+    /// so "size < 5" keeps its words; a paragraph or a line break ends a line.
+    public static func withoutTags(_ text: String) -> String {
+        guard text.contains("<") || text.contains("&lt;") else { return text }
+        var result = text
+        if !result.contains("<") {
+            result = result.replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">")
+        }
+        result = result.replacing(#/(?i)<\s*(?:br|/p|/div|/li|/h[1-6])\b[^<>]*>/#, with: "\n")
+        result = result.replacing(#/</?[A-Za-z][A-Za-z0-9\-]*(?:\s[^<>]*)?/?>/#, with: "")
+        for (entity, character) in [
+            ("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"), ("&amp;", "&"),
+        ] {
+            result = result.replacingOccurrences(of: entity, with: character)
+        }
+        return result.split(whereSeparator: \.isNewline)
+            .map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+    }
+
     /// A page that stands in front of the one saved: a sign-in, a robot check, an
     /// error. Its title and text aren't the item's.
     public static func isGate(title: String?) -> Bool {

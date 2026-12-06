@@ -62,10 +62,21 @@ public struct FoundationModelsBriefWriter: GroupBriefWriter {
                 actions.append(SuggestedAction(title: title))
             }
         }
+        var overview = generated.overview.trimmed
+        var keyPoints = generated.keyPoints.map(\.trimmed).filter { !$0.isEmpty }
+        // A comparison's prices said as they were saved, not as the model retold them:
+        // which shop is cheapest and by how much, then the model's other points.
+        if let comparison = ComparisonBrief.offers(in: input.items) {
+            overview = ComparisonBrief.overview(comparison)
+            let shops = ComparisonBrief.keyPoints(comparison)
+            keyPoints = Array((shops + keyPoints.filter { point in
+                !comparison.contains { point.localizedCaseInsensitiveContains($0.shop) }
+            }).prefix(max(5, shops.count)))
+        }
         return GroupBrief(
             title: generated.title.trimmed,
-            overview: generated.overview.trimmed,
-            keyPoints: generated.keyPoints.map(\.trimmed).filter { !$0.isEmpty },
+            overview: overview,
+            keyPoints: keyPoints,
             openQuestions: generated.openQuestions.map(\.trimmed).filter { !$0.isEmpty },
             suggestedActions: actions,
             producer: "foundation-models",

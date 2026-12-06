@@ -26,7 +26,7 @@ struct ScreenshotRescueView: View {
     @State private var items: [ItemRecord] = []
     @State private var confirmsCleanUp = false
     @State private var cleanUpError: String?
-    @State private var query = ""
+    @State private var isSearching = false
     @State private var isSelecting = false
     @State private var selected: Set<String> = []
     @State private var confirmsTrash = false
@@ -49,16 +49,9 @@ struct ScreenshotRescueView: View {
     }
 
     var body: some View {
-        let shown = Self.matching(items, query: query)
+        let shown = items
         List {
-            if query.isEmpty { status }
-            if !query.isEmpty, !shown.isEmpty {
-                Section {
-                    SearchResultsSelection(
-                        allIDs: shown.map(\.id), isSelecting: $isSelecting, selected: $selected, confirmsTrash: $confirmsTrash
-                    )
-                }
-            }
+            status
             ForEach(Self.order, id: \.self) { kind in
                 let members = shown.filter { $0.semanticKind == kind }
                 if !members.isEmpty {
@@ -84,13 +77,11 @@ struct ScreenshotRescueView: View {
                 }
             }
         }
-        .overlay {
-            if !query.isEmpty, shown.isEmpty {
-                ContentUnavailableView.search(text: query)
-            }
-        }
-        .searchable(text: $query, prompt: Text("Search Screenshots"))
         .navigationTitle("Screenshots")
+        // Search, as Photos has it: a screen of its own with every match, opened over this one.
+        .navigationDestination(isPresented: $isSearching) {
+            ScreenshotSearchView(services: services, controller: controller)
+        }
         .navigationDestination(item: $opened) { link in
             ItemDetailView(itemID: link.id, services: services)
         }
@@ -104,6 +95,13 @@ struct ScreenshotRescueView: View {
             services: services, controller: controller
         )
         .toolbar {
+            if !isSelecting {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Search Screenshots", systemImage: "magnifyingglass") { isSearching = true }
+                        .keyboardShortcut("f", modifiers: .command)
+                        .disabled(items.isEmpty)
+                }
+            }
             if controller.inPhotosCount > 0, !controller.isImporting, !isSelecting {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Clean Up Photos", systemImage: "trash") { confirmsCleanUp = true }
@@ -488,15 +486,10 @@ private struct ScreenshotSelection: ViewModifier {
                     }
                 }
             }
-            .confirmationDialog(
-                "Move \(selected.count) screenshots to the Trash?", isPresented: $confirmsTrash, titleVisibility: .visible
-            ) {
-                Button("Move to Trash and Delete from Photos", role: .destructive) { trash(alsoFromPhotos: true) }
-                Button("Move to Trash Only") { trash(alsoFromPhotos: false) }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Deleting them from Photos too frees space there; Photos asks you to confirm and keeps them in Recently Deleted for 30 days.")
-            }
+            .modifier(ScreenshotTrashPrompt(
+                isPresented: $confirmsTrash, isSelecting: $isSelecting, selected: $selected, items: items,
+                services: services, controller: controller
+            ))
     }
 
     private static var actionsPlacement: ToolbarItemPlacement {
@@ -506,11 +499,172 @@ private struct ScreenshotSelection: ViewModifier {
         .automatic
         #endif
     }
+}
+
+/// "Move N screenshots to the Trash?": from Photos too, or only here. Ends Select mode.
+private struct ScreenshotTrashPrompt: ViewModifier {
+    @Binding var isPresented: Bool
+    @Binding var isSelecting: Bool
+    @Binding var selected: Set<String>
+    let items: [ItemRecord]
+    let services: LibraryServices
+    let controller: RescueController
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog(
+                "Move \(selected.count) screenshots to the Trash?", isPresented: $isPresented, titleVisibility: .visible
+            ) {
+                Button("Move to Trash and Delete from Photos", role: .destructive) { trash(alsoFromPhotos: true) }
+                Button("Move to Trash Only") { trash(alsoFromPhotos: false) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Deleting them from Photos too frees space there; Photos asks you to confirm and keeps them in Recently Deleted for 30 days.")
+            }
+    }
 
     private func trash(alsoFromPhotos: Bool) {
         let chosen = items.filter { selected.contains($0.id) }
         trashScreenshots(chosen, alsoFromPhotos: alsoFromPhotos, services: services, rescue: controller)
         selected = []
         isSelecting = false
+    }
+}
+
+/// Searching screenshots, as Photos searches. Every match in one grid, with no "Show
+/// All" to tap. "Search" and Select at the top; the search field and Cancel at the
+/// bottom, Cancel going back to the screen before. Select turns the title into Select
+/// All, Select into Cancel, and the bottom Cancel into Trash, grey until a screenshot
+/// is chosen; Trash asks before anything is moved.
+struct ScreenshotSearchView: View {
+    let services: LibraryServices
+    let controller: RescueController
+    @State private var items: [ItemRecord] = []
+    @State private var query = ""
+    @State private var isSelecting = false
+    @State private var selected: Set<String> = []
+    @State private var confirmsTrash = false
+    @FocusState private var isFieldFocused: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let isEmptyQuery = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let shown = isEmptyQuery ? [] : ScreenshotRescueView.matching(items, query: query)
+        let ids = shown.map(\.id)
+        ScrollView {
+            // A grid in a scroll view loads its pictures as they come into view, so all
+            // the matches can be shown, however many.
+            ScreenshotGrid(items: shown, services: services, selection: isSelecting ? $selected : nil)
+                .padding(.horizontal)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .overlay {
+            if isEmptyQuery {
+                ContentUnavailableView(
+                    "Search Screenshots", systemImage: "magnifyingglass",
+                    description: Text("Find a screenshot by the words in it.")
+                )
+            } else if shown.isEmpty {
+                ContentUnavailableView.search(text: query)
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { header(ids: ids) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { searchBar }
+        #if os(iOS)
+        .toolbar(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
+        #endif
+        .navigationBarBackButtonHidden(true)
+        .modifier(ScreenshotTrashPrompt(
+            isPresented: $confirmsTrash, isSelecting: $isSelecting, selected: $selected, items: items,
+            services: services, controller: controller
+        ))
+        // What's chosen stays among what's shown as the words change.
+        .onChange(of: ids) { _, ids in selected.formIntersection(ids) }
+        .task {
+            isFieldFocused = true
+            for await snapshot in services.items.screenshots().ignoringErrors() {
+                items = snapshot
+                selected.formIntersection(snapshot.map(\.id))
+            }
+        }
+    }
+
+    /// "Search" and Select; while selecting, Select All and Cancel.
+    private func header(ids: [String]) -> some View {
+        HStack {
+            if isSelecting {
+                let allSelected = !ids.isEmpty && Set(ids).isSubset(of: selected)
+                Button(allSelected ? LocalizedStringKey("Deselect All") : "Select All") {
+                    selected = allSelected ? [] : Set(ids)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .keyboardShortcut("a", modifiers: .command)
+                .disabled(ids.isEmpty)
+            } else {
+                Text("Search")
+                    .font(.largeTitle.bold())
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Spacer()
+            Button(isSelecting ? String(localized: "Cancel") : String(localized: "Select")) {
+                isSelecting.toggle()
+                selected = []
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .disabled(!isSelecting && ids.isEmpty)
+        }
+        .frame(minHeight: 44)
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(.bar)
+    }
+
+    /// The search field, and Cancel beside it; while selecting, Trash in Cancel's place.
+    private var searchBar: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                TextField("Search Screenshots", text: $query)
+                    .focused($isFieldFocused)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                if !query.isEmpty {
+                    Button {
+                        query = ""
+                        isFieldFocused = true
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("Clear Text"))
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(.regularMaterial, in: .capsule)
+            if isSelecting {
+                Button("Move to Trash", systemImage: "trash", role: .destructive) { confirmsTrash = true }
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .disabled(selected.isEmpty)
+                    .keyboardShortcut(.delete, modifiers: .command)
+            } else {
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(.bar)
     }
 }

@@ -427,17 +427,20 @@ extension GroupRepository {
     /// away; otherwise a suggestion. Returns the group's ID, if any.
     @discardableResult
     public func groupSimilarProducts(itemID: String, autoAccept: Bool, now: Date = Date()) async throws -> String? {
-        let match = try await database.writer.read { db -> (others: [String], groupID: String?, name: String)? in
+        let match = try await database.writer.read { db -> (others: [String], groupID: String?, names: [String], brand: String?)? in
             guard let item = try ItemRecord.fetchOne(db, key: itemID), item.saveType == .product else { return nil }
-            let name = item.typedFields?.product?.name ?? item.displayTitle
-            let others = try ItemRecord
+            let similar = try ItemRecord
                 .filter([ItemStatus.inbox.rawValue, ItemStatus.active.rawValue].contains(Column("status")))
                 .filter(Column("id") != itemID)
                 .filter(Column("typedFields").like("%\"product\"%"))
                 .fetchAll(db)
                 .filter { $0.saveType == .product && ProductMatching.matches(item, $0) }
-                .map(\.id)
+            let others = similar.map(\.id)
             guard !others.isEmpty else { return nil }
+            // Named by what they're all called, as their rows show them (without the shop's
+            // name or code), and by their brand.
+            let names = ([item] + similar).map { $0.card.title }
+            let brand = ([item] + similar).lazy.compactMap { $0.typedFields?.product?.brand }.first
             // A group of the similar products that's still in play, and that the
             // person hasn't taken this product out of.
             let groupID = try String.fetchOne(db, sql: """
@@ -459,7 +462,7 @@ extension GroupRepository {
                     WHERE own.itemID = ? AND other.itemID IN (\(others.map { _ in "?" }.joined(separator: ",")))
                 )
                 """, arguments: StatementArguments([itemID] + others)) ?? false
-            return alreadyGrouped ? nil : (others, groupID, name)
+            return alreadyGrouped ? nil : (others, groupID, names, brand)
         }
         guard let match else { return nil }
         if let groupID = match.groupID {
@@ -467,7 +470,7 @@ extension GroupRepository {
             if autoAccept { try await confirmItem(itemID, in: groupID, now: now) }
             return groupID
         }
-        let title = ProductMatching.groupTitle(for: [match.name])
+        let title = ProductMatching.groupTitle(for: match.names, brand: match.brand)
         let members = [itemID] + match.others
         if autoAccept {
             return try await createComparisonGroup(title: title, itemIDs: members, now: now)
@@ -627,12 +630,92 @@ public enum ProductMatching {
         character.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
     }
 
-    /// "Compare: Wool Coat": the product's name, short.
-    static func groupTitle(for names: [String]) -> String {
-        let name = names.first ?? ""
-        let words = name.split(separator: " ").prefix(4).joined(separator: " ")
-        let short = words.count > 32 ? String(words.prefix(31)) + "…" : words
-        return String(localized: "Compare: \(short)")
+    /// A comparison: a group with two or more products, as its screen shows them side
+    /// by side.
+    public static func isComparison(_ members: [ItemRecord]) -> Bool {
+        members.filter { $0.saveType == .product }.count >= 2
+    }
+
+    /// The currency most of a comparison's products are priced in.
+    public static func mainCurrency(of members: [ItemRecord]) -> String? {
+        let currencies = members.compactMap { $0.typedFields?.product?.currency }
+        return Dictionary(grouping: currencies, by: { $0 }).max { lhs, rhs in
+            lhs.value.count != rhs.value.count ? lhs.value.count < rhs.value.count : lhs.key > rhs.key
+        }?.key
+    }
+
+    /// The lowest price among a comparison's products in `currency`.
+    public static func cheapest(_ members: [ItemRecord], currency: String?) -> Double? {
+        members.compactMap { item -> Double? in
+            guard let product = item.typedFields?.product, product.currency == currency else { return nil }
+            return product.price
+        }.min()
+    }
+
+    /// "+$4.20": how much more a product costs than the cheapest of its comparison. Nil
+    /// for the cheapest, for a price in another currency than the cheapest's (no gap
+    /// across currencies), and without a price.
+    public static func priceGap(price: Double?, currency: String?, cheapest: Double?, cheapestCurrency: String?) -> String? {
+        guard let price, let cheapest, currency == cheapestCurrency, price - cheapest >= 0.005 else { return nil }
+        return "+" + ItemRecord.money(price - cheapest, currency: currency)
+    }
+
+    /// What tells a product's name from the others in its comparison: the words not in
+    /// every name and not its brand's, its variant, size or shade ("Gummy Bear 0.7 oz").
+    /// The whole name when that leaves nothing, or for a Chinese or Japanese name, whose
+    /// words have no spaces between them.
+    public static func distinctiveName(_ name: String, among names: [String], brand: String? = nil) -> String {
+        guard names.count >= 2, !name.contains(where: isCJK) else { return name }
+        func key(_ word: Substring) -> String {
+            word.trimmingCharacters(in: .punctuationCharacters).lowercased()
+        }
+        let sets = names.map { Set($0.split(whereSeparator: \.isWhitespace).map(key)) }
+        var common = sets.dropFirst().reduce(sets.first ?? []) { $0.intersection($1) }
+        for word in (brand ?? "").split(whereSeparator: \.isWhitespace) { common.insert(key(word)) }
+        let kept = name.split(whereSeparator: \.isWhitespace).filter { word in
+            let token = key(word)
+            return !token.isEmpty && !common.contains(token)
+        }
+        let rest = kept.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,;:|-–—/·"))
+        return rest.contains(where: { $0.isLetter || $0.isNumber }) ? rest : name
+    }
+
+    /// A comparison group's name: what its products are called, short, without
+    /// "Compare:" (its screen says that). The words every product's name shares, in the
+    /// first's order ("LANEIGE Lip Sleeping Mask" from three shops' longer names), with
+    /// the brand before them when they leave it out; the first name alone when they share
+    /// fewer than two. Up to 40 characters, cut at a word, and 6 words ("LANEIGE Lip
+    /// Sleeping Mask Gummy Bear"); Chinese and Japanese names, which have no spaces to cut
+    /// at, 20 characters.
+    static func groupTitle(for names: [String], brand: String? = nil) -> String {
+        let cleaned = names.map { ProductName.cleaned($0) }.filter { !$0.isEmpty }
+        guard let first = cleaned.first else { return names.first ?? "" }
+        if first.contains(where: isCJK) {
+            return first.count > 20 ? String(first.prefix(19)) + "…" : first
+        }
+        func words(_ name: String) -> [String] {
+            name.split(whereSeparator: \.isWhitespace)
+                .map { $0.trimmingCharacters(in: .punctuationCharacters.subtracting(CharacterSet(charactersIn: "&+"))) }
+                .filter { !$0.isEmpty }
+        }
+        var chosen = words(first)
+        let others = cleaned.dropFirst().map { Set(words($0).map { $0.lowercased() }) }
+        if !others.isEmpty {
+            let shared = chosen.filter { word in others.allSatisfy { $0.contains(word.lowercased()) } }
+            if shared.count >= 2 { chosen = shared }
+        }
+        if let brand = brand?.trimmingCharacters(in: .whitespacesAndNewlines), !brand.isEmpty, brand.count <= 20,
+           !chosen.joined(separator: " ").localizedCaseInsensitiveContains(brand) {
+            chosen.insert(brand, at: 0)
+        }
+        var title = ""
+        for (index, word) in chosen.enumerated() {
+            let next = title.isEmpty ? word : title + " " + word
+            guard index < 6, next.count <= 40 else { break }
+            title = next
+        }
+        if title.isEmpty { title = String(chosen.first?.prefix(39) ?? "") + "…" }
+        return title
     }
 }
 

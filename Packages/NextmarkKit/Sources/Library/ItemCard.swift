@@ -263,7 +263,8 @@ extension ItemRecord {
     /// `text`, unless it only repeats the title.
     static func distinct(_ text: String?, from title: String) -> String? {
         // Summaries written from a page's first words may start with its skip links.
-        guard let text = text.map(PageText.withoutFurniture)?.trimmingCharacters(in: .whitespacesAndNewlines),
+        // A description saved before tags were taken out when a page is read shows without them too.
+        guard let text = text.map({ PageText.withoutFurniture(PageText.withoutTags($0)) })?.trimmingCharacters(in: .whitespacesAndNewlines),
               !text.isEmpty else { return nil }
         if text.caseInsensitiveCompare(title) == .orderedSame || title.hasPrefix(text) { return nil }
         // A summary or note that starts with the title says the rest after it.

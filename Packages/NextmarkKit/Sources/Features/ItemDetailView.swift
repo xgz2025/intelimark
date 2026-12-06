@@ -486,7 +486,8 @@ struct ItemDetailView: View {
         default: item.derivedVersion > 0 ? item.summary ?? item.typedFields?.pageDescription
             : item.typedFields?.pageDescription ?? item.summary
         }
-        guard let text = candidate.map(PageText.withoutFurniture)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
+        guard let text = candidate.map({ PageText.withoutFurniture(PageText.withoutTags($0)) })?
+                .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
               text.caseInsensitiveCompare(card.title) != .orderedSame
         else { return nil }
         let echoed = [item.ocrText, item.text, item.contentText].contains { source in

@@ -68,7 +68,7 @@ public struct TypedFields: Codable, Sendable, Hashable {
 
     /// A page description worth showing: trimmed, not page furniture, not too short.
     public static func describing(_ text: String) -> String? {
-        let cleaned = PageText.withoutFurniture(text).trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleaned = PageText.withoutFurniture(PageText.withoutTags(text)).trimmingCharacters(in: .whitespacesAndNewlines)
         return cleaned.count >= 20 ? String(cleaned.prefix(400)) : nil
     }
 

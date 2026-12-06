@@ -540,8 +540,10 @@ struct ProductPriceSection: View {
     }
 }
 
-/// A group's products side by side, cheapest first: what comparing is for. Each has
-/// its own Check Price; Pro checks the whole group from the group's title line.
+/// A group's products side by side, cheapest first: what comparing is for. Each row
+/// leads with its shop, since the product is the same in all; a dearer one says by how
+/// much. Pro checks the whole group from the group's header; one shop is checked from
+/// its row's menu or a swipe.
 struct ComparisonSection: View {
     let members: [ItemRecord]
     let services: LibraryServices
@@ -554,7 +556,7 @@ struct ComparisonSection: View {
 
     /// Cheapest first; those without a price (or in another currency) after.
     private var ranked: [ItemRecord] {
-        let currency = mainCurrency
+        let currency = ProductMatching.mainCurrency(of: members)
         return members.sorted { lhs, rhs in
             let left = lhs.typedFields?.product, right = rhs.typedFields?.product
             let leftComparable = left?.price != nil && left?.currency == currency
@@ -564,24 +566,26 @@ struct ComparisonSection: View {
         }
     }
 
-    /// The currency most of the products are priced in.
-    private var mainCurrency: String? {
-        let currencies = members.compactMap { $0.typedFields?.product?.currency }
-        return Dictionary(grouping: currencies, by: { $0 }).max { $0.value.count < $1.value.count }?.key
-    }
-
     var body: some View {
         let sorted = ranked
-        let cheapest = sorted.first?.typedFields?.product?.price
+        let currency = ProductMatching.mainCurrency(of: members)
+        let cheapest = ProductMatching.cheapest(members, currency: currency)
+        let names = members.map { $0.card.title }
+        let brand = members.lazy.compactMap { $0.typedFields?.product?.brand }.first
         Section {
             ForEach(sorted, id: \.listID) { item in
+                let product = item.typedFields?.product
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 8) {
-                        NavigationLink(value: ItemLink(id: item.id)) {
-                            ComparisonRow(item: item, isCheapest: cheapest != nil && item.typedFields?.product?.price == cheapest
-                                            && item.typedFields?.product?.currency == mainCurrency)
-                        }
-                        checkButton(for: item)
+                    NavigationLink(value: ItemLink(id: item.id)) {
+                        ComparisonRow(
+                            item: item,
+                            detail: ProductMatching.distinctiveName(item.card.title, among: names, brand: brand),
+                            isCheapest: cheapest != nil && product?.price == cheapest && product?.currency == currency,
+                            gap: ProductMatching.priceGap(
+                                price: product?.price, currency: product?.currency, cheapest: cheapest, cheapestCurrency: currency
+                            ),
+                            isChecking: checking.contains(item.id)
+                        )
                     }
                     if let result = results[item.id] {
                         Text(result)
@@ -594,7 +598,12 @@ struct ComparisonSection: View {
                         .disabled(item.canonicalURL == nil || checking.contains(item.id))
                     Button("Remove from Group", systemImage: "minus.circle") { removeFromGroup(item.id) }
                 }
-                .swipeActions {
+                .swipeActions(edge: .leading) {
+                    Button("Check Price", systemImage: "arrow.clockwise") { check(item) }
+                        .tint(.blue)
+                        .disabled(item.canonicalURL == nil || checking.contains(item.id))
+                }
+                .swipeActions(edge: .trailing) {
                     Button("Remove", systemImage: "minus.circle") { removeFromGroup(item.id) }
                         .tint(.red)
                 }
@@ -603,23 +612,6 @@ struct ComparisonSection: View {
             Text("Compare")
         } footer: {
             Text("Cheapest first. Prices are as each shop's page last showed them.")
-        }
-    }
-
-    @ViewBuilder
-    private func checkButton(for item: ItemRecord) -> some View {
-        if checking.contains(item.id) {
-            ProgressView().controlSize(.small)
-        } else {
-            Button {
-                check(item)
-            } label: {
-                Label("Check Price", systemImage: "arrow.clockwise")
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .disabled(item.canonicalURL == nil)
-            .help(Text("Read this shop's page again for its current price"))
         }
     }
 
@@ -635,7 +627,7 @@ struct ComparisonSection: View {
     }
 }
 
-/// Checks every product in a group at once, from the group's title line: Pro. Free
+/// Checks every product in a group at once, from the group's header: Pro. Free
 /// checks them one by one in the Compare list.
 struct GroupPriceCheckButton: View {
     let itemIDs: [String]
@@ -659,8 +651,6 @@ struct GroupPriceCheckButton: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                // Its words whole; the group's name beside it wraps instead.
-                .fixedSize()
                 .help(Text("Read each shop's page again for its current price"))
             }
         }
@@ -688,24 +678,41 @@ struct GroupPriceCheckButton: View {
 
 private struct ComparisonRow: View {
     let item: ItemRecord
+    /// What tells this product from the others: its variant, size or shade.
+    let detail: String
     let isCheapest: Bool
+    /// How much more it costs than the cheapest ("+$4.20"), in the same currency.
+    let gap: String?
+    let isChecking: Bool
 
     var body: some View {
         let card = item.card
+        let product = item.typedFields?.product
+        let shop = ShopName.readable(
+            store: product?.store, siteName: item.siteName, host: item.canonicalURL.flatMap { URL(string: $0) }?.host()
+        )
         HStack(spacing: 12) {
             // Every row has a picture, so the names line up.
-            ItemThumbnail(url: (item.typedFields?.product?.imageURL ?? item.heroImageURL).flatMap(URL.init(string:)), symbolName: "bag")
+            ItemThumbnail(url: (product?.imageURL ?? item.heroImageURL).flatMap(URL.init(string:)), symbolName: "bag")
                 .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text(card.title).lineLimit(2)
-                if let byline = card.byline {
-                    Text(byline).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                // The shop is what differs from row to row; the product, below, is the same.
+                Text(verbatim: shop ?? card.title)
+                    .lineLimit(shop == nil ? 2 : 1)
+                if shop != nil {
+                    Text(verbatim: detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(card.figure ?? "—")
-                    .font(.body.weight(.semibold).monospacedDigit())
+                HStack(spacing: 6) {
+                    if isChecking { ProgressView().controlSize(.small) }
+                    Text(card.figure ?? "—")
+                        .font(.body.weight(.semibold).monospacedDigit())
+                }
                 if card.isUnderTarget {
                     Text("Under target")
                         .font(.caption.weight(.semibold))
@@ -714,12 +721,18 @@ private struct ComparisonRow: View {
                     Text("Lowest")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.green)
+                } else if let gap {
+                    Text(verbatim: gap)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(Text("\(gap) more than the lowest"))
                 } else if let change = card.change {
                     Text(change)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(card.isDrop ? .green : .red)
                 }
             }
+            .layoutPriority(1)
         }
         .accessibilityElement(children: .combine)
     }

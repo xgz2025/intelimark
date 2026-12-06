@@ -323,31 +323,63 @@ The system also limits the prompt to three times a year.
 
 ### 5.3 Screenshots search, Photos-style
 
-| State | Top bar | Bottom bar |
+**Status: built** (`ScreenshotSearchView` in `Features/ScreenshotRescueView.swift`). To check
+by eye before release.
+
+The Screenshots screen's search field becomes a **Search** button (⌘F on Mac). It opens a
+search screen of its own:
+
+| State | Top | Bottom |
 |---|---|---|
 | Searching | "Search" title on the left; **Select** on the right | Search field with **Cancel** |
-| Selecting | **Select All** on the left; **Cancel** on the right | **Trash** button, grey until something is selected |
+| Selecting | **Select All** (Deselect All once all are chosen) on the left; **Cancel** on the right | Search field with a **Trash** button, grey until something is selected |
 
 **Behavior:**
 
-- **All results.** Show every result as one grid, with no "Show All" per kind.
-- **Trash.** Shows the delete prompt Screenshot Rescue uses today, with the count, and
-  whether it also deletes from Photos.
+- **All results.** Every match is in one grid, with no sections and no "Show All". The grid
+  is in a scroll view, which loads pictures as they come into view, so a large library
+  stays smooth.
+- **Trash.** Shows the delete prompt Select mode uses: Move to Trash and Delete from Photos,
+  or Move to Trash Only.
 - **Cancel.**
-  - In the bottom bar, it closes search and goes back to the previous view.
+  - In the bottom bar, it goes back to the Screenshots screen.
   - In the top bar, it ends selecting.
-- **Mac.** Use the toolbar equivalents.
+- **Bars.** On iPhone, the navigation bar and the tab bar are hidden while searching. The
+  search field opens with the keyboard up.
+- **Per-kind pages.** "Show All" pages keep their own search for now.
 
 ### 5.4 Compare view polish
 
-The handoff names this without a list. To agree before starting:
+**Status: built**, from the Dec 6 handoff (`Laterwise_Compare_polish_handoff.md`):
 
-- column widths
-- the cheapest price marked per row
-- sticky first column on iPhone
-- the shop's name and logo
-- empty cells shown as "—"
-- the Decide button's place
+| # | Change | Where |
+|---|---|---|
+| 1 | New comparison groups are named after the product, without "Compare:". The name is the words all the products' names share, with the brand before them, at most 40 characters and 6 words (Chinese and Japanese: 20 characters). It leaves out shop suffixes and shop codes. The "Compare: %@" string is removed | `ProductMatching.groupTitle` |
+| 2 | A Brief no longer renames a comparison group, meaning a group with 2 or more products, as its screen shows them. Other automatic groups still take the Brief's title, and `userTitle` always wins. Groups already renamed stay as they are | `GroupRepository.saveBrief`, `ProductMatching.isComparison` |
+| 3 | The header's name is at most 2 lines. Check Prices is always under "3 items", with its result under it | `GroupDetailView`, `GroupHeader` |
+| 4 | Each row leads with the shop ("Sephora", "Amazon", "Walmart"). The product's distinguishing words (variant, size, shade) are on one grey line below | `ShopName` (new), `ProductMatching.distinctiveName`, `ComparisonRow` |
+| 5 | The per-row refresh button is gone. One shop is checked from the long-press menu or a swipe | `ComparisonSection` |
+| 6 | Dearer rows show the gap from the cheapest ("+$4.20", grey), only in the same currency. "Lowest" and "Under target" are as before | `ProductMatching.priceGap`, `ComparisonRow` |
+
+**Related fixes:**
+
+- **Descriptions.** HTML is taken out of product and page descriptions. This also cleans
+  up those saved before, as shown in Later (`PageText.withoutTags`).
+- **Shop codes.** Trailing shop codes are taken out of product names ("Lip Sleeping Mask
+  P420652"). Model numbers stay (`ProductName.withoutShopCode`).
+- **Brief.** A comparison's Brief says "3 shops; Sephora and Amazon are cheapest at $18.00."
+  and lists each shop's price and gap, worked out from the saved prices. This holds with the
+  on-device model too, which no longer restates prices (`ComparisonBrief`).
+
+**To check by eye:**
+
+- iPhone at the default and the largest accessibility text size
+- iPad and Mac
+- Japanese and Chinese
+- a long product name
+- 2 shops, and 4 or more
+- mixed currencies
+- before and after the Brief
 
 ### 5.5 Price chart dates
 
@@ -435,4 +467,3 @@ scan, price comparison and the price watch.
 4. **1.0.3 before the holidays.** Should the quick fixes from Dec 7–11 (chart dates, the
    lost book-scan pages) ship as 1.0.3 before the holidays? Recommended only if a review
    slot is available by about Dec 17.
-5. **Compare polish list.** Which of the items in §5.4 are in?
