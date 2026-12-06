@@ -589,6 +589,23 @@ All three are built, with unit tests, and wait for the checks on a device.
     link's `?variant=`, from a `ProductGroup`'s `hasVariant` or from each variant's
     offer. A Shopify link keeps its `?variant=` as the item's link.
 
+**Device test, Dec 6, and the fixes after it (built):**
+- **Sephora app:** the app sends its words ("… - Berry") beside its link, and the share
+  extension dropped them, so step 1 never saw a shade. The item's words are now kept when no
+  text attachment gave any, and a plain-text item is read however the app gives it.
+  Sephora's bot protection also turns the built-in browser away ("Access Denied"). That was
+  taken for a sign-in, and it isn't one any more. So step 2 (`skuId`) works only when a plain
+  fetch is let through.
+- **LANEIGE US (from Safari):** after another shade is picked, a Shopify page's address
+  says `?variant=…`, but its data and pictures stay the shade it was opened at, which is
+  what Safari read. The variant now comes from the product's own data
+  (`/products/<handle>.js`: price in cents, name, picture, stock), when saving and in
+  price checks (`ShopifyProduct`).
+- **Amazon (a.co/d/01KOImPU):** the built-in browser now opens a variant's page with the
+  variant selected (`psc=1`), and a price range ("$24.00 - $36.00") is no longer taken as
+  the price. Development builds now log the price read, its source and the page's path, so
+  the next log shows which price was found where.
+
 **Checks on a device:**
 - **Amazon:** the two a.co links from §5.6 make two items, each with its own price.
 - **Sephora app:** share Berry, then Strawberry Shortcake, then Strawberry Shortcake
