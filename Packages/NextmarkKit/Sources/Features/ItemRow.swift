@@ -414,11 +414,9 @@ actor ThumbnailCache {
     }
 
     static func load(_ url: URL) async -> Thumbnail? {
-        // Saved before such addresses were completed: "//img.example.com/a.jpg" is https.
-        var url = url
-        if url.scheme == nil, url.absoluteString.hasPrefix("//"), let secure = URL(string: "https:" + url.absoluteString) {
-            url = secure
-        }
+        // Saved before such addresses were made loadable: "//img.example.com/a.jpg" and
+        // "http://…" (a Shopify shop's) are https.
+        let url = PageText.secureImage(url) ?? url
         let data: Data?
         if url.isFileURL {
             data = try? Data(contentsOf: url)

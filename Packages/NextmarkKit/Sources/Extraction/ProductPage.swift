@@ -112,7 +112,7 @@ public enum ProductPage {
             currency: currency?.uppercased(),
             availability: lowered["product:availability"],
             description: (lowered["og:description"] ?? description).map { String($0.prefix(500)) },
-            imageURL: lowered["og:image"].map(SchemaOrg.withScheme) ?? imageURL,
+            imageURL: (lowered["og:image:secure_url"] ?? lowered["og:image"]).map(SchemaOrg.withScheme) ?? imageURL.map(SchemaOrg.withScheme),
             store: lowered["og:site_name"] ?? siteName,
             origin: origin
         )

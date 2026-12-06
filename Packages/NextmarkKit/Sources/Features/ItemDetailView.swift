@@ -398,7 +398,7 @@ struct ItemDetailView: View {
         let card = item.card
         return VStack(alignment: .leading, spacing: 8) {
             if item.thumbnailURL(in: services.itemsDirectory) == nil, card.style == .product || card.style == .web,
-               let picture = (item.typedFields?.product?.imageURL ?? item.heroImageURL).flatMap({ URL(string: $0) }) {
+               let picture = (item.typedFields?.product?.imageURL ?? item.heroImageURL).flatMap({ URL(string: PageText.secureImage($0)) }) {
                 // A product's (or page's) own picture, as its row shows it.
                 AsyncImage(url: picture) { image in
                     image.resizable().scaledToFit()

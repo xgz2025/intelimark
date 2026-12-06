@@ -81,6 +81,56 @@ public enum ShopLink {
         return global.contains(where: { host == $0 || host.hasSuffix("." + $0) }) && url.path().lowercased().hasPrefix("/jp")
     }
 
+    /// An Amazon product's ASIN, from its page's address: "/Some-Name/dp/B0ABC12345/ref=…",
+    /// "/gp/product/B0ABC12345", "/gp/aw/d/B0ABC12345" (the phone's).
+    public static func amazonASIN(_ url: URL?) -> String? {
+        guard let url, let host = url.host()?.lowercased(), host.contains("amazon.") else { return nil }
+        return url.path().firstMatch(of: #/(?:/dp/|/gp/product/|/gp/aw/d/)([A-Z0-9]{10})(?![A-Z0-9])/#).map { String($0.output.1) }
+    }
+
+    /// The canonical link names another variant of the product than the page's own, so
+    /// the page's address, the one chosen, is the one to keep. Amazon names its main
+    /// variant (Berry) as the page of every variant (Acai Mango).
+    /// Shopify's `?variant=` and Sephora's `?skuId=` name the variant
+    /// chosen, while the canonical link names only the product, the same for every variant.
+    public static func namesAnotherVariant(canonical: URL?, page: URL?) -> Bool {
+        if let chosen = amazonASIN(page), let named = amazonASIN(canonical) { return chosen != named }
+        guard let page, let canonical, let chosen = variantID(in: page), variantID(in: canonical) != chosen,
+              sameHost(page, canonical)
+        else { return false }
+        // The same product's page: "/products/topper", reached as itself or through a
+        // collection ("/collections/lips/products/topper").
+        let product = canonical.path().split(separator: "/").last
+        return product != nil && page.path().split(separator: "/").last == product
+    }
+
+    /// `resolved` is the product's page at `current` with the variant chosen named: a
+    /// Sephora app's link (one for every shade) given its shade's `?skuId=`.
+    public static func addsVariant(to current: URL?, resolved: URL?) -> Bool {
+        guard let current, let resolved, variantID(in: current) == nil, variantID(in: resolved) != nil, sameHost(current, resolved)
+        else { return false }
+        let product = current.path().split(separator: "/").last
+        return product != nil && resolved.path().split(separator: "/").last == product
+    }
+
+    /// Query parameters a shop's link names its variant in: Shopify's `variant`, Sephora's
+    /// `skuId`.
+    static let variantParameters: Set<String> = ["variant", "variantid", "variant_id", "skuid", "sku_id"]
+
+    /// The variant a shop's link names: "50569510748212" in "/products/topper?variant=50569510748212".
+    public static func variantID(in url: URL?) -> String? {
+        guard let url, let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return nil }
+        return items.first { variantParameters.contains($0.name.lowercased()) && !($0.value ?? "").isEmpty }?.value
+    }
+
+    private static func sameHost(_ a: URL, _ b: URL) -> Bool {
+        func bare(_ url: URL) -> String? {
+            guard let host = url.host()?.lowercased() else { return nil }
+            return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        }
+        return bare(a) != nil && bare(a) == bare(b)
+    }
+
     /// A shop that sells in mainland China, in yuan.
     public static func isChinese(_ url: URL?) -> Bool {
         guard let url, let host = url.host()?.lowercased() else { return false }

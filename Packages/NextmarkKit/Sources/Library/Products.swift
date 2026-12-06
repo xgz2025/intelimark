@@ -220,7 +220,7 @@ extension ItemRepository {
     /// The product's picture as its page showed it, for an item saved without one (the
     /// request at saving got the shop's sign-in or home page, or a robot check).
     public func fillImage(_ address: String, forItem id: String, now: Date = Date()) async throws {
-        guard let url = URL(string: address), url.scheme == "https" || url.scheme == "http" else { return }
+        guard let url = URL(string: PageText.secureImage(address)), url.scheme == "https" else { return }
         try await database.writer.write { db in
             guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
             var changed = false
@@ -590,6 +590,15 @@ public enum ProductMatching {
         let b = variant(of: rhs)
         func differ(_ x: Set<String>, _ y: Set<String>) -> Bool { !x.isEmpty && !y.isEmpty && x != y }
         return differ(a.storage, b.storage) || differ(a.inches, b.inches) || (byColor && differ(a.colors, b.colors))
+    }
+
+    /// Two names a shop's app shared with one link (Sephora's, the same for every shade)
+    /// that name two variants: the same product, with another last part, the variant
+    /// chosen ("… Vitamin C - Berry", "… Vitamin C - Strawberry Shortcake").
+    public static func sharedVariantsDiffer(_ lhs: String, _ rhs: String) -> Bool {
+        guard let a = SharedText.variantPart(of: lhs), let b = SharedText.variantPart(of: rhs) else { return false }
+        return a.product.caseInsensitiveCompare(b.product) == .orderedSame
+            && a.variant.caseInsensitiveCompare(b.variant) != .orderedSame
     }
 
     /// Model numbers in a name: letters and digits together ("1000xm5", "a2337"), not

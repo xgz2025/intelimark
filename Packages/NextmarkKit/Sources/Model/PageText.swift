@@ -89,6 +89,24 @@ public enum PageText {
             || parts.contains { ["login", "signin", "sign-in", "sign_in", "logon"].contains($0) }
     }
 
+    /// A picture's address as the app can load it: "//cdn.example.com/a.jpg" (the page's
+    /// own scheme, Shein's) and "http://…" (Shopify shops' `og:image`) become https. The
+    /// system loads no plain-http picture in the app, and shops' picture servers serve
+    /// each over https too.
+    public static func secureImage(_ address: String) -> String {
+        let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("//") { return "https:" + trimmed }
+        if trimmed.lowercased().hasPrefix("http://") { return "https://" + trimmed.dropFirst("http://".count) }
+        return trimmed
+    }
+
+    /// `secureImage(_:)` for a URL; nil for an address that's no web picture's.
+    public static func secureImage(_ url: URL?) -> URL? {
+        guard let url else { return nil }
+        if url.isFileURL { return url }
+        return URL(string: secureImage(url.absoluteString))
+    }
+
     /// A picture that's a site's logo or icon, not what the page is about.
     public static func isLogoImage(_ address: String?) -> Bool {
         guard let url = address.flatMap({ URL(string: $0) }) else { return false }

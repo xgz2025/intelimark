@@ -312,6 +312,16 @@ public struct Ingestor: Sendable {
         return meta?["laterwise:name"] ?? meta?["og:title"] ?? envelope.title
     }
 
+    /// Another variant of the item's product, shared from the same link: a shop's app
+    /// (Sephora's) shares one link for every shade or size, with the one chosen at the end
+    /// of the name it shares ("… - Berry", "… - Strawberry Shortcake").
+    static func sharesAnotherVariant(_ envelope: CaptureEnvelope, than item: ItemRecord) -> Bool {
+        guard let shared = SharedText.productName(in: envelope.text), let saved = SharedText.productName(in: item.text) else {
+            return false
+        }
+        return ProductMatching.sharedVariantsDiffer(saved, shared)
+    }
+
     /// A link or a file saved again, with nothing new (no highlight, no note): the one
     /// already saved comes back to Later, with the new intent and reminder if any, and
     /// no second copy is made. Saved twice within a minute (before it was read) it's the
@@ -338,9 +348,13 @@ public struct Ingestor: Sendable {
                 }
             }
             guard var item = found else { return nil }
-            // Another size or colour of a product, picked on the same page: a save of its own.
+            // Another size or colour of a product, picked on the same page or shared from the
+            // same link: a save of its own.
             if item.typedFields?.product != nil, let shown = Self.shownName(of: envelope),
                let saved = item.typedFields?.product?.name ?? item.sourceTitle, ProductMatching.variantsDiffer(saved, shown) {
+                return nil
+            }
+            if item.typedFields?.product != nil || item.extractVersion == 0, Self.sharesAnotherVariant(envelope, than: item) {
                 return nil
             }
             Self.resurface(&item, with: envelope, now: now)
@@ -428,7 +442,8 @@ public struct Ingestor: Sendable {
                    ProductMatching.variantsDiffer(saved, shownName) {
                     return false
                 }
-                return true
+                // Another shade shared from a shop's app whose link is the same for every one.
+                return !Self.sharesAnotherVariant(envelope, than: product)
             }) else { return nil }
             // Saved again: it's wanted again, so it's back in Later.
             if item.status != .inbox && item.status != .active { item.status = .inbox }

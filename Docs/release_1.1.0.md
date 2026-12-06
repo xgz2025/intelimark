@@ -56,9 +56,9 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | D4 | Compare polish: the six handoff items and the three related fixes | §5.4 | M | Built |
 | D5 | Price chart dates as short dates | §5.5 | XS | Not started |
 | **E** | **Shopping fixes** | | | |
-| E1 | Amazon: a variant chosen in the app keeps its own price | §5.6 | S | Not started |
-| E2 | Sephora app: each shade or size shared is its own product | §5.7 | M | Not started |
-| E3 | Shopify shops (LANEIGE US, Sol de Janeiro): pictures, and the chosen variant's price | §5.8 | S–M | Not started |
+| E1 | Amazon: a variant chosen in the app keeps its own price | §5.6 | S | Built |
+| E2 | Sephora app: each shade or size shared is its own product | §5.7 | M | Built |
+| E3 | Shopify shops (LANEIGE US, Sol de Janeiro): pictures, and the chosen variant's price | §5.8 | S–M | Built |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -559,6 +559,42 @@ and https://soldejaneiro.com/products/cheirosa-62-hair-body-fragrance-mist show 
 - Unit tests: a Shopify page with an `http://` `og:image` gives an `https://` picture, and a
   `?variant=` link takes that variant's price and picture from the `.js` data.
 - On a device: both links, and the Sol de Janeiro page if it's served only to browsers.
+
+### 5.9 Status of the shopping fixes: built
+
+All three are built, with unit tests, and wait for the checks on a device.
+
+- **E1, Amazon.**
+  - When Amazon's canonical link names another ASIN than the page reached, the page's
+    address is kept, in the extractor (`ShopLink.namesAnotherVariant`) and for Safari
+    saves (`ItemRecord.canonicalLink`). A short link now becomes the chosen variant's
+    link, and its price checks read that variant.
+  - Items saved before the fix keep the main variant's link: save the variant again.
+- **E2, Sephora app.**
+  - Step 1: two shares of one link whose names differ only in their last " - " part
+    (`SharedText.variantPart`, `ProductMatching.sharedVariantsDiffer`) are two items, in
+    both save-again paths (`refreshProduct`, `bringBack`). A part that's a price or a
+    discount ("- $79.99", "- 20% off") isn't a variant, so a price drop still refreshes.
+  - Step 2: when the page can be read, its own data (`linkStore`) gives the shade's
+    `skuId`, price and main picture (`ShopVariant`). The item's link becomes
+    `…?skuId=…`, its name gets the shade, and the price is the shade's.
+  - Not yet: finding the `skuId` in the built-in browser's page, for when Sephora turns a
+    plain fetch away. Step 1 still keeps the shades apart then.
+- **E3, Shopify.**
+  - `og:image:secure_url` is preferred, and every picture address is made https
+    (`PageText.secureImage`) where it's read, stored and shown. Items saved before the fix
+    show their pictures too.
+  - The chosen variant comes from the page's schema.org data rather than
+    `/products/<handle>.js`, so price checks need no second request. It's picked by the
+    link's `?variant=`, from a `ProductGroup`'s `hasVariant` or from each variant's
+    offer. A Shopify link keeps its `?variant=` as the item's link.
+
+**Checks on a device:**
+- **Amazon:** the two a.co links from §5.6 make two items, each with its own price.
+- **Sephora app:** share Berry, then Strawberry Shortcake, then Strawberry Shortcake
+  again. Expect two items, and a refresh the third time.
+- **Shopify:** both links from §5.8 show their picture. LANEIGE's `?variant=` link shows
+  that variant's price.
 
 ## 6. Testing
 

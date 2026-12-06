@@ -123,6 +123,7 @@ public struct ItemExtractor: Sendable {
             // Named and pictured, without an "og:title" or "og:image", by the name and the
             // picture the page shows (Amazon's).
             let picture = [tags["og:image"], tags["laterwise:image"]].lazy.compactMap { $0 }.first { !PageText.isLogoImage($0) }
+                .map { PageText.secureImage($0) }
             let tagged = ProductPage.product(
                 tags: tags, title: tags["laterwise:name"], description: tags["og:description"], imageURL: picture,
                 siteName: tags["og:site_name"]
@@ -138,7 +139,7 @@ public struct ItemExtractor: Sendable {
                 heroImageURL: picture.flatMap { URL(string: $0) },
                 contentText: page.excerpt.map(PageText.withoutFurniture),
                 structured: Self.withArticle(ProductPage.withDeal(ProductPage.described(
-                    ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: page.jsonLD), with: tagged), by: description
+                    ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: page.jsonLD, page: input.url), with: tagged), by: description
                 ), in: page.excerpt), article),
                 pageDescription: description
             )
@@ -221,6 +222,8 @@ public struct ItemExtractor: Sendable {
             return Extraction()
         }
         var extraction = Self.extraction(fromHTML: html, baseURL: resource.finalURL)
+        // The shade a shop's app shared (Sephora's link is the same for every one): its own.
+        extraction = ShopVariant.choosing(sharedIn: input.text, html: html, page: resource.finalURL, extraction: extraction)
         // A page instead of the PDF: a sign-in, or a code to enter. What a paper's own page
         // says of it (a journal's, for people not signed in) is kept; a sign-in page's words
         // say nothing of the PDF.
@@ -275,15 +278,17 @@ public struct ItemExtractor: Sendable {
             siteName: metadata.siteName,
             language: metadata.language,
             // Where the page says it lives, else where the request ended up (a short link's
-            // real address).
-            canonicalURL: metadata.canonicalURL ?? baseURL,
+            // real address). Not another variant's: Amazon names its main one as every
+            // variant's page, and a short link from its app leads to the one chosen.
+            canonicalURL: ShopLink.namesAnotherVariant(canonical: metadata.canonicalURL, page: baseURL)
+                ? baseURL : metadata.canonicalURL ?? baseURL,
             // Not the shop's logo (Pinduoduo shares its own, not the product's).
             heroImageURL: metadata.imageURL.flatMap {
                 PageText.isLogoImage($0.absoluteString) || ShopLink.sharesItsLogo(baseURL) ? nil : $0
             },
             contentText: words ?? description,
             structured: Self.withArticle(ProductPage.withDeal(ProductPage.described(
-                ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD), with: tagged), by: description
+                ProductPage.complete(SchemaOrg.structuredData(fromJSONLD: metadata.jsonLD, page: baseURL), with: tagged), by: description
             ), in: words), article),
             pageDescription: description
         )

@@ -368,10 +368,13 @@ public struct ItemRepository: Sendable {
             item.barcodes = extraction.barcodes
             item.structuredKind = extraction.structured?.kind
             // A short link (a.co, e.tb.cn, 3.cn, maps.app.goo.gl) becomes the page's own
-            // address, so a later save of the same page is known as the same item.
+            // address, so a later save of the same page is known as the same item. So does
+            // a link one shop's app shares for every variant (Sephora's), given the variant's
+            // own (`?skuId=`), whose price and picture are the ones chosen.
             if let resolved = extraction.canonicalURL, resolved.scheme == "https" || resolved.scheme == "http",
                let current = item.canonicalURL.flatMap({ URL(string: $0) }), let host = current.host()?.lowercased(),
-               ItemRecord.shortLinkHosts.contains(host), resolved.host()?.lowercased() != host {
+               ItemRecord.shortLinkHosts.contains(host) && resolved.host()?.lowercased() != host
+                || ShopLink.addsVariant(to: current, resolved: resolved) {
                 item.canonicalURL = resolved.absoluteString
             }
             item.typedFields = Self.keepingCorrections(

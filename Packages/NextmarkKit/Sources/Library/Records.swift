@@ -106,10 +106,7 @@ extension ItemRecord {
         guard let page else { return canonical }
         // Amazon names its main variant as every variant's page: the page's own product
         // (its ASIN) is the one chosen, the 512GB iPhone, not the 256GB one.
-        if let pageKey = ProductURL.key(page), let canonicalKey = ProductURL.key(canonical),
-           pageKey.contains("/dp/"), canonicalKey.contains("/dp/"), pageKey != canonicalKey {
-            return page
-        }
+        if ShopLink.namesAnotherVariant(canonical: canonical, page: page) { return page }
         let pageIsDeeper = page.path().count > 1 || page.query() != nil
         let canonicalIsFront = canonical.path().count <= 1 && canonical.query() == nil
         return pageIsDeeper && canonicalIsFront ? page : canonical
