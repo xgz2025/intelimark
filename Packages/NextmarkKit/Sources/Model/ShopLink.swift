@@ -127,9 +127,15 @@ public enum ShopLink {
         return product != nil && resolved.path().split(separator: "/").last == product
     }
 
-    /// Query parameters a shop's link names its variant in: Shopify's `variant`, Sephora's
-    /// `skuId`.
-    static let variantParameters: Set<String> = ["variant", "variantid", "variant_id", "skuid", "sku_id"]
+    /// Query parameters a shop's link names its variant in: Shopify's `variant`, Sephora's,
+    /// Best Buy's and Kohl's `skuId`, Target's `preselect` (the child item), eBay's `var`,
+    /// Zara's `v1`, Ulta's `sku`, Wayfair's `piid`, Gap's `vid`, Uniqlo's colour and size
+    /// codes, and the colour and size many shops name (Nordstrom's `color`, Lululemon's `sz`,
+    /// Macy's `swatchColor`). `ProductURL.identifyingParameters` keeps them all.
+    public static let variantParameters: Set<String> = [
+        "variant", "variantid", "variant_id", "skuid", "sku_id", "sku", "preselect", "var", "v1", "piid", "vid",
+        "colordisplaycode", "sizedisplaycode", "colorcode", "sizecode", "color", "colour", "size", "sz", "swatchcolor",
+    ]
 
     /// The variant a shop's link names: "50569510748212" in "/products/topper?variant=50569510748212".
     public static func variantID(in url: URL?) -> String? {

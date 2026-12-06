@@ -798,6 +798,7 @@ private struct FactRow: View {
         case .deal: "Deal Price"
         case .fullPrice: "Full Price"
         case .priceChecked: "Price Checked"
+        case .variant: "Variant"
         case .store: "Store"
         case .doors: "Doors Open"
         case .seat: "Seat"

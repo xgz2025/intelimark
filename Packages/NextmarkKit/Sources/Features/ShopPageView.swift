@@ -395,6 +395,35 @@ public enum ShopBrowser {
         }
     }
 
+    /// The variant chosen on the page, as it shows it beside each choice (Amazon's
+    /// "Style: Acai Mango"), as laterwiseShownVariant and `AmazonVariant` read it.
+    @MainActor
+    public static func productVariant(in view: WKWebView) async -> String? {
+        let script = """
+            if (!/(^|\\.)amazon\\./.test(location.hostname)) return null;
+            var values = [];
+            var seen = {};
+            function add(dimension, node) {
+              if (!node || seen[dimension]) return;
+              var text = (node.textContent || "").replace(/\\s+/g, " ").trim();
+              if (!text || text.length > 60) return;
+              seen[dimension] = true;
+              values.push(text);
+            }
+            var inline = document.querySelectorAll("[id^='inline-twister-expanded-dimension-text-']");
+            for (var i = 0; i < inline.length && i < 12; i++) {
+              add(inline[i].id.replace("inline-twister-expanded-dimension-text-", ""), inline[i]);
+            }
+            var rows = document.querySelectorAll("[id^='variation_']");
+            for (var j = 0; j < rows.length && j < 12; j++) {
+              add(rows[j].id.replace("variation_", ""), rows[j].querySelector(".selection"));
+            }
+            return values;
+            """
+        let values = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [String]
+        return values.flatMap { list in ProductVariant.joined(list.map { Optional($0) }) }
+    }
+
     /// The price as a picture of the page's top shows it (`PagePictureReader`): for a page
     /// whose text gave none, where the shop draws its digits as pictures (JD).
     @MainActor
@@ -1070,6 +1099,7 @@ struct ShopPageSheet: View {
         if let pickedSpot { PriceSpots().remember(pickedSpot.path, forHost: pickedSpot.host) }
         let (items, id, currency) = (services.items, item.id, currency)
         let (description, name, text, image, store) = (page?.description, page?.name, page?.text, page?.image, page?.store)
+        let variant = page?.variant
         let refresh = services.refresh
         // A deal below the price saved (the person may have typed theirs).
         let deal = page?.deal.flatMap { $0.price < price - 0.005 ? $0 : nil }
@@ -1088,6 +1118,7 @@ struct ShopPageSheet: View {
             if let description { try await items.fillPageDescription(description, forItem: id) }
             if let image { try await items.fillImage(image, forItem: id) }
             if let store { try await items.fillStore(store, forItem: id) }
+            if let variant { try await items.fillVariant(variant, forItem: id) }
             if replaced { await refresh() }
         }
         dismiss()
@@ -1108,6 +1139,8 @@ final class ShopPage {
     @ObservationIgnored private(set) var image: String?
     /// The seller's shop on a marketplace (`fillStore`).
     @ObservationIgnored private(set) var store: String?
+    /// The variant chosen on the page (`fillVariant`).
+    @ObservationIgnored private(set) var variant: String?
     /// The page's words, for an item whose words were another page's (`replaceStandInPage`).
     @ObservationIgnored private(set) var text: String?
     /// The shop's bot protection turned this browser away (Akamai's "Access Denied" at
@@ -1288,6 +1321,7 @@ final class ShopPage {
             if tick % 4 == 1 || text == nil { text = await ShopBrowser.pageText(in: view) ?? text }
             if image == nil, !PageText.isGate(title: view.title) { image = await ShopBrowser.productImage(in: view) }
             if store == nil, !PageText.isGate(title: view.title) { store = await ShopBrowser.shopName(in: view) }
+            variant = await ShopBrowser.productVariant(in: view) ?? variant
         }
     }
 }

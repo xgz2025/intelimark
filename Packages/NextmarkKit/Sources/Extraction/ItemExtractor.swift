@@ -101,6 +101,11 @@ public struct ItemExtractor: Sendable {
             var fromLink = Self.inShopCurrency(Self.addingSharedPrice(try await extractLink(input), input: input), url: input.url)
             // A Shopify shop's variant, picked on its page: its own price and picture.
             fromLink = await withShopifyVariant(fromLink, url: input.url)
+            // Saved from Safari after another variant was picked, with the page's data still the first one's.
+            fromLink = await withChosenVariant(fromLink, input: input)
+            // The variant as Safari saw it chosen (Amazon's), or as a shop's app named it.
+            fromLink = Self.withVariant(input.pageContext?.meta?["laterwise:variant"].flatMap { ProductVariant.joined([$0]) }, fromLink)
+            fromLink = Self.withSharedVariant(fromLink, input: input)
             // The PDF is here already: no sign-in needed for it.
             if pdf != nil { fromLink.pdfNeedsSignIn = false }
             if let fromFile, fromLink.title == nil, fromLink.contentText == nil, fromLink.structured == nil { return fromFile }
@@ -274,7 +279,7 @@ public struct ItemExtractor: Sendable {
         }
         let words = ReadableText.extract(fromHTML: html)
         let article = ArticleTags.article(from: metadata.articleTags, description: description, siteName: metadata.siteName)
-        return Extraction(
+        let extraction = Extraction(
             // A paper's title with its math in symbols, as its headline has it.
             title: article?.isPaper == true ? metadata.title.map(MathText.unicode) : metadata.title,
             siteName: metadata.siteName,
@@ -294,6 +299,31 @@ public struct ItemExtractor: Sendable {
             ), in: words), article),
             pageDescription: description
         )
+        // Amazon's page names the variant chosen only beside its choices.
+        guard baseURL.host()?.lowercased().contains("amazon.") == true else { return extraction }
+        return withVariant(AmazonVariant.selected(inHTML: html), extraction)
+    }
+
+    /// The product's variant, where nothing named it yet.
+    static func withVariant(_ variant: String?, _ extraction: Extraction) -> Extraction {
+        guard let variant, extraction.structured?.kind == .product, var product = extraction.structured?.fields.product,
+              product.variant == nil
+        else { return extraction }
+        product.variant = variant
+        var result = extraction
+        result.structured?.fields.product = product
+        return result
+    }
+
+    /// The variant a shop's app named in the words it shared beside its link, where the
+    /// page said none: Sephora's app ("… Vitamin C - Berry"), whose page turns Laterwise
+    /// away. Only Sephora's: elsewhere a name's last " - " part is seldom a variant.
+    static func withSharedVariant(_ extraction: Extraction, input: ExtractionInput) -> Extraction {
+        guard let host = (extraction.canonicalURL ?? input.url)?.host()?.lowercased(),
+              host.hasPrefix("sephora.") || host.contains(".sephora."),
+              let name = SharedText.productName(in: input.text), let part = SharedText.variantPart(of: name)?.variant
+        else { return extraction }
+        return withVariant(ProductVariant.joined([part]), extraction)
     }
 
     /// "¥" on a Japanese shop's page is yen, on a Chinese shop's yuan, whatever the

@@ -436,6 +436,8 @@ public struct RenderedPage: Sendable, Equatable {
     public var imageURL: String?
     /// The seller's shop on a marketplace's page ("光明京东自营旗舰店").
     public var store: String?
+    /// The variant chosen on the page, as it shows it ("Acai Mango · 0.7 Ounce").
+    public var variant: String?
     /// The page was the shop's sign-in: it shows the product only to signed-in people.
     public var signInRequired = false
     /// Where the page ended up (a short link's shop: amzn.asia's amazon.co.jp), whose
@@ -445,8 +447,9 @@ public struct RenderedPage: Sendable, Equatable {
     public init(
         price: ShownPrice?, text: String?, description: String? = nil, linkPrice: ShownPrice? = nil,
         name: String? = nil, deal: ProductFields.Deal? = nil, fullPrice: Double? = nil, imageURL: String? = nil,
-        store: String? = nil, signInRequired: Bool = false, finalURL: URL? = nil
+        store: String? = nil, signInRequired: Bool = false, finalURL: URL? = nil, variant: String? = nil
     ) {
+        self.variant = variant
         self.finalURL = finalURL
         self.signInRequired = signInRequired
         self.store = store

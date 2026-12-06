@@ -65,6 +65,24 @@ struct ShopLinkTests {
         #expect(ShopLink.amazonVariantSelected(URL(string: "https://www.amazon.com/s?k=lip+mask")) == nil)
     }
 
+    /// Other shops name the variant chosen in their own parameter, with the product's
+    /// page, the same for every variant, as canonical: the chosen one's link is kept.
+    @Test func otherShopsVariantLinksAreKnown() {
+        let cases: [(canonical: String, page: String)] = [
+            ("https://www.target.com/p/stanley-quencher-40oz/-/A-87654321", "https://www.target.com/p/stanley-quencher-40oz/-/A-87654321?preselect=89012345"),
+            ("https://www.ebay.com/itm/314159265358", "https://www.ebay.com/itm/314159265358?var=612345678901&mkevt=1"),
+            ("https://www.zara.com/us/en/wool-coat-p01234567.html", "https://www.zara.com/us/en/wool-coat-p01234567.html?v1=301234567"),
+            ("https://www.ulta.com/p/lip-sleeping-mask-pimprod2001234", "https://www.ulta.com/p/lip-sleeping-mask-pimprod2001234?sku=2501234"),
+            ("https://www.wayfair.com/furniture/pdp/sofa-w001234.html", "https://www.wayfair.com/furniture/pdp/sofa-w001234.html?piid=56789"),
+            ("https://shop.lululemon.com/p/womens-leggings/Align-Pant/_/prod2020012", "https://shop.lululemon.com/p/womens-leggings/Align-Pant/_/prod2020012?color=0001&sz=6"),
+        ]
+        for (canonical, page) in cases {
+            #expect(ShopLink.namesAnotherVariant(canonical: URL(string: canonical), page: URL(string: page)), "\(page)")
+        }
+        #expect(ShopLink.variantID(in: URL(string: "https://www.target.com/p/x/-/A-1?preselect=89012345")) == "89012345")
+        #expect(ShopLink.variantID(in: URL(string: "https://www.ebay.com/itm/1?mkevt=1")) == nil)
+    }
+
     @Test func picturesAreLoadedOverHTTPS() {
         #expect(PageText.secureImage("http://us.laneige.com/cdn/shop/files/a.jpg") == "https://us.laneige.com/cdn/shop/files/a.jpg")
         #expect(PageText.secureImage("//img.ltwebstatic.com/a.jpg") == "https://img.ltwebstatic.com/a.jpg")

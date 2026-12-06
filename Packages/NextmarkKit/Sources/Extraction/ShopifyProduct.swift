@@ -23,6 +23,8 @@ public enum ShopifyProduct {
         public var price: Double?
         public var imageURL: String?
         public var isAvailable: Bool?
+        /// Its choices' values: "Berry", "Black · M". Nil for a product with no variants.
+        public var variant: String?
     }
 
     /// The product data's address for a link that names a variant:
@@ -66,7 +68,8 @@ public enum ShopifyProduct {
             // In the shop's smallest unit: cents.
             price: number(variant["price"]).map { $0 / 100 },
             imageURL: image(variant["featured_image"]).map { PageText.secureImage($0) },
-            isAvailable: variant["available"] as? Bool
+            isAvailable: variant["available"] as? Bool,
+            variant: title == "Default Title" ? nil : Self.choices(of: variant, title: title)
         )
     }
 
@@ -79,6 +82,7 @@ public enum ShopifyProduct {
             product.origin = .page
         }
         product.name = variant.name ?? product.name
+        product.variant = variant.variant ?? product.variant
         product.imageURL = variant.imageURL ?? product.imageURL
         if let available = variant.isAvailable {
             product.availability = available ? "InStock" : "OutOfStock"
@@ -92,6 +96,15 @@ public enum ShopifyProduct {
         }
         if let image = variant.imageURL.flatMap({ URL(string: $0) }) { result.heroImageURL = image }
         return result
+    }
+
+    /// A variant's choices: its `options` ("Berry", "0.7 oz"), else its title's parts
+    /// ("Berry / 0.7 oz").
+    private static func choices(of variant: [String: Any], title: String?) -> String? {
+        var values = (variant["options"] as? [Any])?.compactMap { $0 as? String } ?? []
+        if values.isEmpty { values = ["option1", "option2", "option3"].compactMap { variant[$0] as? String } }
+        if values.isEmpty, let title { values = title.components(separatedBy: " / ") }
+        return ProductVariant.joined(values.map { Optional(HTMLText.decodeEntities($0)) })
     }
 
     private static func image(_ value: Any?) -> String? {

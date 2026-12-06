@@ -17,7 +17,7 @@ public struct ItemFact: Sendable, Equatable, Identifiable {
     public enum Label: String, Sendable, Equatable {
         case merchant, total, purchased, taken, location
         case author, publisher, published, created, publishedIn, doi
-        case price, fullPrice, deal, priceWhenSaved, lowestPrice, priceChecked, store, brand, availability
+        case price, fullPrice, deal, priceWhenSaved, lowestPrice, priceChecked, variant, store, brand, availability
         case starts, doors, ends, venue, address, phone, seat, bookingCode
         case cookTime, servings
         case saved
@@ -133,6 +133,7 @@ extension ItemRecord {
             if let lowest = product.lowestPrice, lowest != product.price {
                 add(.lowestPrice, Self.money(lowest, currency: product.currency), source)
             }
+            add(.variant, product.variant, source)
             add(.store, product.store ?? siteName, source)
             add(.brand, product.brand, source)
             add(.availability, product.availability.map(Self.availability), source)

@@ -269,6 +269,22 @@ extension ItemRepository {
         }
     }
 
+    /// The variant the shop's page shows chosen (Amazon's style and size), for a product
+    /// saved without one. One it has already, read or given by the person, stays.
+    public func fillVariant(_ variant: String, forItem id: String, now: Date = Date()) async throws {
+        guard let variant = ProductVariant.joined([variant]) else { return }
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id), var fields = item.typedFields, var product = fields.product,
+                  product.variant == nil
+            else { return }
+            product.variant = variant
+            fields.product = product
+            item.typedFields = fields
+            item.updatedAt = now
+            try item.update(db)
+        }
+    }
+
     /// The shop's page sent Laterwise to its sign-in: the item says so until it's read.
     public func markNeedsSignIn(forItem id: String, now: Date = Date()) async throws {
         try await database.writer.write { db in
@@ -733,12 +749,12 @@ public enum ProductMatching {
 /// are the same product (Safari refresh, Docs/save_types.md).
 public enum ProductURL {
     /// Query parameters that say which product (or which variant) it is.
-    static let identifyingParameters: Set<String> = [
+    static let identifyingParameters: Set<String> = Set<String>([
         "id", "itemid", "item_id", "goods_id", "goodsid", "productid", "product_id", "pid", "sku", "skuid",
         "sku_id", "variant", "spuid", "spu_id", "asin",
         // A variant's own: Rakuten's variantId, Uniqlo's colour and size codes.
         "variantid", "variant_id", "colordisplaycode", "sizedisplaycode", "colorcode", "sizecode",
-    ]
+    ]).union(ShopLink.variantParameters)
 
     /// Whether a key names one product: Amazon's ASIN, a product parameter, or a path
     /// with an ID or a product's name in it ("/products/wool-coat", "/itm/3256…").

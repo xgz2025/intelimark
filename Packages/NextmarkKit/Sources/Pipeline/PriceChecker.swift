@@ -86,6 +86,7 @@ public struct PriceChecker: Sendable {
             if let name = page.name { try? await repository.fillProductName(name, forItem: itemID, now: now) }
             if let image = page.imageURL { try? await repository.fillImage(image, forItem: itemID, now: now) }
             if let store = page.store { try? await repository.fillStore(store, forItem: itemID, now: now) }
+            if let variant = page.variant { try? await repository.fillVariant(variant, forItem: itemID, now: now) }
             // The shop shows it only to people signed in: the item asks for the sign-in, as
             // when it was first read.
             if page.price == nil, page.signInRequired {

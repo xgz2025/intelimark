@@ -398,6 +398,11 @@ struct ProductTests {
         #expect(!PageText.isLogoImage("https://m.media-amazon.com/images/I/71x2e9oZVXL._AC_SL1500_.jpg"))
         let temu = ProductURL.key(URL(string: "https://www.temu.com/goods.html?goods_id=601&_x_sessn_id=abc&refer_page_name=home"))
         #expect(temu == "temu.com/goods.html?goods_id=601")
+        // Each variant of a product is its own: Target's child item, eBay's variation.
+        #expect(ProductURL.key(URL(string: "https://www.target.com/p/quencher/-/A-87654321?preselect=89012345&lnk=snav"))
+            == "target.com/p/quencher/-/A-87654321?preselect=89012345")
+        #expect(ProductURL.key(URL(string: "https://www.ebay.com/itm/314159265358?var=1&mkevt=1"))
+            != ProductURL.key(URL(string: "https://www.ebay.com/itm/314159265358?var=2&mkevt=1")))
         #expect(ProductURL.key(URL(string: "https://shop.example.com/products/coat/?utm_source=ig"))
             == ProductURL.key(URL(string: "https://shop.example.com/products/coat")))
     }

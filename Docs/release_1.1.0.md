@@ -15,6 +15,10 @@ The rest comes from the 1.0 handoff's next jobs and from use:
 - the Japanese price chart's truncated dates
 - three shopping fixes (§5.6–5.8): Amazon variants' prices, Sephora app variants, and
   Shopify shops' pictures
+- a product's variant (style, size, shade) shown where the shop says it, and the same
+  variant fixes for other shops' links (§5.10)
+- two price-watch features that set Laterwise apart: back-in-stock alerts and a Watching
+  widget (§5.11–5.12)
 
 Status: **scope agreed** (Dec 6). The decisions are recorded in §8, and the progress of every
 job is tracked in §0.
@@ -59,6 +63,10 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | E1 | Amazon: a variant chosen in the app keeps its own price | §5.6 | S | Built |
 | E2 | Sephora app: each shade or size shared is its own product | §5.7 | M | Built |
 | E3 | Shopify shops (LANEIGE US, Sol de Janeiro): pictures, and the chosen variant's price | §5.8 | S–M | Built |
+| E4 | A product's variant (style, size, shade) read and shown | §5.10 | S–M | In progress |
+| E5 | Other shops' variant links (Target, eBay, Zara, Ulta, Wayfair…) and stale Safari pages | §5.10 | S | In progress |
+| E6 | Back-in-stock alerts (Pro, with the price watch) | §5.11 | S | Not started |
+| E7 | Watching widget for the Home and Lock Screen (Pro, with the price watch) | §5.12 | S–M | Not started |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -84,6 +92,9 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | 11 | Amazon: a variant chosen in the app keeps its own price | Bug fix | Free | S |
 | 12 | Sephora app: each variant shared is its own product | Bug fix | Free | M |
 | 13 | Shopify shops: pictures, and the chosen variant's price | Bug fix | Free | S–M |
+| 14 | A product's variant shown; other shops' variant links | Enhancement + bug fix | Free | S–M |
+| 15 | Back-in-stock alerts | New feature | Pro (price watch) | S |
+| 16 | Watching widget (Home and Lock Screen, Mac desktop) | New feature | Pro (price watch) | S–M |
 
 S is up to 2 days, M is 3–5 days, XS is under half a day.
 
@@ -91,6 +102,14 @@ S is up to 2 days, M is 3–5 days, XS is under half a day.
 the Friday Recap R1, R3) "1.1". It moves to **1.2**, so 1.1.0 can ship in January with the
 fixes above. The PRD, the strategy doc and the sessions spec now say 1.2, and the Work
 release's follow-ups say 1.3.
+
+**Planned for 1.2: price protection after purchase** (PRD M10). When a receipt or an order
+confirmation saved to Laterwise matches a saved product, the product is marked bought, with
+the price paid and the date. Its price watch carries on through the shop's price-adjustment
+or return window (a default per shop, editable), and an alert says when the price drops
+below what was paid: "Down $12 since you bought it. Best Buy adjusts prices for 15 days."
+It reuses the receipt kind, the price watch and the alerts, and needs receipt matching and a
+table of shops' windows.
 
 ## 2. PDF articles
 
@@ -613,6 +632,91 @@ All three are built, with unit tests, and wait for the checks on a device.
 - **Shopify:** both links from §5.8 show their picture. LANEIGE's `?variant=` link shows
   that variant's price.
 
+### 5.10 A product's variant, and other shops' variant links
+
+**Asked (Dec 6).** When a product saved from a shop's site or app has a variant (a style,
+size, colour or shade), show it, if Laterwise can read it. And review the code so the
+Amazon problem (the main variant's price for the variant chosen) can't happen at other
+shops.
+
+**Variant shown (E4).** A new `ProductFields.variant` holds the values the shop shows for
+each choice, in its own words, such as "Berry" or "Black · M" (`ProductVariant`). Values
+only, without the shop's labels ("Shade:", "Size:"), so it reads the same in every
+language. It's read from:
+- Shopify's product data (`/products/<handle>.js`): the variant's options. "Default
+  Title" means the product has no variants.
+- schema.org on the page: the chosen variant's `color`, `size`, `pattern` and `material`
+  (from a `ProductGroup`'s `hasVariant`, or the product itself).
+- Amazon's page: the selected value of each choice ("Style", "Size", "Color") beside the
+  price (`AmazonVariant`), in a fetched page, in the built-in browser, and in Safari and
+  share-sheet saves (`laterwiseShownVariant`).
+- Sephora's own data: the SKU's `variationValue` and `size` ("Berry · 0.7 oz/ 20 g").
+- A shop app's shared words, when the share names the variant after " - " (Sephora's
+  app only), if nothing above gave one.
+
+It's shown first in a product's row (where its name doesn't say it already), as a
+"Variant" row in its details, and first in its Compare row, so two shades of one product
+read apart. Two saves of one link whose variants differ are two items. The person can edit
+it in the product's correction sheet, and an edit is kept (PRD U5). A variant read once is
+kept if a later read of the page names none.
+
+**Other shops (E5).** The same problem can come from three places:
+1. *The canonical link names the main variant.* `ShopLink.namesAnotherVariant` now knows
+   the variant parameters of more shops: Target's `preselect`, eBay's `var`, Zara's `v1`,
+   Ulta's `sku`, Wayfair's `piid`, Gap's `vid`, Macy's `swatchColor`, Lululemon's `sz`,
+   and the generic `color` and `size`. The chosen variant's address is kept as the item's
+   link, so price checks read that variant, and each variant's link is its own product
+   (`ProductURL.key`), so saving another variant doesn't refresh the first.
+2. *The page lists every variant's price.* schema.org data with several offers is read
+   for the offer whose link or SKU names the chosen variant (§5.8), at any shop. A price
+   range ("$24 – $36") is never taken as the price (§5.9), in the built-in browser and in
+   Safari.
+3. *Safari read the page before another variant was picked.* Many shops change the
+   address but not the page's data when a variant is picked. When the address names a
+   variant that the page's data doesn't (`SchemaOrg.missesVariant`), Laterwise reads the
+   address afresh and takes its price, picture and variant if that data names it; if the
+   shop turns the request away, the price the page showed on screen is kept, marked as
+   shown. Shopify is read from its product data instead (§5.9).
+
+### 5.11 Back-in-stock alerts
+
+**Why.** A saved product that's sold out is the moment people most often forget about.
+Telling them when it's back, in their size or shade, is something read-later apps and most
+price trackers don't do.
+
+**What.**
+- A watched product that's out of stock (schema.org `OutOfStock`, Shopify's
+  `available: false`, or the page's own words) shows "Sold out" on its row and in its
+  details, and its price watch carries on.
+- When a check finds it in stock again, an alert says so: "Back in stock: LANEIGE Lip
+  Sleeping Mask, Berry". It counts toward the daily notification budget (PRD M5), like a
+  price drop.
+- It works per variant: it's the saved variant's stock that's read (§5.10).
+- Pro, as part of the price watch. The "Sold out" label is Free.
+
+**Built from.** The price checks (`PriceChecker`), the availability already read, and
+the price-drop alerts (`UserNotificationScheduler.notifyPriceDrop`). New: the
+availability recorded on each check, and the out-of-stock → in-stock change.
+
+**Check.** Unit tests for the change found between two checks; on a device, a Shopify
+variant that's sold out.
+
+### 5.12 Watching widget
+
+**What.** A widget for the Home Screen, the Lock Screen and the Mac desktop that lists the
+watched products: picture, name, variant, current price, and the change since saved, with
+the target price when there's one. A product at or below its target, or back in stock, is
+shown first. Tapping one opens it. Sizes: small (one product), medium (three), large
+(six), and the Lock Screen's rectangular (one) and inline ("2 price drops").
+
+**How.** Widgets never open the database (an extension rule), so the app writes a small
+snapshot of the watched products to the App Group after each check, with their pictures
+made small, and asks WidgetKit to reload. Pro, as the price watch is; without Pro, the
+widget offers to unlock it.
+
+**Check.** Previews for each size, in light and dark, with long names in Japanese and
+German; on a device, a price drop shown on the Lock Screen after a check.
+
 ## 6. Testing
 
 - **Unit tests (Swift Testing, on the CI runner).**
@@ -651,8 +755,9 @@ the quick fixes ship in 1.1.0.
 |---|---|
 | Dec 7–11 | Quick fixes: chart dates (D5), Redeem Code (D2), review moments (D1), every scanned page kept (C1), reading order (C2), roman numerals (C5); shopping fixes E1 and E3 |
 | Dec 14–18 | PDF metadata (A1–A3); landing-page rules (A4); Sephora variants (E2) |
-| Dec 21 – Jan 1 | Search migration (B1, B2); Crossref (A5); line placement and `PageTextLayout` (C3, C4); keyword chips (A6) |
-| Jan 4–8 | Reading PDF export (C7); OCR regression set (C6); checks by eye for the Screenshots search and Compare (D3, D4) |
+| Dec 7–11 (also) | Variant shown and other shops' variant links (E4, E5) |
+| Dec 21 – Jan 1 | Search migration (B1, B2); Crossref (A5); line placement and `PageTextLayout` (C3, C4); keyword chips (A6); back-in-stock alerts (E6) |
+| Jan 4–8 | Reading PDF export (C7); OCR regression set (C6); Watching widget (E7); checks by eye for the Screenshots search and Compare (D3, D4) |
 | Jan 11–15 | QA (F4); translations checked (F3); privacy notes (F2); App Store text and screenshots (F5) |
 | Jan 18 | Submit 1.1.0 (F6) |
 
@@ -668,9 +773,12 @@ the quick fixes ship in 1.1.0.
 - Price comparison reads better: each shop on its own row, with how much more it costs.
 - Variants chosen in the Amazon and Sephora apps are saved with their own price, and
   more shops show their product pictures.
+- A product's style, size or shade is shown with it.
+- New in Pro: know when a sold-out product is back in stock.
+- New in Pro: a Watching widget for your Home and Lock Screen, with today's prices.
 
 Pro features are labelled Pro in the listing, as always: saving more than one page per
-scan, price comparison and the price watch.
+scan, price comparison, the price watch, back-in-stock alerts and the Watching widget.
 
 ## 8. Decisions (made Dec 6)
 
@@ -681,3 +789,6 @@ scan, price comparison and the price watch.
 3. **Crossref: yes.** Only a paper's DOI is sent, and the privacy notes say so (F2).
 4. **No 1.0.3.** The quick fixes ship in 1.1.0.
 5. **Compare polish:** as the Dec 6 handoff lists it (§5.4).
+6. **New price-watch features:** back-in-stock alerts (E6) and the Watching widget (E7)
+   are in 1.1.0, both Pro with the price watch. Price protection after purchase is
+   planned for 1.2 (§1, PRD M10).

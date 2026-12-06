@@ -566,6 +566,13 @@ struct ComparisonSection: View {
         }
     }
 
+    /// What tells a product from the others: its variant first ("Berry"), where its name
+    /// doesn't say it already.
+    static func detail(_ name: String, variant: String?) -> String {
+        guard let variant, !ProductVariant.isNamed(variant, in: name) else { return name }
+        return variant + " · " + name
+    }
+
     var body: some View {
         let sorted = ranked
         let currency = ProductMatching.mainCurrency(of: members)
@@ -579,7 +586,9 @@ struct ComparisonSection: View {
                     NavigationLink(value: ItemLink(id: item.id)) {
                         ComparisonRow(
                             item: item,
-                            detail: ProductMatching.distinctiveName(item.card.title, among: names, brand: brand),
+                            detail: Self.detail(
+                                ProductMatching.distinctiveName(item.card.title, among: names, brand: brand), variant: product?.variant
+                            ),
                             isCheapest: cheapest != nil && product?.price == cheapest && product?.currency == currency,
                             gap: ProductMatching.priceGap(
                                 price: product?.price, currency: product?.currency, cheapest: cheapest, cheapestCurrency: currency

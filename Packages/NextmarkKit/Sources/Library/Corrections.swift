@@ -21,7 +21,7 @@ public enum FieldCorrection: Sendable, Equatable {
     case trip(TripFields)
     case ticket(TicketFields)
     case receipt(ReceiptFields)
-    case product(name: String?, price: Double?, currency: String?, store: String?)
+    case product(name: String?, price: Double?, currency: String?, store: String?, variant: String? = nil)
 }
 
 extension ItemRecord {
@@ -84,10 +84,11 @@ extension ItemRepository {
             receipt.origin = .user
             fields.receipt = receipt
             fields.rejected?.removeAll { $0 == SaveType.receipt.rawValue }
-        case .product(let name, let price, let currency, let store):
+        case .product(let name, let price, let currency, let store, let variant):
             var product = fields.product ?? ProductFields()
             product.name = name
             product.store = store
+            product.variant = variant
             if let price {
                 Self.correctPrice(&product, to: price, currency: currency ?? product.currency, now: now)
             }
@@ -123,6 +124,11 @@ extension ItemRepository {
     static func keepingCorrections(_ fields: TypedFields?, from previous: TypedFields?) -> TypedFields? {
         guard let previous else { return fields }
         var kept = fields ?? TypedFields()
+        // The variant read before (the shop's page showed it chosen), where this read
+        // names none: still the variant saved.
+        if kept.product != nil, kept.product?.variant == nil, let variant = previous.product?.variant {
+            kept.product?.variant = variant
+        }
         if previous.trip?.origin == .user { kept.trip = previous.trip }
         if previous.ticket?.origin == .user { kept.ticket = previous.ticket }
         if previous.receipt?.origin == .user { kept.receipt = previous.receipt }
@@ -133,6 +139,7 @@ extension ItemRepository {
             product.name = earlier.name
             product.store = earlier.store
             product.barcode = earlier.barcode ?? product.barcode
+            product.variant = earlier.variant
             if kept.product?.origin?.isUncertain ?? true { product.origin = .user }
             kept.product = product
         }

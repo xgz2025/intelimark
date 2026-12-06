@@ -18,12 +18,7 @@ public enum SchemaOrg {
     /// `page` is the address the page was read at: a shop's link that names a variant
     /// (Shopify's `?variant=`) gets that variant's price and picture.
     public static func structuredData(fromJSONLD blocks: [String], page: URL? = nil) -> StructuredData? {
-        let nodes = blocks.flatMap { block -> [[String: Any]] in
-            guard let data = block.data(using: .utf8),
-                  let json = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
-            else { return [] }
-            return collectNodes(json)
-        }
+        let nodes = Self.nodes(fromJSONLD: blocks)
         // Bookings say exactly what was bought: they win over anything else on the page.
         if let trip = trip(from: nodes) {
             return StructuredData(kind: .travel, fields: TypedFields(trip: trip))
@@ -39,7 +34,31 @@ public enum SchemaOrg {
         return StructuredData(kind: best.kind, fields: fields(for: best.kind, from: best.node, page: page))
     }
 
+    /// Whether the page's data describes a product but not the variant `page` names: no
+    /// product, `hasVariant` or offer of it has that variant's SKU or link. A page whose
+    /// address changed when another variant was picked, with its data left as it was
+    /// first opened. False where the address names no variant, or the data no product.
+    public static func missesVariant(of page: URL?, inJSONLD blocks: [String]) -> Bool {
+        guard let id = ShopLink.variantID(in: page) else { return false }
+        let products = nodes(fromJSONLD: blocks).filter { classify(types(of: $0))?.1 == .product }
+        guard !products.isEmpty else { return false }
+        return !products.contains { product in
+            ([product] + objects(product["hasVariant"])).contains { node in
+                names(id, node) || offers(of: node).contains { offer in names(id, offer) }
+            }
+        }
+    }
+
     // MARK: Node discovery
+
+    static func nodes(fromJSONLD blocks: [String]) -> [[String: Any]] {
+        blocks.flatMap { block -> [[String: Any]] in
+            guard let data = block.data(using: .utf8),
+                  let json = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+            else { return [] }
+            return collectNodes(json)
+        }
+    }
 
     static func collectNodes(_ json: Any, depth: Int = 0) -> [[String: Any]] {
         guard depth < 4 else { return [] }
@@ -219,8 +238,17 @@ public enum SchemaOrg {
             description: (string(node["description"]) ?? string(variant?["description"])).map { String(PageText.withoutTags($0).prefix(500)) },
             imageURL: imageURL(variant?["image"]) ?? imageURL(node["image"]),
             store: name(of: offer?["seller"]),
-            origin: .page
+            origin: .page,
+            // A group's own colour or size, with none of its variants chosen, may be any of theirs.
+            variant: variant.map(Self.variant(of:)) ?? (variants.isEmpty ? Self.variant(of: node) : nil)
         )
+    }
+
+    /// A product's own choices, as schema.org names them: "Berry · 0.7 oz".
+    static func variant(of node: [String: Any]) -> String? {
+        ProductVariant.joined(["color", "size", "pattern", "material"].map { key in
+            scalarString(node[key]).map { text in PageText.withoutTags(text) } ?? name(of: node[key])
+        })
     }
 
     static func place(_ node: [String: Any]) -> PlaceFields {

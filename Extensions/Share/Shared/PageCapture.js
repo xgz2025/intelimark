@@ -352,6 +352,33 @@ function laterwiseShownName() {
 }
 // END laterwiseShownName
 
+// BEGIN laterwiseShownVariant
+// The variant chosen on the page, as the page shows it beside each choice: Amazon's
+// "Style: Acai Mango", "Size: 0.7 Ounce". AmazonVariant reads its HTML the same way.
+// Its values joined with " · ", or null.
+function laterwiseShownVariant() {
+  if (!/(^|\.)amazon\./.test(location.hostname)) return null;
+  var values = [];
+  var seen = {};
+  function add(dimension, node) {
+    if (!node || seen[dimension]) return;
+    var text = (node.textContent || "").replace(/\s+/g, " ").trim();
+    if (!text || text.length > 60 || /^(select|choose)/i.test(text)) return;
+    seen[dimension] = true;
+    values.push(text);
+  }
+  var inline = document.querySelectorAll("[id^='inline-twister-expanded-dimension-text-']");
+  for (var i = 0; i < inline.length && i < 12; i++) {
+    add(inline[i].id.replace("inline-twister-expanded-dimension-text-", ""), inline[i]);
+  }
+  var rows = document.querySelectorAll("[id^='variation_']");
+  for (var j = 0; j < rows.length && j < 12; j++) {
+    add(rows[j].id.replace("variation_", ""), rows[j].querySelector(".selection"));
+  }
+  return values.length ? values.join(" · ").slice(0, 120) : null;
+}
+// END laterwiseShownVariant
+
 // BEGIN laterwiseShownImage
 // The product's picture as its page shows it, for a page whose tags name none
 // (Amazon's): Amazon's main picture in its largest size (its "data-a-dynamic-image"
@@ -471,6 +498,10 @@ function nextmarkMeta(stale, inTime) {
   try {
     var name = laterwiseShownName();
     if (name) meta["laterwise:name"] = name;
+  } catch (error) {}
+  try {
+    var variant = laterwiseShownVariant();
+    if (variant) meta["laterwise:variant"] = variant;
   } catch (error) {}
   // No picture in its tags (Amazon's pages), or only the shop's own (a logo): the one it shows.
   if (meta["og:image"] && !laterwiseIsProductPicture(meta["og:image"])) delete meta["og:image"];

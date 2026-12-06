@@ -22,12 +22,15 @@ enum ShopVariant {
         var price: Double?
         var currency: String?
         var imageURL: String?
+        /// Its shade and size in the shop's words: "Berry · 0.7 oz/ 20 g".
+        var variant: String?
     }
 
     /// The shared variant's extraction: its own link, price and picture, where the page
     /// lists it; else the extraction as it was.
     static func choosing(sharedIn text: String?, html: String, page: URL, extraction: Extraction) -> Extraction {
-        guard ShopLink.variantID(in: page) == nil, ProductPage.isShop(page),
+        if let id = ShopLink.variantID(in: page) { return naming(id, html: html, page: page, extraction: extraction) }
+        guard ProductPage.isShop(page),
               let name = SharedText.productName(in: text), let variant = SharedText.variantPart(of: name)?.variant,
               let sku = Self.sku(named: variant, inHTML: html),
               var link = URLComponents(url: page, resolvingAgainstBaseURL: false)
@@ -49,8 +52,22 @@ enum ShopVariant {
             if let named = product.name, !named.localizedCaseInsensitiveContains(variant) {
                 product.name = named + " - " + variant
             }
+            product.variant = sku.variant ?? ProductVariant.joined([variant])
             result.structured?.fields.product = product
         }
+        return result
+    }
+
+    /// A page whose link names its variant (Sephora's `?skuId=`): the variant's shade and
+    /// size, from the page's own data, where its schema.org data said none.
+    static func naming(_ id: String, html: String, page: URL, extraction: Extraction) -> Extraction {
+        guard ProductPage.isShop(page), extraction.structured?.kind == .product,
+              var product = extraction.structured?.fields.product, product.variant == nil,
+              let variant = Self.sku(matching: { object in scalar(object["skuId"]) == id }, inHTML: html)?.variant
+        else { return extraction }
+        product.variant = variant
+        var result = extraction
+        result.structured?.fields.product = product
         return result
     }
 
@@ -62,6 +79,11 @@ enum ShopVariant {
     static func sku(named variant: String, inHTML html: String) -> SKU? {
         let wanted = normalized(variant)
         guard !wanted.isEmpty else { return nil }
+        return sku(matching: { object in (object["variationValue"] as? String).map(normalized) == wanted }, inHTML: html)
+    }
+
+    /// The first SKU in the page's own data that `matches`.
+    static func sku(matching matches: ([String: Any]) -> Bool, inHTML html: String) -> SKU? {
         for groups in HTMLText.matches(HTMLParser.scriptElement, in: html) {
             guard let attributeText = groups[1], let body = groups[2], body.count <= maxBlockCharacters,
                   let type = HTMLText.attributes(of: "<script \(attributeText)>")["type"]?.lowercased(),
@@ -69,26 +91,30 @@ enum ShopVariant {
                   let json = try? JSONSerialization.jsonObject(with: Data(body.utf8), options: [.fragmentsAllowed])
             else { continue }
             var visited = 0
-            if let found = search(json, for: wanted, visited: &visited) { return found }
+            if let found = search(json, matching: matches, visited: &visited) { return found }
         }
         return nil
     }
 
-    private static func search(_ value: Any, for wanted: String, visited: inout Int) -> SKU? {
+    private static func search(_ value: Any, matching matches: ([String: Any]) -> Bool, visited: inout Int) -> SKU? {
         visited += 1
         guard visited < maxNodes else { return nil }
         if let object = value as? [String: Any] {
-            if let id = scalar(object["skuId"]), let shade = object["variationValue"] as? String, normalized(shade) == wanted {
+            if let id = scalar(object["skuId"]), object["variationValue"] != nil || object["size"] != nil, matches(object) {
                 let shown = [object["salePrice"], object["listPrice"]].lazy.compactMap { $0 as? String }
                     .compactMap { PriceText.find(in: $0) }.first
-                return SKU(id: id, price: shown?.0, currency: shown?.1, imageURL: image(of: id, in: object))
+                let variant = ProductVariant.joined([
+                    (object["variationValue"] as? String).map { HTMLText.decodeEntities($0) },
+                    (object["size"] as? String).map { HTMLText.decodeEntities($0) },
+                ])
+                return SKU(id: id, price: shown?.0, currency: shown?.1, imageURL: image(of: id, in: object), variant: variant)
             }
             for child in object.values {
-                if let found = search(child, for: wanted, visited: &visited) { return found }
+                if let found = search(child, matching: matches, visited: &visited) { return found }
             }
         } else if let array = value as? [Any] {
             for child in array {
-                if let found = search(child, for: wanted, visited: &visited) { return found }
+                if let found = search(child, matching: matches, visited: &visited) { return found }
             }
         }
         return nil

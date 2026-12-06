@@ -115,6 +115,9 @@ Priority: **P0** = MVP (1.0) · **P1** = 1.1–1.3 · **P2** = later / validate 
 | M5 | **Notification budget:** at most N per day, quiet hours, and Moment types that keep getting dismissed are learned and muted. | P0 |
 | M6 | **Fading:** items with no intent, no actions and no opens after a set period (default 90 days) move to *Faded*. They're never deleted automatically and stay searchable. | P1 |
 | M7 | **Monthly recap:** "You acted on 23 saves, finished 2 plans." | P1 |
+| M8 | **Back in stock:** a watched product (or its chosen variant) that was sold out notifies when a price check finds it in stock again. Pro, with the price watch. | P1 (1.1) |
+| M9 | **Watching widget:** Home Screen, Lock Screen and Mac desktop widget listing watched products with their price, change since saved and target; reached targets and restocks first. Pro, with the price watch. | P1 (1.1) |
+| M10 | **Price protection:** a saved receipt or order confirmation that matches a saved product marks it bought (price paid, date); its price is watched through the shop's adjustment or return window, and a drop below the price paid notifies. Pro. | P1 (1.2) |
 
 ### 3.7 AI sessions and Work Recap
 

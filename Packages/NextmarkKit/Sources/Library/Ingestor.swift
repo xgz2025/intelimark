@@ -312,6 +312,12 @@ public struct Ingestor: Sendable {
         return meta?["laterwise:name"] ?? meta?["og:title"] ?? envelope.title
     }
 
+    /// Another variant chosen on the page than the item's (Amazon's style or size, as
+    /// Safari read it beside the page's choices): a product of its own.
+    static func showsAnotherVariant(_ envelope: CaptureEnvelope, than item: ItemRecord) -> Bool {
+        ProductVariant.differ(item.typedFields?.product?.variant, envelope.pageContext?.meta?["laterwise:variant"])
+    }
+
     /// Another variant of the item's product, shared from the same link: a shop's app
     /// (Sephora's) shares one link for every shade or size, with the one chosen at the end
     /// of the name it shares ("… - Berry", "… - Strawberry Shortcake").
@@ -354,6 +360,7 @@ public struct Ingestor: Sendable {
                let saved = item.typedFields?.product?.name ?? item.sourceTitle, ProductMatching.variantsDiffer(saved, shown) {
                 return nil
             }
+            if Self.showsAnotherVariant(envelope, than: item) { return nil }
             if item.typedFields?.product != nil || item.extractVersion == 0, Self.sharesAnotherVariant(envelope, than: item) {
                 return nil
             }
@@ -442,6 +449,7 @@ public struct Ingestor: Sendable {
                    ProductMatching.variantsDiffer(saved, shownName) {
                     return false
                 }
+                if Self.showsAnotherVariant(envelope, than: product) { return false }
                 // Another shade shared from a shop's app whose link is the same for every one.
                 return !Self.sharesAnotherVariant(envelope, than: product)
             }) else { return nil }

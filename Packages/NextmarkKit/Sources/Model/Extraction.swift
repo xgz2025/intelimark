@@ -336,6 +336,9 @@ public struct ProductFields: Codable, Sendable, Hashable {
     /// Its barcode (EAN or UPC), as a shelf's price tag shows it: the same product
     /// anywhere, whatever each shop calls it.
     public var barcode: String?
+    /// The variant saved, in the shop's words: its style, size, colour or shade ("Berry",
+    /// "Black · M"), when the shop says which (`ProductVariant`).
+    public var variant: String?
 
     public static let maxHistory = 60
 
@@ -354,7 +357,7 @@ public struct ProductFields: Codable, Sendable, Hashable {
         name: String? = nil, brand: String? = nil, price: Double? = nil, currency: String? = nil,
         availability: String? = nil, description: String? = nil, imageURL: String? = nil, store: String? = nil,
         originalPrice: Double? = nil, priceHistory: [PricePoint]? = nil, checkedAt: Date? = nil, origin: FieldOrigin? = nil,
-        deal: Deal? = nil, fullPrice: Double? = nil, barcode: String? = nil
+        deal: Deal? = nil, fullPrice: Double? = nil, barcode: String? = nil, variant: String? = nil
     ) {
         self.name = name
         self.brand = brand
@@ -371,6 +374,7 @@ public struct ProductFields: Codable, Sendable, Hashable {
         self.deal = deal
         self.fullPrice = fullPrice
         self.barcode = barcode
+        self.variant = variant
     }
 
     /// The price change since it was saved, when there is one.

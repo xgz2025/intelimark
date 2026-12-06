@@ -101,7 +101,10 @@ extension ItemRecord {
             if userTitle == nil {
                 card.title = ProductName.cleaned(product?.name ?? card.title, store: product?.store ?? siteName, host: host)
             }
-            card.byline = Self.join([product?.store ?? siteName ?? host.map(Self.siteHost), product?.brand])
+            // The variant first, so two shades or sizes of one product read apart; not where
+            // the name says it already ("… - Berry").
+            let variant = product?.variant.flatMap { ProductVariant.isNamed($0, in: card.title) ? nil : $0 }
+            card.byline = Self.join([variant, product?.store ?? siteName ?? host.map(Self.siteHost), product?.brand])
             // The shop is in the byline; the address line would only repeat it.
             card.source = card.byline == nil ? Self.breadcrumb(canonicalURL, siteName: siteName) : nil
             card.figure = product?.price.map { Self.money($0, currency: product?.currency) }

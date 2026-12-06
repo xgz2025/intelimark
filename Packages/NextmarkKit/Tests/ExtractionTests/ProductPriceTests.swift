@@ -36,6 +36,8 @@ struct ProductPriceTests {
             == block("Extensions/Safari/Resources/content.js", "laterwiseShownName"))
         #expect(try block("Extensions/Share/Shared/PageCapture.js", "laterwiseShownImage")
             == block("Extensions/Safari/Resources/content.js", "laterwiseShownImage"))
+        #expect(try block("Extensions/Share/Shared/PageCapture.js", "laterwiseShownVariant")
+            == block("Extensions/Safari/Resources/content.js", "laterwiseShownVariant"))
     }
 
     /// JD draws its price as a picture: a picture of the page, read on the device, shows it.
