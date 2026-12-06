@@ -58,8 +58,13 @@ public enum ShareItemLoader {
                     }
                     if content.url == nil { content.url = url }
                 } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier), !isFile(provider) {
-                    let text = await withCheckedContinuation { continuation in
+                    var text = await withCheckedContinuation { continuation in
                         loadText(from: provider) { continuation.resume(returning: $0) }
+                    }
+                    if text?.isEmpty ?? true {
+                        text = await withCheckedContinuation { continuation in
+                            loadPlainTextItem(from: provider) { continuation.resume(returning: $0) }
+                        }
                     }
                     if let text { content.appendText(String(text.prefix(maxInlineTextCharacters))) }
                 } else if let file = await copyAnyFile(from: provider, to: payloadDirectory, index: fileIndex) {
@@ -220,22 +225,17 @@ public enum ShareItemLoader {
         _ = provider.loadObject(ofClass: URL.self) { url, _ in completion(url) }
     }
 
-    /// The provider's text: as a string where it reads as one, else its plain-text item
-    /// as the app gave it (a string, attributed text, UTF-8 data or a link).
+    /// The provider's text, where it reads as a string.
     static func loadText(from provider: NSItemProvider, completion: @escaping @Sendable (String?) -> Void) {
         guard provider.canLoadObject(ofClass: NSString.self) else {
-            loadPlainTextItem(from: provider, completion: completion)
+            completion(nil)
             return
         }
-        _ = provider.loadObject(ofClass: String.self) { text, _ in
-            if let text, !text.isEmpty {
-                completion(text)
-            } else {
-                loadPlainTextItem(from: provider, completion: completion)
-            }
-        }
+        _ = provider.loadObject(ofClass: String.self) { text, _ in completion(text) }
     }
 
+    /// The provider's text as the app gave it, where it doesn't read as a string: its
+    /// plain-text item as a string, attributed text, UTF-8 data or a link.
     static func loadPlainTextItem(from provider: NSItemProvider, completion: @escaping @Sendable (String?) -> Void) {
         provider.loadItem(forTypeIdentifier: UTType.plainText.identifier, options: nil) { item, _ in
             switch item {
