@@ -38,7 +38,9 @@ struct WatchingProvider: TimelineProvider {
     }
 
     private func entry(isPreview: Bool) -> WatchingEntry {
-        let snapshot = isPreview ? .placeholder : WatchingSnapshot.load() ?? WatchingSnapshot(generatedAt: .now, isPro: false, products: [])
+        let snapshot: WatchingSnapshot = isPreview
+            ? .placeholder
+            : WatchingSnapshot.load() ?? WatchingSnapshot(generatedAt: .now, isPro: false, products: [])
         return WatchingEntry(date: .now, snapshot: snapshot)
     }
 }
