@@ -14,7 +14,7 @@ import Model
 
 /// A scan's text reads as the book does: paragraphs, whole words, no running heads (§3.1 B5, B6).
 struct PageTextLayoutTests {
-    static func page(_ number: String? = nil, _ text: [String], printedLines: Int? = nil) -> BookTranscript.Page {
+    static func page(_ text: [String], number: String? = nil, printedLines: Int? = nil) -> BookTranscript.Page {
         let lines = (0..<(printedLines ?? text.count)).map { index in
             BookTranscript.Line(text: "", top: Double(index) * 0.04, left: 0.1, right: 0.9, height: 0.02, confidence: 1)
         }
@@ -54,8 +54,8 @@ struct PageTextLayoutTests {
     /// paragraph runs on over the page's turn.
     @Test func runningHeadsAndNumbersAreLeftOut() {
         let transcript = BookTranscript(pages: [
-            Self.page("42", ["42  THINKING, FAST AND SLOW", "System 1 runs automatically and quickly, with", "little or no effort and no sense of voluntary"]),
-            Self.page("43", ["THINKING, FAST AND SLOW", "control. System 2 allocates attention to the", "effortful mental activities that demand it.", "43"]),
+            Self.page(["42  THINKING, FAST AND SLOW", "System 1 runs automatically and quickly, with", "little or no effort and no sense of voluntary"], number: "42"),
+            Self.page(["THINKING, FAST AND SLOW", "control. System 2 allocates attention to the", "effortful mental activities that demand it.", "43"], number: "43"),
         ])
         #expect(PageTextLayout.text(of: transcript) == """
             System 1 runs automatically and quickly, with little or no effort and no sense of voluntary control. \
@@ -65,20 +65,20 @@ struct PageTextLayoutTests {
 
     /// One page: its number at the foot, or its running head with the number, is left out.
     @Test func onePagesNumberIsLeftOut() {
-        #expect(PageTextLayout.text(of: BookTranscript(pages: [Self.page("42", ["Some text here.", "42"])])) == "Some text here.")
-        #expect(PageTextLayout.text(of: BookTranscript(pages: [Self.page("xii", ["xii  PREFACE", "This book began as notes."])]))
+        #expect(PageTextLayout.text(of: BookTranscript(pages: [Self.page(["Some text here.", "42"], number: "42")])) == "Some text here.")
+        #expect(PageTextLayout.text(of: BookTranscript(pages: [Self.page(["xii  PREFACE", "This book began as notes."], number: "xii")]))
             == "This book began as notes.")
     }
 
     /// Chinese lines join without a space; the running head with its chapter and number is left out.
     @Test func chineseLinesJoinWithoutASpace() {
-        let transcript = BookTranscript(pages: [Self.page("193", [
+        let transcript = BookTranscript(pages: [Self.page([
             "依恋 第5章 193",
             "成年人的依恋关系与童年时期的经历有着密切的联",
             "系，这一点已经被许多研究所证实。",
             "研究者发现，安全型依恋的成年人更容易建立稳定",
             "的亲密关系。",
-        ])])
+        ], number: "193")])
         #expect(PageTextLayout.text(of: transcript) == """
             成年人的依恋关系与童年时期的经历有着密切的联系，这一点已经被许多研究所证实。
 
