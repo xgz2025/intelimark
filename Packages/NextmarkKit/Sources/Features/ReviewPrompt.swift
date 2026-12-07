@@ -22,6 +22,9 @@ public enum ReviewPrompt {
     static let successesKey = "review.successes"
     static let lastAskedKey = "review.lastAsked"
     static let lastAskedVersionKey = "review.lastAskedVersion"
+    static let savesKey = "review.saves"
+    static let tenthSaveCountedKey = "review.tenthSaveCounted"
+    static let savesMilestone = 10
 
     static let minimumActiveDays = 3
     static let minimumSuccesses = 2
@@ -52,6 +55,16 @@ public enum ReviewPrompt {
         return true
     }
 
+    /// Counts new saves; true once, when the 10th is made: a success of its own.
+    static func noteSaves(_ count: Int, defaults: UserDefaults = .standard) -> Bool {
+        guard count > 0, !defaults.bool(forKey: tenthSaveCountedKey) else { return false }
+        let saves = defaults.integer(forKey: savesKey) + count
+        defaults.set(saves, forKey: savesKey)
+        guard saves >= savesMilestone else { return false }
+        defaults.set(true, forKey: tenthSaveCountedKey)
+        return true
+    }
+
     static func shouldAsk(
         activeDays: Int, successes: Int, lastAsked: Date?, lastAskedVersion: String?, version: String?, now: Date
     ) -> Bool {
@@ -66,11 +79,53 @@ public enum ReviewPrompt {
     }
 }
 
+/// Something that went well away from a screen of its own: a price-drop or trip
+/// notification opened, the 10th save, a book scan saved, a group marked done. The root
+/// view asks for a rating when one makes it a good moment (`ReviewPrompt`).
+@MainActor
+@Observable
+public final class ReviewMoment {
+    public static let shared = ReviewMoment()
+
+    /// Grows by one each time it's a good moment to ask.
+    public private(set) var due = 0
+
+    /// Records a success; asks soon after, if it's a good moment.
+    public func succeeded() {
+        guard ReviewPrompt.noteSuccess(version: ReviewPrompt.currentVersion) else { return }
+        due += 1
+    }
+
+    /// New saves made (`count` of them); the 10th is a success.
+    public func saved(_ count: Int) {
+        if ReviewPrompt.noteSaves(count) { succeeded() }
+    }
+}
+
 extension View {
+    /// Asks for a rating each time `ReviewMoment` says it's a good moment, after a pause
+    /// that lets what went well show first (a sheet closing, the item opening).
+    public func requestsReviewWhenDue() -> some View {
+        modifier(DueReviewRequest())
+    }
+
     /// Asks for a rating when `success` changes to true, if it's a good moment
     /// (`ReviewPrompt`). A short pause lets the success show first.
     func requestsReview(after success: Bool) -> some View {
         modifier(ReviewRequest(success: success))
+    }
+}
+
+private struct DueReviewRequest: ViewModifier {
+    @Environment(\.requestReview) private var requestReview
+
+    func body(content: Content) -> some View {
+        content.onChange(of: ReviewMoment.shared.due) { _, _ in
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                requestReview()
+            }
+        }
     }
 }
 

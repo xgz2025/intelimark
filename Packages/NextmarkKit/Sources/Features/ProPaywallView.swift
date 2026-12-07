@@ -214,10 +214,16 @@ public struct ProPaywallView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 16) {
-                RestorePurchasesButton()
-                Link("Terms of Use", destination: NextmarkLinks.termsOfUse)
-                Link("Privacy Policy", destination: NextmarkLinks.privacy)
+            // Two rows: four links in one don't fit a phone's width in every language.
+            VStack(spacing: 8) {
+                HStack(spacing: 16) {
+                    RestorePurchasesButton()
+                    RedeemCodeButton()
+                }
+                HStack(spacing: 16) {
+                    Link("Terms of Use", destination: NextmarkLinks.termsOfUse)
+                    Link("Privacy Policy", destination: NextmarkLinks.privacy)
+                }
             }
             .font(.caption)
         }

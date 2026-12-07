@@ -443,6 +443,8 @@ struct BookPageSheet: View {
                 lastBook = title
                 await refresh()
                 dismiss()
+                // A scan saved: a good moment to ask for a rating, once the sheet has closed.
+                ReviewMoment.shared.succeeded()
             } catch {
                 self.error = String(localized: "Couldn't save: \(error.localizedDescription)")
                 progress = nil

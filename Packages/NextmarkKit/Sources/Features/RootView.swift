@@ -71,6 +71,8 @@ public struct RootView: View {
 
     public var body: some View {
         observingLibrary(navigation)
+            // A good moment for a rating, from anywhere (`ReviewMoment`).
+            .requestsReviewWhenDue()
     }
 
     /// The window: its navigation, sheets and commands. Kept apart from the

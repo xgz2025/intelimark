@@ -345,6 +345,8 @@ struct GroupDetailView: View {
                 let note = outcome.trimmingCharacters(in: .whitespacesAndNewlines)
                 run { try await services.groups.setStatus(.done, forGroup: groupID, outcome: note.isEmpty ? nil : note) }
                 outcome = ""
+                // Decided (a comparison's product chosen, a plan done): a good moment for a rating.
+                ReviewMoment.shared.succeeded()
             }
             Button("Not Now", role: .cancel) {}
         } message: {

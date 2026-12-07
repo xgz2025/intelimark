@@ -177,6 +177,14 @@ struct ProductPriceSection: View {
                         .symbolSize(20)
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
+                // Short numeric dates, a few of them: "11/9" (Japanese, Chinese, US English),
+                // "9/11" where the day comes first. The default labels ("11月9日") are cut off.
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 4)) {
+                        AxisGridLine()
+                        AxisValueLabel(format: .dateTime.month(.defaultDigits).day())
+                    }
+                }
                 .chartYAxis {
                     AxisMarks { value in
                         AxisGridLine()

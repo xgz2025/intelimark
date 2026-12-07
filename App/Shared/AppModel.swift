@@ -160,6 +160,11 @@ final class AppModel {
         // Opened, the library shows, even when what it was about has gone since.
         if response.action == .open {
             showLibrary?()
+            // A price that dropped or reached its target, a trip about to leave: Laterwise
+            // was useful just now, a good moment for a rating.
+            if response.reason == .priceDrop || response.reason == .departure {
+                ReviewMoment.shared.succeeded()
+            }
         }
         await rescheduleMoments()
     }
@@ -574,6 +579,8 @@ final class AppModel {
                 // Saved again, or a highlight added to its page (or kept apart, at Free's
                 // limit): said so, at the top of the window.
                 AlreadySavedNotice.shared.announce(report.notices)
+                // The 10th save is a good moment for a rating (`ReviewMoment`).
+                ReviewMoment.shared.saved(max(0, report.ingested.count - report.notices.count))
                 // A page's highlights saved on two devices before either had the other's
                 // item: together in one, as on every device.
                 _ = try? await repository.mergeItemsOfSamePage()

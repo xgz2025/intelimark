@@ -66,9 +66,12 @@ public struct SettingsView: View {
                     if pro?.hasSubscription == true {
                         Button("Manage Subscription") { showsManageSubscriptions = true }
                     }
+                    // A code can still extend a subscription; with Pro for life, there's nothing to add.
+                    if pro?.hasLifetime != true { RedeemCodeButton() }
                 } else {
                     Button("Upgrade to Pro", systemImage: "sparkles") { showsPaywall = true }
                     RestorePurchasesButton()
+                    RedeemCodeButton()
                 }
             } header: {
                 Text("Laterwise Pro")
