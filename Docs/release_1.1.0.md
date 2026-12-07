@@ -56,11 +56,11 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | C6 | OCR regression set and character error rate in CI | §3.1 | M | Not started |
 | C7 | Export Text as PDF (Free), Copy Text, Export as Markdown | §3.2 | M | Not started |
 | **D** | **From the handoff** | | | |
-| D1 | Review prompt at more good moments | §5.1 | S | Not started |
-| D2 | Redeem Code in the paywall and Settings | §5.2 | S | Not started |
+| D1 | Review prompt at more good moments | §5.1 | S | Built |
+| D2 | Redeem Code in the paywall and Settings | §5.2 | S | Built |
 | D3 | Screenshots search, Photos-style | §5.3 | M | Built |
 | D4 | Compare polish: the six handoff items and the three related fixes | §5.4 | M | Built |
-| D5 | Price chart dates as short dates | §5.5 | XS | Not started |
+| D5 | Price chart dates as short dates | §5.5 | XS | Built |
 | **E** | **Shopping fixes** | | | |
 | E1 | Amazon: a variant chosen in the app keeps its own price | §5.6 | S | Built |
 | E2 | Sephora app: each shade or size shared is its own product | §5.7 | M | Built |
@@ -391,6 +391,10 @@ version and once in 120 days. Today only two things count as a success:
 - a book scan saved
 - **Decide** in Compare
 
+**Built (Dec 7).** All five count as successes through `ReviewMoment`, which the root view
+watches. "Decide in Compare" is marking the group done (Mark as Done…), as Compare has no
+separate Decide action. The 10th save is counted once, from the saves ingested.
+
 **Never ask:**
 
 - on first launch (the 3-day rule already ensures this)
@@ -408,6 +412,9 @@ The system also limits the prompt to three times a year.
   custom codes for campaigns.
 - **Check first.** Confirm in App Store Connect that the lifetime purchase can take offer
   codes too, not only the subscriptions.
+- **Built (Dec 7).** `RedeemCodeButton`, in the paywall (beside Restore Purchases, with
+  Terms and Privacy on a second row) and in Settings (also for subscribers, not for Pro
+  for life).
 
 ### 5.3 Screenshots search, Photos-style
 
