@@ -473,16 +473,14 @@ struct BookPageSheet: View {
         let number: String?
     }
 
-    /// Each line of the page's words with where it goes: on the place its line was found,
-    /// where the readings agree line for line; else down the page in reading order, which
-    /// is what search and the page's text need. Live Text reads a paragraph as one line,
-    /// so its lines are often fewer and longer than the page's.
+    /// Each line of the page's words with where it goes: laid over the printed lines its
+    /// characters were matched to (`PageTextPlacement`), so selecting or finding a word in
+    /// the PDF marks where it's printed; with no line's place known, down the page in
+    /// reading order, which is what search and the page's text need.
     static func placed(_ page: ScannedPage, width: CGFloat, height: CGFloat) -> [(String, CGRect)] {
-        // The same lines, not just as many: most start alike.
-        let alike = zip(page.text, page.lines).filter { $0.first == $1.text.first }.count
-        if page.text.count == page.lines.count, alike * 5 >= page.text.count * 4 {
-            return zip(page.text, page.lines).map { text, line in
-                (text, CGRect(
+        if let placed = PageTextPlacement.place(page.text, on: page.lines) {
+            return placed.map { line in
+                (line.text, CGRect(
                     x: line.left * width, y: line.top * height,
                     width: max(line.right - line.left, 0) * width, height: line.height * height
                 ))

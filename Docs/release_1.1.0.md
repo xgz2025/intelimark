@@ -50,8 +50,8 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | **C** | **Book scans** | | | |
 | C1 | Keep the reading with the scan; the item's text from it, every page (fixes B1 and B2 of §3.1) | §3.1 | M | Built (Dec 7) |
 | C2 | Keep the reading order: two columns, spreads (B3) | §3.1 | S | Built (Dec 7) |
-| C3 | Place each line under its words in the PDF (B4) | §3.1 | S | Not started |
-| C4 | `PageTextLayout`: paragraphs, hyphens, Chinese and Japanese lines, running heads (B5, B6) | §3.1 | M | Not started |
+| C3 | Place each line under its words in the PDF (B4) | §3.1 | S | Built (Dec 7) |
+| C4 | `PageTextLayout`: paragraphs, hyphens, Chinese and Japanese lines, running heads (B5, B6) | §3.1 | M | Built (Dec 7) |
 | C5 | Roman page numbers, the language list, the scanning tip (B7, B8) | §3.1 | XS | Built (Dec 7) |
 | C6 | OCR regression set and character error rate in CI | §3.1 | M | Not started |
 | C7 | Export Text as PDF (Free), Copy Text, Export as Markdown | §3.2 | M | Not started |
@@ -315,6 +315,27 @@ The losses come after the reading:
   usually a chapter's number. Live Text gets the PRD P6 languages (Korean, Italian and
   Portuguese added). The scan sheet shows "Scan one page at a time, pressed flat",
   translated.
+
+**Built (Dec 7): C3 and C4.**
+
+- **C3.** `PageTextPlacement` (in `Extraction`) matches the two readings character by
+  character (a diff of their letters, spaces left out), not line by line. Each line of
+  Live Text's words is cut where its characters pass from one printed line to the next,
+  and each piece gets that line's box, or the part of it its characters cover, so two
+  pieces read off one printed line sit side by side. A few characters matched by chance
+  out of sequence (a paragraph's "Th" to the "TH" of a running head Live Text left out)
+  go with their neighbours. Where the readings hardly agree (under 40% of characters),
+  the PDF gets the document reader's own lines, which are in the right places. The PDF's
+  text layer no longer spreads lines evenly down the page.
+- **C4.** `PageTextLayout` (in `Extraction`) turns a scan's transcript into the item's
+  text. It joins lines into paragraphs: a paragraph ends on a short line that ends a
+  sentence, at a short heading, or before a list item, and runs on over a page's turn.
+  A page Live Text read in paragraphs keeps them. A word split by a hyphen is made whole
+  when the device's spelling dictionary, in the text's language, knows the joined word
+  (`UITextChecker` or `NSSpellChecker`); otherwise it keeps its hyphen ("well-known",
+  "four-mile"). Chinese and Japanese lines join without a space. A running head repeated
+  on two pages or more, and the page's number (alone, or with its head), are left out.
+- Both are pure Swift and tested in CI.
 
 **Measuring it.** Build a set of 30 page photos with their true text:
 
@@ -925,9 +946,9 @@ aimed at early February. There's no 1.0.3: the quick fixes ship in 1.1.0.
 | Week | Work |
 |---|---|
 | Dec 1–6 (done) | Shopping fixes (E1–E3); Screenshots search (D3); Compare polish (D4) |
-| Dec 7–11 | Done: chart dates (D5), Redeem Code (D2), review moments (D1), variants (E4, E5). Done too: every scanned page kept (C1), reading order (C2), roman numerals (C5) |
+| Dec 7–11 | Done: chart dates (D5), Redeem Code (D2), review moments (D1), variants (E4, E5). Done too: every scanned page kept (C1), reading order (C2), roman numerals (C5), line placement (C3), `PageTextLayout` (C4) |
 | Dec 14–18 | PDF metadata (A1–A3); landing-page rules (A4); reading copies (O1) |
-| Dec 21 – Jan 1 | Search migration (B1, B2); Crossref (A5); keyword chips (A6); line placement and `PageTextLayout` (C3, C4); the Reader (O2) |
+| Dec 21 – Jan 1 | Search migration (B1, B2); Crossref (A5); keyword chips (A6); the Reader (O2) |
 | Jan 4–8 | Reading PDF export (C7); OCR regression set (C6); back-in-stock alerts (E6); articles open in the Reader, highlights in it (O3, O4) |
 | Jan 11–15 | Watching widget (E7); updates, re-anchoring and storage (O5–O7) |
 | Jan 18–22 | Checks by eye: Screenshots search, Compare, the Reader in Airplane Mode (D3, D4, O1–O7); QA begins (F4) |
