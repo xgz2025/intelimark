@@ -95,7 +95,7 @@ public enum ReadingPDF {
                 }
             } else {
                 let runningHead = NSAttributedString(string: document.book, attributes: fonts.attributes(fonts.small, color: Fonts.grey, alignment: .center))
-                draw(runningHead, in: CGRect(x: content.minX, y: pageSize.height - endMargin + 16, width: content.width, height: 14), context: context)
+                draw(runningHead, in: CGRect(x: content.minX, y: pageSize.height - endMargin + 12, width: content.width, height: 24), context: context)
             }
             // Highlights under their words, then the words, then the pages' marks beside them.
             let lines = CTFrameGetLines(page.frame) as? [CTLine] ?? []
@@ -123,7 +123,8 @@ public enum ReadingPDF {
                 }
             }
             let folio = NSAttributedString(string: "\(index + 1) / \(frames.count)", attributes: fonts.attributes(fonts.small, color: Fonts.grey, alignment: .center))
-            draw(folio, in: CGRect(x: content.minX, y: endMargin - 34, width: content.width, height: 14), context: context)
+            // Boxes a line's full height and more: Core Text sets nothing in a box too short for it.
+            draw(folio, in: CGRect(x: content.minX, y: endMargin - 44, width: content.width, height: 24), context: context)
             context.endPDFPage()
         }
         context.closePDF()

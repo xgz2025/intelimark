@@ -79,34 +79,66 @@ public enum PagePictureReader {
         guard placed.count >= 6, placed.count * 5 >= lines.count * 4,
               let start = placed.map(\.left).min(), let end = placed.map(\.right).max(), end - start > 0.2
         else { return nil }
-        var best: (x: Double, crossing: Int, balance: Int)?
+        // Short lines (a page number, a lone word) don't make or break a column: they're left
+        // out of the count, and the gutter is the middle of the gap they may sit in, so a
+        // centred page number lies across it and is read after both columns.
+        let wide = placed.filter { $0.right - $0.left >= (end - start) * 0.1 }
+        typealias Score = (x: Double, crossing: Int, balance: Int)
+        var scores: [Score?] = []
         // Within the middle of what the lines span: a column's ragged edge isn't a gutter.
-        let steps = 40
+        // Finely: on a tilted page the gap between the columns is narrow.
+        let steps = 200
         for step in 1..<steps {
             let x = start + (end - start) * (0.25 + 0.5 * Double(step) / Double(steps))
-            let crossing = placed.filter { $0.left < x && $0.right > x }.count
-            let left = placed.filter { $0.right <= x }.count
-            let right = placed.filter { $0.left >= x }.count
-            // Several lines on each side, and only a line or two across (titles, heads).
-            guard left >= 3, right >= 3, crossing * 5 <= placed.count else { continue }
-            // A column on the right starts at its margin: lines that merely end short or
-            // are set apart (a centred page number, a heading) aren't one.
-            let starts = placed.filter { $0.left >= x }.map(\.left)
-            guard let margin = starts.min(), starts.filter({ $0 - margin < 0.03 }).count >= 3 else { continue }
-            let balance = min(left, right)
-            if best.map({ crossing < $0.crossing || (crossing == $0.crossing && balance > $0.balance) }) ?? true {
-                best = (x, crossing, balance)
+            let crossing = wide.filter { $0.left < x && $0.right > x }.count
+            let leftLines = wide.filter { $0.right <= x }
+            let rightLines = wide.filter { $0.left >= x }
+            // Lines on each side (a chapter's last column may have only two), and only a
+            // line or two across (titles, heads).
+            guard leftLines.count >= 2, rightLines.count >= 2, crossing * 5 <= wide.count else {
+                scores.append(nil)
+                continue
+            }
+            // A column on the right starts at its margin, and its lines sit beside lines on
+            // the left, row by row: lines that merely end short, or are set apart (an
+            // attribution on its own row), aren't one.
+            let starts = rightLines.map(\.left)
+            let beside = rightLines.filter { line in
+                leftLines.contains { abs($0.top - line.top) < max($0.height, line.height) }
+            }.count
+            guard let margin = starts.min(), starts.filter({ $0 - margin < 0.03 }).count >= 2,
+                  beside >= 2, beside * 2 >= rightLines.count
+            else {
+                scores.append(nil)
+                continue
+            }
+            scores.append((x, crossing, min(leftLines.count, rightLines.count)))
+        }
+        // Fewest lines across, then the most even columns; of a run of such places, its middle.
+        let isBetter = { (a: Score, b: Score) in
+            a.crossing < b.crossing || (a.crossing == b.crossing && a.balance > b.balance)
+        }
+        guard let top = scores.compactMap({ $0 }).min(by: isBetter) else { return nil }
+        var run: [Double] = []
+        var longest: [Double] = []
+        for score in scores {
+            if let score, score.crossing == top.crossing, score.balance == top.balance {
+                run.append(score.x)
+                if run.count > longest.count { longest = run }
+            } else {
+                run = []
             }
         }
-        guard let best else { return nil }
+        guard let first = longest.first, let last = longest.last else { return nil }
+        let gutter = (first + last) / 2
         // The columns must sit side by side down the page, not one above the other (a
         // heading set to the left over a paragraph set to the right).
-        let left = placed.filter { $0.right <= best.x }.map(\.top)
-        let right = placed.filter { $0.left >= best.x }.map(\.top)
+        let left = placed.filter { $0.right <= gutter }.map(\.top)
+        let right = placed.filter { $0.left >= gutter }.map(\.top)
         guard let leftTop = left.min(), let leftBottom = left.max(), let rightTop = right.min(), let rightBottom = right.max(),
               min(leftBottom, rightBottom) > max(leftTop, rightTop)
         else { return nil }
-        return best.x
+        return gutter
     }
 
     /// Lines top to bottom, those on one row left to right.
