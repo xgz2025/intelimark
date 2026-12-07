@@ -20,10 +20,10 @@ The rest comes from the 1.0 handoff's next jobs and from use:
 - two price-watch features that set Laterwise apart: back-in-stock alerts and a Watching
   widget (§5.11–5.12)
 - **offline reading** of saved articles, in a reader of Laterwise's own, with highlights
-  that reach Safari (§5.13; proposed Dec 7, decisions open in §8)
+  that reach Safari (§5.13; agreed Dec 7)
 
-Status: **scope agreed** (Dec 6). The decisions are recorded in §8, and the progress of every
-job is tracked in §0.
+Status: **scope agreed** (Dec 6; offline reading added Dec 7, which moves the submission to
+about Feb 8). The decisions are recorded in §8, and the progress of every job is tracked in §0.
 
 ## 0. Jobs and progress
 
@@ -69,12 +69,12 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | E5 | Other shops' variant links (Target, eBay, Zara, Ulta, Wayfair…) and stale Safari pages | §5.10 | S | Built |
 | E6 | Back-in-stock alerts (Pro, with the price watch) | §5.11 | S | Not started |
 | E7 | Watching widget for the Home and Lock Screen (Pro, with the price watch) | §5.12 | S–M | Not started |
-| **O** | **Offline reading (proposed)** | | | |
+| **O** | **Offline reading** | | | |
 | O1 | Reading copy of each saved article: clean HTML, small pictures, no scripts | §5.13 | M | Not started |
 | O2 | Reader view (iPhone, iPad, Mac): type, themes, place kept, works offline | §5.13 | M | Not started |
 | O3 | Articles open in the Reader; "Available offline" shown; copies made for articles saved before | §5.13 | S | Not started |
 | O4 | Highlights in the Reader: shown, jumped to, added; Safari shows them online | §5.13 | M | Not started |
-| O5 | Keeping copies current: Update Copies (Weekly, Monthly, Never) and Refresh Copy | §5.13 | S–M | Not started |
+| O5 | Keeping copies current: Update Saved Copies (Monthly by default; Pro) and Refresh Copy | §5.13 | S–M | Not started |
 | O6 | Highlights found again in an updated copy; ones no longer there kept and marked | §5.13 | S | Not started |
 | O7 | Storage: size shown, Remove Offline Copies, cellular setting, iCloud copies | §5.13 | S | Not started |
 | **F** | **Release** | | | |
@@ -105,7 +105,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | 14 | A product's variant shown; other shops' variant links | Enhancement + bug fix | Free | S–M |
 | 15 | Back-in-stock alerts | New feature | Pro (price watch) | S |
 | 16 | Watching widget (Home and Lock Screen, Mac desktop) | New feature | Pro (price watch) | S–M |
-| 17 | Offline reading: reading copies, the Reader, highlights in it, updates (proposed) | New feature | Free to read; Pro for updates and iCloud copies (proposed) | L |
+| 17 | Offline reading: reading copies, the Reader, highlights in it, updates | New feature | Free to read; Pro for automatic updates and iCloud copies | L |
 
 S is up to 2 days, M is 3–5 days, L is about 3 weeks, XS is under half a day.
 
@@ -735,7 +735,7 @@ widget offers to unlock it.
 **Check.** Previews for each size, in light and dark, with long names in Japanese and
 German; on a device, a price drop shown on the Lock Screen after a check.
 
-### 5.13 Offline reading (proposed Dec 7)
+### 5.13 Offline reading (agreed Dec 7)
 
 **Asked.** Read saved articles with no connection (on a train, the subway, a plane). Should
 the copy be archived or compressed? Should it open in the in-app browser or Safari, and in
@@ -813,14 +813,15 @@ them again by their words, not by where they were (`findHighlight` in `content.j
   - runs on Wi-Fi, in the background, while charging, and only for items opened or saved
     in the last 6 months
 - **By hand:** Refresh Copy on any item, whatever the setting.
-- **The setting:** Settings › Reading › Update Saved Copies: Weekly, Monthly, Never.
+- **The setting (Pro):** Settings › Reading › Update Saved Copies: Weekly, Monthly (default), Never.
 
-**Free or Pro (to decide).** The PRD lists the web archive under Pro (P4). Read-later apps
-let anyone read offline, so a Pro-only Reader would look stingy. Proposed:
-- **Free:** reading copies, the Reader, reading offline, and highlights in the Reader
-  (with Free's limits).
-- **Pro:** automatic updates, and copies kept in iCloud, so a page that disappears from
-  the web is still on every device.
+**Decided (Dec 7):** all of it in 1.1.0; reading is Free; Monthly is the default update.
+- **Free:** reading copies, the Reader, reading offline, highlights in the Reader (with
+  Free's limits), and Refresh Copy by hand.
+- **Pro:** automatic updates (Update Saved Copies: Weekly, Monthly, Never), and copies kept
+  in iCloud, so a page that disappears from the web is still on every device. Without Pro,
+  the setting shows Never, with what Pro adds.
+- PRD P3 and P4 say so.
 
 #### Jobs
 
@@ -865,10 +866,8 @@ let anyone read offline, so a Pro-only Reader would look stingy. Proposed:
     the Mac
 - A page edited by hand on a test site: its highlights are found again or marked.
 
-**Size and timing.** About 3 weeks of work (L). With the rest of 1.1.0 it moves the
-submission from Jan 18 to about Feb 8. The other way, to keep January: ship O1–O4 (copy,
-Reader, offline, highlights) in 1.1.0, and O5–O7 (updates, re-anchoring, storage) in
-1.1.1, a few weeks later. Until O5 there are no updates, so nothing needs re-anchoring.
+**Size and timing.** About 3 weeks of work (L), all in 1.1.0: the submission moves from
+Jan 18 to about Feb 8 (§7).
 
 ## 6. Testing
 
@@ -901,18 +900,20 @@ Reader, offline, highlights) in 1.1.0, and O5–O7 (updates, re-anchoring, stora
 
 ## 7. Timeline
 
-Apple's review slows over the holidays, so 1.1.0 is aimed at mid-January. There's no 1.0.3:
-the quick fixes ship in 1.1.0.
+Apple's review slows over the holidays, and offline reading adds about 3 weeks, so 1.1.0 is
+aimed at early February. There's no 1.0.3: the quick fixes ship in 1.1.0.
 
 | Week | Work |
 |---|---|
-| Dec 7–11 | Quick fixes: chart dates (D5), Redeem Code (D2), review moments (D1), every scanned page kept (C1), reading order (C2), roman numerals (C5); shopping fixes E1 and E3 |
-| Dec 14–18 | PDF metadata (A1–A3); landing-page rules (A4); Sephora variants (E2) |
-| Dec 7–11 (also) | Variant shown and other shops' variant links (E4, E5) |
-| Dec 21 – Jan 1 | Search migration (B1, B2); Crossref (A5); line placement and `PageTextLayout` (C3, C4); keyword chips (A6); back-in-stock alerts (E6) |
-| Jan 4–8 | Reading PDF export (C7); OCR regression set (C6); Watching widget (E7); checks by eye for the Screenshots search and Compare (D3, D4) |
-| Jan 11–15 | QA (F4); translations checked (F3); privacy notes (F2); App Store text and screenshots (F5) |
-| Jan 18 | Submit 1.1.0 (F6) |
+| Dec 1–6 (done) | Shopping fixes (E1–E3); Screenshots search (D3); Compare polish (D4) |
+| Dec 7–11 | Done: chart dates (D5), Redeem Code (D2), review moments (D1), variants (E4, E5). Next: every scanned page kept (C1), reading order (C2), roman numerals (C5) |
+| Dec 14–18 | PDF metadata (A1–A3); landing-page rules (A4); reading copies (O1) |
+| Dec 21 – Jan 1 | Search migration (B1, B2); Crossref (A5); keyword chips (A6); line placement and `PageTextLayout` (C3, C4); the Reader (O2) |
+| Jan 4–8 | Reading PDF export (C7); OCR regression set (C6); back-in-stock alerts (E6); articles open in the Reader, highlights in it (O3, O4) |
+| Jan 11–15 | Watching widget (E7); updates, re-anchoring and storage (O5–O7) |
+| Jan 18–22 | Checks by eye: Screenshots search, Compare, the Reader in Airplane Mode (D3, D4, O1–O7); QA begins (F4) |
+| Jan 25 – Feb 5 | QA (F4); translations checked (F3); privacy notes (F2); App Store text and screenshots (F5) |
+| Feb 8 | Submit 1.1.0 (F6) |
 
 **What's new (draft, for the App Store):**
 
@@ -927,13 +928,17 @@ the quick fixes ship in 1.1.0.
 - Variants chosen in the Amazon and Sephora apps are saved with their own price, and
   more shops show their product pictures.
 - A product's style, size or shade is shown with it.
+- New: read your saved articles offline, on a train or a plane, in a clean Reader. Add
+  highlights there, and see them in Safari once you're online.
+- New in Pro: saved articles kept up to date, and kept in iCloud on all your devices.
 - New in Pro: know when a sold-out product is back in stock.
 - New in Pro: a Watching widget for your Home and Lock Screen, with today's prices.
 
 Pro features are labelled Pro in the listing, as always: saving more than one page per
-scan, price comparison, the price watch, back-in-stock alerts and the Watching widget.
+scan, price comparison, the price watch, back-in-stock alerts, the Watching widget, and
+automatic updates and iCloud copies of saved articles.
 
-## 8. Decisions (made Dec 6)
+## 8. Decisions (made Dec 6 and 7)
 
 1. **Work release: 1.2.** The AI-sessions "Work" release (the Friday Recap) moves from 1.1 to
    1.2, and its follow-ups from 1.2 to 1.3. `prd.md`, `product_strategy.md` and
@@ -946,10 +951,8 @@ scan, price comparison, the price watch, back-in-stock alerts and the Watching w
    are in 1.1.0, both Pro with the price watch. Price protection after purchase is
    planned for 1.2 (§1, PRD M10).
 
-**Open (Dec 7), for offline reading (§5.13):**
-7. **Free or Pro:** proposed Free for reading copies, the Reader and highlights in it; Pro
-   for automatic updates and iCloud copies. This changes PRD P4, which puts the archive
-   under Pro.
-8. **Timing:** all of O1–O7 in 1.1.0 (submit about Feb 8), or O1–O4 in 1.1.0 and O5–O7
-   in 1.1.1 (submit Jan 18 as planned, plus about a week for O1–O4).
-9. **Update schedule:** Weekly, Monthly (default) and Never, rather than Daily.
+**Made Dec 7, for offline reading (§5.13):**
+7. **Reading is Free:** reading copies, the Reader, highlights in it, Refresh Copy. Pro adds
+   automatic updates and iCloud copies. PRD P3 and P4 are updated.
+8. **All of it in 1.1.0** (O1–O7): the submission moves to about Feb 8.
+9. **Updates:** Weekly, Monthly (the default) or Never; no Daily.

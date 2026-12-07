@@ -143,8 +143,8 @@ Full spec: `ai_sessions_spec.md`.
 |---|---|---|
 | P1 | **iCloud sync** across devices (private database); works fully offline. | P0 |
 | P2 | **Originals storage policy:** thumbnails always sync; full originals sync by setting (to save iCloud space). | P0 |
-| P3 | **Offline reading** (from 1.1, proposed): a reading copy of each saved article (clean HTML and small pictures, no scripts) opened in Laterwise's own Reader, online or offline; highlights shown, jumped to and added there, and drawn by Safari once online; copies updated Weekly, Monthly or Never, with highlights found again or kept as "no longer on the page". Protects against link rot. Release plan §5.13. | P1 |
-| P4 | **Monetization:** StoreKit 2, Free + Pro (monthly, yearly, lifetime), universal purchase. Free includes unlimited capture, search and library, 3 smart groups and Weekly Review. Pro adds Briefs, Compare, Moments (time/place/calendar), Ask, Reminders sync, archive and unlimited groups. | P0 |
+| P3 | **Offline reading** (1.1; reading Free, automatic updates and iCloud copies Pro): a reading copy of each saved article (clean HTML and small pictures, no scripts) opened in Laterwise's own Reader, online or offline; highlights shown, jumped to and added there, and drawn by Safari once online; copies updated Weekly, Monthly (default) or Never, with highlights found again or kept as "no longer on the page". Protects against link rot. Release plan §5.13. | P1 |
+| P4 | **Monetization:** StoreKit 2, Free + Pro (monthly, yearly, lifetime), universal purchase. Free includes unlimited capture, search and library, 3 smart groups and Weekly Review. Pro adds Briefs, Compare, Moments (time/place/calendar), Ask, Reminders sync, automatic updates and iCloud copies of saved articles (reading them offline is Free, P3) and unlimited groups. | P0 |
 | P5 | **Privacy:** no third-party SDKs, no analytics beyond App Store Connect, no account. | P0 |
 | P6 | **Localization** for en, zh-Hans, zh-Hant, ja, ko, de, fr, es, it and pt-BR, following the Apple Intelligence supported languages. | P1 |
 | P7 | **Accessibility:** VoiceOver, Dynamic Type, keyboard navigation on Mac and iPad. | P0 |
