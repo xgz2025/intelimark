@@ -67,8 +67,8 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | E3 | Shopify shops (LANEIGE US, Sol de Janeiro): pictures, and the chosen variant's price | §5.8 | S–M | Built |
 | E4 | A product's variant (style, size, shade) read and shown | §5.10 | S–M | Built |
 | E5 | Other shops' variant links (Target, eBay, Zara, Ulta, Wayfair…) and stale Safari pages | §5.10 | S | Built |
-| E6 | Back-in-stock alerts (Pro, with the price watch) | §5.11 | S | Not started |
-| E7 | Watching widget for the Home and Lock Screen (Pro, with the price watch) | §5.12 | S–M | Not started |
+| E6 | Back-in-stock alerts (Pro, with the price watch) | §5.11 | S | Built (Dec 7) |
+| E7 | Watching widget for the Home and Lock Screen (Pro, with the price watch) | §5.12 | S–M | Built (Dec 7) |
 | **O** | **Offline reading** | | | |
 | O1 | Reading copy of each saved article: clean HTML, small pictures, no scripts | §5.13 | M | Not started |
 | O2 | Reader view (iPhone, iPad, Mac): type, themes, place kept, works offline | §5.13 | M | Not started |
