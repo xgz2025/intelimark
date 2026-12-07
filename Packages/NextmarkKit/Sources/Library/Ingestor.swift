@@ -484,10 +484,11 @@ public struct Ingestor: Sendable {
                !fileManager.fileExists(atPath: destination.path(percentEncoded: false)) {
                 try fileManager.moveItem(at: source, to: destination)
             }
+            // A book scan's reading, kept beside its PDF: the item's text, not a file to open.
             return AttachmentRecord(
                 itemID: itemID,
                 index: index,
-                role: .original,
+                role: BookTranscript.isTranscript(file, among: files) ? .transcript : .original,
                 fileName: file.fileName,
                 contentType: file.contentType,
                 byteSize: file.byteSize,

@@ -373,7 +373,8 @@ public actor PipelineRunner {
         switch job.stage {
         case .extract:
             guard let item = try await repository.item(id: job.itemID) else { return }
-            let files = try await repository.attachments(forItem: job.itemID)
+            let attachments = try await repository.attachments(forItem: job.itemID)
+            let files = attachments
                 .filter { $0.role == .original }
                 .map { attachment in
                     LocalFile(
@@ -381,13 +382,17 @@ public actor PipelineRunner {
                         contentType: attachment.contentType
                     )
                 }
+            // A book scan's pages as read when scanned.
+            let transcript = attachments.first { $0.role == .transcript }
+                .map { itemsDirectory.appending(path: job.itemID).appending(path: $0.fileName) }
             let input = ExtractionInput(
                 kind: item.kind,
                 url: item.canonicalURL.flatMap { URL(string: $0) },
                 pageContext: item.pageContext,
                 files: files,
                 text: item.text,
-                capturedAt: item.createdAt
+                capturedAt: item.createdAt,
+                transcript: transcript
             )
             #if DEBUG && canImport(os)
             let extractStarted = ContinuousClock.now

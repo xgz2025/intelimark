@@ -28,6 +28,8 @@ public struct ExtractionInput: Sendable, Equatable {
     public var url: URL?
     public var pageContext: PageContext?
     public var files: [LocalFile]
+    /// A book scan's pages as read on the device (`BookTranscript`), kept beside its PDF.
+    public var transcript: URL?
     /// The text shared with the item: a shopping app's "Wool Coat – $89.99 https://…".
     public var text: String?
     /// When it was saved: a boarding pass barcode's day is placed in the year around it.
@@ -35,12 +37,13 @@ public struct ExtractionInput: Sendable, Equatable {
 
     public init(
         kind: ItemKind, url: URL? = nil, pageContext: PageContext? = nil, files: [LocalFile] = [],
-        text: String? = nil, capturedAt: Date? = nil
+        text: String? = nil, capturedAt: Date? = nil, transcript: URL? = nil
     ) {
         self.kind = kind
         self.url = url
         self.pageContext = pageContext
         self.files = files
+        self.transcript = transcript
         self.text = text
         self.capturedAt = capturedAt
     }
@@ -112,6 +115,10 @@ public struct ItemExtractor: Sendable {
             return fromLink
         case .image, .pdf, .file:
             guard let file = input.files.first else { return Extraction() }
+            // A book scan: its text as read when it was scanned, every page, not read back from the PDF.
+            if input.kind == .pdf, let transcript = Self.transcript(at: input.transcript) {
+                return Extraction(contentText: transcript.text, fileFields: Self.pdfFields(url: file.url).map { TypedFields(article: $0) })
+            }
             return try await extractFile(file, reference: input.capturedAt ?? Date())
         case .text, .note, .email, .aiSession:
             return Extraction()
@@ -590,6 +597,12 @@ public struct ItemExtractor: Sendable {
         #else
         return nil
         #endif
+    }
+
+    /// A book scan's transcript, if the item has one that reads.
+    static func transcript(at url: URL?) -> BookTranscript? {
+        guard let url, let data = try? Data(contentsOf: url) else { return nil }
+        return BookTranscript.decoded(from: data)
     }
 
     static func pdfText(url: URL) -> String? {

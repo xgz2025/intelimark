@@ -36399,6 +36399,46 @@
           }
         }
       }
+    },
+    "Scan one page at a time, pressed flat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanne eine Seite nach der anderen, flach angedrückt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanea una página cada vez, bien aplanada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numérisez une page à la fois, bien à plat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1ページずつ、平らに押さえてスキャン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次扫描一页，并把书页压平"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次掃描一頁，並把書頁壓平"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

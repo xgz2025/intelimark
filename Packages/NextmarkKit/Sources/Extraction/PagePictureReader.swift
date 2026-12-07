@@ -19,21 +19,109 @@ import Model
 public enum PagePictureReader {
     /// A line of text in the picture: its words, its height (the type's size) and where
     /// its top is, both as fractions of the picture's height; where it starts and ends
-    /// across, as fractions of its width (both 0 when not known).
+    /// across, as fractions of its width (both 0 when not known); and how sure the reader
+    /// was of its words, 0 to 1.
     public struct Line: Sendable, Equatable {
         public var text: String
         public var height: Double
         public var top: Double
         public var left: Double
         public var right: Double
+        public var confidence: Double
 
-        public init(text: String, height: Double, top: Double, left: Double = 0, right: Double = 0) {
+        public init(text: String, height: Double, top: Double, left: Double = 0, right: Double = 0, confidence: Double = 1) {
             self.text = text
             self.height = height
             self.top = top
             self.left = left
             self.right = right
+            self.confidence = confidence
         }
+    }
+
+    /// A page's lines in the order they're read: column by column, each top to bottom,
+    /// and a line across the columns (a chapter's title, a page's head or foot) where it
+    /// falls between them. A spread (an open book's two pages) is two columns, and each
+    /// page may have two of its own. Lines side by side on one row (a number and its
+    /// heading) read left to right.
+    public static func readingOrder(_ lines: [Line]) -> [Line] {
+        ordered(lines, depth: 0)
+    }
+
+    private static func ordered(_ lines: [Line], depth: Int) -> [Line] {
+        guard depth < 3, let gutter = gutter(of: lines) else { return rows(lines) }
+        // Lines across the gutter split the page into bands, each read column by column.
+        var result: [Line] = []
+        var band: [Line] = []
+        func flush() {
+            let left = band.filter { $0.right <= gutter }
+            let right = band.filter { $0.left >= gutter }
+            result += ordered(left, depth: depth + 1) + ordered(right, depth: depth + 1)
+            band = []
+        }
+        for line in lines.sorted(by: { $0.top < $1.top }) {
+            if line.left < gutter, line.right > gutter {
+                flush()
+                result.append(line)
+            } else {
+                band.append(line)
+            }
+        }
+        flush()
+        return result
+    }
+
+    /// Where a page's lines part into two columns: the place across it that the fewest
+    /// lines cross, with lines of several rows wholly on each side. Nil for one column,
+    /// or where the lines' places across aren't known.
+    static func gutter(of lines: [Line]) -> Double? {
+        let placed = lines.filter { $0.right > $0.left }
+        guard placed.count >= 6, placed.count * 5 >= lines.count * 4,
+              let start = placed.map(\.left).min(), let end = placed.map(\.right).max(), end - start > 0.2
+        else { return nil }
+        var best: (x: Double, crossing: Int, balance: Int)?
+        // Within the middle of what the lines span: a column's ragged edge isn't a gutter.
+        let steps = 40
+        for step in 1..<steps {
+            let x = start + (end - start) * (0.25 + 0.5 * Double(step) / Double(steps))
+            let crossing = placed.filter { $0.left < x && $0.right > x }.count
+            let left = placed.filter { $0.right <= x }.count
+            let right = placed.filter { $0.left >= x }.count
+            // Several lines on each side, and only a line or two across (titles, heads).
+            guard left >= 3, right >= 3, crossing * 5 <= placed.count else { continue }
+            // A column on the right starts at its margin: lines that merely end short or
+            // are set apart (a centred page number, a heading) aren't one.
+            let starts = placed.filter { $0.left >= x }.map(\.left)
+            guard let margin = starts.min(), starts.filter({ $0 - margin < 0.03 }).count >= 3 else { continue }
+            let balance = min(left, right)
+            if best.map({ crossing < $0.crossing || (crossing == $0.crossing && balance > $0.balance) }) ?? true {
+                best = (x, crossing, balance)
+            }
+        }
+        guard let best else { return nil }
+        // The columns must sit side by side down the page, not one above the other (a
+        // heading set to the left over a paragraph set to the right).
+        let left = placed.filter { $0.right <= best.x }.map(\.top)
+        let right = placed.filter { $0.left >= best.x }.map(\.top)
+        guard let leftTop = left.min(), let leftBottom = left.max(), let rightTop = right.min(), let rightBottom = right.max(),
+              min(leftBottom, rightBottom) > max(leftTop, rightTop)
+        else { return nil }
+        return best.x
+    }
+
+    /// Lines top to bottom, those on one row left to right.
+    static func rows(_ lines: [Line]) -> [Line] {
+        let sorted = lines.sorted { $0.top < $1.top }
+        var result: [Line] = []
+        var row: [Line] = []
+        for line in sorted {
+            if let first = row.first, line.top - first.top > min(first.height, line.height) / 2 {
+                result += row.sorted { $0.left < $1.left }
+                row = []
+            }
+            row.append(line)
+        }
+        return result + row.sorted { $0.left < $1.left }
     }
 
     public struct Reading: Sendable, Equatable {
@@ -95,19 +183,21 @@ extension PagePictureReader {
         return lines.isEmpty ? nil : reading(of: lines)
     }
 
-    /// A picture's lines of text, each with its size and where it is, top to bottom: a
-    /// page's (a book's, a price tag's), read as well as this device can.
-    public static func lines(picture data: Data) async -> [Line] {
+    /// A picture's lines of text, each with its size and where it is, read as well as
+    /// this device can: top to bottom (a price tag's), or, for a book's page, in reading
+    /// order (column by column on a page of two, or an open book's spread).
+    public static func lines(picture data: Data, inColumns: Bool = false) async -> [Line] {
         let observations = await VisionImageAnalyzer.pageText(data)
-        return observations.compactMap { observation -> Line? in
-            guard let text = observation.topCandidates(1).first?.string else { return nil }
+        let lines = observations.compactMap { observation -> Line? in
+            guard let candidate = observation.topCandidates(1).first else { return nil }
             // Vision measures from the bottom: the top is one less the box's far edge.
             let box = observation.boundingBox.cgRect
             return Line(
-                text: text, height: Double(box.height), top: Double(1 - box.maxY), left: Double(box.minX), right: Double(box.maxX)
+                text: candidate.string, height: Double(box.height), top: Double(1 - box.maxY), left: Double(box.minX),
+                right: Double(box.maxX), confidence: Double(candidate.confidence)
             )
         }
-        .sorted { $0.top < $1.top }
+        return inColumns ? readingOrder(lines) : lines.sorted { $0.top < $1.top }
     }
 
     /// The price in a picture of a shop's price element: its parts may be set apart

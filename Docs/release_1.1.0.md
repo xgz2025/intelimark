@@ -48,11 +48,11 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | B1 | Search facets: authors, venue, DOI, publisher, PDF and AI keywords, abstract | §4 | S | Not started |
 | B2 | Chinese and Japanese words found mid-sentence (segmented index); migration `v8-search` and backfill | §4 | M | Not started |
 | **C** | **Book scans** | | | |
-| C1 | Keep the reading with the scan; the item's text from it, every page (fixes B1 and B2 of §3.1) | §3.1 | M | Not started |
-| C2 | Keep the reading order: two columns, spreads (B3) | §3.1 | S | Not started |
+| C1 | Keep the reading with the scan; the item's text from it, every page (fixes B1 and B2 of §3.1) | §3.1 | M | Built (Dec 7) |
+| C2 | Keep the reading order: two columns, spreads (B3) | §3.1 | S | Built (Dec 7) |
 | C3 | Place each line under its words in the PDF (B4) | §3.1 | S | Not started |
 | C4 | `PageTextLayout`: paragraphs, hyphens, Chinese and Japanese lines, running heads (B5, B6) | §3.1 | M | Not started |
-| C5 | Roman page numbers, the language list, the scanning tip (B7, B8) | §3.1 | XS | Not started |
+| C5 | Roman page numbers, the language list, the scanning tip (B7, B8) | §3.1 | XS | Built (Dec 7) |
 | C6 | OCR regression set and character error rate in CI | §3.1 | M | Not started |
 | C7 | Export Text as PDF (Free), Copy Text, Export as Markdown | §3.2 | M | Not started |
 | **D** | **From the handoff** | | | |
@@ -296,6 +296,25 @@ The losses come after the reading:
   language list with PRD P6.
 - **Scanning tip.** Add to the scan sheet: "Scan one page at a time, pressed flat". There's
   no public API to flatten a curved page, and lines near the spine read worst.
+
+**Built (Dec 7): C1, C2 and C5.**
+
+- **C1.** A scan now saves `1-pages.json` (`BookTranscript` in `Model`) beside its PDF:
+  each page's printed number, its words as read best, and its lines with box and
+  confidence, in reading order. The Ingestor files it in the `transcript` role (only
+  when it comes with a PDF; a JSON file shared alone stays a file). The extractor takes
+  the item's text from it, every page, with no cap, and doesn't read the PDF back. Scans
+  saved before keep their text from the PDF.
+- **C2.** `PagePictureReader.readingOrder` finds a gutter: lines on both sides, few
+  across it, and a right column that starts at a margin. It reads column by column, a
+  line across the columns (a title, a foot) staying where it falls, and looks again
+  inside each column, so a spread of two-column pages works too. Lines on one row read
+  left to right. Book pages use it; price tags keep their top-to-bottom order.
+- **C5.** Roman page numbers: small letters at the head or foot ("xii", "— iv —",
+  "p. ix", "xv  INTRODUCTION"), capitals at the foot only, since at the head they're
+  usually a chapter's number. Live Text gets the PRD P6 languages (Korean, Italian and
+  Portuguese added). The scan sheet shows "Scan one page at a time, pressed flat",
+  translated.
 
 **Measuring it.** Build a set of 30 page photos with their true text:
 
@@ -906,7 +925,7 @@ aimed at early February. There's no 1.0.3: the quick fixes ship in 1.1.0.
 | Week | Work |
 |---|---|
 | Dec 1–6 (done) | Shopping fixes (E1–E3); Screenshots search (D3); Compare polish (D4) |
-| Dec 7–11 | Done: chart dates (D5), Redeem Code (D2), review moments (D1), variants (E4, E5). Next: every scanned page kept (C1), reading order (C2), roman numerals (C5) |
+| Dec 7–11 | Done: chart dates (D5), Redeem Code (D2), review moments (D1), variants (E4, E5). Done too: every scanned page kept (C1), reading order (C2), roman numerals (C5) |
 | Dec 14–18 | PDF metadata (A1–A3); landing-page rules (A4); reading copies (O1) |
 | Dec 21 – Jan 1 | Search migration (B1, B2); Crossref (A5); keyword chips (A6); line placement and `PageTextLayout` (C3, C4); the Reader (O2) |
 | Jan 4–8 | Reading PDF export (C7); OCR regression set (C6); back-in-stock alerts (E6); articles open in the Reader, highlights in it (O3, O4) |

@@ -47,10 +47,13 @@ enum LiveText {
         return lines.isEmpty ? nil : lines
     }
 
+    /// The languages the app reads pictures in (PRD P6), after the person's own.
+    static let appLanguages = ["en-US", "zh-Hans", "zh-Hant", "ja-JP", "ko-KR", "de-DE", "fr-FR", "es-ES", "it-IT", "pt-BR"]
+
     /// The person's languages first, then the others the app reads pictures in.
     static var languages: [String] {
         var languages: [String] = []
-        for language in Locale.preferredLanguages + ["en-US", "zh-Hans", "zh-Hant", "ja-JP", "de-DE", "fr-FR", "es-ES"]
+        for language in Locale.preferredLanguages + appLanguages
         where !languages.contains(language) {
             languages.append(language)
         }
@@ -239,6 +242,10 @@ struct BookPageSheet: View {
                     if isLimited {
                         Button("Save All Pages with Pro", systemImage: "sparkles") { showsPaywall = true }
                     }
+                    // Lines near a book's spine, curved away, read worst: no app can flatten them.
+                    Label("Scan one page at a time, pressed flat", systemImage: "lightbulb")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 } footer: {
                     if isLimited {
                         Text("Free saves one page per scan: tap the one to keep, and scan again for the next. Pro saves all \(pages.count) pages together, as one PDF you can search.")
@@ -424,7 +431,7 @@ struct BookPageSheet: View {
                     guard let data = Self.jpeg(page), let image = UIImage(data: data) else { continue }
                     // Read from the page as scanned, at full size: small type reads better
                     // before it's made smaller to keep. Where each line is carries over.
-                    let lines = await PagePictureReader.lines(picture: page.uprightJPEG ?? data)
+                    let lines = await PagePictureReader.lines(picture: page.uprightJPEG ?? data, inColumns: true)
                     // Its words as Live Text reads them, as Photos does to select and copy
                     // them: the best reading this device has, Chinese and Japanese above all.
                     let text = await LiveText.lines(of: page) ?? lines.map(\.text)
@@ -436,8 +443,12 @@ struct BookPageSheet: View {
                 let pdf = Self.pdf(of: read, title: name)
                 let id = ULID()
                 let file = try store.addPayload(pdf, fileName: "0-\(Self.fileName(name)).pdf", contentType: .pdf, for: id)
+                // And the pages as read, beside it: the item's text, every page of it.
+                let reading = try store.addPayload(
+                    Self.transcript(of: read).encoded(), fileName: "1-\(BookTranscript.fileName)", contentType: .json, for: id
+                )
                 try store.commit(CaptureEnvelope(
-                    id: id, device: DeviceIdentity.current(), surface: .inApp, payloadFiles: [file], userIntent: intent,
+                    id: id, device: DeviceIdentity.current(), surface: .inApp, payloadFiles: [file, reading], userIntent: intent,
                     userNote: note.isEmpty ? nil : note, userGroupID: groupID, userTitle: name
                 ))
                 lastBook = title
@@ -481,6 +492,18 @@ struct BookPageSheet: View {
         return page.text.enumerated().map { index, text in
             (text, CGRect(x: 8, y: CGFloat(index) * step, width: width - 16, height: min(step, 14)))
         }
+    }
+
+    /// The pages as read, to keep with the scan: each page's words, its lines where they
+    /// are, in reading order, and its printed number.
+    static func transcript(of pages: [ScannedPage]) -> BookTranscript {
+        BookTranscript(pages: pages.map { page in
+            BookTranscript.Page(number: page.number, text: page.text, lines: page.lines.map { line in
+                BookTranscript.Line(
+                    text: line.text, top: line.top, left: line.left, right: line.right, height: line.height, confidence: line.confidence
+                )
+            })
+        })
     }
 
     /// "Thinking, Fast and Slow · p. 42", "… · pp. 42–45" from the first and last numbers
