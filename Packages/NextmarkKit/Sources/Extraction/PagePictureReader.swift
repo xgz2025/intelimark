@@ -54,13 +54,13 @@ public enum PagePictureReader {
         var result: [Line] = []
         var band: [Line] = []
         func flush() {
-            let left = band.filter { $0.right <= gutter }
-            let right = band.filter { $0.left >= gutter }
+            let left = band.filter { side(of: $0, gutter: gutter) == .left }
+            let right = band.filter { side(of: $0, gutter: gutter) == .right }
             result += ordered(left, depth: depth + 1) + ordered(right, depth: depth + 1)
             band = []
         }
         for line in lines.sorted(by: { $0.top < $1.top }) {
-            if line.left < gutter, line.right > gutter {
+            if side(of: line, gutter: gutter) == .across {
                 flush()
                 result.append(line)
             } else {
@@ -82,7 +82,7 @@ public enum PagePictureReader {
         // Short lines (a page number, a lone word) don't make or break a column: they're left
         // out of the count, and the gutter is the middle of the gap they may sit in, so a
         // centred page number lies across it and is read after both columns.
-        let wide = placed.filter { $0.right - $0.left >= (end - start) * 0.1 }
+        let wide = placed.filter { $0.right - $0.left >= (end - start) * 0.2 }
         typealias Score = (x: Double, crossing: Int, balance: Int)
         var scores: [Score?] = []
         // Within the middle of what the lines span: a column's ragged edge isn't a gutter.
@@ -90,9 +90,9 @@ public enum PagePictureReader {
         let steps = 200
         for step in 1..<steps {
             let x = start + (end - start) * (0.25 + 0.5 * Double(step) / Double(steps))
-            let crossing = wide.filter { $0.left < x && $0.right > x }.count
-            let leftLines = wide.filter { $0.right <= x }
-            let rightLines = wide.filter { $0.left >= x }
+            let crossing = wide.filter { side(of: $0, gutter: x) == .across }.count
+            let leftLines = wide.filter { side(of: $0, gutter: x) == .left }
+            let rightLines = wide.filter { side(of: $0, gutter: x) == .right }
             // Lines on each side (a chapter's last column may have only two), and only a
             // line or two across (titles, heads).
             guard leftLines.count >= 2, rightLines.count >= 2, crossing * 5 <= wide.count else {
@@ -133,12 +133,23 @@ public enum PagePictureReader {
         let gutter = (first + last) / 2
         // The columns must sit side by side down the page, not one above the other (a
         // heading set to the left over a paragraph set to the right).
-        let left = placed.filter { $0.right <= gutter }.map(\.top)
-        let right = placed.filter { $0.left >= gutter }.map(\.top)
+        let left = placed.filter { side(of: $0, gutter: gutter) == .left }.map(\.top)
+        let right = placed.filter { side(of: $0, gutter: gutter) == .right }.map(\.top)
         guard let leftTop = left.min(), let leftBottom = left.max(), let rightTop = right.min(), let rightBottom = right.max(),
               min(leftBottom, rightBottom) > max(leftTop, rightTop)
         else { return nil }
         return gutter
+    }
+
+    enum Side { case left, across, right }
+
+    /// Which side of a gutter a line is on. It's across only where it reaches well into
+    /// both sides: on a tilted page a column's lines lean, and the bottom of the left
+    /// column may end a little past where the top of the right one starts.
+    static func side(of line: Line, gutter: Double) -> Side {
+        let lean = 0.02
+        if line.left < gutter - lean, line.right > gutter + lean { return .across }
+        return (line.left + line.right) / 2 < gutter ? .left : .right
     }
 
     /// Lines top to bottom, those on one row left to right.

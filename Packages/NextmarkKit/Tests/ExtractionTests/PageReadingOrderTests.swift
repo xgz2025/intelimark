@@ -44,6 +44,34 @@ struct PageReadingOrderTests {
         #expect(read == [title.text] + left.map(\.text) + right.map(\.text) + [foot.text])
     }
 
+    /// A chapter's last column may have only two lines; the page number centred under the
+    /// columns is read after both.
+    @Test func aShortLastColumnIsReadAfterTheFirst() {
+        let head = Self.line("Head", top: 0.04, left: 0.3, right: 0.7)
+        let left = Self.column("L", count: 20, from: 0.1, left: 0.097, right: 0.48)
+        let right = Self.column("R", count: 2, from: 0.1, left: 0.52, right: 0.903)
+        let number = Self.line("43", top: 0.95, left: 0.49, right: 0.51)
+        let read = PagePictureReader.readingOrder([head] + zip(left, right).flatMap { [$0, $1] } + left.dropFirst(2) + [number]).map(\.text)
+        #expect(read == ["Head"] + left.map(\.text) + right.map(\.text) + ["43"])
+    }
+
+    /// On a tilted page the columns lean: the foot of the left column ends a little past
+    /// where the top of the right one starts, and is still read with its column.
+    @Test func leaningColumnsAreReadInOrder() {
+        let left = (0..<24).map { index in
+            let top = 0.12 + Double(index) * 0.032
+            return Self.line("L\(index + 1)", top: top, left: 0.08 + top * 0.03, right: 0.465 + top * 0.035)
+        }
+        let right = [
+            Self.line("R1", top: 0.106, left: 0.492, right: 0.890),
+            Self.line("R2", top: 0.131, left: 0.494, right: 0.892),
+            Self.line("R3", top: 0.161, left: 0.503, right: 0.641),
+        ]
+        let number = Self.line("42", top: 0.942, left: 0.503, right: 0.528)
+        let read = PagePictureReader.readingOrder(left + right + [number]).map(\.text)
+        #expect(read == left.map(\.text) + right.map(\.text) + ["42"])
+    }
+
     /// An open book photographed whole: the left page, then the right.
     @Test func aSpreadIsReadPageByPage() {
         let leftPage = Self.column("A", count: 10, from: 0.08, left: 0.04, right: 0.46) + [Self.line("42", top: 0.94, left: 0.24, right: 0.27)]
