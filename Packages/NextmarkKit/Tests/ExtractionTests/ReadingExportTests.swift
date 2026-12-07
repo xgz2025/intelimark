@@ -140,7 +140,8 @@ struct ReadingExportTests {
         let text = PageTextLayout.layout(of: BookTranscript(pages: pages))
         let document = ReadingDocument(title: "Long", book: "Long", subtitle: "Pages 1–6", subject: "", text: text,
                                        pageLabels: Dictionary(uniqueKeysWithValues: (0..<6).map { ($0, "p. \($0 + 1)") }))
-        let pdf = try #require(PDFDocument(data: try #require(ReadingPDF.render(document))))
+        let data = try #require(ReadingPDF.render(document))
+        let pdf = try #require(PDFDocument(data: data))
         #expect(pdf.pageCount > 3)
         #expect(pdf.page(at: 1)?.string?.contains("2 / \(pdf.pageCount)") == true)
         let words = (pdf.string ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
