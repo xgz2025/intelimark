@@ -90,7 +90,9 @@ struct OCRRegressionTests {
         let percent = String(format: "%.2f%%", rate * 100)
         print("OCR \(spec.name): \(percent)" + (ceiling.map { String(format: " (at most %.0f%%)", $0 * 100) } ?? " (measured)"))
         if let ceiling {
-            #expect(rate <= ceiling, "\(spec.name) read with \(percent) of characters wrong. Read:\n\(read)")
+            // Where each line was found, to see why it was read out of order.
+            let boxes = lines.map { String(format: "%.3f %.3f %.3f %.3f ", $0.top, $0.height, $0.left, $0.right) + $0.text }
+            #expect(rate <= ceiling, "\(spec.name) read with \(percent) of characters wrong. Read (top, height, left, right):\n\(boxes.joined(separator: "\n"))")
         }
     }
 }
