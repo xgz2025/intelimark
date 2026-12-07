@@ -21,6 +21,13 @@ public enum PageTextLayout {
     /// dictionary knows (`splitWords(in:)`, checked); without it, a hyphen is dropped
     /// unless the scan has the same word hyphenated within a line.
     public static func text(of transcript: BookTranscript, knownWords: Set<String>? = nil) -> String? {
+        let text = layout(of: transcript, knownWords: knownWords).text
+        return text.isEmpty ? nil : text
+    }
+
+    /// The scan's text in paragraphs, each marked as a heading or not, with where each of
+    /// the book's pages begins: what an export of it sets (`ReadingPDF`, `ReadingMarkdown`).
+    public static func layout(of transcript: BookTranscript, knownWords: Set<String>? = nil) -> LaidOutText {
         let pages = transcript.pages.map { page in
             (number: page.number, lines: page.text.map(Self.trimmed).filter { !$0.isEmpty }, merged: Self.isMerged(page))
         }
@@ -31,26 +38,44 @@ public enum PageTextLayout {
             return !hyphenated.contains("\(first)-\(second)".lowercased())
         }
 
-        var paragraphs: [String] = []
-        var current = ""
+        var paragraphs: [LaidOutText.Paragraph] = []
+        var current = LaidOutText.Paragraph(text: "")
+        var lineCount = 0
         var previous: (line: String, typical: Double?, merged: Bool)?
-        for page in pages {
+        func finish() {
+            guard !current.text.isEmpty else { return }
+            // A line alone, short and not a sentence: a chapter's or a section's title.
+            if lineCount == 1, !endsSentence(current.text), let previous {
+                current.isHeading = previous.merged
+                    ? current.text.count <= 40
+                    : previous.typical.map { Double(current.text.count) < $0 * 0.5 } ?? false
+            }
+            paragraphs.append(current)
+            current = LaidOutText.Paragraph(text: "")
+            lineCount = 0
+        }
+        for (pageIndex, page) in pages.enumerated() {
             let lines = body(of: page.lines, number: page.number, heads: heads)
+                .map(Self.collapsingSpaces)
                 .map { page.merged ? Self.joiningSplitWords(in: $0, dropsHyphen: dropsHyphen) : $0 }
+                .filter { !$0.isEmpty }
             let typical = typicalLength(of: lines)
             for (index, line) in lines.enumerated() {
-                if let before = previous, !current.isEmpty,
+                if let before = previous, !current.text.isEmpty,
                    breaks(after: before.line, before: line, typical: before.typical, merged: before.merged, newPage: index == 0) {
-                    paragraphs.append(current)
-                    current = ""
+                    finish()
                 }
-                current = current.isEmpty ? line : join(current, line, dropsHyphen: dropsHyphen)
+                current.text = current.text.isEmpty ? line : join(current.text, line, dropsHyphen: dropsHyphen)
+                lineCount += 1
+                // Where the book's page begins: every join leaves the line at the end.
+                if index == 0 {
+                    current.pageStarts.append(.init(offset: current.text.count - line.count, page: pageIndex, number: page.number))
+                }
                 previous = (line, typical, page.merged)
             }
         }
-        if !current.isEmpty { paragraphs.append(current) }
-        let text = paragraphs.map(Self.collapsingSpaces).filter { !$0.isEmpty }
-        return text.isEmpty ? nil : text.joined(separator: "\n\n")
+        finish()
+        return LaidOutText(paragraphs: paragraphs)
     }
 
     /// The words split by a hyphen at a line's end (or, in a reading that ran lines
@@ -216,5 +241,47 @@ public enum PageTextLayout {
         guard let scalar = character?.unicodeScalars.first?.value else { return false }
         return (0x3000...0x30FF).contains(scalar) || (0x3400...0x4DBF).contains(scalar) || (0x4E00...0x9FFF).contains(scalar)
             || (0xF900...0xFAFF).contains(scalar) || (0xFF00...0xFFEF).contains(scalar)
+    }
+}
+
+/// A book scan's text laid out (`PageTextLayout.layout(of:)`): its paragraphs in order.
+public struct LaidOutText: Sendable, Equatable {
+    public struct Paragraph: Sendable, Equatable {
+        public var text: String
+        /// A chapter's or a section's title: a short line standing alone.
+        public var isHeading: Bool
+        /// Where each of the book's pages begins in it.
+        public var pageStarts: [PageStart]
+
+        public init(text: String, isHeading: Bool = false, pageStarts: [PageStart] = []) {
+            self.text = text
+            self.isHeading = isHeading
+            self.pageStarts = pageStarts
+        }
+    }
+
+    /// The start of one of the book's pages: how many characters into its paragraph,
+    /// which of the scan's pages it is (from 0), and the number printed on it, if read.
+    public struct PageStart: Sendable, Equatable {
+        public var offset: Int
+        public var page: Int
+        public var number: String?
+
+        public init(offset: Int, page: Int, number: String?) {
+            self.offset = offset
+            self.page = page
+            self.number = number
+        }
+    }
+
+    public var paragraphs: [Paragraph]
+
+    public init(paragraphs: [Paragraph]) {
+        self.paragraphs = paragraphs
+    }
+
+    /// The paragraphs, a blank line between them.
+    public var text: String {
+        paragraphs.map(\.text).joined(separator: "\n\n")
     }
 }

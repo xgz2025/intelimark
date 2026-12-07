@@ -53,8 +53,8 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | C3 | Place each line under its words in the PDF (B4) | §3.1 | S | Built (Dec 7) |
 | C4 | `PageTextLayout`: paragraphs, hyphens, Chinese and Japanese lines, running heads (B5, B6) | §3.1 | M | Built (Dec 7) |
 | C5 | Roman page numbers, the language list, the scanning tip (B7, B8) | §3.1 | XS | Built (Dec 7) |
-| C6 | OCR regression set and character error rate in CI | §3.1 | M | Not started |
-| C7 | Export Text as PDF (Free), Copy Text, Export as Markdown | §3.2 | M | Not started |
+| C6 | OCR regression set and character error rate in CI | §3.1 | M | Built (Dec 7) |
+| C7 | Export Text as PDF (Free), Copy Text, Export as Markdown | §3.2 | M | Built (Dec 7) |
 | **D** | **From the handoff** | | | |
 | D1 | Review prompt at more good moments | §5.1 | S | Built |
 | D2 | Redeem Code in the paywall and Settings | §5.2 | S | Built |
@@ -350,6 +350,22 @@ the **character error rate** and fail if it rises. Targets:
 
 Vertical Japanese is measured but has no target in 1.1.0: test it on a device first.
 
+**Built (Dec 7): C6.** `OCRRegressionTests` (ExtractionTests/OCR) makes 30 pages on the
+CI Mac with Core Text and Core Image rather than photographing books, so no book is copied
+and the pages are the same on every run. The text is our own. The set:
+
+- 12 English, 9 Simplified Chinese, 6 Japanese set across, 3 Japanese set vertically
+- one column, two columns, footnotes; each with a running head and a page number
+- clean, tilted 1.6°, soft (blurred, grainy, low-quality JPEG), shaded, curved near the
+  spine
+
+Each page is read as a scan's page is (`PagePictureReader.lines(picture:inColumns: true)`,
+so reading order counts), and its character error rate is measured against the text set
+on it. Case, spacing and characters that print alike don't count. Targets: 1% for clean
+English, 2% for clean Chinese and Japanese. Worn pages have looser ceilings that catch a
+reading getting worse. Vertical Japanese is measured and printed, with no target. Real
+photos (curl, glare, a thumb) still need a device test.
+
 ### 3.2 Exporting the text as a reading PDF
 
 **What.** Add **Export Text as PDF** to the "Text on the Pages" section and to the scan's
@@ -379,6 +395,15 @@ Share menu. It's a real text PDF, set in a reading typeface, not pictures of pag
   PDF page's text.
 - It's an export, made on demand. Nothing is stored, and AI isn't used: the words are the
   page's.
+- **Built (Dec 7).** `PageTextLayout.layout(of:)` now gives paragraphs, headings and
+  where each book page begins (`LaidOutText`). `ReadingPDF` (Core Text, A5) sets the
+  title block, the note box, headings, "p. 43" markers in the outer margin, one bookmark
+  per book page (PDFKit outline), the running head from page 2, "n / total" footers, and
+  highlights, marked and listed with their pages. `ReadingMarkdown` writes `# Book`,
+  `*Author*`, the note as a quote, `##` headings, "[p. 43]" where pages begin, and the
+  highlights. The book's author is now kept in the scan's reading, from the ISBN lookup.
+  Copy Text, Export Text as PDF… and Export as Markdown… are in "Text on the Pages"; the
+  two exports are also in the scan's Share menu. All Free.
 - **Later, not in 1.1.0: Edit Text.** The person corrects the reading before exporting. The
   correction is kept as a user field, which AI never overwrites.
 
@@ -949,7 +974,7 @@ aimed at early February. There's no 1.0.3: the quick fixes ship in 1.1.0.
 | Dec 7–11 | Done: chart dates (D5), Redeem Code (D2), review moments (D1), variants (E4, E5). Done too: every scanned page kept (C1), reading order (C2), roman numerals (C5), line placement (C3), `PageTextLayout` (C4) |
 | Dec 14–18 | PDF metadata (A1–A3); landing-page rules (A4); reading copies (O1) |
 | Dec 21 – Jan 1 | Search migration (B1, B2); Crossref (A5); keyword chips (A6); the Reader (O2) |
-| Jan 4–8 | Reading PDF export (C7); OCR regression set (C6); back-in-stock alerts (E6); articles open in the Reader, highlights in it (O3, O4) |
+| Jan 4–8 | Back-in-stock alerts (E6); articles open in the Reader, highlights in it (O3, O4) |
 | Jan 11–15 | Watching widget (E7); updates, re-anchoring and storage (O5–O7) |
 | Jan 18–22 | Checks by eye: Screenshots search, Compare, the Reader in Airplane Mode (D3, D4, O1–O7); QA begins (F4) |
 | Jan 25 – Feb 5 | QA (F4); translations checked (F3); privacy notes (F2); App Store text and screenshots (F5) |

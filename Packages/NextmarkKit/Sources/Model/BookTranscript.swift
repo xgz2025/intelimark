@@ -21,6 +21,10 @@ public struct BookTranscript: Codable, Sendable, Equatable {
     public static let currentVersion = 1
 
     public var version: Int
+    /// The book, as the person named it, and its authors, as its barcode's lookup gave
+    /// them: for an export's title page. Not in scans saved before they were kept.
+    public var book: String?
+    public var author: String?
     public var pages: [Page]
 
     public struct Page: Codable, Sendable, Equatable {
@@ -59,8 +63,10 @@ public struct BookTranscript: Codable, Sendable, Equatable {
         }
     }
 
-    public init(pages: [Page]) {
+    public init(pages: [Page], book: String? = nil, author: String? = nil) {
         self.version = Self.currentVersion
+        self.book = book
+        self.author = author
         self.pages = pages
     }
 

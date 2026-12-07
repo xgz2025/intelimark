@@ -118,12 +118,12 @@ public struct ItemExtractor: Sendable {
             // A book scan: its text as read when it was scanned, every page, not read back from the PDF.
             if input.kind == .pdf, let transcript = Self.transcript(at: input.transcript) {
                 // In paragraphs, its words made whole and its running heads left out.
-                var known: Set<String>?
                 #if canImport(UIKit) || canImport(AppKit)
-                let split = PageTextLayout.splitWords(in: transcript)
-                if !split.isEmpty { known = await WordChecker.knownWords(among: split, in: transcript.text ?? "") }
+                let laidOut = await PageTextLayout.checkedLayout(of: transcript).text
+                #else
+                let laidOut = PageTextLayout.layout(of: transcript).text
                 #endif
-                let text = PageTextLayout.text(of: transcript, knownWords: known) ?? transcript.text
+                let text = laidOut.isEmpty ? transcript.text : laidOut
                 return Extraction(contentText: text, fileFields: Self.pdfFields(url: file.url).map { TypedFields(article: $0) })
             }
             return try await extractFile(file, reference: input.capturedAt ?? Date())

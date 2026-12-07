@@ -10,6 +10,7 @@
 #if canImport(UIKit) || canImport(AppKit)
 import Foundation
 import NaturalLanguage
+import Model
 #if canImport(UIKit)
 import UIKit
 #else
@@ -45,6 +46,16 @@ enum WordChecker {
                 .location == NSNotFound
         }
         #endif
+    }
+}
+
+extension PageTextLayout {
+    /// The scan's text laid out, its words split at a line's end looked up in this
+    /// device's dictionary, in the scan's language.
+    public static func checkedLayout(of transcript: BookTranscript) async -> LaidOutText {
+        let split = splitWords(in: transcript)
+        let known = split.isEmpty ? nil : await WordChecker.knownWords(among: split, in: transcript.text ?? "")
+        return layout(of: transcript, knownWords: known)
     }
 }
 #endif

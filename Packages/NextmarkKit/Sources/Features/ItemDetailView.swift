@@ -46,6 +46,9 @@ struct ItemDetailView: View {
     @State private var showsFieldsEditor = false
     @State private var showsReminder = false
     @State private var showsPassage = false
+    /// A book scan's text, exported to a file to share or save.
+    @State private var exportedText: URL?
+    @State private var showsTextExport = false
     @State private var showsReminderPaywall = false
     @Environment(ProAccess.self) private var pro: ProAccess?
     @Environment(\.rowSheets) private var rowSheets
@@ -203,6 +206,16 @@ struct ItemDetailView: View {
                     // A book page's passage worth keeping, as a quote of its own.
                     Button("Save a Passage…", systemImage: "text.quote") { showsPassage = true }
                         .help(Text("Keep part of this text as a quote, with the page it's from"))
+                    // A book scan's text, all of it, in paragraphs: to paste, read or keep elsewhere.
+                    if BookTextExport.isBookScan(item, groups: context.groups) {
+                        Button("Copy Text", systemImage: "doc.on.doc") { copyBookText(item) }
+                            .help(Text("Copy the pages' text, in paragraphs"))
+                        Button("Export Text as PDF…", systemImage: "doc.richtext") { exportBookText(item, as: .pdf) }
+                            .help(Text("A PDF of the pages' text, set to read, with the book's page numbers"))
+                            .sharePicker(isPresented: $showsTextExport, items: [exportedText].compactMap { $0 })
+                        Button("Export as Markdown…", systemImage: "doc.plaintext") { exportBookText(item, as: .markdown) }
+                            .help(Text("The pages' text as Markdown, for notes apps"))
+                    }
                 } header: {
                     HStack {
                         Text(recognized.title)
@@ -648,6 +661,11 @@ struct ItemDetailView: View {
                 Menu {
                     Button("Share…", systemImage: "square.and.arrow.up") { showsShare = true }
                     Button("Share as Card…", systemImage: "photo.on.rectangle") { shareCard(item) }
+                    if BookTextExport.isBookScan(item, groups: context.groups) {
+                        Divider()
+                        Button("Export Text as PDF…", systemImage: "doc.richtext") { exportBookText(item, as: .pdf) }
+                        Button("Export as Markdown…", systemImage: "doc.plaintext") { exportBookText(item, as: .markdown) }
+                    }
                 } label: {
                     Label("Share", systemImage: "square.and.arrow.up")
                         .lineLimit(1)
@@ -658,6 +676,27 @@ struct ItemDetailView: View {
             .controlSize(.small)
             .sharePicker(isPresented: $showsShare, items: shared)
             .sharePicker(isPresented: $showsCardShare, items: [card, link].compactMap { $0 })
+        }
+    }
+
+    /// A book scan's text, laid out in paragraphs, on the clipboard.
+    private func copyBookText(_ item: ItemRecord) {
+        let (groups, services) = (context.groups, services)
+        Task {
+            guard let document = await BookTextExport.document(for: item, groups: groups, services: services) else { return }
+            HighlightsSection.copy(document.text.text)
+        }
+    }
+
+    /// A book scan's text as a reading PDF or as Markdown, made now, then shared or saved.
+    private func exportBookText(_ item: ItemRecord, as format: BookTextExport.Format) {
+        let (groups, services) = (context.groups, services)
+        Task {
+            guard let document = await BookTextExport.document(for: item, groups: groups, services: services),
+                  let file = BookTextExport.file(for: document, as: format)
+            else { return }
+            exportedText = file
+            showsTextExport = true
         }
     }
 

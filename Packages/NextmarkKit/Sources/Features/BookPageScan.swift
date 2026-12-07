@@ -418,6 +418,12 @@ struct BookPageSheet: View {
     private func save() {
         let (title, intent, note) = (trimmedBook, intent, note.trimmingCharacters(in: .whitespacesAndNewlines))
         let (pages, store, groups, refresh) = (savedPages, services.captureStore, services.groups, services.refresh)
+        // The authors the barcode's lookup found, when it's this book's.
+        let author: String? = if case .found(_, let info) = lookup, info.title == title, !info.authors.isEmpty {
+            ListFormatter.localizedString(byJoining: info.authors)
+        } else {
+            nil
+        }
         progress = 0
         error = nil
         Task {
@@ -445,7 +451,8 @@ struct BookPageSheet: View {
                 let file = try store.addPayload(pdf, fileName: "0-\(Self.fileName(name)).pdf", contentType: .pdf, for: id)
                 // And the pages as read, beside it: the item's text, every page of it.
                 let reading = try store.addPayload(
-                    Self.transcript(of: read).encoded(), fileName: "1-\(BookTranscript.fileName)", contentType: .json, for: id
+                    Self.transcript(of: read, book: title, author: author).encoded(), fileName: "1-\(BookTranscript.fileName)",
+                    contentType: .json, for: id
                 )
                 try store.commit(CaptureEnvelope(
                     id: id, device: DeviceIdentity.current(), surface: .inApp, payloadFiles: [file, reading], userIntent: intent,
@@ -494,14 +501,14 @@ struct BookPageSheet: View {
 
     /// The pages as read, to keep with the scan: each page's words, its lines where they
     /// are, in reading order, and its printed number.
-    static func transcript(of pages: [ScannedPage]) -> BookTranscript {
+    static func transcript(of pages: [ScannedPage], book: String? = nil, author: String? = nil) -> BookTranscript {
         BookTranscript(pages: pages.map { page in
             BookTranscript.Page(number: page.number, text: page.text, lines: page.lines.map { line in
                 BookTranscript.Line(
                     text: line.text, top: line.top, left: line.left, right: line.right, height: line.height, confidence: line.confidence
                 )
             })
-        })
+        }, book: book, author: author)
     }
 
     /// "Thinking, Fast and Slow · p. 42", "… · pp. 42–45" from the first and last numbers
