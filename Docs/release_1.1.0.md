@@ -366,6 +366,22 @@ English, 2% for clean Chinese and Japanese. Worn pages have looser ceilings that
 reading getting worse. Vertical Japanese is measured and printed, with no target. Real
 photos (curl, glare, a thumb) still need a device test.
 
+First measurements (CI, Dec 7):
+
+| Pages | Characters wrong |
+|---|---|
+| English, every layout and wear | 0–0.44% |
+| Chinese, clean / tilted / soft / shaded | 0–0.88% |
+| Chinese, curved near the spine | 4.41% |
+| Chinese, two columns and footnotes | 0–1.21% |
+| Japanese set across, every layout and wear | 0–0.76% |
+| Japanese set vertically | about 80% (Vision doesn't read vertical lines) |
+
+The set found two reading-order faults, both fixed: a chapter's last column of two or three
+lines was read across the page, and on a tilted page the foot of the left column, leaning
+past where the right column starts, was read as a line across both. Vertical Japanese needs
+its own reading before it can have a target (1.2).
+
 ### 3.2 Exporting the text as a reading PDF
 
 **What.** Add **Export Text as PDF** to the "Text on the Pages" section and to the scan's
