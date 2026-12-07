@@ -496,6 +496,13 @@ The system also limits the prompt to three times a year.
 - **Built (Dec 7).** `RedeemCodeButton`, in the paywall (beside Restore Purchases, with
   Terms and Privacy on a second row) and in Settings (also for subscribers, not for Pro
   for life).
+- **Hidden until there are codes (Dec 7).** StoreKit can't tell an app whether any offer
+  codes are set up, and with none the sheet can only say "no configured offer code". So
+  the button is behind one switch, `RedeemCodeButton.isOffered`, now off. Codes still work
+  without it: from the redemption link App Store Connect makes for each code, or in the
+  App Store app (account › Redeem Gift Card or Code), and arrive through
+  `Transaction.updates`. Turn the switch on in the first release after the first codes
+  are made.
 
 ### 5.3 Screenshots search, Photos-style
 
@@ -800,6 +807,18 @@ availability recorded on each check, and the out-of-stock → in-stock change.
 **Check.** Unit tests for the change found between two checks; on a device, a Shopify
 variant that's sold out.
 
+**Built (Dec 7).** Each check reads the stock as well as the price: a Shopify variant's
+`available`, the page's schema.org offer (the saved variant's) or `product:availability`
+tag, or, from the page as a browser shows it, its structured data (sold out only if every
+offer is, unless the address names the variant) or Amazon's `#outOfStock` and Add to Cart.
+A sold-out page that hides its price still records the stock. `ProductFields.stock` reads
+schema.org's, Open Graph's and Shopify's words; pre-order and back order count as in stock.
+"Sold Out" shows on the row (in place of the change) and in the details. A check that finds
+a sold-out product in stock again sets `restockedAt` and, with Pro, sends "Back in stock:
+name, variant" with the price. Not read from free text: a page's words for other sizes
+would mislead. Back-in-stock alerts go out at once, like price drops, outside the Moments
+budget.
+
 ### 5.12 Watching widget
 
 **What.** A widget for the Home Screen, the Lock Screen and the Mac desktop that lists the
@@ -815,6 +834,18 @@ widget offers to unlock it.
 
 **Check.** Previews for each size, in light and dark, with long names in Japanese and
 German; on a device, a price drop shown on the Lock Screen after a check.
+
+**Built (Dec 7).** `WatchingSnapshot` (Model) in the App Group, written by
+`WatchingWidgetFeed` after every price check, by hand or on schedule, and at launch: the
+12 most recently changed watched products, prices as the app writes them, pictures made
+180 pixels in `WatchingPictures/`, made again only when the picture changes and taken
+away when the product goes. WidgetKit reloads only when the snapshot changed. The widget
+(`WatchingWidget`, beside Next Actions) orders news (under target, back in stock for a
+week) first, then drops. Small: one product, picture, price, status, "+n". Medium: three
+rows; large: six; each row opens its item (`nextmark://item/<id>`). Lock Screen
+rectangular: the first product; inline: "2 price drops" or "No Price Drops" (iOS only;
+macOS has no Lock Screen widgets). Without Pro it says "Watch Prices with Pro" and opens
+the paywall. Previews: small, large with Japanese and German names, not Pro.
 
 ### 5.13 Offline reading (agreed Dec 7)
 

@@ -443,6 +443,36 @@ extension ItemRepository {
             }
     }
 
+    /// The watched products as the Watching widget shows them, the latest changed first
+    /// (`WatchingSnapshot.ordered` puts news before them). Their pictures are where they
+    /// are now: the app makes them small for the widget.
+    public func watchingProducts(limit: Int = 12) async throws -> [WatchingSnapshot.Product] {
+        let watched = Set(try await watchedProducts().map(\.id))
+        let items = try await database.writer.read { db in
+            try ItemRecord.filter(keys: Array(watched)).fetchAll(db)
+        }
+        return items
+            .sorted { ($0.updatedAt, $0.id) > ($1.updatedAt, $1.id) }
+            .prefix(limit)
+            .map { item in
+                let card = item.card
+                let product = item.typedFields?.product
+                return WatchingSnapshot.Product(
+                    id: item.id,
+                    name: card.title,
+                    variant: product?.variant.flatMap { ProductVariant.isNamed($0, in: card.title) ? nil : $0 },
+                    price: card.figure,
+                    change: card.change,
+                    isDrop: card.isDrop,
+                    target: item.targetPrice.map { ItemRecord.money($0, currency: product?.currency) },
+                    isUnderTarget: card.isUnderTarget,
+                    isSoldOut: card.isSoldOut,
+                    restockedAt: product?.restockedAt,
+                    pictureSource: product?.imageURL ?? item.heroImageURL
+                )
+            }
+    }
+
     /// Watched products due for a check, the longest waiting first; not one only the
     /// shop's app opens.
     public func productIDsDueForPriceCheck(now: Date = Date(), limit: Int) async throws -> [String] {

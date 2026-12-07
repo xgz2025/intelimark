@@ -116,6 +116,7 @@ final class AppModel {
                 for (id, result) in results {
                     await self?.announce(id, result)
                 }
+                await self?.updateWatchingWidget()
                 // A page read in place of one standing in for it (a shop's home page) is
                 // understood again: not kept waiting for the check's result.
                 let model = self
@@ -395,6 +396,7 @@ final class AppModel {
         guard startupError == nil else { return }
         guard pro.isPro else {
             await UserNotificationScheduler.replacePriceCheckReminders(with: [])
+            await updateWatchingWidget()
             return
         }
         if let ids = try? await repository.productIDsDueForPriceCheck(limit: 10), !ids.isEmpty {
@@ -405,6 +407,30 @@ final class AppModel {
             await processInbox()
         }
         await schedulePriceCheckReminders()
+        await updateWatchingWidget()
+    }
+
+    /// The Watching widget shows the watched products as the last checks found them
+    /// (Pro); it reads a snapshot, and is asked to show it again when it changed.
+    func updateWatchingWidget() async {
+        guard startupError == nil else { return }
+        let products = pro.isPro ? (try? await repository.watchingProducts()) ?? [] : []
+        if await WatchingWidgetFeed.write(products, isPro: pro.isPro, itemsDirectory: AppGroup.itemsURL) {
+            WidgetCenter.shared.reloadTimelines(ofKind: WatchingSnapshot.widgetKind)
+        }
+    }
+
+    /// A tap on a widget: the product it showed, or Pro to unlock it.
+    func open(_ url: URL) {
+        switch WidgetLink(url: url) {
+        case .item(let id):
+            showLibrary?()
+            navigator.open(.item(id))
+        case .pro:
+            navigator.offer(.priceWatch)
+        case nil:
+            break
+        }
     }
 
     /// Reminders to look at watched products whose prices Laterwise can't read: a

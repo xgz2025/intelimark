@@ -35,6 +35,10 @@ public enum AppGroup {
     /// Where builds before the library moved to the app's own container kept it.
     public static var legacyDatabaseURL: URL { containerURL.appending(path: "Database/library.sqlite") }
     public static var widgetSnapshotURL: URL { containerURL.appending(path: "widget-snapshot.json") }
+    /// The watched products, for the Watching widget (`WatchingSnapshot`).
+    public static var watchingSnapshotURL: URL { containerURL.appending(path: "watching-snapshot.json") }
+    /// Their pictures, made small for the widget.
+    public static var watchingPicturesURL: URL { containerURL.appending(path: "WatchingPictures", directoryHint: .isDirectory) }
 }
 
 /// A stable per-installation identifier, shared by the app and its extensions.

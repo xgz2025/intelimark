@@ -85,5 +85,6 @@ struct NextActionsWidget: Widget {
 struct NextmarkWidgets: WidgetBundle {
     var body: some Widget {
         NextActionsWidget()
+        WatchingWidget()
     }
 }
