@@ -339,6 +339,9 @@ public struct ProductFields: Codable, Sendable, Hashable {
     /// The variant saved, in the shop's words: its style, size, colour or shade ("Berry",
     /// "Black · M"), when the shop says which (`ProductVariant`).
     public var variant: String?
+    /// When a check found it in stock again after it was sold out: the Watching widget
+    /// shows it first for a while.
+    public var restockedAt: Date?
 
     public static let maxHistory = 60
 
@@ -376,6 +379,29 @@ public struct ProductFields: Codable, Sendable, Hashable {
         self.barcode = barcode
         self.variant = variant
     }
+
+    /// Whether it can be bought, as its page says (`availability`): nil where it says
+    /// nothing, or something else.
+    public enum Stock: String, Sendable {
+        case inStock, soldOut
+    }
+
+    /// The stock a page's availability means: schema.org's ("OutOfStock",
+    /// "https://schema.org/InStock"), Open Graph's ("out of stock", "oos"), Shopify's as
+    /// recorded. One that can still be ordered (pre-order, back order) is in stock.
+    public static func stock(of availability: String?) -> Stock? {
+        guard let availability else { return nil }
+        let word = (availability.split(separator: "/").last.map(String.init) ?? availability)
+            .lowercased().filter(\.isLetter)
+        switch word {
+        case "outofstock", "soldout", "discontinued", "oos", "unavailable": return .soldOut
+        case "instock", "limitedavailability", "onlineonly", "instoreonly", "preorder", "presale",
+             "backorder", "madetoorder", "availablefororder", "available": return .inStock
+        default: return nil
+        }
+    }
+
+    public var stock: Stock? { Self.stock(of: availability) }
 
     /// The price change since it was saved, when there is one.
     public var changeSinceSaved: Double? {

@@ -443,12 +443,16 @@ public struct RenderedPage: Sendable, Equatable {
     /// Where the page ended up (a short link's shop: amzn.asia's amazon.co.jp), whose
     /// currency its "¥" is in.
     public var finalURL: URL?
+    /// Whether it can be bought, as the page says (`ProductFields.availability`).
+    public var availability: String?
 
     public init(
         price: ShownPrice?, text: String?, description: String? = nil, linkPrice: ShownPrice? = nil,
         name: String? = nil, deal: ProductFields.Deal? = nil, fullPrice: Double? = nil, imageURL: String? = nil,
-        store: String? = nil, signInRequired: Bool = false, finalURL: URL? = nil, variant: String? = nil
+        store: String? = nil, signInRequired: Bool = false, finalURL: URL? = nil, variant: String? = nil,
+        availability: String? = nil
     ) {
+        self.availability = availability
         self.variant = variant
         self.finalURL = finalURL
         self.signInRequired = signInRequired

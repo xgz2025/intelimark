@@ -464,7 +464,16 @@ struct ItemDetailView: View {
                                 .foregroundStyle(.secondary)
                                 .accessibilityLabel(Text("Full price \(full)"))
                         }
+                        if card.isSoldOut {
+                            Text("Sold Out")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                } else if card.isSoldOut {
+                    Text("Sold Out")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
                 }
             }
             if let byline = card.byline {

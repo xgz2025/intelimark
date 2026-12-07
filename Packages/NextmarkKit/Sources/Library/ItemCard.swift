@@ -47,6 +47,8 @@ public struct ItemCard: Sendable, Equatable {
     public var lacksPrice = false
     /// A product at or under the price the person wants it at.
     public var isUnderTarget = false
+    /// A product its page says is sold out (its saved variant, where it says which).
+    public var isSoldOut = false
     /// What it is, in a line or two.
     public var snippet: String?
 }
@@ -113,6 +115,7 @@ extension ItemRecord {
                 card.isDrop = change < 0
             }
             if let target = targetPrice, let price = product?.price, price <= target { card.isUnderTarget = true }
+            card.isSoldOut = product?.stock == .soldOut
             // Read, with no price found (and not for want of a sign-in, or only in the
             // shop's app): the shop's page is the way to it.
             card.lacksPrice = product?.price == nil && extractVersion > 0 && !card.needsSignIn && !card.opensOnlyInApp

@@ -112,6 +112,12 @@ struct ItemRow: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.orange)
                             .help(Text("The site gives this PDF only to people signed in. Open it to get the PDF."))
+                    } else if card.figure == nil, card.isSoldOut {
+                        Label("Sold Out", systemImage: "bag.badge.minus")
+                            .labelStyle(.titleAndIcon)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .help(Text("The shop's page says it's sold out"))
                     } else if card.figure == nil, card.lacksPrice {
                         Label("No Price", systemImage: "tag")
                             .labelStyle(.titleAndIcon)
@@ -133,7 +139,12 @@ struct ItemRow: View {
                                     .lineLimit(1)
                                     .accessibilityLabel(Text("Full price \(full)"))
                             }
-                            if card.isUnderTarget {
+                            if card.isSoldOut {
+                                Text("Sold Out")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .help(Text("The shop's page says it's sold out"))
+                            } else if card.isUnderTarget {
                                 Label("Under target", systemImage: "checkmark.circle.fill")
                                     .labelStyle(BylineLabelStyle())
                                     .font(.caption.weight(.semibold))

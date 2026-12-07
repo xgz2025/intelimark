@@ -112,15 +112,15 @@ final class AppModel {
                 await self?.syncNow()
             },
             checkPrices: { [weak self] ids in
-                let outcomes = await priceChecker.check(ids)
-                for (id, outcome) in outcomes {
-                    await self?.announcePrice(of: id, outcome)
+                let results = await priceChecker.check(ids)
+                for (id, result) in results {
+                    await self?.announce(id, result)
                 }
                 // A page read in place of one standing in for it (a shop's home page) is
                 // understood again: not kept waiting for the check's result.
                 let model = self
                 Task { await model?.processInbox() }
-                return outcomes
+                return results.mapValues(\.outcome)
             }
         )
         cloudSync = CloudSync(store: SyncStore(database: database, itemsDirectory: AppGroup.itemsURL)) { [weak self] result in
@@ -398,8 +398,8 @@ final class AppModel {
             return
         }
         if let ids = try? await repository.productIDsDueForPriceCheck(limit: 10), !ids.isEmpty {
-            for (id, outcome) in await priceChecker.check(ids) {
-                await announcePrice(of: id, outcome)
+            for (id, result) in await priceChecker.check(ids) {
+                await announce(id, result)
             }
             // Items whose pages were read again in place of others' are understood again.
             await processInbox()
@@ -421,6 +421,28 @@ final class AppModel {
                     : String(localized: "\(product.title): the shop shows its price once you sign in. Open its page in Laterwise.")
             )
         })
+    }
+
+    /// What a check found: a price that reached its target, a drop, a product back in stock.
+    private func announce(_ id: String, _ result: PriceCheckResult) async {
+        await announcePrice(of: id, result.outcome)
+        if result.isBackInStock { await announceBackInStock(id) }
+    }
+
+    /// A watched product that was sold out can be bought again (Pro, with the price
+    /// watch): its variant named, so the right size or shade is the one said.
+    private func announceBackInStock(_ id: String) async {
+        guard pro.isPro, let item = try? await repository.item(id: id) else { return }
+        let card = item.card
+        let product = item.typedFields?.product
+        let variant = product?.variant.flatMap { ProductVariant.isNamed($0, in: card.title) ? nil : $0 }
+        let name = [card.title, variant].compactMap { $0 }.joined(separator: ", ")
+        await UserNotificationScheduler.notifyBackInStock(
+            itemID: id,
+            title: String(localized: "Back in stock: \(name)"),
+            body: product?.price.map { String(localized: "Available again, now \(ItemRecord.money($0, currency: product?.currency)).") }
+                ?? String(localized: "Available again.")
+        )
     }
 
     /// A price that reached its target is announced to everyone; a drop, to Pro.

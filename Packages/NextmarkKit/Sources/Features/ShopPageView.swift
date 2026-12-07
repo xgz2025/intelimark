@@ -395,6 +395,51 @@ public enum ShopBrowser {
         }
     }
 
+    /// Whether the product can be bought, as the page says once its scripts have run:
+    /// its schema.org data (the offer of the variant in its address, else the only one,
+    /// else sold out only if every offer is), its tags, or Amazon's own markers.
+    @MainActor
+    public static func availability(in view: WKWebView) async -> String? {
+        let script = """
+            function word(value) {
+              if (!value) return null;
+              if (typeof value === "object") value = value["@id"] || value.url || null;
+              return value ? String(value).split("/").pop() : null;
+            }
+            var chosen = new URLSearchParams(location.search).get("variant") || new URLSearchParams(location.search).get("sku");
+            var offers = [];
+            function walk(node, depth) {
+              if (!node || depth > 6) return;
+              if (Array.isArray(node)) { node.forEach(function (n) { walk(n, depth + 1); }); return; }
+              if (typeof node !== "object") return;
+              if (node.availability) offers.push(node);
+              for (var key in node) {
+                if (key === "offers" || key === "hasVariant" || key === "@graph" || key === "itemOffered") walk(node[key], depth + 1);
+              }
+            }
+            document.querySelectorAll("script[type='application/ld+json']").forEach(function (tag) {
+              try { walk(JSON.parse(tag.textContent), 0); } catch (e) {}
+            });
+            if (chosen) {
+              var own = offers.filter(function (o) { return [o.sku, o.url, o["@id"]].some(function (v) { return v && String(v).indexOf(chosen) >= 0; }); });
+              if (own.length) return word(own[0].availability);
+            }
+            if (offers.length === 1) return word(offers[0].availability);
+            if (offers.length > 1) {
+              var words = offers.map(function (o) { return (word(o.availability) || "").toLowerCase(); });
+              return words.every(function (w) { return w === "outofstock" || w === "soldout"; }) ? "OutOfStock" : null;
+            }
+            var tag = document.querySelector("meta[property='product:availability'], meta[property='og:availability'], [itemprop='availability']");
+            if (tag) return word(tag.getAttribute("content") || tag.getAttribute("href"));
+            if (/(^|\\.)amazon\\./.test(location.hostname)) {
+              if (document.querySelector("#outOfStock")) return "OutOfStock";
+              if (document.querySelector("#add-to-cart-button, #buy-now-button")) return "InStock";
+            }
+            return null;
+            """
+        return try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+    }
+
     /// The variant chosen on the page, as it shows it beside each choice (Amazon's
     /// "Style: Acai Mango"), as laterwiseShownVariant and `AmazonVariant` read it.
     @MainActor

@@ -23,6 +23,18 @@ public enum PriceCheckOutcome: Sendable, Equatable {
     case unavailable
 }
 
+/// What a check of a product's page found: its price, and whether it's back in stock.
+public struct PriceCheckResult: Sendable, Equatable {
+    public var outcome: PriceCheckOutcome
+    /// It was sold out, and the page says it can be bought again.
+    public var isBackInStock: Bool
+
+    public init(outcome: PriceCheckOutcome, isBackInStock: Bool = false) {
+        self.outcome = outcome
+        self.isBackInStock = isBackInStock
+    }
+}
+
 /// Products saved to compare before buying (Docs/save_types.md): their prices over
 /// time, and similar products kept together in a comparison group.
 extension ItemRepository {
@@ -329,6 +341,28 @@ extension ItemRepository {
             item.typedFields = fields
             item.updatedAt = now
             try item.update(db)
+        }
+    }
+
+    /// Records whether the product can be bought, as its page says now. Returns true when
+    /// it was sold out and is in stock again (noted in `restockedAt`). A page that says
+    /// nothing keeps what was known.
+    @discardableResult
+    public func recordAvailability(_ availability: String?, forItem id: String, now: Date = Date()) async throws -> Bool {
+        guard let availability, let stock = ProductFields.stock(of: availability) else { return false }
+        return try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id), var fields = item.typedFields,
+                  var product = fields.product
+            else { return false }
+            let restocked = product.stock == .soldOut && stock == .inStock
+            guard product.availability != availability else { return false }
+            product.availability = availability
+            if restocked { product.restockedAt = now }
+            fields.product = product
+            item.typedFields = fields
+            item.updatedAt = now
+            try item.update(db)
+            return restocked
         }
     }
 

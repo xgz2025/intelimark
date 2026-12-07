@@ -177,6 +177,7 @@ enum WebPagePriceReader {
         var image: String?
         var store: String?
         var variant: String?
+        var availability: String?
         if !PageText.isGate(title: view.title), !PageText.isSignInPage(view.url) {
             text = await ShopBrowser.pageText(in: view)
             description = await ShopBrowser.description(in: view)
@@ -184,6 +185,7 @@ enum WebPagePriceReader {
             image = await ShopBrowser.productImage(in: view)
             store = await ShopBrowser.shopName(in: view)
             variant = await ShopBrowser.productVariant(in: view)
+            availability = await ShopBrowser.availability(in: view)
         }
         // None shown (Taobao's page needs a sign-in): the one in the shop's own link.
         // Not where the page asks to sign in first: the sign-in is what's wanted, and the
@@ -205,7 +207,7 @@ enum WebPagePriceReader {
         return RenderedPage(
             price: price, text: text, description: description, linkPrice: linkPrice, name: name, deal: deal,
             fullPrice: fullPrice, imageURL: image, store: store, signInRequired: signInRequired, finalURL: page,
-            variant: variant
+            variant: variant, availability: availability
         )
     }
 

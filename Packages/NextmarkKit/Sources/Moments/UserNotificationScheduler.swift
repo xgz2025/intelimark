@@ -78,6 +78,16 @@ public struct UserNotificationScheduler: MomentScheduling {
 
     /// Says at once that a saved product got cheaper; opening it shows the item.
     public static func notifyPriceDrop(itemID: String, title: String, body: String) async {
+        await notifyNow(itemID: itemID, title: title, body: body, identifier: "pricedrop.\(itemID)")
+    }
+
+    /// Says at once that a watched product that was sold out can be bought again.
+    public static func notifyBackInStock(itemID: String, title: String, body: String) async {
+        await notifyNow(itemID: itemID, title: title, body: body, identifier: "backinstock.\(itemID)")
+    }
+
+    /// News of a watched product, shown at once with the price drops; opening it shows the item.
+    private static func notifyNow(itemID: String, title: String, body: String, identifier: String) async {
         let moment = MomentCandidate(targetID: itemID, targetKind: .item, fireDate: Date(), reason: .priceDrop, title: title, body: body)
         let content = UNMutableNotificationContent()
         content.title = title
@@ -86,7 +96,7 @@ public struct UserNotificationScheduler: MomentScheduling {
         content.categoryIdentifier = categoryID(.item)
         content.threadIdentifier = MomentCandidate.Reason.priceDrop.rawValue
         content.userInfo = MomentResponse.userInfo(for: moment)
-        let request = UNNotificationRequest(identifier: "pricedrop.\(itemID)", content: content, trigger: nil)
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
         try? await UNUserNotificationCenter.current().add(request)
     }
 

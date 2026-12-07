@@ -458,6 +458,9 @@ public actor PipelineRunner {
                 if let variant = page.variant {
                     try await repository.fillVariant(variant, forItem: job.itemID, now: now)
                 }
+                if let availability = page.availability {
+                    try await repository.recordAvailability(availability, forItem: job.itemID, now: now)
+                }
                 if let full = page.fullPrice {
                     try await repository.recordFullPrice(full, forItem: job.itemID, now: now)
                 }
