@@ -19,6 +19,8 @@ The rest comes from the 1.0 handoff's next jobs and from use:
   variant fixes for other shops' links (§5.10)
 - two price-watch features that set Laterwise apart: back-in-stock alerts and a Watching
   widget (§5.11–5.12)
+- **offline reading** of saved articles, in a reader of Laterwise's own, with highlights
+  that reach Safari (§5.13; proposed Dec 7, decisions open in §8)
 
 Status: **scope agreed** (Dec 6). The decisions are recorded in §8, and the progress of every
 job is tracked in §0.
@@ -67,6 +69,14 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | E5 | Other shops' variant links (Target, eBay, Zara, Ulta, Wayfair…) and stale Safari pages | §5.10 | S | Built |
 | E6 | Back-in-stock alerts (Pro, with the price watch) | §5.11 | S | Not started |
 | E7 | Watching widget for the Home and Lock Screen (Pro, with the price watch) | §5.12 | S–M | Not started |
+| **O** | **Offline reading (proposed)** | | | |
+| O1 | Reading copy of each saved article: clean HTML, small pictures, no scripts | §5.13 | M | Not started |
+| O2 | Reader view (iPhone, iPad, Mac): type, themes, place kept, works offline | §5.13 | M | Not started |
+| O3 | Articles open in the Reader; "Available offline" shown; copies made for articles saved before | §5.13 | S | Not started |
+| O4 | Highlights in the Reader: shown, jumped to, added; Safari shows them online | §5.13 | M | Not started |
+| O5 | Keeping copies current: Update Copies (Weekly, Monthly, Never) and Refresh Copy | §5.13 | S–M | Not started |
+| O6 | Highlights found again in an updated copy; ones no longer there kept and marked | §5.13 | S | Not started |
+| O7 | Storage: size shown, Remove Offline Copies, cellular setting, iCloud copies | §5.13 | S | Not started |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -95,8 +105,9 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | 14 | A product's variant shown; other shops' variant links | Enhancement + bug fix | Free | S–M |
 | 15 | Back-in-stock alerts | New feature | Pro (price watch) | S |
 | 16 | Watching widget (Home and Lock Screen, Mac desktop) | New feature | Pro (price watch) | S–M |
+| 17 | Offline reading: reading copies, the Reader, highlights in it, updates (proposed) | New feature | Free to read; Pro for updates and iCloud copies (proposed) | L |
 
-S is up to 2 days, M is 3–5 days, XS is under half a day.
+S is up to 2 days, M is 3–5 days, L is about 3 weeks, XS is under half a day.
 
 **Not in 1.1.0.** The PRD and the strategy doc call the AI-sessions "Work" release (S2–S7,
 the Friday Recap R1, R3) "1.1". It moves to **1.2**, so 1.1.0 can ship in January with the
@@ -717,6 +728,141 @@ widget offers to unlock it.
 **Check.** Previews for each size, in light and dark, with long names in Japanese and
 German; on a device, a price drop shown on the Lock Screen after a check.
 
+### 5.13 Offline reading (proposed Dec 7)
+
+**Asked.** Read saved articles with no connection (on a train, the subway, a plane). Should
+the copy be archived or compressed? Should it open in the in-app browser or Safari, and in
+a reader by default? Can highlights be shown, jumped to and added offline, and appear in
+Safari once online? When the page changes, are highlights kept, and should copies be
+updated daily, monthly or never?
+
+**Today.** An item keeps the page's readable text (`ReadableText`, cut at 20,000
+characters) for search and AI, not for reading. Opening an item opens the page online in
+Safari. The `archive` attachment role exists but nothing makes one yet (PRD P3). Highlights
+are stored as text quotes (exact words with the words before and after), and Safari finds
+them again by their words, not by where they were (`findHighlight` in `content.js`).
+
+#### Advice
+
+**1. Archive or compress? Keep a reading copy, not a web archive.**
+- **Not a `.webarchive` or a full page.** It keeps the page's scripts, ads, trackers,
+  fonts and consent banners. Many pages show nothing without their scripts, which can't
+  run offline, and it's often 5–20 MB an article.
+- **A reading copy instead:** the article alone (title, byline, date, text, its pictures),
+  as clean HTML with no scripts, iframes, forms or trackers. Pictures are made at most
+  1,600 pixels on the long side and stored as JPEG or HEIC. That's typically 0.2–2 MB an
+  article, and it reflows on any screen.
+- **Compression:** pictures are already compressed, and they're most of the size. The text
+  is small. So on the device the copy is kept unpacked, as files in the item's folder, to
+  open at once. Only for iCloud is it packed into one compressed file (Apple Archive,
+  LZFSE), so it travels as one asset.
+- **Signed-in pages:** saved from Safari, the copy comes from the page as the person saw it
+  (signed in, past the consent banner), as Safari saves already read its words today. The
+  copy is capped at about 2 MB of text. Saved from elsewhere, the app fetches the page.
+
+**2. Where it opens: a Reader of Laterwise's own, by default, online or offline.**
+- **Not Safari.** Safari can't open the app's files, and the in-app browser (Safari's view)
+  can't either. Neither works with no connection, and Laterwise couldn't add highlights
+  there.
+- **The Reader:** a web view showing only the local copy, with every network load blocked.
+  It has:
+  - a choice of font, text size, theme (light, sepia, dark, following the system) and line width
+  - the place reached remembered, and the reading progress shown
+  - a toolbar with Open Original (Safari, or the in-app browser), Share, Highlights, and
+    when the copy was made
+- **Reader by default for articles, online too.** It's faster, the same everywhere, works
+  offline, and is where highlights are added. Settings › Reading › Open Articles In:
+  **Reader** (default) or **Safari**, for people who want the page itself. Products,
+  videos, places and shops open as they do today.
+
+**3. Highlights in the Reader: yes, all three.**
+- **Shown:** the item's highlights are drawn on the copy by the same words-and-context
+  matching Safari uses. The script is shared with `content.js` and kept identical by a
+  test, as the price script is.
+- **Jumped to:** Open at Highlight and the Highlights list open the Reader scrolled to it.
+  Offline, that's the copy; online, the setting decides.
+- **Added:** select words for the same colour bar and note as in Safari. The highlight is
+  saved to the item with its page's address and text fragment, exactly as one saved in
+  Safari. Highlights made offline sync to the other devices once the device is online, as
+  everything does (PRD P1).
+- **In Safari:** once online, Safari draws them on the page like any other. Drawing on the
+  page is Pro today (Docs/highlights.md), and Free's 3 highlights per page still apply.
+
+**4. When the page changes: keep every highlight, and update copies sparingly.**
+- **Highlights are never deleted.** After an update, each is found again, in this order:
+  1. its exact words with the same words around them
+  2. its exact words alone, where they appear once
+  3. close words (90% alike), marked as moved
+
+  One that isn't found stays with its words, marked "No longer on the page". The Reader
+  then says what changed: "Updated Dec 7 · 1 highlight no longer on the page".
+- **How often: Weekly, Monthly (the default) or Never, not Daily.** Most articles never
+  change after a few days, and daily updates of a library of hundreds would cost battery
+  and data for nothing. Each update:
+  - asks the site whether the page changed (ETag, Last-Modified, or the page's
+    `dateModified`) before reading it again
+  - replaces the copy only if the new one is a real article: not a sign-in, paywall,
+    consent or error page, and not much shorter
+  - runs on Wi-Fi, in the background, while charging, and only for items opened or saved
+    in the last 6 months
+- **By hand:** Refresh Copy on any item, whatever the setting.
+- **The setting:** Settings › Reading › Update Saved Copies: Weekly, Monthly, Never.
+
+**Free or Pro (to decide).** The PRD lists the web archive under Pro (P4). Read-later apps
+let anyone read offline, so a Pro-only Reader would look stingy. Proposed:
+- **Free:** reading copies, the Reader, reading offline, and highlights in the Reader
+  (with Free's limits).
+- **Pro:** automatic updates, and copies kept in iCloud, so a page that disappears from
+  the web is still on every device.
+
+#### Jobs
+
+- **O1 Reading copy.**
+  - Made in the Extract stage for articles, by a reader extraction of the article's own
+    elements (not `ReadableText`'s plain lines).
+  - Kept in `Items/<id>/reader/` as `index.html`, `images/` and `copy.json` (source
+    address, made-at, ETag, word count), recorded as an `archive` attachment.
+  - Pictures fetched and made smaller; at most 15 MB an article; no video.
+  - From Safari's page when saved there.
+- **O2 Reader.**
+  - A `WKWebView` with a content rule list that blocks all network loads, on iOS, iPadOS
+    and macOS.
+  - Type, theme, width and place kept; progress; the toolbar above.
+  - Dynamic Type and VoiceOver.
+- **O3 Opening.**
+  - Articles open in the Reader; the setting picks Safari instead.
+  - "Available offline" on the item's row and details.
+  - Copies made in the background, on Wi-Fi, for articles saved before 1.1.0.
+- **O4 Highlights.**
+  - Shown, jumped to, and added with colours and a note.
+  - Saved as `.web` anchors, so Safari shows them.
+- **O5 Updates.**
+  - The setting and Refresh Copy.
+  - Change checks, validation, and the background task.
+- **O6 Re-anchoring.**
+  - The three-step search above; "No longer on the page" for the rest; the change summary.
+- **O7 Storage.**
+  - Settings › Reading shows the copies' size, with Remove Offline Copies and Download on
+    Cellular (off by default).
+  - iCloud copies follow the archive rule in `architecture.md` (Pro, with Sync Original
+    Files on).
+
+**Check.**
+- Unit tests:
+  - the copy's clean-up: scripts, iframes and trackers removed; pictures made smaller
+  - re-anchoring: exact, alone, close, and gone
+  - update validation: a paywall, a 404 and a much shorter page are refused
+- On a device, in Airplane Mode:
+  - open five saved articles (news, a blog, a Japanese and a Chinese site, one behind a
+    sign-in saved from Safari), add highlights, then go online and see them in Safari on
+    the Mac
+- A page edited by hand on a test site: its highlights are found again or marked.
+
+**Size and timing.** About 3 weeks of work (L). With the rest of 1.1.0 it moves the
+submission from Jan 18 to about Feb 8. The other way, to keep January: ship O1–O4 (copy,
+Reader, offline, highlights) in 1.1.0, and O5–O7 (updates, re-anchoring, storage) in
+1.1.1, a few weeks later. Until O5 there are no updates, so nothing needs re-anchoring.
+
 ## 6. Testing
 
 - **Unit tests (Swift Testing, on the CI runner).**
@@ -792,3 +938,11 @@ scan, price comparison, the price watch, back-in-stock alerts and the Watching w
 6. **New price-watch features:** back-in-stock alerts (E6) and the Watching widget (E7)
    are in 1.1.0, both Pro with the price watch. Price protection after purchase is
    planned for 1.2 (§1, PRD M10).
+
+**Open (Dec 7), for offline reading (§5.13):**
+7. **Free or Pro:** proposed Free for reading copies, the Reader and highlights in it; Pro
+   for automatic updates and iCloud copies. This changes PRD P4, which puts the archive
+   under Pro.
+8. **Timing:** all of O1–O7 in 1.1.0 (submit about Feb 8), or O1–O4 in 1.1.0 and O5–O7
+   in 1.1.1 (submit Jan 18 as planned, plus about a week for O1–O4).
+9. **Update schedule:** Weekly, Monthly (default) and Never, rather than Daily.
