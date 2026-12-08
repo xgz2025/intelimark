@@ -77,6 +77,12 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | O5 | Keeping copies current: Update Saved Copies (Monthly by default; Pro) and Refresh Copy | §5.13 | S–M | Built (Dec 8) |
 | O6 | Highlights found again in an updated copy; ones no longer there kept and marked | §5.13 | S | Built (Dec 8) |
 | O7 | Storage: size shown, Remove Offline Copies, cellular setting, iCloud copies | §5.13 | S | Built (Dec 8) |
+| **G** | **Dec 8 device test** | | | |
+| G1 | Item screen: Share and Pin bottom left, Open bottom right; no title in the bar; a highlight tapped opens the page at it | §5.14 | S | Built (Dec 8) |
+| G2 | Pin: pinned items head Later | §5.14 | S | Built (Dec 8) |
+| G3 | Open Articles In: Safari by default; Download on Cellular on by default | §5.14 | XS | Built (Dec 8) |
+| G4 | Copies: a paper (arXiv) whole, with its formulas; a highlight on a saved article brings its page | §5.14 | S | Built (Dec 8) |
+| G5 | Quiet hours and the Weekly Review at any minute | §5.14 | XS | Built (Dec 8) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -999,7 +1005,8 @@ them again by their words, not by where they were (`findHighlight` in `content.j
   Highlights in it come with O4.
 
 **Built (Dec 8): O3 and O4.**
-- **O3.** Settings › Reading › **Open Articles In**: Reader (the default) or Safari
+- **O3.** (Defaults and buttons changed by G1 and G3, §5.14.) Settings › Reading ›
+  **Open Articles In**: Reader (the default) or Safari
   (`ArticleOpening`). Where a copy is on this device, the item's first button is **Open in
   Reader** (or **Open at Highlight** with one highlight, the Reader scrolled to it) and the
   page's link becomes **Open Page**; set to Safari, the page comes first and the Reader
@@ -1049,7 +1056,7 @@ them again by their words, not by where they were (`findHighlight` in `content.j
 - **O7.** Settings › Reading shows **Offline Copies** (their size, copies and packs) and
   **Remove Offline Copies…**, which removes them from this device only (highlights and
   notes stay); older articles then aren't copied again by themselves, but a new save or
-  Refresh Copy makes one. **Download on Cellular** (off by default): on cellular a copy's
+  Refresh Copy makes one. **Download on Cellular** (off by default; on since G3): on cellular a copy's
   job waits an hour without using up its tries, and runs as soon as Wi-Fi is back. With
   Pro and Sync Original Files on, each copy is also packed (`ReadingCopyPack`: its files
   one after another, LZFSE-compressed, an own small format rather than Apple Archive, so
@@ -1070,6 +1077,57 @@ them again by their words, not by where they were (`findHighlight` in `content.j
 
 **Size and timing.** About 3 weeks of work (L), all in 1.1.0: the submission moves from
 Jan 18 to about Feb 8 (§7).
+
+### 5.14 Dec 8 device test: the item screen, Pin, copies, times
+
+From the Dec 8 test on an iPhone (an arXiv paper, articles saved without highlights).
+
+**G1. The item screen, as Mail and Notes show a message.** The title is no longer in the
+bar (the header shows it, large). The row of buttons under the description (Open in
+Reader, Open Page or Open at Highlight, View PDF, Share, of three sizes) is gone; the
+bottom bar has **Share** and **Pin** at its leading end and **Open** at its trailing end,
+alike. Open goes to the page in the browser online and to the copy in the Reader
+offline (or always to the copy, set to Reader); a saved file (a PDF, a photo) opens
+itself in Quick Look. Held (on the Mac, its arrow), Open lists the other ways: Open Page,
+Open in Reader, View PDF. On the Mac the three are in the window's bar. A highlight's
+card, tapped, opens the page at it: online in the browser (its text fragment, every
+highlight marked), offline in the Reader at it; its menu keeps Open at Highlight, Copy,
+Note, Color and Delete. The share sheets and the Reader are presented from the list, not
+its header, so Open works with the header scrolled away. The screen watches the item's
+copy (`observeReadingCopy`): one made while it's open is what Open uses offline.
+
+**G2. Pin.** The item's `pinned` (a user field, synced since 1.0, with nothing to set it)
+is set by Pin and Unpin, on the item's bar and in a row's menu. Pinned items head Later
+under **Pinned**, then the days as before; a pin shows on the row.
+
+**G3. Defaults.** Open Articles In is **Safari** by default: the page as its site shows
+it, and the copy offline. Download on Cellular is **on** by default: an article saved on
+the way is there to read later, offline; with it off, a copy waits for Wi-Fi as before,
+and runs as soon as Wi-Fi is back (not when the pipeline next wakes, up to an hour on).
+
+**G4. Copies.**
+- *A paper copied whole.* arXiv's pages (LaTeXML) nest an article's paragraphs in
+  sections in sections, and the copy kept the one subsection with the most text (an
+  appendix's proof). `ReaderHTML` now takes the element LaTeXML names (`ltx_document`),
+  and, for any page in sections, climbs from the best-scored element through `section`,
+  `article` and `main` while that holds a quarter more of the page's paragraph text.
+- *Formulas.* MathML was dropped, leaving "we show that is a subspace of ."; it's now
+  kept, its elements and drawing attributes only (WebKit draws it), its TeX source
+  (`annotation`) left out; a paper's equation tables are laid out without cell borders.
+- *Long pages.* A page read for its copy may be 10 MB (other reads stay at 3 MB): a
+  paper's MathML is large.
+- *A highlight on a saved article.* Safari's colour bar now sends the page as shown with
+  the highlight; where the article has no copy, or only one the app fetched, the
+  Ingestor keeps that page and queues the copy (`adoptSourcePage`), as it does when the
+  article is saved again from Safari. Before, an article saved without a copy (on
+  cellular, or turned away by its site) never got one from Safari.
+- Debug builds log each copy (`⏱ reading copy host 1.2s made`).
+
+**G5. Times with minutes.** Quiet from, Quiet until and the Weekly Review's time are
+time pickers (hours and minutes), kept as the hour keys of 1.0 plus
+`moments.quietStartMinute`, `moments.quietEndMinute` and `moments.reviewMinute`, so
+settings made before stay as they were. Reminders before shows and trips keep their
+choices ("The day before at 18:00"), as Calendar's alerts do.
 
 ## 6. Testing
 

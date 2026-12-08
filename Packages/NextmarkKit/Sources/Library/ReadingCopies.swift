@@ -72,6 +72,15 @@ extension ItemRepository {
         }
     }
 
+    /// Live: the size of the item's reading copy as last made, nil without one. The item
+    /// itself doesn't change when its copy is made: its screen watches this.
+    public func observeReadingCopy(forItem itemID: String) -> AsyncThrowingStream<Int64?, any Error> {
+        let id = AttachmentRecord.readingCopy(itemID: itemID, byteSize: nil).id
+        return database.observe { db in
+            try Int64.fetchOne(db, sql: "SELECT COALESCE(byteSize, 0) FROM attachment WHERE id = ?", arguments: [id])
+        }
+    }
+
     /// Records the copy's pack, made for iCloud.
     public func saveReadingCopyPack(forItem itemID: String, byteSize: Int64) async throws {
         try await database.writer.write { db in

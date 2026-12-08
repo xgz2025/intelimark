@@ -114,9 +114,12 @@ struct ItemDetailView: View {
         .task(id: "\(itemID)-\(item?.card.pdfNeedsSignIn == true)") {
             original = await originalFile()
         }
-        // Again as the item's page is read and understood: its copy is made after.
-        .task(id: "\(itemID)-\(item?.extractVersion ?? 0)-\(item?.derivedVersion ?? 0)") {
-            loadReadingCopy()
+        // Again as its copy is made, or made again (or removed in Settings): offline, Open
+        // goes to it.
+        .task(id: itemID) {
+            for await _ in services.items.observeReadingCopy(forItem: itemID).ignoringErrors() {
+                loadReadingCopy()
+            }
         }
         .task(id: itemID) {
             // Opening an item keeps it out of the stale pile in the Weekly Review. After
@@ -330,6 +333,13 @@ struct ItemDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbar(item) }
+        // On the list, not in its header: Open and Share are in the bar, tapped with the
+        // header scrolled away (and a row off screen has nothing to present from).
+        .modifier(OpenPresentations(
+            showsShare: $showsShare, showsCardShare: $showsCardShare, showsReader: $showsReader,
+            shared: [original ?? pageLink(item)].compactMap { $0 }, cardShared: [card, pageLink(item)].compactMap { $0 },
+            reader: readingCopy.map { ReaderView(item: item, document: $0, services: services, focusedHighlight: readerFocus) }
+        ))
         .sheet(isPresented: $showsPassage) {
             PassageSheet(item: item, groups: context.groups, services: services)
         }
@@ -555,13 +565,6 @@ struct ItemDetailView: View {
             }
         }
         .padding(.vertical, 4)
-        .sharePicker(isPresented: $showsShare, items: [original ?? pageLink(item)].compactMap { $0 })
-        .sharePicker(isPresented: $showsCardShare, items: [self.card, pageLink(item)].compactMap { $0 })
-        .readerPresentation(isPresented: $showsReader) {
-            if let readingCopy {
-                ReaderView(item: item, document: readingCopy, services: services, focusedHighlight: readerFocus)
-            }
-        }
     }
 
     /// What it is, in a line or two: the summary or what the picture shows, unless
@@ -952,6 +955,25 @@ struct ItemDetailView: View {
     private func finish(_ item: ItemRecord, as status: ItemStatus) {
         changeStatus(status, of: [item], using: services.items)
         dismiss()
+    }
+}
+
+/// The item's share sheets and its Reader.
+private struct OpenPresentations: ViewModifier {
+    @Binding var showsShare: Bool
+    @Binding var showsCardShare: Bool
+    @Binding var showsReader: Bool
+    let shared: [URL]
+    let cardShared: [URL]
+    let reader: ReaderView?
+
+    func body(content: Content) -> some View {
+        content
+            .sharePicker(isPresented: $showsShare, items: shared)
+            .sharePicker(isPresented: $showsCardShare, items: cardShared)
+            .readerPresentation(isPresented: $showsReader) {
+                if let reader { reader }
+            }
     }
 }
 

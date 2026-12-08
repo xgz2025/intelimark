@@ -65,6 +65,22 @@ struct LibraryTests {
     /// Another size of a product saved from its page is another item, not the one saved
     /// renamed: Amazon's page for the 512GB iPhone gives the 256GB one as its canonical
     /// link, and a shop whose link stays the same tells its variants apart by name.
+    /// Pinned (as Mail and Notes pin): kept with the item, and unpinned again.
+    @Test func anItemIsPinnedAndUnpinned() async throws {
+        let saved = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://example.com/essay"), title: "An Essay")
+        try store.commit(saved)
+        try await ingestor.ingestPending()
+        let repository = ItemRepository(database: database)
+        let id = saved.id.rawValue
+        let pinnedAt = Date(timeIntervalSince1970: 1_900_000_000)
+        try await repository.setPinned(true, forItem: id, now: pinnedAt)
+        let pinned = try #require(try await repository.item(id: id))
+        #expect(pinned.pinned)
+        #expect(pinned.updatedAt == pinnedAt)
+        try await repository.setPinned(false, forItem: id)
+        #expect(try await repository.item(id: id)?.pinned == false)
+    }
+
     @Test func anotherVariantIsANewItem() async throws {
         let repository = ItemRepository(database: database)
         let base = "https://www.amazon.co.jp/%E6%95%B4%E5%82%99%E6%B8%88%E3%81%BF%E5%93%81-Apple-iPhone18-Pro"
