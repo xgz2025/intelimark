@@ -33,11 +33,11 @@ public actor PipelineRunner {
     let repository: ItemRepository
     let groups: GroupRepository
     private let extractor: ItemExtractor
-    private let readingCopies: ReadingCopyMaker
+    let readingCopies: ReadingCopyMaker
     private let understander: any ItemUnderstander
     let embedder: (any EmbeddingProvider)?
     let briefWriter: any GroupBriefWriter
-    private let itemsDirectory: URL
+    let itemsDirectory: URL
 
     // Group engine state (PipelineRunner+Groups.swift).
     let assigner: GroupAssigner
@@ -72,6 +72,21 @@ public actor PipelineRunner {
 
     public func setPriceObserver(_ observer: @escaping @Sendable (String, PriceCheckOutcome) async -> Void) {
         priceObserver = observer
+    }
+
+    /// Whether reading copies may be downloaded now: not on cellular unless Download on
+    /// Cellular is on (§5.13, O7). Asked as each copy's job runs.
+    var copyDownloadsAllowed: @Sendable () -> Bool = { true }
+
+    public func setCopyDownloadsAllowed(_ allowed: @escaping @Sendable () -> Bool) {
+        copyDownloadsAllowed = allowed
+    }
+
+    /// Copies are packed for iCloud (Pro, with Sync Original Files on; O7).
+    var keepsCopiesInCloud = false
+
+    public func setKeepsCopiesInCloud(_ value: Bool) {
+        keepsCopiesInCloud = value
     }
 
     /// Reads a shop's page as a browser shows it, for a shop link saved without a price
@@ -246,35 +261,6 @@ public actor PipelineRunner {
 
     static let requeuedExtractTries = 3
 
-    /// Queues reading copies for articles that have none on this device: saved before
-    /// 1.1.0, or on another device (§5.13, O3). Call on Wi-Fi: each is a page and its
-    /// pictures. A copy that can't be made isn't tried again until the OS changes.
-    @discardableResult
-    public func requeueMissingReadingCopies(limit: Int = 25, scanning: Int = 2_000, now: Date = Date()) async -> Int {
-        let page = 200
-        var (offset, queued) = (0, 0)
-        while queued < limit, offset < scanning,
-              let items = try? await repository.linksForReadingCopies(offset: offset, limit: page), !items.isEmpty {
-            offset += items.count
-            for item in items where item.wantsReadingCopy
-                && ReadingCopy.document(inItemDirectory: itemsDirectory.appending(path: item.id)) == nil {
-                do {
-                    try await queue.enqueue(
-                        .readingCopy, itemID: item.id, notBefore: now,
-                        attempts: Self.maxAttempts(for: .readingCopy) - Self.requeuedReadingCopyTries
-                    )
-                    queued += 1
-                } catch {
-                    continue
-                }
-                if queued == limit { break }
-            }
-            if items.count < page { break }
-        }
-        return queued
-    }
-
-    static let requeuedReadingCopyTries = 2
 
     /// Fetches waiting out a backoff run now: the network just came back.
     public func retryFetchesNow(now: Date = Date()) async {
@@ -587,36 +573,18 @@ public actor PipelineRunner {
             try await suggestGroup(forItem: job.itemID, now: now)
 
         case .readingCopy:
-            try await makeReadingCopy(forItem: job.itemID, now: now)
+            // On cellular, with Download on Cellular off: later, the try not counted (O7).
+            guard copyDownloadsAllowed() else {
+                try await queue.enqueue(
+                    .readingCopy, itemID: job.itemID, notBefore: now.addingTimeInterval(3_600), attempts: max(0, job.attempts - 1)
+                )
+                return
+            }
+            _ = try await makeReadingCopy(forItem: job.itemID, now: now)
 
         case .prefilter, .digest, .index, .moments, .rollup:
             // TODO: later milestones (Docs/architecture.md §14, Docs/ai_sessions_spec.md §4).
             break
         }
-    }
-}
-
-extension PipelineRunner {
-    /// Makes an article's reading copy and records it; an item that's no longer an
-    /// article (or gone) gets none. Throws where the page couldn't be read now.
-    func makeReadingCopy(forItem itemID: String, now: Date) async throws {
-        guard let item = try await repository.item(id: itemID), item.status != .trashed, item.wantsReadingCopy,
-              let url = item.canonicalURL.flatMap({ URL(string: $0) })
-        else { return }
-        let article = item.typedFields?.article
-        let header = ReadingCopyMaker.Header(
-            title: item.userTitle ?? article?.headline ?? item.sourceTitle,
-            byline: article?.author,
-            siteName: item.siteName ?? article?.publisher,
-            published: article?.publishedAt
-        )
-        let directory = itemsDirectory.appending(path: itemID)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        guard let copy = try await readingCopies.make(url: url, itemDirectory: directory, header: header, now: now) else {
-            // Not an article to read (too short, a sign-in page): none is looked for again.
-            try? await repository.database.recordModelSkip(.readingCopy, subjectID: itemID)
-            return
-        }
-        try await repository.saveReadingCopy(forItem: itemID, byteSize: copy.byteSize)
     }
 }

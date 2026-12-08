@@ -10,6 +10,12 @@
 
 import Foundation
 import Network
+import Synchronization
+#if os(iOS)
+import UIKit
+#else
+import IOKit.ps
+#endif
 import Observation
 import Model
 import Capture
@@ -79,6 +85,8 @@ final class AppModel {
     @ObservationIgnored private var wasOnline: Bool?
     /// Whether the network was Wi-Fi (or wired) last time, for reading copies (§5.13).
     @ObservationIgnored private var wasUnmetered = false
+    /// The same, for the pipeline to read as each copy downloads (Download on Cellular, O7).
+    @ObservationIgnored private let copyNetwork = CopyNetwork()
     @ObservationIgnored private var powerObservers: [any NSObjectProtocol] = []
     @ObservationIgnored private var lastPowerBudget = PowerBudget.full
     /// Whether Apple Intelligence was ready last time we looked, to catch it becoming
@@ -124,6 +132,9 @@ final class AppModel {
                 let model = self
                 Task { await model?.processInbox() }
                 return results.mapValues(\.outcome)
+            },
+            refreshReadingCopy: { [weak self] id in
+                await self?.refreshReadingCopy(id) ?? .failed
             }
         )
         cloudSync = CloudSync(store: SyncStore(database: database, itemsDirectory: AppGroup.itemsURL)) { [weak self] result in
@@ -283,6 +294,7 @@ final class AppModel {
                 try? await Task.sleep(for: .seconds(3 * 3600))
                 guard let self else { return }
                 await self.checkProductPrices()
+                await self.updateCopiesIfDue()
             }
         }
     }
@@ -388,6 +400,10 @@ final class AppModel {
         // Watched products' pages are read after the new saves', not in their way.
         await shared?.value
         await checkProductPrices()
+        await updateCopiesIfDue()
+        #if os(iOS)
+        CopyUpdateTask.schedule()
+        #endif
     }
 
     /// Pro, Price Watch: watched products due for a check (daily or weekly, set on the
@@ -521,6 +537,11 @@ final class AppModel {
     func processInbox() async {
         guard startupError == nil else { return }
         await pipeline.setComparesProductsAutomatically(pro.isPro)
+        // Reading copies (§5.13, O7): packed for iCloud with Pro and original files
+        // syncing; downloaded on cellular only if Settings says so.
+        await pipeline.setKeepsCopiesInCloud(pro.isPro && SyncSettings.isEnabled() && SyncSettings.syncsOriginals())
+        let copyNetwork = copyNetwork
+        await pipeline.setCopyDownloadsAllowed { copyNetwork.isUnmetered || ReadingCopySettings.downloadsOnCellular() }
         await pipeline.setPriceObserver { [weak self] id, outcome in
             await self?.announcePrice(of: id, outcome)
         }
@@ -705,10 +726,16 @@ final class AppModel {
     }
 
     private func networkChanged(online: Bool, unmetered: Bool) async {
+        copyNetwork.set(unmetered)
         // On Wi-Fi, from launch too: copies of articles saved before 1.1.0, or on another
-        // device, a few at a time (§5.13, O3).
-        if unmetered, !wasUnmetered, await pipeline.requeueMissingReadingCopies() > 0, wasOnline != false {
-            await processInbox()
+        // device, a few at a time (§5.13, O3); copies put off on cellular, now (O7); copies
+        // due to be brought up to date, while charging (Pro, O5).
+        if unmetered, !wasUnmetered {
+            wasUnmetered = true
+            await pipeline.retryCopiesNow()
+            let queued = await pipeline.requeueMissingReadingCopies(savedAfter: ReadingCopySettings.removedAt())
+            if queued > 0, wasOnline != false { await processInbox() }
+            await updateCopiesIfDue()
         }
         wasUnmetered = unmetered
         defer { wasOnline = online }
@@ -716,5 +743,65 @@ final class AppModel {
         await pipeline.retryFetchesNow()
         await pipeline.requeueMissingPages()
         await processInbox()
+    }
+
+    // MARK: Reading copies (Docs/release_1.1.0.md §5.13)
+
+    /// Refresh Copy, by hand (O5).
+    func refreshReadingCopy(_ itemID: String) async -> ReadingCopyOutcome {
+        await pipeline.refreshReadingCopy(itemID: itemID)
+    }
+
+    /// Pro, Update Saved Copies (O5): copies last checked longer ago than Settings says,
+    /// a few at a time, on Wi-Fi while charging; asked at most every few hours (coming to
+    /// the front, Wi-Fi back, every few hours while open, and in the background on
+    /// iPhone and iPad).
+    func updateCopiesIfDue(now: Date = Date()) async {
+        guard startupError == nil, wasUnmetered, PowerSource.isCharging,
+              let interval = ReadingCopySettings.updateInterval(isPro: pro.isPro)
+        else { return }
+        let defaults = UserDefaults.standard
+        if let last = defaults.object(forKey: Self.copyUpdatesAskedKey) as? Date, now.timeIntervalSince(last) < 6 * 3600 { return }
+        defaults.set(now, forKey: Self.copyUpdatesAskedKey)
+        if await pipeline.queueCopyUpdates(every: interval, now: now) > 0 {
+            await processInbox()
+        }
+    }
+
+    static let copyUpdatesAskedKey = "copyUpdatesAskedAt"
+
+    /// The system's background task (iPhone and iPad, charging and connected): copies
+    /// brought up to date, once the network is known.
+    func updateCopiesInBackground() async {
+        for _ in 0..<20 where wasOnline == nil {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        await updateCopiesIfDue()
+    }
+}
+
+/// Whether the network is Wi-Fi or wired now, read by the pipeline as each reading copy
+/// downloads (Download on Cellular off: not on cellular).
+final class CopyNetwork: Sendable {
+    private let unmetered = Mutex(false)
+
+    var isUnmetered: Bool { unmetered.withLock { $0 } }
+
+    func set(_ value: Bool) {
+        unmetered.withLock { $0 = value }
+    }
+}
+
+/// Whether the device is on power: copies are brought up to date only then (§5.13, O5).
+enum PowerSource {
+    @MainActor
+    static var isCharging: Bool {
+        #if os(iOS)
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        return [.charging, .full].contains(UIDevice.current.batteryState)
+        #else
+        // kIOPSTimeRemainingUnlimited: on a power adapter.
+        return IOPSGetTimeRemainingEstimate() == -2
+        #endif
     }
 }

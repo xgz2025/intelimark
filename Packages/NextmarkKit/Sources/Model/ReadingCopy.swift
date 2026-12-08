@@ -8,6 +8,7 @@
 //  Created by Gaoliang Luo.
 //
 
+import CryptoKit
 import Foundation
 
 /// A saved article kept to read with no connection (Docs/release_1.1.0.md §5.13): the
@@ -46,11 +47,20 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
     public var byteSize: Int64
     /// Made from the page Safari showed, not fetched.
     public var fromSafari: Bool
+    /// When the site was last asked whether the page changed (O5).
+    public var checkedAt: Date?
+    /// When this copy took the place of an earlier one whose article was different.
+    public var updatedAt: Date?
+    /// A digest of the article's words, to tell whether it changed.
+    public var textDigest: String?
+    /// Highlights (by ID) not where they were when the copy was updated (O6).
+    public var placements: [String: HighlightPlacement]?
 
     public init(
         version: Int = ReadingCopy.currentVersion, sourceURL: URL, madeAt: Date, etag: String? = nil,
         lastModified: String? = nil, title: String? = nil, byline: String? = nil, siteName: String? = nil,
-        wordCount: Int, imageCount: Int, byteSize: Int64, fromSafari: Bool = false
+        wordCount: Int, imageCount: Int, byteSize: Int64, fromSafari: Bool = false, checkedAt: Date? = nil,
+        updatedAt: Date? = nil, textDigest: String? = nil, placements: [String: HighlightPlacement]? = nil
     ) {
         self.version = version
         self.sourceURL = sourceURL
@@ -64,6 +74,31 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
         self.imageCount = imageCount
         self.byteSize = byteSize
         self.fromSafari = fromSafari
+        self.checkedAt = checkedAt
+        self.updatedAt = updatedAt
+        self.textDigest = textDigest
+        self.placements = placements
+    }
+
+    /// The copy's packed form, beside its folder, kept in iCloud (Pro, with Sync Original
+    /// Files on; O7): the copy as one compressed file (`ReadingCopyPack`).
+    public static let packName = "reader.pack"
+
+    /// A digest of an article's words, whatever its spaces.
+    public static func digest(of text: String) -> String {
+        let words = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return SHA256.hash(data: Data(words.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// How many of the item's highlights are no longer on the page, of `ids`.
+    public func missingHighlights(among ids: some Sequence<String>) -> Int {
+        guard let placements else { return 0 }
+        return ids.filter { placements[$0]?.state == .missing }.count
+    }
+
+    /// Writes what's known of the copy into its folder.
+    public func save(inItemDirectory itemDirectory: URL) throws {
+        try encoded().write(to: Self.directory(inItemDirectory: itemDirectory).appending(path: Self.infoName), options: .atomic)
     }
 
     /// The copy's folder in an item's folder.
@@ -79,10 +114,17 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
 
     /// What's known of the copy in an item's folder.
     public static func load(fromItemDirectory itemDirectory: URL) -> ReadingCopy? {
-        let url = directory(inItemDirectory: itemDirectory).appending(path: infoName)
-        guard let data = try? Data(contentsOf: url) else { return nil }
+        load(fromDirectory: directory(inItemDirectory: itemDirectory))
+    }
+
+    /// What's known of the copy in its own folder.
+    static func load(fromDirectory directory: URL) -> ReadingCopy? {
+        guard let data = try? Data(contentsOf: directory.appending(path: infoName)) else { return nil }
         return try? decoder.decode(ReadingCopy.self, from: data)
     }
+
+    /// The most a pack may unpack to: a copy's limit, with room for its page.
+    public static let maxPackedBytes = 20_000_000
 
     public func encoded() throws -> Data {
         try Self.encoder.encode(self)

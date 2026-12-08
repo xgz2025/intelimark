@@ -31,6 +31,8 @@ struct HighlightsSection: View {
     /// Opens the item's reading copy at a highlight, where articles open in the Reader
     /// (§5.13); nil opens the page in the browser.
     var openInReader: ((HighlightRecord) -> Void)?
+    /// Highlights not where they were in the article's updated copy (O6).
+    var placements: [String: HighlightPlacement] = [:]
     @Environment(ProAccess.self) private var pro: ProAccess?
     @Environment(\.openURL) private var openURL
     @State private var showsAll = false
@@ -42,7 +44,7 @@ struct HighlightsSection: View {
         Section {
             ForEach(showsAll ? highlights : Array(highlights.prefix(Self.shownAtFirst))) { highlight in
                 HStack(alignment: .top, spacing: 8) {
-                    HighlightCard(highlight: highlight)
+                    HighlightCard(highlight: highlight, placement: placements[highlight.id]?.state)
                     Spacer(minLength: 0)
                     Menu {
                         actions(for: highlight)
@@ -86,7 +88,7 @@ struct HighlightsSection: View {
 
     @ViewBuilder
     private func actions(for highlight: HighlightRecord) -> some View {
-        if let openInReader, highlight.pageHighlight != nil {
+        if let openInReader, highlight.pageHighlight != nil, placements[highlight.id]?.state != .missing {
             Button("Open at Highlight", systemImage: "doc.plaintext") { openInReader(highlight) }
         } else if let link = highlight.pageLink(with: highlights) {
             Button("Open at Highlight", systemImage: "safari") { openURL(link) }
@@ -150,6 +152,8 @@ extension View {
 /// One highlight: a bar in its colour, its words, and the person's note under them.
 struct HighlightCard: View {
     let highlight: HighlightRecord
+    /// Where it is in the article's updated copy, when not where it was (§5.13, O6).
+    var placement: HighlightPlacement.State?
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -168,6 +172,16 @@ struct HighlightCard: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                // Kept with its words, whatever the page became.
+                if placement == .missing {
+                    Label("No longer on the page", systemImage: "exclamationmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if placement == .moved {
+                    Label("Moved on the page", systemImage: "arrow.up.arrow.down")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
         }

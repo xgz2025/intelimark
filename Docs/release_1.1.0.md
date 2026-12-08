@@ -74,9 +74,9 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | O2 | Reader view (iPhone, iPad, Mac): type, themes, place kept, works offline | §5.13 | M | Built (Dec 8) |
 | O3 | Articles open in the Reader; "Available offline" shown; copies made for articles saved before | §5.13 | S | Built (Dec 8) |
 | O4 | Highlights in the Reader: shown, jumped to, added; Safari shows them online | §5.13 | M | Built (Dec 8) |
-| O5 | Keeping copies current: Update Saved Copies (Monthly by default; Pro) and Refresh Copy | §5.13 | S–M | Not started |
-| O6 | Highlights found again in an updated copy; ones no longer there kept and marked | §5.13 | S | Not started |
-| O7 | Storage: size shown, Remove Offline Copies, cellular setting, iCloud copies | §5.13 | S | Not started |
+| O5 | Keeping copies current: Update Saved Copies (Monthly by default; Pro) and Refresh Copy | §5.13 | S–M | Built (Dec 8) |
+| O6 | Highlights found again in an updated copy; ones no longer there kept and marked | §5.13 | S | Built (Dec 8) |
+| O7 | Storage: size shown, Remove Offline Copies, cellular setting, iCloud copies | §5.13 | S | Built (Dec 8) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1023,6 +1023,39 @@ them again by their words, not by where they were (`findHighlight` in `content.j
   offered in a banner), and Safari shows it on the page. It's drawn at once with the
   envelope's ID, which the highlight keeps. Tapping one offers Add/Edit Note…, Copy and
   Delete Highlight.
+
+**Built (Dec 8): O5, O6 and O7.**
+- **O5.** Settings › Reading › **Update Saved Copies**: Weekly, Monthly (the default) or
+  Never; without Pro it shows Never, and choosing another offers Pro (a new paywall line,
+  "Saved articles kept current"). `PipelineRunner.queueCopyUpdates` queues, 25 at a time,
+  the copies last checked longer ago than that, of articles saved or opened in the last
+  6 months. The app asks at most every 6 hours, and only on Wi-Fi (or wired) while
+  charging: when it comes to the front, when Wi-Fi comes back, every 3 hours while open,
+  and on iPhone and iPad in a background processing task that needs power and a network
+  (`CopyUpdateTask`, `com.veloworkspaces.nextmark.copies`). Each update asks the site
+  first with the copy's `ETag` and `Last-Modified` (a 304 costs nothing), then compares
+  the article's words with the copy's (`textDigest`, SHA-256). A new copy is made only
+  for a real article at least 70% as long as the copy; a sign-in, paywall or error page
+  leaves the copy as it is. **Refresh Copy** (or **Make Offline Copy**) in the item's
+  toolbar does it at once, whatever the setting or the network, and says what happened.
+- **O6.** `HighlightRefinder` (Model) finds each highlight in the new article's letters,
+  as the page script does: its words with the same words around, else its words where
+  they appear once, else close words (90% alike, by edit distance around where a piece of
+  them still is), marked as moved; the rest are "No longer on the page". Placements live
+  in the copy's `copy.json`, never on the highlight, which keeps its words and note. The
+  Reader draws moved highlights where they were found and leaves out missing ones; its
+  subtitle says "Updated Dec 7 · Highlights no longer on the page: 1"; the item's cards and
+  the Reader's list mark them, and a missing one doesn't open at its place.
+- **O7.** Settings › Reading shows **Offline Copies** (their size, copies and packs) and
+  **Remove Offline Copies…**, which removes them from this device only (highlights and
+  notes stay); older articles then aren't copied again by themselves, but a new save or
+  Refresh Copy makes one. **Download on Cellular** (off by default): on cellular a copy's
+  job waits an hour without using up its tries, and runs as soon as Wi-Fi is back. With
+  Pro and Sync Original Files on, each copy is also packed (`ReadingCopyPack`: its files
+  one after another, LZFSE-compressed, an own small format rather than Apple Archive, so
+  it unpacks only the copy's own files) as `reader.pack`, an `archive` attachment with
+  `syncPolicy = ifEnabled`; a device it reaches unpacks it where its own copy is older.
+  `architecture.md` §4 and §5 say so.
 
 **Check.**
 - Unit tests:

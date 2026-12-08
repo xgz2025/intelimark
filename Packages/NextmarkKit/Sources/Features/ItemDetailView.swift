@@ -61,10 +61,15 @@ struct ItemDetailView: View {
     @State private var previewedFile: URL?
     /// The article's reading copy, where one has been made on this device.
     @State private var readingCopy: URL?
+    /// What's known of it: when it was made or updated, and its highlights' places (O6).
+    @State private var copyInfo: ReadingCopy?
     @State private var showsReader = false
     /// The highlight the Reader opens at; nil opens it where it was left.
     @State private var readerFocus: String?
     @AppStorage(ArticleOpening.key) private var articleOpening = ArticleOpening.reader
+    @State private var isRefreshingCopy = false
+    /// What Refresh Copy did, said once it's done.
+    @State private var copyRefresh: ReadingCopyOutcome?
     @State private var connection = ConnectionStatus.shared
     /// Laying out a very long text at once stalls the screen; longer text is shown on request.
     static let previewCharacters = 4_000
@@ -110,7 +115,7 @@ struct ItemDetailView: View {
         }
         // Again as the item's page is read and understood: its copy is made after.
         .task(id: "\(itemID)-\(item?.extractVersion ?? 0)-\(item?.derivedVersion ?? 0)") {
-            readingCopy = services.itemsDirectory.flatMap { ReadingCopy.document(inItemDirectory: $0.appending(path: itemID)) }
+            loadReadingCopy()
         }
         .task(id: itemID) {
             // Opening an item keeps it out of the stale pile in the Weekly Review. After
@@ -120,6 +125,15 @@ struct ItemDetailView: View {
             try? await services.items.markOpened(itemID)
         }
         .quickLookPreview($previewedFile)
+        .alert(
+            copyRefresh.map(Self.refreshTitle) ?? Text(verbatim: ""),
+            isPresented: Binding(get: { copyRefresh != nil }, set: { if !$0 { copyRefresh = nil } }),
+            presenting: copyRefresh
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { outcome in
+            Self.refreshMessage(outcome)
+        }
         .task(id: itemID) {
             for await value in services.groups.context(forItem: itemID).ignoringErrors() {
                 context = value
@@ -166,7 +180,8 @@ struct ItemDetailView: View {
                 HighlightsSection(
                     item: item, highlights: highlights, services: services,
                     editing: $editingHighlight, showsPaywall: $showsHighlightPaywall,
-                    openInReader: opensInReader ? { highlight in openReader(at: highlight.id) } : nil
+                    openInReader: opensInReader ? { highlight in openReader(at: highlight.id) } : nil,
+                    placements: copyInfo?.placements ?? [:]
                 )
             } else if let quote = item.text, !quote.isEmpty, !item.hasWebHighlight,
                       item.anchor != nil || !(item.kind == .link && quote.contains("http")) {
@@ -378,6 +393,18 @@ struct ItemDetailView: View {
                 Label("Rename…", systemImage: "pencil")
             }
             .help(Text("Give it your own title"))
+        }
+        // Refresh Copy, by hand, whatever the setting (Free; §5.13, O5).
+        if item.wantsReadingCopy, item.status != .trashed {
+            ToolbarItem(placement: .secondaryAction) {
+                Button {
+                    refreshCopy(item)
+                } label: {
+                    Label(readingCopy == nil ? LocalizedStringKey("Make Offline Copy") : "Refresh Copy", systemImage: "arrow.clockwise")
+                }
+                .disabled(isRefreshingCopy)
+                .help(Text("Make the article's copy again if its page changed, to read offline"))
+            }
         }
         if [.travel, .show, .receipt, .product].contains(item.saveType) {
             ToolbarItem(placement: .secondaryAction) {
@@ -670,7 +697,8 @@ struct ItemDetailView: View {
         let shared = [original ?? link].compactMap { $0 }
         let reads = opensInReader
         // With one highlight, the Reader opens at it, as the page would.
-        let focus = highlights.count == 1 && highlights[0].pageHighlight != nil ? highlights[0].id : nil
+        let focus = highlights.count == 1 && highlights[0].pageHighlight != nil
+            && copyInfo?.placements?[highlights[0].id]?.state != .missing ? highlights[0].id : nil
         if link != nil || original != nil {
             // One row while the labels fit, else stacked: never squeezed or cut, in any
             // language. The first is the one to tap.
@@ -724,6 +752,23 @@ struct ItemDetailView: View {
                     ReaderView(item: item, document: readingCopy, services: services, focusedHighlight: readerFocus)
                 }
             }
+        }
+    }
+
+    private func loadReadingCopy() {
+        let directory = services.itemsDirectory?.appending(path: itemID)
+        readingCopy = directory.flatMap { ReadingCopy.document(inItemDirectory: $0) }
+        copyInfo = readingCopy == nil ? nil : directory.flatMap { ReadingCopy.load(fromItemDirectory: $0) }
+    }
+
+    private func refreshCopy(_ item: ItemRecord) {
+        isRefreshingCopy = true
+        let (services, itemID) = (services, item.id)
+        Task {
+            let outcome = await services.refreshReadingCopy(itemID)
+            loadReadingCopy()
+            isRefreshingCopy = false
+            copyRefresh = outcome
         }
     }
 
@@ -1100,5 +1145,30 @@ extension ItemRecord {
         return ItemPlace(
             name: photo.placeName ?? "", latitude: latitude, longitude: longitude, source: .structured
         ).mapsURL
+    }
+}
+
+extension ItemDetailView {
+    /// What Refresh Copy did (§5.13, O5).
+    static func refreshTitle(_ outcome: ReadingCopyOutcome) -> Text {
+        switch outcome {
+        case .made: Text("Offline Copy Made")
+        case .updated: Text("Copy Updated")
+        case .unchanged: Text("Copy Up to Date")
+        case .kept: Text("Copy Kept")
+        case .none: Text("No Offline Copy")
+        case .failed: Text("Couldn't Refresh the Copy")
+        }
+    }
+
+    static func refreshMessage(_ outcome: ReadingCopyOutcome) -> Text {
+        switch outcome {
+        case .made: Text("You can read this article with no connection.")
+        case .updated: Text("The article changed since its copy was made. Your highlights were found again where they could be.")
+        case .unchanged: Text("The article hasn't changed since its copy was made.")
+        case .kept: Text("The page didn't give the article just now, so the copy you have stays.")
+        case .none: Text("This page isn't an article to keep a copy of.")
+        case .failed: Text("Check your connection, then try again.")
+        }
     }
 }

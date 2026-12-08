@@ -179,7 +179,7 @@ struct ReaderView: View {
                 document: document,
                 settings: settings,
                 place: focusedHighlight == nil ? ReaderPlaces.place(of: item.id) : 0,
-                highlights: highlights.compactMap(\.pageHighlight),
+                highlights: drawnHighlights,
                 focus: focusedHighlight,
                 onProgress: { fraction in
                     progress = fraction
@@ -241,7 +241,7 @@ struct ReaderView: View {
                 }
             }
             .sheet(isPresented: $showsHighlights) {
-                ReaderHighlightsList(highlights: highlights) { highlight in
+                ReaderHighlightsList(highlights: highlights, placements: copy?.placements ?? [:]) { highlight in
                     page.reveal(highlight.id)
                 }
             }
@@ -262,13 +262,43 @@ struct ReaderView: View {
         #endif
     }
 
-    /// When the copy was made, and from where.
+    /// The item's highlights as the copy has them: one that moved where it was found, one
+    /// no longer on the page not drawn (O6).
+    private var drawnHighlights: [PageHighlight] {
+        highlights.compactMap { highlight in
+            guard var drawn = highlight.pageHighlight else { return nil }
+            switch copy?.placements?[highlight.id] {
+            case .some(let placement) where placement.state == .missing:
+                return nil
+            case .some(let placement):
+                guard let quote = placement.quote else { return drawn }
+                drawn.exact = quote.exact
+                drawn.prefix = quote.prefix
+                drawn.suffix = quote.suffix
+                return drawn
+            case .none:
+                return drawn
+            }
+        }
+    }
+
+    /// When the copy was made, and from where; once updated, when, and what that did to
+    /// its highlights (O6).
     private var subtitle: Text {
         let site = copy?.siteName ?? original?.host() ?? ""
-        guard let madeAt = copy?.madeAt else { return Text(verbatim: site) }
-        let date = madeAt.formatted(.dateTime.month(.abbreviated).day().year())
-        let made = String(localized: "Copy made \(date)")
-        return Text(verbatim: site.isEmpty ? made : "\(site) · \(made)")
+        guard let copy else { return Text(verbatim: site) }
+        let when: String
+        if let updatedAt = copy.updatedAt {
+            let date = updatedAt.formatted(.dateTime.month(.abbreviated).day().year())
+            let missing = copy.missingHighlights(among: highlights.map(\.id))
+            when = missing > 0
+                ? String(localized: "Updated \(date) · Highlights no longer on the page: \(missing)")
+                : String(localized: "Updated \(date)")
+        } else {
+            let date = copy.madeAt.formatted(.dateTime.month(.abbreviated).day().year())
+            when = String(localized: "Copy made \(date)")
+        }
+        return Text(verbatim: site.isEmpty ? when : "\(site) · \(when)")
     }
 
     /// Under words selected: save them as a highlight, in a colour (Pro: five; Free:
@@ -392,6 +422,8 @@ private extension HighlightRecord {
 /// The article's highlights, each opening the copy at itself.
 struct ReaderHighlightsList: View {
     let highlights: [HighlightRecord]
+    /// Highlights not where they were in the updated copy (O6).
+    var placements: [String: HighlightPlacement] = [:]
     let open: (HighlightRecord) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -406,14 +438,17 @@ struct ReaderHighlightsList: View {
                     }
                 } else {
                     List(highlights) { highlight in
+                        let placement = placements[highlight.id]?.state
                         Button {
                             dismiss()
                             open(highlight)
                         } label: {
-                            HighlightCard(highlight: highlight)
+                            HighlightCard(highlight: highlight, placement: placement)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        // Not on the page to go to.
+                        .disabled(placement == .missing)
                     }
                 }
             }

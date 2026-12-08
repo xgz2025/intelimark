@@ -57,3 +57,53 @@ final class ConnectionStatus {
         if isOnline != online { isOnline = online }
     }
 }
+
+/// How often saved articles' copies are brought up to date (Settings › Reading › Update
+/// Saved Copies; Pro; Docs/release_1.1.0.md §5.13, O5). Monthly by default; never Daily.
+public enum CopyUpdates: String, CaseIterable, Identifiable, Sendable {
+    case weekly, monthly, never
+    public var id: Self { self }
+
+    public static let key = "updateSavedCopies"
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .weekly: "Weekly"
+        case .monthly: "Monthly"
+        case .never: "Never"
+        }
+    }
+
+    var interval: TimeInterval? {
+        switch self {
+        case .weekly: 7 * 86_400
+        case .monthly: 30 * 86_400
+        case .never: nil
+        }
+    }
+}
+
+/// The reading copies' settings, for the app to act on (§5.13, O5 and O7).
+public enum ReadingCopySettings {
+    /// Download on Cellular: copies made on cellular too (off by default).
+    public static let cellularKey = "copiesOnCellular"
+    /// When Remove Offline Copies was last used: older articles aren't copied again by
+    /// themselves.
+    public static let removedAtKey = "copiesRemovedAt"
+
+    /// How long a copy goes before the site is asked whether its article changed; nil
+    /// for never (without Pro, or set to Never).
+    public static func updateInterval(isPro: Bool, defaults: UserDefaults = .standard) -> TimeInterval? {
+        guard isPro else { return nil }
+        let chosen = defaults.string(forKey: CopyUpdates.key).flatMap(CopyUpdates.init(rawValue:)) ?? .monthly
+        return chosen.interval
+    }
+
+    public static func downloadsOnCellular(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: cellularKey)
+    }
+
+    public static func removedAt(_ defaults: UserDefaults = .standard) -> Date {
+        defaults.object(forKey: removedAtKey) as? Date ?? .distantPast
+    }
+}

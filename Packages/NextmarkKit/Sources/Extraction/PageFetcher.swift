@@ -48,6 +48,28 @@ public struct FetchedResource: Sendable, Equatable {
 
 public protocol PageFetcher: Sendable {
     func fetch(_ url: URL) async throws -> FetchedResource
+    /// The page only if it changed since the copy made from it: else status 304, with
+    /// nothing in it. Fetchers that can't ask fetch it whole.
+    func fetch(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource
+}
+
+extension PageFetcher {
+    public func fetch(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
+        try await fetch(url)
+    }
+}
+
+/// What a site said of a page last time (`ETag`, `Last-Modified`), to ask whether it changed.
+public struct PageValidators: Sendable, Equatable {
+    public var etag: String?
+    public var lastModified: String?
+
+    public init(etag: String? = nil, lastModified: String? = nil) {
+        self.etag = etag
+        self.lastModified = lastModified
+    }
+
+    public var isEmpty: Bool { etag == nil && lastModified == nil }
 }
 
 /// Fetches the saved URL directly — the only page Laterwise ever requests — and the
@@ -90,6 +112,10 @@ public struct URLSessionPageFetcher: PageFetcher {
     }
 
     public func fetch(_ url: URL) async throws -> FetchedResource {
+        try await fetch(url, changedSince: PageValidators())
+    }
+
+    public func fetch(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
         // App Transport Security allows only https; sites shared as http:// (Xiaohongshu's
         // links) serve it too.
         var url = url
@@ -97,7 +123,10 @@ public struct URLSessionPageFetcher: PageFetcher {
             components.scheme = "https"
             url = components.url ?? url
         }
-        let (bytes, response) = try await session.bytes(from: url)
+        var request = URLRequest(url: url)
+        if let etag = validators.etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
+        if let lastModified = validators.lastModified { request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since") }
+        let (bytes, response) = try await session.bytes(for: request)
         let http = response as? HTTPURLResponse
         let mimeType = response.mimeType?.lowercased()
         // A ticket's or a paper's PDF is often served as any file ("binary/octet-stream"):

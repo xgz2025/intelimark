@@ -26,6 +26,8 @@ public struct LibraryServices: Sendable {
     public let syncNow: @Sendable () async -> Void
     /// Check Price: reads products' pages again and records their prices.
     public let checkPrices: @Sendable ([String]) async -> [String: PriceCheckOutcome]
+    /// Refresh Copy: an article's reading copy made, or brought up to date, now (§5.13, O5).
+    public let refreshReadingCopy: @Sendable (String) async -> ReadingCopyOutcome
     /// Where each item's files live (`<itemsDirectory>/<itemID>/…`).
     public let itemsDirectory: URL?
     /// Where saves made in the app go, like those from the Share menu.
@@ -38,9 +40,11 @@ public struct LibraryServices: Sendable {
         captureStore: EnvelopeStore = EnvelopeStore(),
         refresh: @escaping @Sendable () async -> Void,
         syncNow: @escaping @Sendable () async -> Void = {},
-        checkPrices: @escaping @Sendable ([String]) async -> [String: PriceCheckOutcome] = { _ in [:] }
+        checkPrices: @escaping @Sendable ([String]) async -> [String: PriceCheckOutcome] = { _ in [:] },
+        refreshReadingCopy: @escaping @Sendable (String) async -> ReadingCopyOutcome = { _ in .failed }
     ) {
         self.checkPrices = checkPrices
+        self.refreshReadingCopy = refreshReadingCopy
         self.itemsDirectory = itemsDirectory
         self.captureStore = captureStore
         items = ItemRepository(database: database)

@@ -299,7 +299,10 @@ erDiagram
   the files that were left behind. The Extract stage draws a 600-pixel
   JPEG thumbnail of images and of a PDF's first page (`<itemID>-thumb`,
   `syncPolicy = always`), so every device can show one. A web archive
-  syncs only on Pro with the setting on.
+  syncs only on Pro with the setting on: an article's reading copy is
+  packed as one LZFSE-compressed file, `reader.pack` (`<itemID>-readerpack`,
+  `syncPolicy = ifEnabled`, made only with Pro), and a device it reaches
+  unpacks it where its own copy is older (`SyncStore.placeReadingCopy`).
 - Items with `syncScope = local` (and their memberships, actions and
   attachments) never leave the device.
 - **Enrichment lease (not built yet):** today two devices with the model
@@ -332,6 +335,13 @@ enum Stage: Int, CaseIterable { case extract, prefilter, understand, digest, emb
   `ReaderHTML` keeps the article's own elements and attributes only: no scripts, styles,
   frames, forms or trackers. Pictures are fetched through the same fetcher and made at
   most 1,600 pixels; 15 MB an article at most.
+  The same stage keeps copies current (release_1.1.0.md §5.13, O5): for a copy made the
+  current way it asks the site first (`If-None-Match`, `If-Modified-Since`), then
+  compares the article's words (`textDigest`), and replaces the copy only with an
+  article at least 70% as long. Highlights are then found again in the new words
+  (`HighlightRefinder`); those moved or no longer on the page are recorded in the
+  copy's `copy.json`, never on the highlight. Copies wait on cellular unless Download
+  on Cellular is on.
 
 - Persisted in SQLite; a single `actor PipelineRunner` drains it with
   bounded concurrency (2 for extraction, 1 for the model). Two extracts claimed in a

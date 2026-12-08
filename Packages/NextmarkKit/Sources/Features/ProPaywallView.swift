@@ -16,7 +16,7 @@ import Library
 
 /// What Pro adds, one line each on the paywall.
 public enum ProFeature: CaseIterable, Sendable {
-    case priceWatch, moments, highlights, briefs, smartGroups, groupPrices, addFromLater, bookScans
+    case priceWatch, moments, highlights, briefs, smartGroups, groupPrices, addFromLater, bookScans, savedCopies
 }
 
 /// Laterwise Pro (PRD P4): what it adds, the three ways to get it, and Restore.
@@ -448,6 +448,10 @@ extension ProPaywallView {
         case .addFromLater:
             ProFeatureRow(symbol: "plus.rectangle.on.folder", title: "Add from Later in a group") {
                 Text("Pick saves from Later right inside your groups.")
+            }
+        case .savedCopies:
+            ProFeatureRow(symbol: "arrow.clockwise.icloud", title: "Saved articles kept current") {
+                Text("Copies updated as their pages change, and kept in iCloud on all your devices.")
             }
         }
     }
