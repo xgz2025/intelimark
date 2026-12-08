@@ -545,6 +545,24 @@ function nextmarkExcerpt(inTime) {
   return parts.join("\n").slice(0, 4000);
 }
 
+// The page as shown, for its reading copy: its HTML without scripts, styles, frames or
+// forms, each picture at the address it was shown from (a lazy-loaded one's real one).
+// Nothing past about 2 MB: the app fetches the page instead.
+function nextmarkPageHTML() {
+  if (!document.body || !/^https?:/i.test(document.URL)) return null;
+  var shown = Array.prototype.map.call(document.images, function (image) { return image.currentSrc || ""; });
+  var root = document.documentElement.cloneNode(true);
+  Array.prototype.forEach.call(root.querySelectorAll("img"), function (image, index) {
+    if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
+  });
+  Array.prototype.forEach.call(
+    root.querySelectorAll("script,style,noscript,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog"),
+    function (element) { element.parentNode.removeChild(element); }
+  );
+  var html = "<!DOCTYPE html>" + root.outerHTML;
+  return html.length <= 2000000 ? html : null;
+}
+
 function nextmarkCapturePage() {
   var started = Date.now();
   function inTime() {
@@ -577,6 +595,11 @@ function nextmarkCapturePage() {
   try {
     result.excerpt = nextmarkExcerpt(inTime);
   } catch (error) {}
+  if (inTime()) {
+    try {
+      result.html = nextmarkPageHTML();
+    } catch (error) {}
+  }
   if (exact) {
     result.selection = {
       exact: exact,

@@ -1,0 +1,128 @@
+//
+//  Copyright © 2026 Gaoliang Luo. All rights reserved.
+//
+//  This software and associated documentation are proprietary
+//  and confidential. Unauthorized copying, modification,
+//  distribution, or use of this software is strictly prohibited.
+//
+//  Created by Gaoliang Luo.
+//
+
+import Foundation
+
+/// A saved article kept to read with no connection (Docs/release_1.1.0.md §5.13): the
+/// article alone, as clean HTML with its pictures made smaller, in the item's folder.
+///
+///     Items/<id>/reader/index.html   the copy
+///     Items/<id>/reader/images/…     its pictures (0.jpg, 1.png, …)
+///     Items/<id>/reader/copy.json    where and when it was made (`ReadingCopy`)
+public struct ReadingCopy: Codable, Sendable, Equatable {
+    public static let directoryName = "reader"
+    public static let documentName = "index.html"
+    public static let infoName = "copy.json"
+    public static let imagesName = "images"
+    /// The page as Safari showed it (signed in, past a consent banner), kept by a save
+    /// from Safari until its copy is made.
+    public static let sourcePageName = "page.html"
+    /// The copy's attachment record: `<directoryName>/<documentName>`.
+    public static let attachmentFileName = "\(directoryName)/\(documentName)"
+
+    /// How copies are made: a copy made by an earlier way is made again.
+    public static let currentVersion = 1
+
+    public var version: Int
+    /// The page it was made from.
+    public var sourceURL: URL
+    public var madeAt: Date
+    /// The page's `ETag` and `Last-Modified`, to ask the site whether it changed.
+    public var etag: String?
+    public var lastModified: String?
+    public var title: String?
+    public var byline: String?
+    public var siteName: String?
+    public var wordCount: Int
+    public var imageCount: Int
+    /// The copy's size on disk, its pictures included.
+    public var byteSize: Int64
+    /// Made from the page Safari showed, not fetched.
+    public var fromSafari: Bool
+
+    public init(
+        version: Int = ReadingCopy.currentVersion, sourceURL: URL, madeAt: Date, etag: String? = nil,
+        lastModified: String? = nil, title: String? = nil, byline: String? = nil, siteName: String? = nil,
+        wordCount: Int, imageCount: Int, byteSize: Int64, fromSafari: Bool = false
+    ) {
+        self.version = version
+        self.sourceURL = sourceURL
+        self.madeAt = madeAt
+        self.etag = etag
+        self.lastModified = lastModified
+        self.title = title
+        self.byline = byline
+        self.siteName = siteName
+        self.wordCount = wordCount
+        self.imageCount = imageCount
+        self.byteSize = byteSize
+        self.fromSafari = fromSafari
+    }
+
+    /// The copy's folder in an item's folder.
+    public static func directory(inItemDirectory itemDirectory: URL) -> URL {
+        itemDirectory.appending(path: directoryName, directoryHint: .isDirectory)
+    }
+
+    /// The copy's page, where one has been made on this device.
+    public static func document(inItemDirectory itemDirectory: URL) -> URL? {
+        let url = directory(inItemDirectory: itemDirectory).appending(path: documentName)
+        return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
+    }
+
+    /// What's known of the copy in an item's folder.
+    public static func load(fromItemDirectory itemDirectory: URL) -> ReadingCopy? {
+        let url = directory(inItemDirectory: itemDirectory).appending(path: infoName)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? decoder.decode(ReadingCopy.self, from: data)
+    }
+
+    public func encoded() throws -> Data {
+        try Self.encoder.encode(self)
+    }
+
+    static var encoder: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return encoder
+    }
+
+    static var decoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+
+    /// Sites whose pages aren't articles to read: videos, maps, posts in an app's feed.
+    /// Their items open as they always have.
+    static let excludedHosts: Set<String> = [
+        "youtube.com", "youtu.be", "vimeo.com", "tiktok.com", "douyin.com", "bilibili.com", "b23.tv", "twitch.tv",
+        "instagram.com", "facebook.com", "x.com", "twitter.com", "threads.net", "xiaohongshu.com", "xhslink.com",
+        "maps.google.com", "maps.apple.com", "maps.app.goo.gl", "goo.gl", "amap.com", "map.baidu.com", "spotify.com",
+        "music.apple.com", "podcasts.apple.com", "apps.apple.com", "open.spotify.com", "drive.google.com",
+        "docs.google.com", "dropbox.com", "figma.com",
+    ]
+
+    /// Whether a page at `url` can be kept as a reading copy: a web page, not a PDF or a
+    /// picture, on a site of articles.
+    public static func canKeep(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              var host = url.host()?.lowercased()
+        else { return false }
+        if host.hasPrefix("www.") { host.removeFirst(4) }
+        if host.hasPrefix("m.") { host.removeFirst(2) }
+        if excludedHosts.contains(host) || excludedHosts.contains(where: { host.hasSuffix("." + $0) }) { return false }
+        // Google's maps live at google.com/maps.
+        if host.hasPrefix("google."), url.path().hasPrefix("/maps") { return false }
+        let fileExtension = url.pathExtension.lowercased()
+        return !["pdf", "jpg", "jpeg", "png", "gif", "webp", "heic", "svg", "mp4", "mov", "mp3", "m4a", "zip", "epub", "doc", "docx", "ppt", "pptx", "xls", "xlsx"].contains(fileExtension)
+    }
+}

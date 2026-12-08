@@ -33,6 +33,7 @@ public actor PipelineRunner {
     let repository: ItemRepository
     let groups: GroupRepository
     private let extractor: ItemExtractor
+    private let readingCopies: ReadingCopyMaker
     private let understander: any ItemUnderstander
     let embedder: (any EmbeddingProvider)?
     let briefWriter: any GroupBriefWriter
@@ -104,6 +105,7 @@ public actor PipelineRunner {
         groups = GroupRepository(database: database)
         self.itemsDirectory = itemsDirectory
         self.extractor = extractor
+        readingCopies = ReadingCopyMaker(fetcher: extractor.fetcher)
         self.understander = understander
         self.embedder = embedder
         self.briefWriter = briefWriter
@@ -477,6 +479,17 @@ public actor PipelineRunner {
                 if let found, !comparesProductsAutomatically { foundComparisons.insert(found) }
             }
             try await queue.enqueue(.understand, itemID: job.itemID, notBefore: now)
+            // An article's copy to read offline, once it's understood: made again when
+            // Safari gave the page as it showed it, or by a newer way.
+            if let updated = try await repository.item(id: job.itemID), updated.wantsReadingCopy {
+                let directory = itemsDirectory.appending(path: job.itemID)
+                let hasSafariPage = FileManager.default.fileExists(
+                    atPath: directory.appending(path: ReadingCopy.sourcePageName).path(percentEncoded: false)
+                )
+                if hasSafariPage || (ReadingCopy.load(fromItemDirectory: directory)?.version ?? 0) < ReadingCopy.currentVersion {
+                    try await queue.enqueue(.readingCopy, itemID: job.itemID, notBefore: now)
+                }
+            }
 
         case .understand:
             guard let item = try await repository.item(id: job.itemID) else { return }
@@ -539,9 +552,33 @@ public actor PipelineRunner {
         case .group:
             try await suggestGroup(forItem: job.itemID, now: now)
 
+        case .readingCopy:
+            try await makeReadingCopy(forItem: job.itemID, now: now)
+
         case .prefilter, .digest, .index, .moments, .rollup:
             // TODO: later milestones (Docs/architecture.md §14, Docs/ai_sessions_spec.md §4).
             break
         }
+    }
+}
+
+extension PipelineRunner {
+    /// Makes an article's reading copy and records it; an item that's no longer an
+    /// article (or gone) gets none. Throws where the page couldn't be read now.
+    func makeReadingCopy(forItem itemID: String, now: Date) async throws {
+        guard let item = try await repository.item(id: itemID), item.status != .trashed, item.wantsReadingCopy,
+              let url = item.canonicalURL.flatMap({ URL(string: $0) })
+        else { return }
+        let article = item.typedFields?.article
+        let header = ReadingCopyMaker.Header(
+            title: item.userTitle ?? article?.headline ?? item.sourceTitle,
+            byline: article?.author,
+            siteName: item.siteName ?? article?.publisher,
+            published: article?.publishedAt
+        )
+        let directory = itemsDirectory.appending(path: itemID)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard let copy = try await readingCopies.make(url: url, itemDirectory: directory, header: header, now: now) else { return }
+        try await repository.saveReadingCopy(forItem: itemID, byteSize: copy.byteSize)
     }
 }

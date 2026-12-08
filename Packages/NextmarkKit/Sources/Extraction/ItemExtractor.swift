@@ -61,7 +61,8 @@ public enum ExtractionError: Error, Equatable {
 public struct ItemExtractor: Sendable {
     static let maxPlainTextCharacters = 20_000
 
-    let fetcher: any PageFetcher
+    /// What fetches its pages; reading copies fetch through it too.
+    public let fetcher: any PageFetcher
     private let imageAnalyzer: (any ImageAnalyzing)?
     private let placeNamer: (any PlaceNaming)?
 

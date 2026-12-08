@@ -183,6 +183,7 @@ public struct Ingestor: Sendable {
         for part in Self.separateFiles(of: envelope) {
             let itemID = part.id.rawValue
             let attachments = try moveAttachments(part.payloadFiles, of: capture, itemID: itemID)
+            if part.id == envelope.id { moveSourcePage(of: capture, itemID: itemID) }
             let item = ItemRecord(envelope: part, now: now)
             try await database.writer.write { db in
                 guard try ItemRecord.fetchOne(db, key: itemID) == nil else { return }
@@ -469,6 +470,19 @@ public struct Ingestor: Sendable {
             }
             return item.id
         }
+    }
+
+    /// The page as Safari showed it, kept in the item's folder until its reading copy is
+    /// made (`ReadingCopyMaker`). Not an attachment: nothing to open, sync or list.
+    private func moveSourcePage(of capture: CommittedCapture, itemID: String) {
+        let fileManager = FileManager.default
+        let source = capture.sourcePageURL
+        guard fileManager.fileExists(atPath: source.path(percentEncoded: false)) else { return }
+        let directory = itemsDirectory.appending(path: itemID, directoryHint: .isDirectory)
+        let destination = directory.appending(path: ReadingCopy.sourcePageName)
+        try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? fileManager.removeItem(at: destination)
+        try? fileManager.moveItem(at: source, to: destination)
     }
 
     private func moveAttachments(_ files: [PayloadFile], of capture: CommittedCapture, itemID: String) throws -> [AttachmentRecord] {

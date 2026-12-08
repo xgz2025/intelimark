@@ -1,0 +1,191 @@
+//
+//  Copyright © 2026 Gaoliang Luo. All rights reserved.
+//
+//  This software and associated documentation are proprietary
+//  and confidential. Unauthorized copying, modification,
+//  distribution, or use of this software is strictly prohibited.
+//
+//  Created by Gaoliang Luo.
+//
+
+import CoreGraphics
+import Foundation
+import ImageIO
+import Testing
+import UniformTypeIdentifiers
+import Model
+import Capture
+import Library
+import Extraction
+@testable import Pipeline
+
+/// Reading copies (Docs/release_1.1.0.md §5.13, O1).
+struct ReadingCopyTests {
+    static let paragraphs = (1...8).map { number in
+        "Paragraph \(number) of the long read, with enough words in it, and commas too, to be the article and not the page around it."
+    }
+    static let article = URL(string: "https://blog.example.com/posts/long-read")!
+
+    static func page(paragraphs: [String] = paragraphs, extra: String = "") -> String {
+        """
+        <html lang="en"><head><title>The Long Read</title><script src="https://cdn.example.com/app.js"></script></head>
+        <body><nav><a href="/">Home</a></nav><article><h1>The Long Read</h1>
+        \(paragraphs.map { "<p>\($0)</p>" }.joined(separator: "\n"))
+        <p><img src="/big.png" alt="A big picture"><img src="/broken.png" alt="Not a picture"></p>
+        \(extra)
+        <iframe src="https://video.example.com/embed/1"></iframe>
+        </article></body></html>
+        """
+    }
+
+    static func png(width: Int, height: Int) -> Data {
+        let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        )!
+        context.setFillColor(CGColor(red: 0.9, green: 0.4, blue: 0.1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height / 3))
+        let data = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(data as CFMutableData, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+        _ = CGImageDestinationFinalize(destination)
+        return data as Data
+    }
+
+    /// The article's page, a large picture, and a "picture" that isn't one.
+    static func site(page: String = page(), status: Int = 200) -> StubFetcher {
+        let picture = png(width: 3000, height: 1500)
+        return StubFetcher { url in
+            switch url.path() {
+            case "/big.png":
+                return FetchedResource(data: picture, mimeType: "image/png", finalURL: url)
+            case "/broken.png":
+                return FetchedResource(data: Data("<html>not found</html>".utf8), mimeType: "text/html", finalURL: url)
+            default:
+                return FetchedResource(
+                    data: Data(page.utf8), mimeType: "text/html", textEncodingName: "utf-8", finalURL: url, statusCode: status,
+                    etag: "\"abc\"", lastModified: "Mon, 07 Dec 2026 09:00:00 GMT"
+                )
+            }
+        }
+    }
+
+    static func temporaryDirectory() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "ReadingCopyTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    @Test func aCopyKeepsTheArticleAndItsPicturesMadeSmaller() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let now = Date(timeIntervalSince1970: 1_796_000_000)
+        let copy = try #require(try await ReadingCopyMaker(fetcher: Self.site()).make(
+            url: Self.article, itemDirectory: directory, header: .init(byline: "Ann Lee", siteName: "Example Blog"), now: now
+        ))
+        #expect(copy.title == "The Long Read")
+        #expect(copy.imageCount == 1)
+        #expect(copy.etag == "\"abc\"")
+        #expect(copy.lastModified == "Mon, 07 Dec 2026 09:00:00 GMT")
+        #expect(copy.fromSafari == false)
+        #expect(copy.wordCount > 150)
+
+        let reader = ReadingCopy.directory(inItemDirectory: directory)
+        let html = try String(contentsOf: reader.appending(path: ReadingCopy.documentName), encoding: .utf8)
+        for paragraph in Self.paragraphs { #expect(html.contains(paragraph)) }
+        #expect(html.contains("<img src=\"images/0.jpg\" width=\"1600\" height=\"800\" alt=\"A big picture\""))
+        #expect(!html.contains("Not a picture"))
+        #expect(!html.contains("<script"))
+        #expect(!html.contains("<iframe"))
+        #expect(!html.contains("Home"))
+        #expect(html.contains("Ann Lee"))
+
+        let picture = try Data(contentsOf: reader.appending(path: "images/0.jpg"))
+        let source = try #require(CGImageSourceCreateWithData(picture as CFData, nil))
+        let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        #expect(properties[kCGImagePropertyPixelWidth] as? Int == 1600)
+        #expect(ReadingCopy.load(fromItemDirectory: directory) == copy)
+        #expect(ReadingCopy.document(inItemDirectory: directory) != nil)
+        // Nothing left from making it.
+        let left = try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))
+        #expect(left == [ReadingCopy.directoryName])
+    }
+
+    @Test func safarisPageIsUsedThenNotKept() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // Signed in, Safari showed the whole article; a plain request gets the paywall.
+        let shown = Self.page(extra: "<p>Only for subscribers: the ending, which is the best part of the whole long read.</p>")
+        try Data(shown.utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
+        let paywall = "<html><head><title>Subscribe to read</title></head><body><p>Subscribe.</p></body></html>"
+        let copy = try #require(try await ReadingCopyMaker(fetcher: Self.site(page: paywall)).make(url: Self.article, itemDirectory: directory))
+        #expect(copy.fromSafari)
+        let html = try String(contentsOf: ReadingCopy.directory(inItemDirectory: directory).appending(path: ReadingCopy.documentName), encoding: .utf8)
+        #expect(html.contains("Only for subscribers"))
+        #expect(!FileManager.default.fileExists(atPath: directory.appending(path: ReadingCopy.sourcePageName).path(percentEncoded: false)))
+    }
+
+    @Test func aPageThatIsntAnArticleGetsNoCopy() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let short = "<html><body><p>Back soon.</p></body></html>"
+        #expect(try await ReadingCopyMaker(fetcher: Self.site(page: short)).make(url: Self.article, itemDirectory: directory) == nil)
+        #expect(try await ReadingCopyMaker(fetcher: Self.site(status: 404)).make(url: Self.article, itemDirectory: directory) == nil)
+        #expect(ReadingCopy.document(inItemDirectory: directory) == nil)
+    }
+
+    @Test func aServerErrorIsTriedAgainLater() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        await #expect(throws: ReadingCopyMaker.TemporaryFailure(statusCode: 503)) {
+            try await ReadingCopyMaker(fetcher: Self.site(status: 503)).make(url: Self.article, itemDirectory: directory)
+        }
+    }
+
+    @Test func aCopyIsMadeAgainInPlaceOfTheOldOne() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        _ = try await ReadingCopyMaker(fetcher: Self.site()).make(url: Self.article, itemDirectory: directory)
+        let changed = Self.paragraphs.map { $0.replacingOccurrences(of: "long read", with: "longer read") }
+        let copy = try #require(try await ReadingCopyMaker(fetcher: Self.site(page: Self.page(paragraphs: changed)))
+            .make(url: Self.article, itemDirectory: directory))
+        #expect(copy.imageCount == 1)
+        let html = try String(contentsOf: ReadingCopy.directory(inItemDirectory: directory).appending(path: ReadingCopy.documentName), encoding: .utf8)
+        #expect(html.contains("longer read"))
+    }
+
+    @Test func savedArticlesGetACopyThroughThePipeline() async throws {
+        let harness = try PipelineHarness()
+        let now = Date()
+        let envelope = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: Self.article)
+        try await harness.capture(envelope, now: now)
+        await harness.runner(fetcher: Self.site()).drain(now: now)
+
+        let id = envelope.id.rawValue
+        let attachments = try await harness.repository.attachments(forItem: id)
+        let copy = try #require(attachments.first { $0.role == .archive })
+        #expect(copy.id == "\(id)-reader")
+        #expect(copy.fileName == "reader/index.html")
+        #expect(copy.syncPolicy == .never)
+        #expect(ReadingCopy.document(inItemDirectory: harness.itemsDirectory.appending(path: id)) != nil)
+        #expect(try await harness.queue.count() == 0)
+    }
+
+    @Test func onlyArticlesWantACopy() {
+        func item(_ url: String, kind: ItemKind = .link, semantic: SemanticKind? = nil) -> ItemRecord {
+            var item = ItemRecord(envelope: CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: url)), now: Date())
+            item.kind = kind
+            item.semanticKind = semantic
+            return item
+        }
+        #expect(item("https://blog.example.com/post").wantsReadingCopy)
+        #expect(item("https://news.example.com/a", semantic: .article).wantsReadingCopy)
+        #expect(!item("https://www.youtube.com/watch?v=1").wantsReadingCopy)
+        #expect(!item("https://m.bilibili.com/video/1").wantsReadingCopy)
+        #expect(!item("https://www.google.com/maps/place/x").wantsReadingCopy)
+        #expect(!item("https://example.com/paper.pdf").wantsReadingCopy)
+        #expect(!item("https://shop.example.com/chair", semantic: .product).wantsReadingCopy)
+        #expect(!item("ftp://example.com/file").wantsReadingCopy)
+        #expect(!item("https://example.com/a", kind: .note).wantsReadingCopy)
+    }
+}

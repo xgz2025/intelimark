@@ -17,6 +17,14 @@ public struct CommittedCapture: Sendable {
     public let envelope: CaptureEnvelope
     public let directory: URL
 
+    /// The page as Safari showed it, where the capture brought one (not a payload file:
+    /// a version of the app before reading copies leaves it be).
+    public var sourcePageURL: URL {
+        directory
+            .appending(path: EnvelopeStore.payloadDirectoryName, directoryHint: .isDirectory)
+            .appending(path: ReadingCopy.sourcePageName)
+    }
+
     public func payloadURL(for file: PayloadFile) -> URL {
         directory
             .appending(path: EnvelopeStore.payloadDirectoryName, directoryHint: .isDirectory)

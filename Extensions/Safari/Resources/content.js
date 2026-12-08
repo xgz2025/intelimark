@@ -483,7 +483,23 @@ function laterwiseShownImage() {
     return meta;
   }
 
-  function capturePage() {
+  // The page as shown, for its reading copy: its HTML without scripts, styles, frames or
+  // forms, each picture at the address it was shown from (a lazy-loaded one's real one).
+  // Nothing past about 2 MB: the app fetches the page instead.
+  function pageHTML() {
+    if (!document.body || !/^https?:/i.test(document.URL)) return null;
+    const shown = Array.from(document.images, (image) => image.currentSrc || "");
+    const root = document.documentElement.cloneNode(true);
+    root.querySelectorAll("img").forEach((image, index) => {
+      if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
+    });
+    root.querySelectorAll("script,style,noscript,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog")
+      .forEach((element) => element.remove());
+    const html = "<!DOCTYPE html>" + root.outerHTML;
+    return html.length <= 2000000 ? html : null;
+  }
+
+  function capturePage(withHTML) {
     const selection = window.getSelection();
     let exact = selection ? selection.toString().trim() : "";
     // A long selection is cut at a word; the text after the cut isn't its suffix.
@@ -511,6 +527,11 @@ function laterwiseShownImage() {
         prefix: textAround(selection, true),
         suffix: truncated ? null : textAround(selection, false)
       };
+    }
+    if (withHTML) {
+      try {
+        result.html = pageHTML();
+      } catch (error) {}
     }
     return result;
   }
@@ -962,7 +983,7 @@ function laterwiseShownImage() {
     if (!message) return;
     if (message.type === "capture") {
       try {
-        sendResponse(capturePage());
+        sendResponse(capturePage(true));
       } catch (error) {
         sendResponse({ url: document.URL, title: document.title });
       }

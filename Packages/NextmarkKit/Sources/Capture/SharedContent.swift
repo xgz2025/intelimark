@@ -22,6 +22,9 @@ public struct SharedContent: Sendable, Equatable {
     public var sourceApp: String?
     /// The colour the selection was marked in, on the page (Pro).
     public var highlightColor: String?
+    /// The page as Safari showed it (signed in, past a consent banner), for its reading
+    /// copy (Docs/release_1.1.0.md §5.13). Kept beside the envelope, not in it.
+    public var pageHTML: String?
 
     public init(
         url: URL? = nil,
@@ -54,6 +57,7 @@ public struct SharedContent: Sendable, Equatable {
             title = shown
         }
         selection = page.selection ?? selection
+        pageHTML = page.html ?? pageHTML
         self.page = PageContext(
             canonicalURL: page.canonicalURL,
             language: page.language,
@@ -118,6 +122,11 @@ public struct PageCapture: Sendable, Equatable {
     public var excerpt: String?
     public var jsonLD: [String]
     public var meta: [String: String]
+    /// The page's HTML as shown, without its scripts; nil past `maxHTMLCharacters`.
+    public var html: String?
+
+    /// About 2 MB of a page: an article's, with room to spare.
+    public static let maxHTMLCharacters = 2_000_000
 
     public init(dictionary: [String: Any]) {
         url = (dictionary["url"] as? String).flatMap { URL(string: $0) }
@@ -127,6 +136,7 @@ public struct PageCapture: Sendable, Equatable {
         excerpt = Self.nonEmpty(dictionary["excerpt"])
         jsonLD = dictionary["jsonLD"] as? [String] ?? []
         meta = (dictionary["meta"] as? [String: Any] ?? [:]).compactMapValues { Self.nonEmpty($0) }
+        html = (dictionary["html"] as? String).flatMap { $0.count <= Self.maxHTMLCharacters && !$0.isEmpty ? $0 : nil }
         if let selection = dictionary["selection"] as? [String: Any], let exact = Self.nonEmpty(selection["exact"]) {
             self.selection = TextQuote(
                 exact: exact,
@@ -192,6 +202,12 @@ public enum CaptureWriter {
         let envelope = CaptureEnvelope(
             id: id, content: content, surface: surface, intent: intent, note: note, device: device, remindAt: remindAt
         )
+        // The page as shown, for its reading copy: written before the envelope, which
+        // marks the capture complete. Without it, the page is fetched.
+        if let html = content.pageHTML, content.url != nil {
+            let directory = try store.makePayloadDirectory(for: id)
+            try? Data(html.utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName), options: .atomic)
+        }
         try store.commit(envelope)
     }
 }

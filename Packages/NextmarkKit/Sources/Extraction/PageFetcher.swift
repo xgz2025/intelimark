@@ -17,13 +17,21 @@ public struct FetchedResource: Sendable, Equatable {
     public var textEncodingName: String?
     public var finalURL: URL
     public var statusCode: Int
+    /// The response's `ETag` and `Last-Modified`, to ask later whether the page changed.
+    public var etag: String?
+    public var lastModified: String?
 
-    public init(data: Data, mimeType: String?, textEncodingName: String? = nil, finalURL: URL, statusCode: Int = 200) {
+    public init(
+        data: Data, mimeType: String?, textEncodingName: String? = nil, finalURL: URL, statusCode: Int = 200,
+        etag: String? = nil, lastModified: String? = nil
+    ) {
         self.data = data
         self.mimeType = mimeType
         self.textEncodingName = textEncodingName
         self.finalURL = finalURL
         self.statusCode = statusCode
+        self.etag = etag
+        self.lastModified = lastModified
     }
 
     public var text: String? {
@@ -113,7 +121,9 @@ public struct URLSessionPageFetcher: PageFetcher {
             mimeType: mimeType,
             textEncodingName: response.textEncodingName,
             finalURL: response.url ?? url,
-            statusCode: http?.statusCode ?? 200
+            statusCode: http?.statusCode ?? 200,
+            etag: http?.value(forHTTPHeaderField: "ETag"),
+            lastModified: http?.value(forHTTPHeaderField: "Last-Modified")
         )
     }
 }
