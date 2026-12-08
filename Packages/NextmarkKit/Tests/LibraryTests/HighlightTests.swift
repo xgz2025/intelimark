@@ -81,6 +81,27 @@ struct HighlightTests {
         #expect(item.text == "The first passage.")
     }
 
+    /// A highlight marked on an article saved without a copy brings the page as Safari
+    /// shows it: the copy is made from it (Docs/release_1.1.0.md §5.13).
+    @Test func aHighlightOnAnArticleWithoutACopyBringsItsPage() async throws {
+        let saved = CaptureEnvelope(id: ULID(), capturedAt: start, device: "d", surface: .shareSheet, url: page, title: "An Essay")
+        try await save(saved)
+        let itemID = saved.id.rawValue
+        // Its page read (Extract done), but no copy made.
+        _ = try await database.writer.write { db in try JobRecord.deleteAll(db) }
+
+        let marked = highlight("A passage marked later.", at: 60)
+        let pageDirectory = try store.makePayloadDirectory(for: marked.id)
+        try Data("<html><body><p>The essay as shown.</p></body></html>".utf8).write(to: pageDirectory.appending(path: ReadingCopy.sourcePageName))
+        let report = try await save(marked, at: 60)
+        #expect(report.addedHighlights.map(\.itemID) == [itemID])
+
+        let kept = ingestor.itemsDirectory.appending(path: itemID).appending(path: ReadingCopy.sourcePageName)
+        #expect(FileManager.default.fileExists(atPath: kept.path(percentEncoded: false)))
+        let jobs = try await database.writer.read { db in try JobRecord.filter(Column("itemID") == itemID).fetchAll(db) }
+        #expect(jobs.filter { $0.stage == .readingCopy }.count == 1)
+    }
+
     @Test func theSameWordsAgainAreKeptOnce() async throws {
         let first = highlight("The first passage.")
         try await save(first)

@@ -23,6 +23,10 @@ public struct MomentSettings: Sendable, Equatable {
         public static let reviewEnabled = "moments.reviewEnabled"
         public static let reviewWeekday = "moments.reviewWeekday"
         public static let reviewHour = "moments.reviewHour"
+        /// Minutes past the hours above (Settings picks a time, not only an hour).
+        public static let quietStartMinute = "moments.quietStartMinute"
+        public static let quietEndMinute = "moments.quietEndMinute"
+        public static let reviewMinute = "moments.reviewMinute"
     }
 
     /// Date, plan and action reminders ("Remind Me About Dates in My Saves").
@@ -32,6 +36,7 @@ public struct MomentSettings: Sendable, Equatable {
     /// `Calendar` weekday: 1 is Sunday.
     public var reviewWeekday = 1
     public var reviewHour = 18
+    public var reviewMinute = 0
     /// Date, plan and action reminders are Pro; the Weekly Review stays free (PRD P4).
     /// Set from the purchase, not from Settings.
     public var includesTimeMoments = true
@@ -49,9 +54,12 @@ public struct MomentSettings: Sendable, Equatable {
         policy.maxPerDay = value(Key.maxPerDay, policy.maxPerDay)
         policy.quietHoursStart = value(Key.quietStart, policy.quietHoursStart)
         policy.quietHoursEnd = value(Key.quietEnd, policy.quietHoursEnd)
+        policy.quietStartMinute = value(Key.quietStartMinute, 0)
+        policy.quietEndMinute = value(Key.quietEndMinute, 0)
         isReviewEnabled = value(Key.reviewEnabled, true)
         reviewWeekday = value(Key.reviewWeekday, reviewWeekday)
         reviewHour = value(Key.reviewHour, reviewHour)
+        reviewMinute = value(Key.reviewMinute, reviewMinute)
         remindsOfShowsAndTrips = ReminderDefaults.isEnabled(defaults: defaults)
         reminderDefaults = Dictionary(uniqueKeysWithValues: ReminderKind.allCases.map {
             ($0, ReminderDefaults.times(for: $0, defaults: defaults))
@@ -303,7 +311,7 @@ public struct MomentGenerator: Sendable {
     }
 
     func reviewMoment(count: Int, settings: MomentSettings, now: Date) -> MomentCandidate? {
-        let components = DateComponents(hour: settings.reviewHour, minute: 0, weekday: settings.reviewWeekday)
+        let components = DateComponents(hour: settings.reviewHour, minute: settings.reviewMinute, weekday: settings.reviewWeekday)
         guard let fire = calendar.nextDate(after: now, matching: components, matchingPolicy: .nextTime) else { return nil }
         return MomentCandidate(
             targetID: "weekly", targetKind: .review, fireDate: fire, reason: .weeklyReview, priority: 1,

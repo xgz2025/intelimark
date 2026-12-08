@@ -13,14 +13,15 @@ import Network
 import Observation
 import SwiftUI
 
-/// Where a saved article opens (Settings › Reading; Docs/release_1.1.0.md §5.13, O3): in
-/// the Reader, from its copy (the default), or as the page itself in Safari. With no
+/// Where a saved article opens (Settings › Reading; Docs/release_1.1.0.md §5.13, O3): as
+/// the page itself in Safari (the default), or in the Reader, from its copy. With no
 /// connection it opens in the Reader either way.
 enum ArticleOpening: String, CaseIterable, Identifiable {
     case reader, safari
     var id: Self { self }
 
     static let key = "openArticlesIn"
+    static let standard = ArticleOpening.safari
 
     var title: LocalizedStringKey {
         switch self {
@@ -85,7 +86,8 @@ public enum CopyUpdates: String, CaseIterable, Identifiable, Sendable {
 
 /// The reading copies' settings, for the app to act on (§5.13, O5 and O7).
 public enum ReadingCopySettings {
-    /// Download on Cellular: copies made on cellular too (off by default).
+    /// Download on Cellular: copies made on cellular too (on by default: an article saved
+    /// on the way is there to read offline later).
     public static let cellularKey = "copiesOnCellular"
     /// When Remove Offline Copies was last used: older articles aren't copied again by
     /// themselves.
@@ -100,7 +102,7 @@ public enum ReadingCopySettings {
     }
 
     public static func downloadsOnCellular(_ defaults: UserDefaults = .standard) -> Bool {
-        defaults.bool(forKey: cellularKey)
+        defaults.object(forKey: cellularKey) as? Bool ?? true
     }
 
     public static func removedAt(_ defaults: UserDefaults = .standard) -> Date {

@@ -66,11 +66,12 @@ struct ItemDetailView: View {
     @State private var showsReader = false
     /// The highlight the Reader opens at; nil opens it where it was left.
     @State private var readerFocus: String?
-    @AppStorage(ArticleOpening.key) private var articleOpening = ArticleOpening.reader
+    @AppStorage(ArticleOpening.key) private var articleOpening = ArticleOpening.standard
     @State private var isRefreshingCopy = false
     /// What Refresh Copy did, said once it's done.
     @State private var copyRefresh: ReadingCopyOutcome?
     @State private var connection = ConnectionStatus.shared
+    @Environment(\.openURL) private var openURL
     /// Laying out a very long text at once stalls the screen; longer text is shown on request.
     static let previewCharacters = 4_000
 
@@ -180,7 +181,7 @@ struct ItemDetailView: View {
                 HighlightsSection(
                     item: item, highlights: highlights, services: services,
                     editing: $editingHighlight, showsPaywall: $showsHighlightPaywall,
-                    openInReader: opensInReader ? { highlight in openReader(at: highlight.id) } : nil,
+                    open: { highlight in openPage(at: highlight) },
                     placements: copyInfo?.placements ?? [:]
                 )
             } else if let quote = item.text, !quote.isEmpty, !item.hasWebHighlight,
@@ -324,9 +325,8 @@ struct ItemDetailView: View {
                     .submitLabel(.done)
             }
         }
-        .navigationTitle(item.card.title)
+        // No title in the bar: the header says it, large (as Mail and Notes show a message).
         #if os(iOS)
-        // The header shows the title large; the bar only needs it once scrolled away.
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbar(item) }
@@ -366,6 +366,24 @@ struct ItemDetailView: View {
 
     @ToolbarContentBuilder
     private func toolbar(_ item: ItemRecord) -> some ToolbarContent {
+        // As Mail and Notes have them under a message: Share and Pin at the bottom's
+        // leading end, Open at its trailing end, alike. On the Mac, in the window's bar.
+        #if os(iOS)
+        ToolbarItemGroup(placement: .bottomBar) {
+            shareMenu(item)
+            pinButton(item)
+        }
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) {
+            openMenu(item)
+        }
+        #else
+        ToolbarItemGroup(placement: .primaryAction) {
+            openMenu(item)
+            shareMenu(item)
+            pinButton(item)
+        }
+        #endif
         ToolbarItem(placement: .primaryAction) {
             switch item.status {
             case .done:
@@ -535,10 +553,15 @@ struct ItemDetailView: View {
                 Text(snippet)
                     .textSelection(.enabled)
             }
-            openButtons(item)
-                .padding(.top, 4)
         }
         .padding(.vertical, 4)
+        .sharePicker(isPresented: $showsShare, items: [original ?? pageLink(item)].compactMap { $0 })
+        .sharePicker(isPresented: $showsCardShare, items: [self.card, pageLink(item)].compactMap { $0 })
+        .readerPresentation(isPresented: $showsReader) {
+            if let readingCopy {
+                ReaderView(item: item, document: readingCopy, services: services, focusedHighlight: readerFocus)
+            }
+        }
     }
 
     /// What it is, in a line or two: the summary or what the picture shows, unless
@@ -687,71 +710,124 @@ struct ItemDetailView: View {
         }
     }
 
-    /// Back to the thing itself: the page (at the highlight), or the saved file.
-    @ViewBuilder
-    private func openButtons(_ item: ItemRecord) -> some View {
-        // With every highlight marked, at the first; a mail message at its place.
-        let link = HighlightRecord.pageLink(for: highlights)
+    /// The page: with every highlight marked, at the first; a mail message at its place.
+    private func pageLink(_ item: ItemRecord) -> URL? {
+        HighlightRecord.pageLink(for: highlights)
             ?? (item.hasWebHighlight ? nil : item.anchorURL)
             ?? item.canonicalURL.flatMap { URL(string: $0) }
-        let shared = [original ?? link].compactMap { $0 }
-        let reads = opensInReader
-        // With one highlight, the Reader opens at it, as the page would.
-        let focus = highlights.count == 1 && highlights[0].pageHighlight != nil
-            && copyInfo?.placements?[highlights[0].id]?.state != .missing ? highlights[0].id : nil
-        if link != nil || original != nil {
-            // One row while the labels fit, else stacked: never squeezed or cut, in any
-            // language. The first is the one to tap.
-            ButtonRow(spacing: 10) {
-                // Its copy (§5.13): first where articles open in the Reader, and always
-                // offline; otherwise after the page.
-                if reads {
-                    readerButton(focus: focus)
-                }
+    }
+
+    /// Where Open goes.
+    private enum OpenTarget {
+        /// The saved file (a PDF, a photo), in Quick Look.
+        case file(URL)
+        /// The article's copy, in the Reader.
+        case reader
+        /// The page, in the browser.
+        case page(URL)
+    }
+
+    /// A file saved (a PDF, a photo) opens itself; an article opens as the page online
+    /// and from its copy offline, or always from its copy where Settings says so (§5.13).
+    private func openTarget(_ item: ItemRecord) -> OpenTarget? {
+        let link = pageLink(item)
+        if let original, item.kind != .link || link == nil { return .file(original) }
+        if opensInReader { return .reader }
+        if let link { return .page(link) }
+        if let original { return .file(original) }
+        return readingCopy == nil ? nil : .reader
+    }
+
+    /// Open: the page, its copy or the file, as `openTarget` decides; held (or clicked
+    /// on its arrow on the Mac), the other ways it can open.
+    @ViewBuilder
+    private func openMenu(_ item: ItemRecord) -> some View {
+        if let target = openTarget(item) {
+            let link = pageLink(item)
+            Menu {
                 if let link {
-                    Link(destination: link) {
-                        Label(highlights.count == 1 && !reads ? LocalizedStringKey("Open at Highlight") : "Open Page", systemImage: "safari")
-                            .lineLimit(1)
-                    }
-                    .borderedButton(prominent: !reads)
-                    .help(Text(link.absoluteString))
+                    Button("Open Page", systemImage: "safari") { openURL(link) }
                 }
-                if readingCopy != nil, !reads {
-                    readerButton(focus: nil)
+                if readingCopy != nil {
+                    Button("Open in Reader", systemImage: "doc.plaintext") { openReader(at: nil) }
                 }
                 if let original {
-                    Button {
-                        previewedFile = original
-                    } label: {
-                        Label(Self.openTitle(for: item.kind, file: original), systemImage: "eye")
-                            .lineLimit(1)
-                    }
-                    .borderedButton(prominent: link == nil)
-                    .help(Text("Quick Look"))
+                    Button(Self.openTitle(for: item.kind, file: original), systemImage: "eye") { previewedFile = original }
                 }
-                Menu {
-                    Button("Share…", systemImage: "square.and.arrow.up") { showsShare = true }
-                    Button("Share as Card…", systemImage: "photo.on.rectangle") { shareCard(item) }
-                    if BookTextExport.isBookScan(item, groups: context.groups) {
-                        Divider()
-                        Button("Export Text as PDF…", systemImage: "doc.richtext") { exportBookText(item, as: .pdf) }
-                        Button("Export as Markdown…", systemImage: "doc.plaintext") { exportBookText(item, as: .markdown) }
-                    }
-                } label: {
-                    Label("Share", systemImage: "square.and.arrow.up")
-                        .lineLimit(1)
+            } label: {
+                switch target {
+                case .file(let file): Label(Self.openTitle(for: item.kind, file: file), systemImage: "eye")
+                case .reader: Label("Open in Reader", systemImage: "doc.plaintext")
+                case .page: Label("Open Page", systemImage: "safari")
                 }
-                .buttonStyle(.bordered)
-                .help(Text("Share it, or a card of it for where links don't show well"))
+            } primaryAction: {
+                open(target, item)
             }
-            .controlSize(.small)
-            .sharePicker(isPresented: $showsShare, items: shared)
-            .sharePicker(isPresented: $showsCardShare, items: [card, link].compactMap { $0 })
-            .readerPresentation(isPresented: $showsReader) {
-                if let readingCopy {
-                    ReaderView(item: item, document: readingCopy, services: services, focusedHighlight: readerFocus)
-                }
+            .help(Text(Self.openHelp(target)))
+        }
+    }
+
+    private func open(_ target: OpenTarget, _ item: ItemRecord) {
+        switch target {
+        case .file(let file):
+            previewedFile = file
+        case .reader:
+            // With one highlight, the Reader opens at it, as the page would.
+            let only = highlights.count == 1 ? highlights[0] : nil
+            let found = only.map { $0.pageHighlight != nil && copyInfo?.placements?[$0.id]?.state != .missing } ?? false
+            openReader(at: found ? only?.id : nil)
+        case .page(let link):
+            openURL(link)
+        }
+    }
+
+    private static func openHelp(_ target: OpenTarget) -> LocalizedStringKey {
+        switch target {
+        case .file: "Quick Look"
+        case .reader: "Read the saved copy, online or offline"
+        case .page: "Open the page in your browser"
+        }
+    }
+
+    /// The item, its file, or a card of it for where links don't preview well.
+    private func shareMenu(_ item: ItemRecord) -> some View {
+        Menu {
+            if original != nil || pageLink(item) != nil {
+                Button("Share…", systemImage: "square.and.arrow.up") { showsShare = true }
             }
+            Button("Share as Card…", systemImage: "photo.on.rectangle") { shareCard(item) }
+            if BookTextExport.isBookScan(item, groups: context.groups) {
+                Divider()
+                Button("Export Text as PDF…", systemImage: "doc.richtext") { exportBookText(item, as: .pdf) }
+                Button("Export as Markdown…", systemImage: "doc.plaintext") { exportBookText(item, as: .markdown) }
+            }
+        } label: {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+        .help(Text("Share it, or a card of it for where links don't show well"))
+    }
+
+    /// Pinned at the top of Later (as Mail and Notes pin).
+    @ViewBuilder
+    private func pinButton(_ item: ItemRecord) -> some View {
+        if item.status != .trashed {
+            Button {
+                let (items, id, pinned) = (services.items, item.id, !item.pinned)
+                performEdit { try await items.setPinned(pinned, forItem: id) }
+            } label: {
+                Label(item.pinned ? "Unpin" : "Pin", systemImage: item.pinned ? "pin.fill" : "pin")
+            }
+            .help(item.pinned ? Text("Take it off the top of Later") : Text("Keep it at the top of Later"))
+        }
+    }
+
+    /// A highlight tapped: the page at it, online in the browser; offline (or where
+    /// articles open in the Reader) in the article's copy, at the highlight (§5.13).
+    private func openPage(at highlight: HighlightRecord) {
+        if opensInReader, highlight.pageHighlight != nil {
+            openReader(at: copyInfo?.placements?[highlight.id]?.state == .missing ? nil : highlight.id)
+        } else if let link = highlight.pageLink(with: highlights) {
+            openURL(link)
         }
     }
 
@@ -782,17 +858,6 @@ struct ItemDetailView: View {
     private func openReader(at highlight: String?) {
         readerFocus = highlight
         showsReader = true
-    }
-
-    private func readerButton(focus: String?) -> some View {
-        Button {
-            openReader(at: focus)
-        } label: {
-            Label(focus == nil ? LocalizedStringKey("Open in Reader") : "Open at Highlight", systemImage: "doc.plaintext")
-                .lineLimit(1)
-        }
-        .borderedButton(prominent: opensInReader)
-        .help(Text("Read the saved copy, online or offline"))
     }
 
     /// A book scan's text, laid out in paragraphs, on the clipboard.

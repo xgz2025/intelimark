@@ -83,7 +83,7 @@ public struct ReadingCopyMaker: Sendable {
         defer { if settled, safariPage != nil { try? fileManager.removeItem(at: sourcePage) } }
         var article = safariPage.flatMap { ReaderHTML.article(fromHTML: $0, baseURL: url) }
         if article?.isReadable != true {
-            let page = try await fetcher.fetch(url)
+            let page = try await fetcher.fetchArticle(url, changedSince: PageValidators())
             if page.statusCode == 429 || page.statusCode >= 500 { throw TemporaryFailure(statusCode: page.statusCode) }
             guard Self.isPage(page) else {
                 settled = true
@@ -113,7 +113,7 @@ public struct ReadingCopyMaker: Sendable {
         url: URL, itemDirectory: URL, previous: ReadingCopy, header: Header = Header(),
         highlights: [String: TextQuote] = [:], now: Date = Date()
     ) async throws -> Update {
-        let page = try await fetcher.fetch(url, changedSince: PageValidators(etag: previous.etag, lastModified: previous.lastModified))
+        let page = try await fetcher.fetchArticle(url, changedSince: PageValidators(etag: previous.etag, lastModified: previous.lastModified))
         var checked = previous
         checked.checkedAt = now
         if page.statusCode == 304 {

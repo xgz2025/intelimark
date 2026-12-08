@@ -94,6 +94,13 @@ struct ItemRow: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
+                        if item.pinned {
+                            Image(systemName: "pin.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.orange)
+                                .accessibilityLabel(Text("Pinned"))
+                                .help(Text("Pinned"))
+                        }
                         // Its reading copy is on this device (§5.13).
                         if isAvailableOffline {
                             Image(systemName: "arrow.down.circle.fill")

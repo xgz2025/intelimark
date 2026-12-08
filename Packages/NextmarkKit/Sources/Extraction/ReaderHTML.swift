@@ -109,8 +109,10 @@ public enum ReaderHTML {
     static let dropped: Set<String> = [
         "script", "style", "noscript", "template", "iframe", "frame", "frameset", "object", "embed", "applet",
         "form", "input", "button", "select", "option", "textarea", "label", "fieldset", "nav", "aside", "footer",
-        "header", "svg", "math", "canvas", "video", "audio", "source", "track", "dialog", "menu", "link", "meta",
+        "header", "svg", "canvas", "video", "audio", "source", "track", "dialog", "menu", "link", "meta",
         "head", "title", "base", "map", "area", "portal",
+        // A formula's TeX or other source, beside the formula shown.
+        "annotation", "annotation-xml",
     ]
     static let unlikely = HTMLText.regex(
         #"comment|disqus|discuss|reply|related|recommend|more-stories|read-more|readmore|sidebar|side-bar|widget|sponsor|promo|advert|\bads?\b|\bad[-_]|[-_]ad\b|banner|share|sharing|social|subscribe|newsletter|signup|sign-up|cookie|consent|gdpr|popup|modal|overlay|breadcrumb|pagination|pager|footer|masthead|navbar|menu|toolbar|outbrain|taboola|byline-share|author-bio|tags?-list|print-only|skip-link|visually-hidden|sr-only"#
@@ -151,7 +153,7 @@ public enum ReaderHTML {
 
     /// Where a site keeps the article's text, by the names sites give it.
     static let bodyNames = HTMLText.regex(
-        #"(^|\s)(article-?body|article__body|articlebody|article-content|article__content|entry-content|post-content|post-body|post__content|story-body|story-content|storycontent|c-entry-content|rich-text|body-text|main-text|article-text|news-text|content-body|td-post-content)(\s|$)"#
+        #"(^|\s)(ltx_document|article-?body|article__body|articlebody|article-content|article__content|entry-content|post-content|post-body|post__content|story-body|story-content|storycontent|c-entry-content|rich-text|body-text|main-text|article-text|news-text|content-body|td-post-content)(\s|$)"#
     )
 
     /// The article's elements: its own container where the page names one, else the
@@ -168,6 +170,8 @@ public enum ReaderHTML {
         // Score each paragraph's container, and less its container's (Readability's way).
         var scores: [ObjectIdentifier: Double] = [:]
         var candidates: [Node] = []
+        // The paragraphs' text each element holds, at any depth.
+        var held: [ObjectIdentifier: Int] = [:]
         for paragraph in body.all(where: { ["p", "pre", "td", "blockquote"].contains($0.name) }) {
             let text = HTMLText.collapseWhitespace(paragraph.textContent)
             let length = weightedLength(of: text)
@@ -176,13 +180,16 @@ public enum ReaderHTML {
             let score = 1 + Double(commas) + min(Double(length) / 100, 3)
             var ancestor = paragraph.parent
             var level = 1.0
-            while let node = ancestor, level <= 3 {
+            while let node = ancestor {
                 let key = ObjectIdentifier(node)
-                if scores[key] == nil {
-                    scores[key] = baseScore(node.name)
-                    candidates.append(node)
+                held[key, default: 0] += length
+                if level <= 3 {
+                    if scores[key] == nil {
+                        scores[key] = baseScore(node.name)
+                        candidates.append(node)
+                    }
+                    scores[key, default: 0] += score / (level == 1 ? 1 : level == 2 ? 2 : level * 3)
                 }
-                scores[key, default: 0] += score / (level == 1 ? 1 : level == 2 ? 2 : level * 3)
                 ancestor = node.parent
                 level += 1
             }
@@ -192,7 +199,16 @@ public enum ReaderHTML {
             // No paragraphs: the page's text as it is, unless it's a list of links.
             return weightedLength(of: body.textContent) > 0 && linkDensity(of: body) < 0.5 ? [body] : nil
         }
-        let (top, topScore) = best
+        var (top, topScore) = best
+        // A document in sections (a paper, a manual): its best paragraphs are in one
+        // section, a few levels down; the article is the section or article above that
+        // holds the others too (arXiv's papers came out as one appendix).
+        while let parent = top.parent, parent !== body, ["section", "article", "main"].contains(parent.name),
+              Double(held[ObjectIdentifier(parent)] ?? 0) >= Double(held[ObjectIdentifier(top)] ?? 0) * 1.25,
+              linkDensity(of: parent) < 0.33 {
+            top = parent
+            topScore = max(topScore, ranked.first { $0.0 === parent }?.1 ?? 0)
+        }
         // Siblings that read on from it: well scored, or paragraphs of their own.
         guard let parent = top.parent, top !== body else { return [top] }
         let threshold = max(10, topScore * 0.2)
@@ -238,6 +254,21 @@ public enum ReaderHTML {
         "table", "thead", "tbody", "tfoot", "tr", "td", "th", "caption", "abbr", "cite", "q", "time", "kbd", "var",
         "samp", "ruby", "rt", "rp", "rb", "bdi", "bdo", "div",
     ]
+    /// A formula's elements (MathML), kept as they are: WebKit draws them.
+    static let math: Set<String> = [
+        "math", "semantics", "mrow", "mi", "mn", "mo", "ms", "mtext", "mspace", "msub", "msup", "msubsup", "mfrac",
+        "msqrt", "mroot", "mstyle", "mpadded", "mphantom", "menclose", "merror", "mfenced", "mtable", "mtr", "mtd",
+        "mlabeledtr", "munder", "mover", "munderover", "mmultiscripts", "mprescripts", "none",
+    ]
+    /// A formula's attributes that change how it's drawn.
+    static let mathAttributes: Set<String> = [
+        "display", "displaystyle", "scriptlevel", "mathvariant", "mathsize", "stretchy", "fence", "separator", "form",
+        "lspace", "rspace", "largeop", "movablelimits", "symmetric", "minsize", "maxsize", "accent", "accentunder",
+        "linethickness", "width", "height", "depth", "voffset", "notation", "columnalign", "rowalign", "columnspacing",
+        "rowspacing", "columnlines", "rowlines", "frame", "open", "close", "separators", "align", "columnspan", "rowspan",
+    ]
+    /// A table that only lays out a formula and its number (a paper's equation).
+    static let equationTable = HTMLText.regex(#"(^|\s)(ltx_equation|ltx_eqn_table|ltx_equationgroup)(\s|$)"#)
     /// Elements kept as another: a heading under the copy's title, sections as blocks.
     static let renamed: [String: String] = [
         "h1": "h2", "section": "div", "article": "div", "main": "div", "center": "div", "address": "p",
@@ -285,7 +316,9 @@ public enum ReaderHTML {
                 wroteHeading = true
                 return
             }
-            guard let name = ReaderHTML.renamed[node.name] ?? (ReaderHTML.kept.contains(node.name) ? node.name : nil) else {
+            guard let name = ReaderHTML.renamed[node.name]
+                ?? (ReaderHTML.kept.contains(node.name) || ReaderHTML.math.contains(node.name) ? node.name : nil)
+            else {
                 // Anything else (a span, a picture's frame, a font) gives its contents.
                 for child in node.children { write(child, preformatted: preformatted) }
                 return
@@ -298,7 +331,8 @@ public enum ReaderHTML {
             images = inner.images
             wroteHeading = inner.wroteHeading
             let isEmpty = inner.html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            if isEmpty, !ReaderHTML.void.contains(name), !["td", "th"].contains(name) { return }
+            // A formula's empty parts hold its places (a space, a missing script).
+            if isEmpty, !ReaderHTML.void.contains(name), !["td", "th"].contains(name), !ReaderHTML.math.contains(name) { return }
             html += "<\(name)\(attributes(of: node, as: name))>"
             if !ReaderHTML.void.contains(name) {
                 html += inner.html + "</\(name)>"
@@ -316,7 +350,14 @@ public enum ReaderHTML {
         func attributes(of node: Node, as name: String) -> String {
             var kept: [(String, String)] = []
             let attributes = node.attributes
+            if ReaderHTML.math.contains(name) {
+                for (key, value) in attributes.sorted(by: { $0.key < $1.key }) where ReaderHTML.mathAttributes.contains(key) && value.count <= 40 {
+                    kept.append((key, value))
+                }
+            }
             switch name {
+            case "table":
+                if ReaderHTML.matches(ReaderHTML.equationTable, attributes["class"] ?? "") { kept.append(("class", "lw-equation")) }
             case "a":
                 if let href = attributes["href"], let url = link(href) { kept.append(("href", url)) }
             case "td", "th":
@@ -708,6 +749,8 @@ extension ReaderHTML {
     pre{overflow-x:auto;white-space:pre-wrap;font-size:.85em}code{font-size:.9em}\
     blockquote{margin:1em 0;padding-left:1em;border-left:3px solid rgba(128,128,128,.4)}\
     table{border-collapse:collapse;display:block;overflow-x:auto;font-size:.9em}td,th{border:1px solid rgba(128,128,128,.3);padding:.3em .5em}\
+    table.lw-equation{display:block;overflow-x:auto;font-size:1em;margin:.8em 0}table.lw-equation td{border:0;padding:0 .3em}\
+    math{font-size:1.05em}math[display=block]{display:block;overflow-x:auto;overflow-y:hidden;margin:.6em 0}\
     a{color:#0a64d8}@media (prefers-color-scheme:dark){a{color:#5aa5ff}}
     """
 }

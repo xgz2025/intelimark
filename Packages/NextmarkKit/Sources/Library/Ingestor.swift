@@ -163,15 +163,18 @@ public struct Ingestor: Sendable {
             return Ingested(id: refreshed, alreadySaved: again)
         }
         if let existing = try await bringBack(savedAgain: envelope, now: now) {
+            await adoptSourcePage(of: capture, itemID: existing.itemID, now: now)
             try store.discard(envelope.id)
             return Ingested(id: existing.itemID, alreadySaved: existing)
         }
         var isOverLimit = false
         switch try await addHighlight(from: envelope, keepsAll: keepsAllHighlights, now: now) {
         case .added(let added):
+            await adoptSourcePage(of: capture, itemID: added.itemID, now: now)
             try store.discard(envelope.id)
             return Ingested(id: added.itemID, addedHighlight: added)
         case .alreadyThere(let saved):
+            await adoptSourcePage(of: capture, itemID: saved.itemID, now: now)
             try store.discard(envelope.id)
             return Ingested(id: saved.itemID, alreadySaved: saved)
         case .overLimit:
@@ -470,6 +473,31 @@ public struct Ingestor: Sendable {
             }
             return item.id
         }
+    }
+
+    /// The page as Safari showed it, for an article already saved (a highlight added on
+    /// it, or saved again): its reading copy is made from it where it has none, or only
+    /// one fetched by the app (Safari's is the page the person sees, past a sign-in or a
+    /// site that turns the app's fetch away).
+    func adoptSourcePage(of capture: CommittedCapture, itemID: String, now: Date) async {
+        guard FileManager.default.fileExists(atPath: capture.sourcePageURL.path(percentEncoded: false)),
+              let item = try? await database.writer.read({ db in try ItemRecord.fetchOne(db, key: itemID) }),
+              item.wantsReadingCopy, item.status != .trashed
+        else { return }
+        let directory = itemsDirectory.appending(path: itemID, directoryHint: .isDirectory)
+        if ReadingCopy.document(inItemDirectory: directory) != nil, ReadingCopy.load(fromItemDirectory: directory)?.fromSafari == true {
+            return
+        }
+        moveSourcePage(of: capture, itemID: itemID)
+        try? await database.writer.write { db in
+            // Unless its page is still to be read (Extract queues the copy) or its copy is on its way.
+            let stages = [PipelineStage.extract.rawValue, PipelineStage.readingCopy.rawValue]
+            let waiting = try JobRecord.filter(Column("itemID") == itemID && stages.contains(Column("stage"))).fetchCount(db)
+            guard waiting == 0 else { return }
+            var job = JobRecord(itemID: itemID, stage: .readingCopy, notBefore: now)
+            try job.insert(db)
+        }
+        try? await database.clearModelSkip(.readingCopy, subjectID: itemID)
     }
 
     /// The page as Safari showed it, kept in the item's folder until its reading copy is

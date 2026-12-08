@@ -19,9 +19,9 @@ struct ReadingSettingsSection: View {
     /// Where the app keeps each item's files (the Mac's Settings window has no library).
     @Environment(\.itemsDirectory) private var libraryItems
     @Environment(ProAccess.self) private var pro: ProAccess?
-    @AppStorage(ArticleOpening.key) private var articleOpening = ArticleOpening.reader
+    @AppStorage(ArticleOpening.key) private var articleOpening = ArticleOpening.standard
     @AppStorage(CopyUpdates.key) private var updates = CopyUpdates.monthly
-    @AppStorage(ReadingCopySettings.cellularKey) private var onCellular = false
+    @AppStorage(ReadingCopySettings.cellularKey) private var onCellular = true
     @State private var size: Int64?
     @State private var confirmsRemoval = false
     @State private var isRemoving = false

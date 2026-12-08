@@ -580,7 +580,14 @@ public actor PipelineRunner {
                 )
                 return
             }
+            #if DEBUG && canImport(os)
+            let copyStarted = ContinuousClock.now
+            let outcome = try await makeReadingCopy(forItem: job.itemID, now: now)
+            let copyURL = try? await repository.item(id: job.itemID)?.canonicalURL.flatMap { URL(string: $0) }
+            DebugTiming.log("reading copy", copyURL, since: copyStarted, "\(outcome)")
+            #else
             _ = try await makeReadingCopy(forItem: job.itemID, now: now)
+            #endif
 
         case .prefilter, .digest, .index, .moments, .rollup:
             // TODO: later milestones (Docs/architecture.md §14, Docs/ai_sessions_spec.md §4).

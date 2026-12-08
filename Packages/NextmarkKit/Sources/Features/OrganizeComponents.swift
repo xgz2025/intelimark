@@ -97,6 +97,12 @@ struct ItemLinkRow: View {
             if let removeFromGroup {
                 Button("Remove from Group", systemImage: "minus.circle", action: removeFromGroup)
             }
+            if item.status != .trashed {
+                Button(item.pinned ? "Unpin" : "Pin", systemImage: item.pinned ? "pin.slash" : "pin") {
+                    let (items, id, pinned) = (services.items, item.id, !item.pinned)
+                    performEdit { try await items.setPinned(pinned, forItem: id) }
+                }
+            }
             Divider()
             if item.status == .done {
                 Button("Mark as Not Done", systemImage: "arrow.uturn.backward") { setStatus(.active) }

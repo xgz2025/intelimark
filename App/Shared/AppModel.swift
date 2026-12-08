@@ -733,8 +733,9 @@ final class AppModel {
         if unmetered, !wasUnmetered {
             wasUnmetered = true
             await pipeline.retryCopiesNow()
-            let queued = await pipeline.requeueMissingReadingCopies(savedAfter: ReadingCopySettings.removedAt())
-            if queued > 0, wasOnline != false { await processInbox() }
+            await pipeline.requeueMissingReadingCopies(savedAfter: ReadingCopySettings.removedAt())
+            // The copies put off run now, not when the pipeline next wakes (up to an hour).
+            if wasOnline != false { await processInbox() }
             await updateCopiesIfDue()
         }
         wasUnmetered = unmetered

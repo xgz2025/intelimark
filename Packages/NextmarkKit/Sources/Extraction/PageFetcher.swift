@@ -51,11 +51,18 @@ public protocol PageFetcher: Sendable {
     /// The page only if it changed since the copy made from it: else status 304, with
     /// nothing in it. Fetchers that can't ask fetch it whole.
     func fetch(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource
+    /// A page for its reading copy: as `fetch(_:changedSince:)`, but allowed to be longer
+    /// (a paper's page, with its formulas, can be several megabytes).
+    func fetchArticle(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource
 }
 
 extension PageFetcher {
     public func fetch(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
         try await fetch(url)
+    }
+
+    public func fetchArticle(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
+        try await fetch(url, changedSince: validators)
     }
 }
 
@@ -77,6 +84,8 @@ public struct PageValidators: Sendable, Equatable {
 /// session: no cookies, no cache.
 public struct URLSessionPageFetcher: PageFetcher {
     static let maxHTMLBytes = 3_000_000
+    /// A page read for its reading copy.
+    static let maxArticleBytes = 10_000_000
     static let maxDocumentBytes = 25_000_000
 
     private let session: URLSession
@@ -116,6 +125,14 @@ public struct URLSessionPageFetcher: PageFetcher {
     }
 
     public func fetch(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
+        try await fetch(url, changedSince: validators, htmlLimit: Self.maxHTMLBytes)
+    }
+
+    public func fetchArticle(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
+        try await fetch(url, changedSince: validators, htmlLimit: Self.maxArticleBytes)
+    }
+
+    private func fetch(_ url: URL, changedSince validators: PageValidators, htmlLimit: Int) async throws -> FetchedResource {
         // App Transport Security allows only https; sites shared as http:// (Xiaohongshu's
         // links) serve it too.
         var url = url
@@ -133,7 +150,7 @@ public struct URLSessionPageFetcher: PageFetcher {
         // by its name, it's a document, not a page to cut short.
         let isDocument = mimeType?.contains("pdf") == true || mimeType?.hasPrefix("image/") == true
             || url.path().lowercased().hasSuffix(".pdf")
-        let limit = isDocument ? Self.maxDocumentBytes : Self.maxHTMLBytes
+        let limit = isDocument ? Self.maxDocumentBytes : htmlLimit
 
         var data = Data()
         if response.expectedContentLength > 0 {

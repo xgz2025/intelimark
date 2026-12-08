@@ -327,6 +327,11 @@ public struct ItemRepository: Sendable {
         try await editUserLayer(id, now: now) { $0.note = Self.cleaned(note) }
     }
 
+    /// Pinned: at the top of Later, under Pinned, until unpinned (as Mail and Notes pin).
+    public func setPinned(_ pinned: Bool, forItem id: String, now: Date = Date()) async throws {
+        try await editUserLayer(id, now: now) { $0.pinned = pinned }
+    }
+
     private func editUserLayer(_ id: String, now: Date, _ edit: @escaping @Sendable (inout ItemRecord) -> Void) async throws {
         try await database.writer.write { db in
             guard var item = try ItemRecord.fetchOne(db, key: id) else { return }

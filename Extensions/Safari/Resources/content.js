@@ -982,7 +982,8 @@ function revealHighlight(id) {
     const quote = markQuote;
     let page;
     try {
-      page = capturePage();
+      // With the page as shown: an article saved without its copy gets one now.
+      page = capturePage(true);
     } catch (error) {
       page = { url: document.URL, title: document.title };
     }
