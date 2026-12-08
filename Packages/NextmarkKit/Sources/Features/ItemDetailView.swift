@@ -59,6 +59,9 @@ struct ItemDetailView: View {
     /// The saved photo, PDF or file itself, when it's on this device.
     @State private var original: URL?
     @State private var previewedFile: URL?
+    /// The article's reading copy, where one has been made on this device.
+    @State private var readingCopy: URL?
+    @State private var showsReader = false
     /// Laying out a very long text at once stalls the screen; longer text is shown on request.
     static let previewCharacters = 4_000
 
@@ -100,6 +103,10 @@ struct ItemDetailView: View {
         // Again once the PDF a sign-in got is kept.
         .task(id: "\(itemID)-\(item?.card.pdfNeedsSignIn == true)") {
             original = await originalFile()
+        }
+        // Again as the item's page is read and understood: its copy is made after.
+        .task(id: "\(itemID)-\(item?.extractVersion ?? 0)-\(item?.derivedVersion ?? 0)") {
+            readingCopy = services.itemsDirectory.flatMap { ReadingCopy.document(inItemDirectory: $0.appending(path: itemID)) }
         }
         .task(id: itemID) {
             // Opening an item keeps it out of the stale pile in the Weekly Review. After
@@ -649,12 +656,23 @@ struct ItemDetailView: View {
             // One row while the labels fit, else stacked: never squeezed or cut, in any
             // language. The first is the one to tap.
             ButtonRow(spacing: 10) {
+                // Its copy, to read with no connection (§5.13).
+                if readingCopy != nil {
+                    Button {
+                        showsReader = true
+                    } label: {
+                        Label("Open in Reader", systemImage: "doc.plaintext")
+                            .lineLimit(1)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .help(Text("Read the saved copy, online or offline"))
+                }
                 if let link {
                     Link(destination: link) {
                         Label(highlights.count == 1 ? LocalizedStringKey("Open at Highlight") : "Open Page", systemImage: "safari")
                             .lineLimit(1)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .borderedButton(prominent: readingCopy == nil)
                     .help(Text(link.absoluteString))
                 }
                 if let original {
@@ -685,6 +703,15 @@ struct ItemDetailView: View {
             .controlSize(.small)
             .sharePicker(isPresented: $showsShare, items: shared)
             .sharePicker(isPresented: $showsCardShare, items: [card, link].compactMap { $0 })
+            .readerPresentation(isPresented: $showsReader) {
+                if let readingCopy {
+                    ReaderView(
+                        itemID: item.id, document: readingCopy,
+                        copy: ReadingCopy.load(fromItemDirectory: readingCopy.deletingLastPathComponent().deletingLastPathComponent()),
+                        title: item.card.title, original: item.canonicalURL.flatMap { URL(string: $0) }
+                    )
+                }
+            }
         }
     }
 
