@@ -50,8 +50,9 @@ public protocol PageFetcher: Sendable {
     func fetch(_ url: URL) async throws -> FetchedResource
 }
 
-/// Fetches the saved URL directly — the only page Laterwise ever requests
-/// (Docs/architecture.md §12). Ephemeral session: no cookies, no cache.
+/// Fetches the saved URL directly — the only page Laterwise ever requests — and the
+/// pictures of a saved article's reading copy (Docs/architecture.md §12). Ephemeral
+/// session: no cookies, no cache.
 public struct URLSessionPageFetcher: PageFetcher {
     static let maxHTMLBytes = 3_000_000
     static let maxDocumentBytes = 25_000_000

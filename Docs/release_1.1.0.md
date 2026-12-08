@@ -967,6 +967,37 @@ them again by their words, not by where they were (`findHighlight` in `content.j
   - iCloud copies follow the archive rule in `architecture.md` (Pro, with Sync Original
     Files on).
 
+**Built (Dec 8): O1 and O2.**
+- **O1.** `ReaderHTML` (Extraction) builds a forgiving HTML tree and takes away scripts,
+  styles, frames, forms, the page's navigation, and what's hidden or named like comments,
+  sharing, ads or cookie banners. The article is the element the page names for its body
+  (`itemprop="articleBody"`, `entry-content`…), else the one whose paragraphs hold the
+  most text, Readability's way (Chinese and Japanese characters count three times). It
+  keeps only an allowlist of elements and attributes: links absolute and only to the web,
+  a lazy-loaded picture's real address, no tracking pixels or SVG. A copy needs about 500
+  characters (about 170 Chinese or Japanese ones); a sign-in, paywall or error page, or a
+  list of links, gets none. `ReadingCopyMaker` (Pipeline) writes `reader/index.html`,
+  `images/` (at most 1,600 pixels, JPEG, or PNG where see-through; a small JPEG or PNG as
+  it came; 60 pictures and 15 MB at most) and `copy.json` (address, date, ETag,
+  Last-Modified, words, size), made beside the old copy and swapped in. It runs in a new
+  `readingCopy` stage after Extract, for links that aren't products, videos, places,
+  shows or trips, nor on a video, map or social site. From Safari (the extension, and the
+  share sheet's page script) the page comes as the person saw it: its HTML without
+  scripts, up to 2 MB, kept beside the envelope as `page.html` (older versions leave it
+  be), moved into the item's folder, and deleted once used; else the page is fetched. The
+  copy is an `archive` attachment kept on the device (`syncPolicy = never`).
+  `architecture.md` §5 and §12 say so: the copy's pictures are the one new kind of
+  request, which the privacy notes (F2) mention.
+- **O2.** `ReaderView` (Features) on iPhone, iPad and Mac: a `WKWebView` with a content
+  rule list blocking every load but the copy's own files, page scripts off, a
+  non-persistent store; links open in the browser. Its own script (in the app's script
+  world) applies the font (System, Serif, Rounded), text size (8 steps, following Dynamic
+  Type), theme (Automatic, Light, Sepia, Dark) and line width (Narrow, Medium, Wide),
+  keeps the place reached per article and shows progress. Toolbar: Done, Appearance,
+  Share, Open Original; the subtitle says when the copy was made. Opened with **Open in
+  Reader** in the item's details where a copy is on this device (O3 makes it the default).
+  Highlights in it come with O4.
+
 **Check.**
 - Unit tests:
   - the copy's clean-up: scripts, iframes and trackers removed; pictures made smaller

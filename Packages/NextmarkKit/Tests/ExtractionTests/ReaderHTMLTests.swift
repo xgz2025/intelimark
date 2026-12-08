@@ -46,6 +46,8 @@ struct ReaderHTMLTests {
         <p>\(paragraphs[2])<img src="https://www.google-analytics.com/collect?v=1" width="1" height="1"></p>
         <form action="/subscribe"><input name="email"><p>Subscribe to our newsletter</p></form>
         <p>\(paragraphs[3]) <a href="javascript:alert(1)">Never</a></p>
+        <p>\(paragraphs[4])</p>
+        <p>\(paragraphs[5])</p>
         <div class="comments"><h3>Comments</h3><p>First! This was a great read, thank you for writing it all down.</p></div>
         </article>
         <aside class="related"><a href="/other">Another story</a></aside>

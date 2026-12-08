@@ -319,9 +319,19 @@ erDiagram
 
 ```swift
 struct Job { let itemID: ItemID; let stage: Stage; var attempts: Int; var notBefore: Date }
-enum Stage: Int, CaseIterable { case extract, prefilter, understand, digest, embed, index, group, moments, rollup }
+enum Stage: Int, CaseIterable { case extract, prefilter, understand, digest, embed, index, group, moments, rollup, readingCopy }
 // prefilter/digest run only for .aiSession; rollup runs per workstream × ISO week (ai_sessions_spec.md §4–5)
+// readingCopy follows Extract for articles saved as links (release_1.1.0.md §5.13)
 ```
+
+- **Reading copies:** after Extract, an article saved as a link gets a copy to read
+  offline in `Items/<id>/reader/` (`index.html`, `images/`, `copy.json`), recorded as
+  an `archive` attachment kept on the device (`<itemID>-reader`, `syncPolicy = never`).
+  It's made from the page Safari showed when saved there (`page.html`, kept beside the
+  capture's envelope and moved into the item's folder, then deleted), else fetched.
+  `ReaderHTML` keeps the article's own elements and attributes only: no scripts, styles,
+  frames, forms or trackers. Pictures are fetched through the same fetcher and made at
+  most 1,600 pixels; 15 MB an article at most.
 
 - Persisted in SQLite; a single `actor PipelineRunner` drains it with
   bounded concurrency (2 for extraction, 1 for the model). Two extracts claimed in a
@@ -719,8 +729,10 @@ Third-party dependencies: **GRDB** only. Everything else is first-party.
   tasks can run after the first unlock.
 - No third-party SDKs; a privacy manifest declares required-reason APIs
   (file timestamps, UserDefaults). App Store label: **Data Not Collected**.
-- Network access only for: fetching saved pages (enrichment and archive),
-  iCloud, StoreKit, and PCC through the system framework.
+- Network access only for: fetching saved pages (enrichment and archive) and the
+  pictures in a saved article's reading copy, iCloud, StoreKit, and PCC through the
+  system framework. The Reader loads nothing: a content rule blocks every load but the
+  copy's own files.
 - Permissions are requested in context only: Photos (Screenshot Rescue),
   Location *Always* (Place Moments), Calendars/Reminders (Calendar Moments /
   Reminders sync), Screen Recording (Mac screenshot capture), Notifications
