@@ -70,8 +70,8 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | E6 | Back-in-stock alerts (Pro, with the price watch) | §5.11 | S | Built (Dec 7) |
 | E7 | Watching widget for the Home and Lock Screen (Pro, with the price watch) | §5.12 | S–M | Built (Dec 7) |
 | **O** | **Offline reading** | | | |
-| O1 | Reading copy of each saved article: clean HTML, small pictures, no scripts | §5.13 | M | Not started |
-| O2 | Reader view (iPhone, iPad, Mac): type, themes, place kept, works offline | §5.13 | M | Not started |
+| O1 | Reading copy of each saved article: clean HTML, small pictures, no scripts | §5.13 | M | Built (Dec 8) |
+| O2 | Reader view (iPhone, iPad, Mac): type, themes, place kept, works offline | §5.13 | M | Built (Dec 8) |
 | O3 | Articles open in the Reader; "Available offline" shown; copies made for articles saved before | §5.13 | S | Not started |
 | O4 | Highlights in the Reader: shown, jumped to, added; Safari shows them online | §5.13 | M | Not started |
 | O5 | Keeping copies current: Update Saved Copies (Monthly by default; Pro) and Refresh Copy | §5.13 | S–M | Not started |
