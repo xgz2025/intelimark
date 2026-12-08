@@ -95,7 +95,7 @@ struct ReadingSettingsSection: View {
         isRemoving = true
         // Older articles aren't copied again by themselves; new saves still are.
         UserDefaults.standard.set(Date(), forKey: ReadingCopySettings.removedAtKey)
-        await Task.detached(priority: .userInitiated) { ReadingCopyStorage.removeAll(in: itemsDirectory) }.value
+        _ = await Task.detached(priority: .userInitiated) { ReadingCopyStorage.removeAll(in: itemsDirectory) }.value
         isRemoving = false
         await measure()
     }
