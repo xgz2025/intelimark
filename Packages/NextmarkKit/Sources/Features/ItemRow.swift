@@ -76,17 +76,33 @@ struct ItemRow: View {
     @Environment(\.watchedItemIDs) private var watchedItemIDs
     @Environment(\.highlightSummaries) private var highlightSummaries
 
+    /// A link whose reading copy is on this device.
+    private var isAvailableOffline: Bool {
+        guard item.kind == .link, let itemsDirectory else { return false }
+        return ReadingCopy.document(inItemDirectory: itemsDirectory.appending(path: item.id)) != nil
+    }
+
     var body: some View {
         let card = item.card
         HStack(alignment: .top, spacing: 12) {
             leading(card)
             VStack(alignment: .leading, spacing: 3) {
                 if let source = card.source {
-                    Text(source)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    HStack(spacing: 4) {
+                        Text(source)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        // Its reading copy is on this device (§5.13).
+                        if isAvailableOffline {
+                            Image(systemName: "arrow.down.circle.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel(Text("Available Offline"))
+                                .help(Text("Available Offline"))
+                        }
+                    }
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(card.title)

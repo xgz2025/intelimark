@@ -171,6 +171,38 @@ struct ReadingCopyTests {
         #expect(try await harness.queue.count() == 0)
     }
 
+    /// Articles saved before 1.1.0 (or on another device) get a copy on Wi-Fi, once (O3).
+    @Test func articlesWithoutACopyHereGetOneLater() async throws {
+        let harness = try PipelineHarness()
+        let now = Date()
+        let article = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: Self.article)
+        try await harness.capture(article, now: now)
+        let runner = harness.runner(fetcher: Self.site())
+        await runner.drain(now: now)
+        let directory = harness.itemsDirectory.appending(path: article.id.rawValue)
+        #expect(await runner.requeueMissingReadingCopies(now: now) == 0)
+
+        // No copy on this device: one is queued, made, and not queued again.
+        try FileManager.default.removeItem(at: ReadingCopy.directory(inItemDirectory: directory))
+        #expect(await runner.requeueMissingReadingCopies(now: now) == 1)
+        #expect(await runner.requeueMissingReadingCopies(now: now) == 0)
+        await runner.drain(now: now)
+        #expect(ReadingCopy.document(inItemDirectory: directory) != nil)
+        #expect(await runner.requeueMissingReadingCopies(now: now) == 0)
+
+        // A page that isn't an article to read isn't tried again.
+        let short = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: "https://blog.example.com/posts/short")!)
+        try await harness.capture(short, now: now)
+        await harness.runner(fetcher: Self.site(page: "<html><body><p>Back soon.</p></body></html>")).drain(now: now)
+        #expect(ReadingCopy.document(inItemDirectory: harness.itemsDirectory.appending(path: short.id.rawValue)) == nil)
+        #expect(await runner.requeueMissingReadingCopies(now: now) == 0)
+
+        // Nor one in the Trash.
+        try FileManager.default.removeItem(at: ReadingCopy.directory(inItemDirectory: directory))
+        try await harness.repository.setStatus(.trashed, forItem: article.id.rawValue, now: now)
+        #expect(await runner.requeueMissingReadingCopies(now: now) == 0)
+    }
+
     @Test func onlyArticlesWantACopy() {
         func item(_ url: String, kind: ItemKind = .link, semantic: SemanticKind? = nil) -> ItemRecord {
             var item = ItemRecord(envelope: CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: URL(string: url)), now: Date())

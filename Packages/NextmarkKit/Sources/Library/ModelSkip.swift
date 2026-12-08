@@ -12,10 +12,10 @@ import Foundation
 import GRDB
 
 /// Work the models declined for good (a guardrail, an unsupported language, text that
-/// can't be embedded). The requeue queries at launch leave these out until the OS
-/// version changes.
+/// can't be embedded), or an article whose reading copy couldn't be made. The requeue
+/// queries at launch leave these out until the OS version changes.
 public enum ModelSkipStage: String, Sendable {
-    case understand, embed, brief
+    case understand, embed, brief, readingCopy
 }
 
 extension LibraryDatabase {

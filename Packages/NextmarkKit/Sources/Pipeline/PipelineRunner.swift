@@ -209,6 +209,10 @@ public actor PipelineRunner {
 
     private func giveUp(on job: JobRecord, now: Date) async {
         try? await queue.complete(job)
+        // The page couldn't be read for its copy: not queued again at each launch.
+        if job.stage == .readingCopy {
+            try? await repository.database.recordModelSkip(.readingCopy, subjectID: job.itemID)
+        }
         // Extraction gave up (e.g. offline for days): understand what we have, unless the
         // item already is (a link fetched again later and given up on again).
         if job.stage == .extract,
@@ -241,6 +245,36 @@ public actor PipelineRunner {
     }
 
     static let requeuedExtractTries = 3
+
+    /// Queues reading copies for articles that have none on this device: saved before
+    /// 1.1.0, or on another device (§5.13, O3). Call on Wi-Fi: each is a page and its
+    /// pictures. A copy that can't be made isn't tried again until the OS changes.
+    @discardableResult
+    public func requeueMissingReadingCopies(limit: Int = 25, scanning: Int = 2_000, now: Date = Date()) async -> Int {
+        let page = 200
+        var (offset, queued) = (0, 0)
+        while queued < limit, offset < scanning,
+              let items = try? await repository.linksForReadingCopies(offset: offset, limit: page), !items.isEmpty {
+            offset += items.count
+            for item in items where item.wantsReadingCopy
+                && ReadingCopy.document(inItemDirectory: itemsDirectory.appending(path: item.id)) == nil {
+                do {
+                    try await queue.enqueue(
+                        .readingCopy, itemID: item.id, notBefore: now,
+                        attempts: Self.maxAttempts(for: .readingCopy) - Self.requeuedReadingCopyTries
+                    )
+                    queued += 1
+                } catch {
+                    continue
+                }
+                if queued == limit { break }
+            }
+            if items.count < page { break }
+        }
+        return queued
+    }
+
+    static let requeuedReadingCopyTries = 2
 
     /// Fetches waiting out a backoff run now: the network just came back.
     public func retryFetchesNow(now: Date = Date()) async {
@@ -578,7 +612,11 @@ extension PipelineRunner {
         )
         let directory = itemsDirectory.appending(path: itemID)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        guard let copy = try await readingCopies.make(url: url, itemDirectory: directory, header: header, now: now) else { return }
+        guard let copy = try await readingCopies.make(url: url, itemDirectory: directory, header: header, now: now) else {
+            // Not an article to read (too short, a sign-in page): none is looked for again.
+            try? await repository.database.recordModelSkip(.readingCopy, subjectID: itemID)
+            return
+        }
         try await repository.saveReadingCopy(forItem: itemID, byteSize: copy.byteSize)
     }
 }

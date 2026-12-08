@@ -72,8 +72,8 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | **O** | **Offline reading** | | | |
 | O1 | Reading copy of each saved article: clean HTML, small pictures, no scripts | §5.13 | M | Built (Dec 8) |
 | O2 | Reader view (iPhone, iPad, Mac): type, themes, place kept, works offline | §5.13 | M | Built (Dec 8) |
-| O3 | Articles open in the Reader; "Available offline" shown; copies made for articles saved before | §5.13 | S | Not started |
-| O4 | Highlights in the Reader: shown, jumped to, added; Safari shows them online | §5.13 | M | Not started |
+| O3 | Articles open in the Reader; "Available offline" shown; copies made for articles saved before | §5.13 | S | Built (Dec 8) |
+| O4 | Highlights in the Reader: shown, jumped to, added; Safari shows them online | §5.13 | M | Built (Dec 8) |
 | O5 | Keeping copies current: Update Saved Copies (Monthly by default; Pro) and Refresh Copy | §5.13 | S–M | Not started |
 | O6 | Highlights found again in an updated copy; ones no longer there kept and marked | §5.13 | S | Not started |
 | O7 | Storage: size shown, Remove Offline Copies, cellular setting, iCloud copies | §5.13 | S | Not started |
@@ -997,6 +997,32 @@ them again by their words, not by where they were (`findHighlight` in `content.j
   Share, Open Original; the subtitle says when the copy was made. Opened with **Open in
   Reader** in the item's details where a copy is on this device (O3 makes it the default).
   Highlights in it come with O4.
+
+**Built (Dec 8): O3 and O4.**
+- **O3.** Settings › Reading › **Open Articles In**: Reader (the default) or Safari
+  (`ArticleOpening`). Where a copy is on this device, the item's first button is **Open in
+  Reader** (or **Open at Highlight** with one highlight, the Reader scrolled to it) and the
+  page's link becomes **Open Page**; set to Safari, the page comes first and the Reader
+  second. Offline (`ConnectionStatus`, a path monitor) the copy opens either way. A
+  highlight's **Open at Highlight** follows the same rule. Rows and details say
+  **Available Offline** (`arrow.down.circle`), and a row's context menu has **Open in
+  Reader**. Copies for articles saved before 1.1.0, or on another device (the files don't
+  sync): `PipelineRunner.requeueMissingReadingCopies` queues up to 25 at a time, newest
+  first, whenever the network becomes Wi-Fi or wired (not expensive, not Low Data Mode),
+  from launch too. A page that gives no copy, or fails its tries, is recorded in
+  `modelSkip` (`readingCopy`) and not tried again until the OS changes.
+- **O4.** The finding and drawing of highlights moved out of `content.js`'s closure into a
+  block shared with the Reader, `Extensions/Shared/Highlights.js` (bundled in both apps);
+  `ProductPriceTests` checks the two stay identical. The Reader draws the item's
+  highlights in their colours (redrawn as they change, on any device), opens scrolled to
+  one when asked, and lists them (Highlights in the toolbar: tap one to jump to it).
+  Selecting words shows a bar under the article: the five colours (Pro) or Highlight
+  (Free), and Add Note…. A highlight saved there is a capture envelope like Safari's
+  (`.web` anchor with its words and context, the page's address), so it goes through the
+  same ingest and Free's limit (3 per page together, a 4th kept as its own item with Pro
+  offered in a banner), and Safari shows it on the page. It's drawn at once with the
+  envelope's ID, which the highlight keeps. Tapping one offers Add/Edit Note…, Copy and
+  Delete Highlight.
 
 **Check.**
 - Unit tests:

@@ -37,6 +37,7 @@ public struct SettingsView: View {
     /// In the App Group: Laterwise's Safari extension reads it.
     @AppStorage(SavedHighlights.colorBarKey, store: UserDefaults(suiteName: AppGroup.identifier)) private var showsColorBar = true
     @AppStorage(OnboardingView.completedKey) private var onboarded = true
+    @AppStorage(ArticleOpening.key) private var articleOpening = ArticleOpening.reader
     @State private var isSyncing = false
     @State private var showsPaywall = false
     @State private var showsAcknowledgements = false
@@ -181,6 +182,18 @@ public struct SettingsView: View {
                 }
             }
             #endif
+            // Where a saved article opens (§5.13); offline, always its copy.
+            Section {
+                Picker("Open Articles In", selection: $articleOpening) {
+                    ForEach(ArticleOpening.allCases) { opening in
+                        Text(opening.title).tag(opening)
+                    }
+                }
+            } header: {
+                Text("Reading")
+            } footer: {
+                Text("Laterwise keeps a copy of each article you save, to read without ads or a connection. Offline, articles open in the Reader either way.")
+            }
             // Pro: highlights drawn on their pages in Safari, and the bar of colours.
             if pro?.isPro == true {
                 Section {

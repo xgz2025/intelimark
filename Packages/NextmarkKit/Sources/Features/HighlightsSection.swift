@@ -28,6 +28,9 @@ struct HighlightsSection: View {
     let services: LibraryServices
     @Binding var editing: HighlightRecord?
     @Binding var showsPaywall: Bool
+    /// Opens the item's reading copy at a highlight, where articles open in the Reader
+    /// (§5.13); nil opens the page in the browser.
+    var openInReader: ((HighlightRecord) -> Void)?
     @Environment(ProAccess.self) private var pro: ProAccess?
     @Environment(\.openURL) private var openURL
     @State private var showsAll = false
@@ -83,7 +86,9 @@ struct HighlightsSection: View {
 
     @ViewBuilder
     private func actions(for highlight: HighlightRecord) -> some View {
-        if let link = highlight.pageLink(with: highlights) {
+        if let openInReader, highlight.pageHighlight != nil {
+            Button("Open at Highlight", systemImage: "doc.plaintext") { openInReader(highlight) }
+        } else if let link = highlight.pageLink(with: highlights) {
             Button("Open at Highlight", systemImage: "safari") { openURL(link) }
         }
         Button("Copy", systemImage: "doc.on.doc") { Self.copy(highlight.quote) }
@@ -171,7 +176,7 @@ struct HighlightCard: View {
 }
 
 /// The note on one highlight, typed or changed.
-private struct HighlightNoteEditor: View {
+struct HighlightNoteEditor: View {
     let highlight: HighlightRecord
     let save: (String) -> Void
     @Environment(\.dismiss) private var dismiss

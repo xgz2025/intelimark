@@ -52,6 +52,9 @@ targets:
       # Reads a product page's price in the app's own WebKit page (Check Price).
       - path: Extensions/Shared/ProductPrice.js
         buildPhase: resources
+      # Finds and draws highlights in the Reader, as the Safari extension does.
+      - path: Extensions/Shared/Highlights.js
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Laterwise
@@ -218,6 +221,9 @@ targets:
       - App/macOS
       # Reads a product page's price in the app's own WebKit page (Check Price).
       - path: Extensions/Shared/ProductPrice.js
+        buildPhase: resources
+      # Finds and draws highlights in the Reader, as the Safari extension does.
+      - path: Extensions/Shared/Highlights.js
         buildPhase: resources
     settings:
       base:

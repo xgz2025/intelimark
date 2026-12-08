@@ -77,6 +77,8 @@ final class AppModel {
     @ObservationIgnored private var wake: Task<Void, Never>?
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
     @ObservationIgnored private var wasOnline: Bool?
+    /// Whether the network was Wi-Fi (or wired) last time, for reading copies (§5.13).
+    @ObservationIgnored private var wasUnmetered = false
     @ObservationIgnored private var powerObservers: [any NSObjectProtocol] = []
     @ObservationIgnored private var lastPowerBudget = PowerBudget.full
     /// Whether Apple Intelligence was ready last time we looked, to catch it becoming
@@ -695,13 +697,20 @@ final class AppModel {
         monitor.pathUpdateHandler = { [weak self] path in
             guard let self else { return }
             let online = path.status == .satisfied
-            Task { @MainActor in await self.networkChanged(online: online) }
+            let unmetered = online && !path.isExpensive && !path.isConstrained
+            Task { @MainActor in await self.networkChanged(online: online, unmetered: unmetered) }
         }
         monitor.start(queue: DispatchQueue(label: "com.veloworkspaces.nextmark.network"))
         pathMonitor = monitor
     }
 
-    private func networkChanged(online: Bool) async {
+    private func networkChanged(online: Bool, unmetered: Bool) async {
+        // On Wi-Fi, from launch too: copies of articles saved before 1.1.0, or on another
+        // device, a few at a time (§5.13, O3).
+        if unmetered, !wasUnmetered, await pipeline.requeueMissingReadingCopies() > 0, wasOnline != false {
+            await processInbox()
+        }
+        wasUnmetered = unmetered
         defer { wasOnline = online }
         guard online, wasOnline == false else { return }
         await pipeline.retryFetchesNow()

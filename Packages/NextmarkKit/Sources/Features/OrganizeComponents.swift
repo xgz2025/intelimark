@@ -25,6 +25,14 @@ final class RowSheets {
     var shopPage: ShopPageRequest?
     var documentPage: DocumentPageRequest?
     var paywall: PaywallRequest?
+    var reader: ReaderRequest?
+}
+
+/// An article's reading copy, opened from its row (§5.13).
+struct ReaderRequest: Identifiable {
+    let id = UUID()
+    let item: ItemRecord
+    let document: URL
 }
 
 /// The paywall, from the window's root: from a list's row or section it was presented
@@ -47,9 +55,16 @@ struct ItemLinkRow: View {
     /// In a group's list: takes the item out of the group (it stays in the library).
     var removeFromGroup: (() -> Void)?
     @Environment(\.rowSheets) private var rowSheets
+    @Environment(\.itemsDirectory) private var itemsDirectory
     @State private var showsAddToGroup = false
     @State private var showsAddAction = false
     @State private var showsShare = false
+
+    /// The article's reading copy, where one is on this device.
+    private var readingCopy: URL? {
+        guard item.kind == .link, let itemsDirectory else { return nil }
+        return ReadingCopy.document(inItemDirectory: itemsDirectory.appending(path: item.id))
+    }
 
     private var link: URL? {
         item.anchorURL ?? item.canonicalURL.flatMap { URL(string: $0) }
@@ -61,6 +76,11 @@ struct ItemLinkRow: View {
         }
         .draggable(item.id)
         .contextMenu {
+            if let rowSheets, let readingCopy {
+                Button("Open in Reader", systemImage: "doc.plaintext") {
+                    rowSheets.reader = ReaderRequest(item: item, document: readingCopy)
+                }
+            }
             if let link {
                 Link(destination: link) {
                     Label("Open in Browser", systemImage: "safari")

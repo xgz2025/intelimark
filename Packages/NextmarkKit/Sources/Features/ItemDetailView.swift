@@ -62,6 +62,10 @@ struct ItemDetailView: View {
     /// The article's reading copy, where one has been made on this device.
     @State private var readingCopy: URL?
     @State private var showsReader = false
+    /// The highlight the Reader opens at; nil opens it where it was left.
+    @State private var readerFocus: String?
+    @AppStorage(ArticleOpening.key) private var articleOpening = ArticleOpening.reader
+    @State private var connection = ConnectionStatus.shared
     /// Laying out a very long text at once stalls the screen; longer text is shown on request.
     static let previewCharacters = 4_000
 
@@ -161,7 +165,8 @@ struct ItemDetailView: View {
             if !highlights.isEmpty {
                 HighlightsSection(
                     item: item, highlights: highlights, services: services,
-                    editing: $editingHighlight, showsPaywall: $showsHighlightPaywall
+                    editing: $editingHighlight, showsPaywall: $showsHighlightPaywall,
+                    openInReader: opensInReader ? { highlight in openReader(at: highlight.id) } : nil
                 )
             } else if let quote = item.text, !quote.isEmpty, !item.hasWebHighlight,
                       item.anchor != nil || !(item.kind == .link && quote.contains("http")) {
@@ -447,12 +452,23 @@ struct ItemDetailView: View {
                 .accessibilityLabel(Text(Self.openTitle(for: item.kind, file: original)))
                 .help(Text(Self.openTitle(for: item.kind, file: original)))
             }
-            if let source = card.source {
-                Text(source)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+            if card.source != nil || readingCopy != nil {
+                HStack(spacing: 6) {
+                    if let source = card.source {
+                        Text(source)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    // Its reading copy is on this device (§5.13).
+                    if readingCopy != nil {
+                        Label("Available Offline", systemImage: "arrow.down.circle")
+                            .labelStyle(.titleAndIcon)
+                            .lineLimit(1)
+                            .layoutPriority(1)
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(card.title)
@@ -652,28 +668,28 @@ struct ItemDetailView: View {
             ?? (item.hasWebHighlight ? nil : item.anchorURL)
             ?? item.canonicalURL.flatMap { URL(string: $0) }
         let shared = [original ?? link].compactMap { $0 }
+        let reads = opensInReader
+        // With one highlight, the Reader opens at it, as the page would.
+        let focus = highlights.count == 1 && highlights[0].pageHighlight != nil ? highlights[0].id : nil
         if link != nil || original != nil {
             // One row while the labels fit, else stacked: never squeezed or cut, in any
             // language. The first is the one to tap.
             ButtonRow(spacing: 10) {
-                // Its copy, to read with no connection (§5.13).
-                if readingCopy != nil {
-                    Button {
-                        showsReader = true
-                    } label: {
-                        Label("Open in Reader", systemImage: "doc.plaintext")
-                            .lineLimit(1)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .help(Text("Read the saved copy, online or offline"))
+                // Its copy (§5.13): first where articles open in the Reader, and always
+                // offline; otherwise after the page.
+                if reads {
+                    readerButton(focus: focus)
                 }
                 if let link {
                     Link(destination: link) {
-                        Label(highlights.count == 1 ? LocalizedStringKey("Open at Highlight") : "Open Page", systemImage: "safari")
+                        Label(highlights.count == 1 && !reads ? LocalizedStringKey("Open at Highlight") : "Open Page", systemImage: "safari")
                             .lineLimit(1)
                     }
-                    .borderedButton(prominent: readingCopy == nil)
+                    .borderedButton(prominent: !reads)
                     .help(Text(link.absoluteString))
+                }
+                if readingCopy != nil, !reads {
+                    readerButton(focus: nil)
                 }
                 if let original {
                     Button {
@@ -705,14 +721,33 @@ struct ItemDetailView: View {
             .sharePicker(isPresented: $showsCardShare, items: [card, link].compactMap { $0 })
             .readerPresentation(isPresented: $showsReader) {
                 if let readingCopy {
-                    ReaderView(
-                        itemID: item.id, document: readingCopy,
-                        copy: ReadingCopy.load(fromItemDirectory: readingCopy.deletingLastPathComponent().deletingLastPathComponent()),
-                        title: item.card.title, original: item.canonicalURL.flatMap { URL(string: $0) }
-                    )
+                    ReaderView(item: item, document: readingCopy, services: services, focusedHighlight: readerFocus)
                 }
             }
         }
+    }
+
+    /// Whether the article opens in its reading copy: as Settings says online, and
+    /// always offline, where the copy is all there is (§5.13).
+    private var opensInReader: Bool {
+        _ = connection.isOnline
+        return articleOpening.opensInReader(hasCopy: readingCopy != nil)
+    }
+
+    private func openReader(at highlight: String?) {
+        readerFocus = highlight
+        showsReader = true
+    }
+
+    private func readerButton(focus: String?) -> some View {
+        Button {
+            openReader(at: focus)
+        } label: {
+            Label(focus == nil ? LocalizedStringKey("Open in Reader") : "Open at Highlight", systemImage: "doc.plaintext")
+                .lineLimit(1)
+        }
+        .borderedButton(prominent: opensInReader)
+        .help(Text("Read the saved copy, online or offline"))
     }
 
     /// A book scan's text, laid out in paragraphs, on the clipboard.
