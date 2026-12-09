@@ -67,6 +67,18 @@ final class ShareViewController: UIViewController {
             // A page Safari shares as its words alone (on iPad, a big shop's): the page just
             // shown, as the Safari extension noted it, when the words are its own.
             content.usePage(RecentPage.take())
+            // Safari shared the page without its link (its page script didn't run in time):
+            // Laterwise's Safari extension notes the page on screen, and sends the note again
+            // if it wasn't kept (the extension still starting), so a moment for it to arrive.
+            if content.url == nil, content.files.isEmpty, content.safariGaveNoLink {
+                for _ in 0..<6 where content.url == nil {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    if let text = content.text { content.attachPage(from: RecentSelection.find(matching: text)) }
+                    content.usePage(RecentPage.take())
+                }
+                draft.pageLinkMissing = content.url == nil
+                if content.url != nil { draft.suggestsSafariExtension = false }
+            }
             #if DEBUG
             Self.log("to save", content)
             #endif

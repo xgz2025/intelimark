@@ -51,6 +51,7 @@ public enum ShareItemLoader {
                         content.files.append(file)
                         fileIndex += 1
                     }
+                    if content.url == nil, content.files.isEmpty { content.safariGaveNoLink = true }
                 } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
                           !provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
                     let url = await withCheckedContinuation { continuation in

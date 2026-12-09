@@ -811,7 +811,16 @@ function revealHighlight(id) {
         suffix: truncated ? null : textAround(selection, false)
       }
     };
-    browser.runtime.sendMessage(message).catch(() => {});
+    // Not kept (the extension still starting): sent once more, if still selected.
+    browser.runtime.sendMessage(message).then((reply) => {
+      if (reply && reply.ok === false && !reply.wrongPage) {
+        setTimeout(() => {
+          if (noted !== message.selection.exact && !(truncated && noted.startsWith(message.selection.exact))) return;
+          if (document.URL !== message.url || document.visibilityState !== "visible") return;
+          browser.runtime.sendMessage(message).catch(() => {});
+        }, 2000);
+      }
+    }).catch(() => {});
   }
   if (!(browser.extension && browser.extension.inIncognitoContext)) {
     document.addEventListener("selectionchange", () => {
@@ -850,15 +859,39 @@ function revealHighlight(id) {
       name = laterwiseShownName();
     } catch (error) {}
     pageNotedAt = Date.now();
-    browser.runtime.sendMessage({
+    const message = {
       type: "page",
       url: document.URL,
       title: document.title,
       description: description.slice(0, 500),
       name: name || "",
       loaded: Boolean(loaded)
-    }).catch(() => {});
+    };
+    sendPageNote(message, 0);
     return Boolean(name);
+  }
+
+  // The share sheet finds the page by this note when Safari shares it without its link,
+  // so a note Laterwise didn't keep (the extension still starting, on a new tab or the
+  // first page after it's installed) is sent again, a few times, while the page is shown.
+  function sendPageNote(message, attempt) {
+    browser.runtime.sendMessage(message).then((reply) => {
+      if (reply && reply.ok === true) return;
+      retryPageNote(message, attempt, reply && reply.wrongPage);
+    }).catch(() => retryPageNote(message, attempt, false));
+  }
+
+  function retryPageNote(message, attempt, wrongPage) {
+    // Not the page Safari shows (a script left from the page before): never again.
+    if (wrongPage || attempt >= 3) {
+      pageNotedAt = 0;
+      return;
+    }
+    setTimeout(() => {
+      if (document.URL !== message.url || document.visibilityState !== "visible") return;
+      // Its title as it is now (a page may set it a moment after it loads).
+      sendPageNote(Object.assign({}, message, { title: document.title }), attempt + 1);
+    }, 1500 * (attempt + 1));
   }
   if (!(browser.extension && browser.extension.inIncognitoContext)) {
     // Run on a page open before (the extension was updated or allowed since, and its

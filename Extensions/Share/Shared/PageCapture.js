@@ -561,9 +561,16 @@ function nextmarkExcerpt(inTime) {
 
 // The page as shown, for its reading copy: its HTML without scripts, styles, frames or
 // forms, each picture at the address it was shown from (a lazy-loaded one's real one).
-// Nothing past about 2 MB: the app fetches the page instead.
+// Only for a page of ordinary size, and nothing past about 1 MB: copying a huge page
+// takes Safari longer than it waits for this script, and a large result may not reach
+// the share sheet at all; either way the page would come without its link. The app
+// fetches the page instead.
+var NEXTMARK_MAX_HTML = 1000000;
+var NEXTMARK_MAX_ELEMENTS = 15000;
+
 function nextmarkPageHTML() {
   if (!document.body || !/^https?:/i.test(document.URL)) return null;
+  if (document.getElementsByTagName("*").length > NEXTMARK_MAX_ELEMENTS) return null;
   var shown = Array.prototype.map.call(document.images, function (image) { return image.currentSrc || ""; });
   var root = document.documentElement.cloneNode(true);
   Array.prototype.forEach.call(root.querySelectorAll("img"), function (image, index) {
@@ -574,7 +581,7 @@ function nextmarkPageHTML() {
     function (element) { element.parentNode.removeChild(element); }
   );
   var html = "<!DOCTYPE html>" + root.outerHTML;
-  return html.length <= 2000000 ? html : null;
+  return html.length <= NEXTMARK_MAX_HTML ? html : null;
 }
 
 function nextmarkCapturePage() {
@@ -609,9 +616,13 @@ function nextmarkCapturePage() {
   try {
     result.excerpt = nextmarkExcerpt(inTime);
   } catch (error) {}
-  if (inTime()) {
+  // Its HTML last, and only with most of the time still to spare: the link, title and
+  // tags above are what the share sheet can't do without.
+  if (Date.now() - started < NEXTMARK_BUDGET_MS / 2) {
     try {
-      result.html = nextmarkPageHTML();
+      var html = nextmarkPageHTML();
+      // Copying it took too long: not sent, so that the rest arrives at once.
+      if (html && Date.now() - started < NEXTMARK_BUDGET_MS * 1.5) result.html = html;
     } catch (error) {}
   }
   if (exact) {

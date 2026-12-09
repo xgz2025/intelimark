@@ -143,15 +143,32 @@ async function savePage(tab, selectionText) {
 // Text just selected on a page (content.js): noted on this device, so that the words,
 // shared from Safari's own menu with no link, are saved as a highlight on their page.
 // And the page on screen, for Safari on iPad sharing a page as its words alone.
+// Answered `{ok}`: the page notes again later what Laterwise didn't keep (the extension
+// still starting on a new tab, or the tab's address not yet the page's).
 browser.runtime.onMessage.addListener((message, sender) => {
   if (!message || (message.type !== "selection" && message.type !== "page") || !isSavable(message.url)) return;
+  return noteForShareSheet(message, sender);
+});
+
+async function noteForShareSheet(message, sender) {
   // Words or a page noted with another site's address than the tab shows: not kept, so
   // that sharing them never puts them on the wrong page. Unselecting is always heard.
-  if (!message.cleared && /^https?:/i.test(message.url) && !isShownPage(message.url, sender)) return;
+  // Safari may give a tab's new address a moment after its page runs: asked once more.
+  if (!message.cleared && /^https?:/i.test(message.url) && !isShownPage(message.url, sender)) {
+    if (!sender || !sender.tab || sender.tab.id === undefined) return { ok: false, wrongPage: true };
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    const tab = await browser.tabs.get(sender.tab.id).catch(() => null);
+    if (!tab || !isShownPage(message.url, { url: sender.url, tab: tab })) return { ok: false, wrongPage: true };
+  }
   // A page in front after the PDF: when the PDF is back in front, it's noted again.
   if (message.type === "page") lastNoted = { url: message.url, title: null, document: false };
-  browser.runtime.sendNativeMessage("application.id", message).catch(() => {});
-});
+  try {
+    const reply = await browser.runtime.sendNativeMessage("application.id", message);
+    return { ok: Boolean(reply && reply.ok) };
+  } catch (error) {
+    return { ok: false };
+  }
+}
 
 // A page's saved highlights, to draw them on it, and whether it draws them at all (Pro);
 // and a selection marked in a colour on the page, saved as a highlight in it.

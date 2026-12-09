@@ -38,6 +38,39 @@ struct ShareItemLoaderTests {
         #expect(note.text == "Read the second chapter later")
     }
 
+    /// Safari's page script gave nothing and Safari sent only the page's title: known to be
+    /// a page without its link, so that the share sheet looks for the page Safari showed,
+    /// and never quietly saves the title as a note.
+    @Test func aSafariPageSharedWithoutItsLinkIsKnownAsOne() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let title = "Using GMI Cloud in LlamaIndex - DEV Community"
+        let item = NSExtensionItem()
+        item.attributedContentText = NSAttributedString(string: title)
+        let provider = NSItemProvider()
+        // Called off the main thread, as Safari's providers are.
+        provider.registerItem(forTypeIdentifier: "com.apple.property-list") { @Sendable completion, _, _ in
+            completion?(nil, nil)
+        }
+        item.attachments = [provider]
+        var content = await ShareItemLoader.load(inputItems: [item], payloadDirectory: directory)
+        #expect(content.url == nil)
+        #expect(content.safariGaveNoLink)
+        #expect(content.text == title)
+
+        // The page Safari showed, as its extension noted it: the page, by its link.
+        let page = URL(string: "https://dev.to/himanshu_748/using-gmi-cloud-in-llamaindex-30o9")!
+        content.usePage(RecentPage(url: page, title: title, summary: nil))
+        #expect(content.url == page)
+        #expect(content.text == nil)
+
+        // A link shared as itself is no such page.
+        let link = NSExtensionItem()
+        link.attachments = [NSItemProvider(item: page as NSURL, typeIdentifier: "public.url")]
+        #expect(await ShareItemLoader.load(inputItems: [link], payloadDirectory: directory).safariGaveNoLink == false)
+    }
+
     /// Sephora's app: its link as an attachment, and the product's name, with the shade
     /// chosen, as the item's words. The words are kept: the link is the same for every shade.
     @Test func aShoppingAppsWordsBesideItsLinkAreKept() async throws {

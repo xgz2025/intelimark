@@ -25,6 +25,9 @@ public struct SharedContent: Sendable, Equatable {
     /// The page as Safari showed it (signed in, past a consent banner), for its reading
     /// copy (Docs/release_1.1.0.md §5.13). Kept beside the envelope, not in it.
     public var pageHTML: String?
+    /// Safari shared a page (its page script's item came) but neither its script's results
+    /// nor its link: what came instead is its title or words, not the page.
+    public var safariGaveNoLink = false
 
     public init(
         url: URL? = nil,

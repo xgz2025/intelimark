@@ -41073,6 +41073,47 @@
           }
         }
       }
+    },
+    "Safari didn't pass this page's link. Saving keeps only these words; to save the page, close this and share it again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari 没有传来这个网页的链接。现在存下只会保留这些文字；要存下网页，请关闭后再分享一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari 沒有傳來這個網頁的連結。現在儲存只會保留這些文字；要儲存網頁，請關閉後再分享一次。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari hat den Link dieser Seite nicht übergeben. Beim Sichern bleiben nur diese Wörter; um die Seite zu sichern, schließe dies und teile sie erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari n’a pas transmis le lien de cette page. L’enregistrer ne garde que ces mots ; pour enregistrer la page, fermez ceci et partagez-la à nouveau."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari no ha pasado el enlace de esta página. Al guardar solo se conservan estas palabras; para guardar la página, cierra esto y vuelve a compartirla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari からこのページのリンクが届きませんでした。このまま保存すると、この文字だけが残ります。ページを保存するには、閉じてもう一度共有してください。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -33,6 +33,9 @@ public final class CaptureDraft {
     public var showsReminderLimit = false
     /// Words shared with no page, before Laterwise's Safari extension has ever run here.
     public var suggestsSafariExtension = false
+    /// Safari shared a page without its link, and no page noted by the Safari extension
+    /// names it: saved, it would be only the words that came.
+    public var pageLinkMissing = false
 
     public init() {}
 
@@ -128,6 +131,14 @@ public struct CaptureSheet<Accessory: View>: View {
                         .labelStyle(.note)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    }
+                }
+                if draft.pageLinkMissing {
+                    Section {
+                        Label("Safari didn't pass this page's link. Saving keeps only these words; to save the page, close this and share it again.", systemImage: "link")
+                        .labelStyle(.note)
+                        .font(.callout)
+                        .foregroundStyle(.orange)
                     }
                 }
                 if draft.suggestsSafariExtension {

@@ -98,6 +98,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G18 | The colour bar and highlights in Safari when the extension answers late | §5.20 | S | Built (Dec 9) |
 | G19 | Open Page from the Reader opens the page at the highlight | §5.20 | S | Built (Dec 9) |
 | G20 | A story is titled by the headline it shows (Medium's search-engine titles) | §5.20 | S | Built (Dec 9) |
+| G21 | A page shared without its link: found by the Safari extension's note, never saved as its title | §5.20 | S | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1434,6 +1435,24 @@ and the extractor reads the same from a fetched page. `PageHeadline.title` uses 
 
 An item saved before is retitled when it's saved again from Safari or the share sheet,
 unless its title was typed.
+
+**G21. A page shared without its link.** Shared from Safari, a dev.to article came to the
+share sheet as its title alone: Safari's page script returned nothing (as it does when the
+script runs past the time Safari waits), and there was no note of the page from the
+Safari extension to find it by, so the title was saved as a note. A colour highlight then
+made a separate item for the page, and seemed to miss the one just saved.
+- **Page script** (`PageCapture.js`): the page's HTML, for its reading copy, is copied only
+  for a page of ordinary size (15,000 elements, 1 MB), with half the time budget still to
+  spare, and dropped if copying it ran long; the link, title and tags always come first.
+- **Notes of the page** (`content.js`, `background.js`): a note of the page on screen, or
+  of words selected, is answered `{ok}`; one Laterwise didn't keep (the extension still
+  starting) is sent again, up to three times over about ten seconds, while the page is
+  shown. A note whose address the tab doesn't show yet is checked again a moment later
+  against the tab, instead of being dropped.
+- **Share sheet**: when Safari shared a page with neither results nor link
+  (`SharedContent.safariGaveNoLink`), it waits up to three seconds for the extension's
+  note. If none names the page, it says Safari didn't pass the link and that saving keeps
+  only the words; sharing again saves the page.
 
 ## 6. Testing
 
