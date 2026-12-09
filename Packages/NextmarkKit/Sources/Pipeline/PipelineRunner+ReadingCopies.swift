@@ -63,7 +63,7 @@ extension PipelineRunner {
                 return .kept
             }
         }
-        let hadCopy = ReadingCopy.document(inItemDirectory: directory) != nil
+        let hadCopy = ReadingCopy.isKept(inItemDirectory: directory)
         guard let copy = try await readingCopies.make(
             url: url, itemDirectory: directory, header: header, highlights: highlights, pageText: item.contentText, now: now
         ) else {

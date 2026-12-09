@@ -91,6 +91,8 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G11 | Safari: the share sheet saves the PDF in front, never one before it | §5.17 | S | Built (Dec 9) |
 | G12 | Saved PDFs open offline: a PDF's link keeps its PDF | §5.17 | S | Built (Dec 9) |
 | G13 | Settings › Offline Copies: list by site, sizes, select, delete | §5.17 | S | Built (Dec 9) |
+| G14 | Button colours: bar buttons monochrome, accent in content, red only to delete | §5.18 | XS | Built (Dec 9) |
+| G15 | Next Actions: a reminder shows as its item, its time on one line | §5.18 | S | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1302,6 +1304,39 @@ copies themselves, so it also works in the Mac's Settings window:
 A copy deleted here isn't made again by itself (a `.reader-removed` mark in its folder,
 cleared when a copy is made again), only with Make Offline Copy on its item, or a new save
 from Safari.
+
+### 5.18 Button colours and Next Actions rows
+
+**G14. One rule for button colours**, Apple's in iOS 26, rather than one colour for all:
+
+| Where | Style |
+|---|---|
+| Bar buttons (Done, Share, Open Page, Select) | the label's colour on glass (the system's) |
+| A sheet's one main action (Save, Add) | filled with the accent |
+| Buttons and links in the page (Show All, a site's Select) | the accent |
+| Deleting (Delete, Move to Trash) | red, and only these |
+
+The coral accent stays: it's the brand, and it reads well for selection, highlights and
+progress. Screenshots' search drew its bar buttons (Select, Select All, Cancel) as coral
+capsules beside a red Trash, so the whole bar read as a warning; they're now glass
+buttons in the label's colour, as Photos draws them, and its in-page Done is neutral.
+
+**G15. Next Actions rows.** A reminder that only says "Read it" (or "Come back to it")
+showed those words on every row, and its time beside the item's title, which squeezed the
+time onto two lines. Now (`ActionContext.headline`, `ActionRow`):
+- the item's title on the first line, on one line, after an icon for what it is: a book
+  (articles, pages, PDFs), a cart (products), a ticket, a plane, a pin, a fork and knife;
+  VoiceOver reads "Read it: <title>";
+- the time alone on the second line, short and never wrapped: "Today, 20:00", "Tomorrow,
+  09:30", "Fri 20:00" within the week, else "Dec 24, 20:00"; upcoming in the accent,
+  missed in red; a product's price after it;
+- an action with words of its own ("Call the dentist") keeps them, with its item or group
+  after the time, cut short before the time is;
+- the Next Actions widget shows the same first line.
+
+**Also, from the review.** A copy deleted in Settings › Offline Copies isn't brought back
+by another device's iCloud copy (`SyncStore.placeReadingCopy`); Refresh Copy on a PDF says
+it was updated, not made.
 
 ## 6. Testing
 

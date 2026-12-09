@@ -380,6 +380,9 @@ public struct SyncStore: Sendable {
     static func placeReadingCopy(_ url: URL, at destination: URL) {
         let fileManager = FileManager.default
         let itemDirectory = destination.deletingLastPathComponent()
+        // Deleted on this device in Settings › Offline Copies: another device's copy
+        // doesn't bring it back (Make Offline Copy does).
+        if ReadingCopy.wasRemoved(inItemDirectory: itemDirectory) { return }
         try? fileManager.createDirectory(at: itemDirectory, withIntermediateDirectories: true)
         try? fileManager.removeItem(at: destination)
         guard (try? fileManager.copyItem(at: url, to: destination)) != nil else { return }
