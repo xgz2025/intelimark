@@ -160,6 +160,29 @@ public enum HighlightIndex {
         }
     }
 
+    /// A highlight just made on a page in Safari, kept for drawing it again before
+    /// Laterwise next opens (the app then writes every page's from its library, this one's
+    /// with its own ID). The same words already there take its colour instead.
+    public static func add(_ highlight: PageHighlight, for page: URL, in directory: URL = defaultDirectory) throws {
+        guard let key = SavedLinks.key(page), let host = host(ofKey: key),
+              host.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == ":" })
+        else { return }
+        let file = file(forHost: host, in: directory)
+        var pages = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: [PageHighlight]].self, from: $0) } ?? [:]
+        func letters(_ text: String) -> String { text.filter { !$0.isWhitespace }.lowercased() }
+        var highlights = pages[key] ?? []
+        if let same = highlights.firstIndex(where: { letters($0.exact) == letters(highlight.exact) }) {
+            highlights[same].color = highlight.color
+        } else {
+            highlights.append(highlight)
+        }
+        pages[key] = highlights
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        try encoder.encode(pages).write(to: file, options: .atomic)
+    }
+
     /// No highlights drawn (Pro has ended): the files go.
     public static func clear(_ directory: URL = defaultDirectory) {
         try? FileManager.default.removeItem(at: directory)

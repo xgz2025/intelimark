@@ -1466,6 +1466,9 @@ seconds the page asked for.
 - Development builds note each request the Safari extension answers (the site, whether
   Pro, how many highlights) and each save, in the log printed when Laterwise comes to the
   front.
+- **A highlight made in Safari** is added to its site's highlight file by the extension
+  itself (`HighlightIndex.add`, Pro), so a reload draws it even before Laterwise has opened
+  and saved it; the app's next write of the files, from its library, replaces the entry.
 - **Share sheet**: when Safari shared a page with neither results nor link
   (`SharedContent.safariGaveNoLink`), it waits up to three seconds for the extension's
   note. If none names the page, it says Safari didn't pass the link and that saving keeps

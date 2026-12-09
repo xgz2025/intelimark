@@ -322,6 +322,22 @@ struct HighlightTests {
     }
 
     /// What the Safari extension draws: each page's highlights, in a file for its site.
+    /// Made in Safari before Laterwise opens: drawn again on a reload, its colour changed by
+    /// the same words marked again; the app's index, written from its library, replaces it.
+    @Test func aHighlightJustMadeInSafariIsDrawnBeforeTheAppOpens() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "HighlightIndex-\(UUID().uuidString)")
+        defer { HighlightIndex.clear(directory) }
+        let essay = try #require(URL(string: "https://example.com/essay"))
+        try HighlightIndex.write(["example.com/essay": [PageHighlight(id: "saved", exact: "The first passage.")]], to: directory)
+        try HighlightIndex.add(PageHighlight(id: "pending-1", exact: "A second passage.", color: "blue"), for: essay, in: directory)
+        try HighlightIndex.add(PageHighlight(id: "pending-2", exact: "A second\npassage.", color: "green"), for: essay, in: directory)
+        let drawn = HighlightIndex.highlights(for: essay, in: directory)
+        #expect(drawn.map(\.id) == ["saved", "pending-1"])
+        #expect(drawn.last?.color == "green")
+        try HighlightIndex.write(["example.com/essay": [PageHighlight(id: "saved", exact: "The first passage.")]], to: directory)
+        #expect(HighlightIndex.highlights(for: essay, in: directory).map(\.id) == ["saved"])
+    }
+
     @Test func eachSitesHighlightsAreKeptForTheExtension() async throws {
         let first = highlight("The first passage.")
         try await save(first)

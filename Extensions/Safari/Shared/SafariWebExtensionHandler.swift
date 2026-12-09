@@ -138,6 +138,13 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let store = EnvelopeStore()
         do {
             try CaptureWriter.commit(content, id: id, surface: .safariExtension, store: store)
+            // Drawn again if the page is opened before Laterwise is (Pro).
+            if let quote = content.selection, let url = content.url, SavedHighlights.keepsAll() {
+                try? HighlightIndex.add(
+                    PageHighlight(id: "pending-" + id.rawValue, exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: content.highlightColor),
+                    for: url
+                )
+            }
             #if DEBUG
             ShareDiagnostics.note("safari saved: \(content.url?.host() ?? "-"), highlight \(content.selection != nil), page \(content.pageHTML != nil)")
             #endif
