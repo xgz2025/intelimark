@@ -151,7 +151,7 @@ public struct Ingestor: Sendable {
     /// The item the capture became, joined or refreshed, and whether it was already saved.
     @discardableResult
     func ingest(_ capture: CommittedCapture, keepsAllHighlights: Bool = false, now: Date) async throws -> Ingested {
-        let envelope = Self.droppingCompanionData(of: capture.envelope)
+        let envelope = await trustingCanonical(Self.droppingCompanionData(of: capture.envelope))
         if let refreshed = try await refreshProduct(with: envelope, now: now) {
             try store.discard(envelope.id)
             let item = try await database.writer.read { db in try ItemRecord.fetchOne(db, key: refreshed) }
@@ -295,11 +295,85 @@ public struct Ingestor: Sendable {
         let sites = hosts.map { Column("canonicalURL").like("%\($0)%") }
         request = request.filter(sites.joined(operator: .or))
         return try request.fetchAll(db)
-            .filter { item in
-                let links = [item.canonicalURL.flatMap { URL(string: $0) }, pageURL(of: item.anchor)]
-                return links.contains { linkKey($0).map(keys.contains) == true }
-            }
+            .filter { item in links(of: item).contains { linkKey($0).map(keys.contains) == true } }
             .min { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
+    }
+
+    /// The links an item is saved for: its own, and the page of its first highlight.
+    static func links(of item: ItemRecord) -> [URL?] {
+        [item.canonicalURL.flatMap { URL(string: $0) }, pageURL(of: item.anchor)]
+    }
+
+    /// The capture, without its canonical link where that names another page saved, one
+    /// the capture isn't. A site that changes pages without loading them (dev.to's) may
+    /// leave the first article's canonical link in place on the next: the words selected
+    /// there would join the first article's item, and a save of it bring that one back.
+    /// The canonical link stands where the item it leads to holds the words selected, or
+    /// the page's own text; where nothing tells, as before.
+    func trustingCanonical(_ envelope: CaptureEnvelope) async -> CaptureEnvelope {
+        guard let url = envelope.url, let named = envelope.pageContext?.canonicalURL,
+              let canonicalKey = Self.linkKey(ItemRecord.canonicalLink(named, of: url)), let urlKey = Self.linkKey(url),
+              canonicalKey != urlKey,
+              let item = try? await database.writer.read({ db in try Self.pageItem(keys: [canonicalKey], db: db) }),
+              !Self.links(of: item).contains(where: { Self.linkKey($0) == urlKey }),
+              !isSamePage(item, as: envelope)
+        else { return envelope }
+        var trusted = envelope
+        trusted.pageContext?.canonicalURL = nil
+        return trusted
+    }
+
+    /// Whether a capture is of this item's page, by its words: the words selected, else
+    /// most of the page's text, found in what the item holds of its page (the text read
+    /// when it was saved, its reading copy). True where neither side has words to tell by.
+    func isSamePage(_ item: ItemRecord, as envelope: CaptureEnvelope) -> Bool {
+        let directory = itemsDirectory.appending(path: item.id, directoryHint: .isDirectory)
+        let texts = [item.contentText, Self.copyText(inItemDirectory: directory)].compactMap { $0 }.filter { !$0.isEmpty }
+        guard !texts.isEmpty else { return true }
+        if let quote = envelope.selection {
+            return texts.contains { HighlightRefinder.place(quote, in: $0) != .missing }
+        }
+        if let excerpt = envelope.pageContext?.excerpt {
+            return texts.contains { Self.holdsMuchOf(excerpt, in: $0) }
+        }
+        return true
+    }
+
+    /// The words of an item's reading copy, its tags taken out.
+    static func copyText(inItemDirectory directory: URL) -> String? {
+        guard let document = ReadingCopy.document(inItemDirectory: directory),
+              let html = (try? Data(contentsOf: document)).flatMap({ String(data: $0, encoding: .utf8) })
+        else { return nil }
+        let text = html
+            .replacing(/(?is)<(script|style)\b.*?<\/\1>/, with: " ")
+            .replacing(/<[^>]*>/, with: " ")
+        return decodingEntities(text)
+    }
+
+    /// `&amp;`, `&#39;`, `&#x2019;` and the like as the characters they stand for.
+    static func decodingEntities(_ text: String) -> String {
+        guard text.contains("&") else { return text }
+        let named = ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": " "]
+        return text.replacing(/&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/) { match -> String in
+            let name = String(match.output.1)
+            if name.hasPrefix("#") {
+                let digits = name.dropFirst()
+                let value = digits.first == "x" || digits.first == "X" ? UInt32(digits.dropFirst(), radix: 16) : UInt32(digits)
+                return value.flatMap { Unicode.Scalar($0) }.map { String(Character($0)) } ?? String(match.output.0)
+            }
+            return named[name] ?? String(match.output.0)
+        }
+    }
+
+    /// Whether `text` holds much of `excerpt`: stretches of its letters, whatever the
+    /// spaces. A page's excerpt starts with its menus, which an article's text doesn't hold.
+    static func holdsMuchOf(_ excerpt: String, in text: String) -> Bool {
+        let letters = Array(excerpt.lowercased().filter { !$0.isWhitespace })
+        guard letters.count >= 48 else { return true }
+        let held = text.lowercased().filter { !$0.isWhitespace }
+        let step = max(12, letters.count / 60)
+        let pieces = stride(from: 0, to: letters.count - 11, by: step).prefix(60).map { String(letters[$0..<($0 + 12)]) }
+        return pieces.filter { held.contains($0) }.count * 10 >= pieces.count * 3
     }
 
     /// The page a web highlight is on, without its text fragment.

@@ -94,6 +94,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G14 | Button colours: bar buttons monochrome, accent in content, red only to delete | §5.18 | XS | Built (Dec 9) |
 | G15 | Next Actions: a reminder shows as its item, its time on one line | §5.18 | S | Built (Dec 9) |
 | G16 | Words and pages from Safari never go to the page before | §5.19 | S | Built (Dec 9) |
+| G17 | Same site: a canonical link left from the article before is never trusted | §5.19 | S | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1375,6 +1376,24 @@ words on the wrong page. The fix checks the address at every step instead of tru
    the copy still kept the copy, to guard against a paywall's teaser. Now it keeps the copy
    only when the copy holds the article's words, as a teaser's are. An article the copy
    doesn't hold at all replaces it, so a copy taken from another page can be repaired.
+
+**G17. The same site (second report, Dec 9).** Two dev.to articles opened one after the
+other in a tab: the second article's highlight joined the first's item. G16's site check
+can't tell two pages of one site apart. The cause: dev.to changes articles without loading
+the page, and gives the new one its title and description but keeps the first article's
+canonical link. The app matches a highlight to an item by its address *or* its canonical
+link, so the second article's words went to the first. The Safari extension's page script
+only distrusted the head when none of its tags had changed.
+1. **Page script** (`content.js`): each head tag is told on its own. Once the address has
+   changed, a tag still as it was when the page loaded is the first page's and isn't sent:
+   its canonical link (unless it names this page's own path), title, description, authors
+   and structured data. The share sheet's script (`PageCapture.js`) already drops the
+   head when its canonical link or "og:url" still names the page that loaded.
+2. **App** (`Ingestor.trustingCanonical`): a canonical link that leads to a saved item
+   other than the capture's own address is used only when that item holds the words
+   selected (or most of the page's text) in its saved text or reading copy. Otherwise it's
+   dropped, so the capture is saved as its own page under its own address. The same
+   article at another address (an AMP page) still joins.
 
 **Items already affected.** Delete the stray highlight from the item, then choose Refresh
 Copy: the copy is read from the item's own page again, and its highlights are found.

@@ -577,30 +577,75 @@ function revealHighlight(id) {
     "citation_publisher", "dc.title", "dc.creator", "dc.date", "prism.publicationname", "article:published_time", "og:article:author", "author"
   ];
 
-  // A site that changes pages without loading them (dev.to's articles) may leave the
-  // head as the first page had it: its link, title tags and description are that
-  // page's. Known by the address having changed while the head hasn't.
-  function headSignature() {
-    return Array.from(document.querySelectorAll(
-      'link[rel="canonical"], meta[property="og:url"], meta[property="og:title"], meta[name="description"], meta[property="og:description"]'
-    )).map((tag) => tag.getAttribute("href") || tag.getAttribute("content") || "").join("\n");
+  // A site that changes pages without loading them (dev.to's articles) may leave its
+  // head as the first page had it, in whole or in part: it may give the new page its
+  // title and description but keep the first article's canonical link, which would put
+  // this page's words on that one. So each tag is told on its own: once the address has
+  // changed, a tag still as it was when the page loaded is the first page's, and tells
+  // nothing of this one.
+  function metaValue(key) {
+    const tag = document.querySelector(`meta[property="${key}"], meta[name="${key}"]`);
+    return ((tag && tag.getAttribute("content")) || "").trim();
   }
-  const firstPage = { url: document.URL.split("#")[0], head: headSignature() };
-  function headIsStale() {
-    return firstPage.head !== "" && document.URL.split("#")[0] !== firstPage.url && headSignature() === firstPage.head;
+  function canonicalHref() {
+    const link = document.querySelector('link[rel="canonical"]');
+    return (link && link.href) || "";
   }
-
-  function pageMeta(stale) {
-    const meta = {};
-    // A head left from another page tells nothing of this one.
-    for (const key of stale ? [] : metaKeys) {
-      const tag = document.querySelector(`meta[property="${key}"], meta[name="${key}"]`);
-      const value = tag && tag.getAttribute("content");
-      if (value) meta[key] = value.trim().slice(0, key === "citation_abstract" ? 4000 : 1000);
-    }
-    const authors = stale ? [] : Array.from(document.querySelectorAll('meta[name="citation_author"]'))
+  function authorNames() {
+    return Array.from(document.querySelectorAll('meta[name="citation_author"]'))
       .map((tag) => (tag.getAttribute("content") || "").trim())
       .filter((name) => name);
+  }
+  function structuredData() {
+    return Array.from(document.querySelectorAll('script[type="application/ld+json"]'), (script) => script.textContent || "");
+  }
+  const firstPage = (() => {
+    const meta = {};
+    for (const key of metaKeys) meta[key] = metaValue(key);
+    return {
+      url: document.URL.split("#")[0],
+      title: document.title,
+      canonical: canonicalHref(),
+      meta: meta,
+      authors: authorNames().join("; "),
+      jsonLD: structuredData()
+    };
+  })();
+  function hasMoved() {
+    return document.URL.split("#")[0] !== firstPage.url;
+  }
+  // Tags every page of a site shares (its name, its kind) aren't left from another page.
+  const siteWide = new Set(["og:site_name", "og:type"]);
+  function isLeftOver(key, value) {
+    return value !== "" && !siteWide.has(key) && hasMoved() && firstPage.meta[key] === value;
+  }
+  // The page's address without its query or fragment.
+  function pathOf(address) {
+    try {
+      const url = new URL(address, document.URL);
+      return url.host.toLowerCase().replace(/^www\./, "") + url.pathname.replace(/\/+$/, "");
+    } catch (error) {
+      return "";
+    }
+  }
+  // Its canonical link, unless it's the first page's still naming another page: the same
+  // article at another address (its comments' page, a "?page=2") keeps its own.
+  function ownCanonical() {
+    const href = canonicalHref();
+    if (!href) return null;
+    if (hasMoved() && href === firstPage.canonical && pathOf(href) !== pathOf(document.URL)) return null;
+    return href;
+  }
+
+  function pageMeta() {
+    const meta = {};
+    // A tag left from another page tells nothing of this one.
+    for (const key of metaKeys) {
+      const value = metaValue(key);
+      if (value && !isLeftOver(key, value)) meta[key] = value.slice(0, key === "citation_abstract" ? 4000 : 1000);
+    }
+    let authors = authorNames();
+    if (hasMoved() && authors.length && authors.join("; ") === firstPage.authors) authors = [];
     if (authors.length) meta["citation_authors"] = authors.slice(0, 60).join("; ").slice(0, 3000);
     const price = document.querySelector('[itemprop="price"]');
     const amount = price && (price.getAttribute("content") || price.textContent);
@@ -657,21 +702,18 @@ function revealHighlight(id) {
     // A long selection is cut at a word; the text after the cut isn't its suffix.
     const truncated = exact.length > maxExact;
     if (truncated) exact = exact.slice(0, maxExact).replace(/\s+\S*$/, "");
-    const stale = headIsStale();
-    const canonical = stale ? null : document.querySelector('link[rel="canonical"]');
-    // The page's own structured data: in its body, where the head is another page's.
-    const scripts = (stale ? document.body || document.createElement("div") : document)
-      .querySelectorAll('script[type="application/ld+json"]');
+    const moved = hasMoved();
+    // The page's own structured data: not what the first page left behind.
+    const scripts = structuredData().filter((text) => !(moved && firstPage.jsonLD.includes(text)));
     const result = {
       url: document.URL,
-      title: document.title,
+      // A title still the first page's isn't this one's: Laterwise reads the page instead.
+      title: moved && document.title === firstPage.title ? null : document.title,
       lang: document.documentElement.lang || null,
-      canonical: canonical ? canonical.href : null,
+      canonical: ownCanonical(),
       excerpt: document.body ? document.body.innerText.slice(0, 4000) : null,
-      jsonLD: Array.from(scripts)
-        .slice(0, 5)
-        .map((script) => script.textContent.slice(0, 20000)),
-      meta: pageMeta(stale)
+      jsonLD: scripts.slice(0, 5).map((text) => text.slice(0, 20000)),
+      meta: pageMeta()
     };
     if (exact) {
       result.selection = {
@@ -783,7 +825,8 @@ function revealHighlight(id) {
       if (loaded) browser.runtime.sendMessage({ type: "selection", url: document.URL, cleared: true }).catch(() => {});
       return true;
     }
-    const tag = document.querySelector('meta[property="og:description"], meta[name="description"]');
+    const description = ["og:description", "description"].map((key) => [key, metaValue(key)])
+      .filter(([key, value]) => value && !isLeftOver(key, value)).map(([, value]) => value)[0] || "";
     let name = null;
     try {
       name = laterwiseShownName();
@@ -793,7 +836,7 @@ function revealHighlight(id) {
       type: "page",
       url: document.URL,
       title: document.title,
-      description: tag ? (tag.getAttribute("content") || "").trim().slice(0, 500) : "",
+      description: description.slice(0, 500),
       name: name || "",
       loaded: Boolean(loaded)
     }).catch(() => {});

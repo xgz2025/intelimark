@@ -383,4 +383,52 @@ struct HighlightTests {
         #expect(try await repository.mergeItemsOfSamePage(now: start.addingTimeInterval(4000)) == 0)
         #expect(try await repository.item(id: noted) != nil)
     }
+
+    /// dev.to changes articles without loading the page, and may leave the first one's
+    /// canonical link in place: words selected on the next article never join the first,
+    /// and the next is saved as its own page. Where the words are the first article's (its
+    /// other address), they still join it.
+    @Test func aCanonicalLinkLeftFromAnotherPageIsNotTrusted() async throws {
+        let first = URL(string: "https://dev.to/someone/software-development-life-cycle-2cp2")!
+        let next = URL(string: "https://dev.to/another/what-determines-agent-runtime-2nl8")!
+        let saved = CaptureEnvelope(
+            id: ULID(), capturedAt: start, device: "d", surface: .safariExtension, url: first, title: "SDLC Explained",
+            selection: TextQuote(exact: "This is where the Software Development Life Cycle becomes important."),
+            pageContext: PageContext(canonicalURL: first)
+        )
+        try await save(saved)
+        let firstID = saved.id.rawValue
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: firstID) else { return }
+            item.contentText = "Building software is not just about writing code. This is where the Software Development "
+                + "Life Cycle becomes important. It gives teams phases, models and practices to follow."
+            try item.update(db)
+        }
+
+        let words = "Because LLMs don't have a notion of time: they know how to read words like hour and minute."
+        let onNext = CaptureEnvelope(
+            id: ULID(), capturedAt: start.addingTimeInterval(60), device: "d", surface: .safariExtension, url: next,
+            title: nil, selection: TextQuote(exact: words), pageContext: PageContext(canonicalURL: first)
+        )
+        let report = try await save(onNext, at: 60)
+        #expect(report.addedHighlights.isEmpty)
+        #expect(try await repository.highlights(forItem: firstID).count == 1)
+        let item = try #require(try await repository.item(id: onNext.id.rawValue))
+        #expect(item.canonicalURL == next.absoluteString)
+        #expect(try await repository.highlights(forItem: onNext.id.rawValue).map(\.quote) == [words])
+
+        // The first article at another address, naming its own canonical link: joins it.
+        let elsewhere = CaptureEnvelope(
+            id: ULID(), capturedAt: start.addingTimeInterval(120), device: "d", surface: .safariExtension,
+            url: URL(string: "https://dev.to/someone/software-development-life-cycle-2cp2/amp")!, title: "SDLC Explained",
+            selection: TextQuote(exact: "It gives teams phases, models and practices to follow."), pageContext: PageContext(canonicalURL: first)
+        )
+        let joined = try await save(elsewhere, at: 120)
+        #expect(joined.addedHighlights.map(\.itemID) == [firstID])
+    }
+
+    @Test func entitiesAreReadAsTheirCharacters() {
+        #expect(Ingestor.decodingEntities("don&#39;t &amp; won&#x2019;t &quot;x&quot;&nbsp;") == "don't & won\u{2019}t \"x\" ")
+        #expect(Ingestor.decodingEntities("&bogus; &#xZZ;") == "&bogus; &#xZZ;")
+    }
 }
