@@ -29,8 +29,8 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
     public static let attachmentFileName = "\(directoryName)/\(documentName)"
 
     /// How copies are made: a copy made by an earlier way is made again (2: a paper whole,
-    /// with its formulas).
-    public static let currentVersion = 2
+    /// with its formulas; 3: a story in parts whole, Medium's).
+    public static let currentVersion = 3
 
     public var version: Int
     /// The page it was made from.

@@ -164,6 +164,49 @@ struct ReaderHTMLTests {
         #expect(article.images == [URL(string: "https://arxiv.org/html/2612.07237v1/x1.png")!])
     }
 
+    /// A story as Medium shows it: its parts, split at each section break, in wrappers of
+    /// their own, the first part short; more stories after the article.
+    static func story(parts: [[String]]) -> String {
+        let blocks = parts.enumerated().map { index, paragraphs in
+            """
+            <div class="gn go gp"><div class="ab ca"><div class="ch bg ew">
+            \(index == 0 ? "<h1 data-testid=\"storyTitle\">The Private Cloud</h1>" : "")
+            \(paragraphs.map { "<p class=\"pw-post-body-paragraph\">\($0)</p>" }.joined(separator: "\n"))
+            </div></div></div>
+            """
+        }
+        return """
+            <html><body><div id="root"><article><div class="l"><section><div>
+            \(blocks.joined(separator: "<div class=\"ab ca\" role=\"separator\"><span></span><span></span></div>"))
+            </div></section></div></article>
+            <div class="pw-more-stories"><h2>More from the author</h2>
+            <p>Another story with a summary long enough to look like a paragraph of text, but not this one.</p></div>
+            </div></body></html>
+            """
+    }
+
+    @Test func aStoryInPartsIsCopiedWhole() throws {
+        let chapter = { (number: Int) in
+            (0..<4).map { "Chapter \(number), paragraph \($0): the old machine still runs, quietly, in a cupboard, and answers every question." }
+        }
+        let page = Self.story(parts: [chapter(1) + chapter(2) + chapter(3).prefix(1), Array(chapter(3).dropFirst()) + chapter(4) + chapter(5) + chapter(6) + chapter(7)])
+        let article = try #require(ReaderHTML.article(fromHTML: page, baseURL: URL(string: "https://medium.com/@someone/the-private-cloud-93bb")!))
+        #expect(article.text.contains("Chapter 1, paragraph 0"))
+        #expect(article.text.contains("Chapter 7, paragraph 3"))
+        #expect(!article.text.contains("Another story"))
+    }
+
+    @Test func aPageWithoutADescriptionIsDescribedByItsFirstSentences() {
+        // Its first paragraph that says something, three sentences of it.
+        let lead = ReaderHTML.lead(fromHTML: Self.page)
+        #expect(lead == Self.paragraphs[0] + " Its history.")
+        let long = Array(repeating: "This sentence goes on about the river and the library for a good while", count: 3).joined(separator: ", ")
+        let cut = ReaderHTML.sentences(of: long + ".", count: 3, maxCharacters: 100)
+        #expect(cut.hasSuffix("…") && cut.count <= 101)
+        #expect(ReaderHTML.sentences(of: "One. Two! Three? Four.", count: 3, maxCharacters: 450) == "One. Two! Three?")
+        #expect(ReaderHTML.lead(fromHTML: "<html><body><p>Back soon.</p></body></html>") == nil)
+    }
+
     @Test func aListOfLinksOrAShortNoteIsNotAnArticle() {
         let links = "<html><body><ul>" + (0..<40).map { "<li><a href=\"/s/\($0)\">Story number \($0)</a></li>" }.joined() + "</ul></body></html>"
         #expect(ReaderHTML.article(fromHTML: links, baseURL: Self.base)?.isReadable != true)

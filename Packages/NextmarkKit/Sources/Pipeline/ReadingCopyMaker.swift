@@ -85,9 +85,11 @@ public struct ReadingCopyMaker: Sendable {
         var settled = false
         defer { if settled, safariPage != nil { try? fileManager.removeItem(at: sourcePage) } }
         var article = safariPage.flatMap { ReaderHTML.article(fromHTML: $0, baseURL: url) }
+        // What the copy is measured against: the article's text as the page holds it.
+        var reference = safariPage.flatMap(Self.pageText(of:)) ?? pageText
         if let found = article, found.isReadable {
             // Safari's page made a short copy: the page fetched may hold the whole article.
-            if Self.looksIncomplete(found, comparedWith: pageText),
+            if Self.looksIncomplete(found, comparedWith: reference),
                let page = try? await fetcher.fetchArticle(url, changedSince: PageValidators()), Self.isPage(page),
                let fetched = page.text.flatMap({ ReaderHTML.article(fromHTML: $0, baseURL: page.finalURL) }),
                Self.isArticle(fetched), ReaderHTML.weightedLength(of: fetched.text) > ReaderHTML.weightedLength(of: found.text) {
@@ -95,6 +97,7 @@ public struct ReadingCopyMaker: Sendable {
                 validators = PageValidators(etag: page.etag, lastModified: page.lastModified)
                 fromSafari = false
                 article = fetched
+                reference = page.text.flatMap(Self.pageText(of:)) ?? reference
             }
         } else {
             let page = try await fetcher.fetchArticle(url, changedSince: PageValidators())
@@ -107,6 +110,7 @@ public struct ReadingCopyMaker: Sendable {
             validators = PageValidators(etag: page.etag, lastModified: page.lastModified)
             fromSafari = false
             article = page.text.flatMap { ReaderHTML.article(fromHTML: $0, baseURL: page.finalURL) }
+            reference = page.text.flatMap(Self.pageText(of:)) ?? pageText
         }
         guard let article, Self.isArticle(article) else {
             settled = true
@@ -115,7 +119,7 @@ public struct ReadingCopyMaker: Sendable {
         let copy = try await write(
             article, url: url, pageURL: pageURL, validators: validators, fromSafari: fromSafari, header: header,
             previous: ReadingCopy.load(fromItemDirectory: itemDirectory), highlights: highlights,
-            incomplete: Self.looksIncomplete(article, comparedWith: pageText), itemDirectory: itemDirectory, now: now
+            incomplete: Self.looksIncomplete(article, comparedWith: reference), itemDirectory: itemDirectory, now: now
         )
         settled = true
         return copy
@@ -155,7 +159,8 @@ public struct ReadingCopyMaker: Sendable {
         let copy = try await write(
             article, url: url, pageURL: page.finalURL, validators: PageValidators(etag: page.etag, lastModified: page.lastModified),
             fromSafari: false, header: header, previous: previous, highlights: highlights,
-            incomplete: Self.looksIncomplete(article, comparedWith: pageText), itemDirectory: itemDirectory, now: now
+            incomplete: Self.looksIncomplete(article, comparedWith: page.text.flatMap(Self.pageText(of:)) ?? pageText),
+            itemDirectory: itemDirectory, now: now
         )
         return .made(copy)
     }
@@ -178,8 +183,14 @@ public struct ReadingCopyMaker: Sendable {
     /// Page text shorter than this says too little to judge a copy by.
     static let shortestReference = 1_500
 
-    /// Whether `article` is much shorter than `pageText`, the page's text found when the
-    /// article was saved.
+    /// A page's readable text (its largest `<article>`, else its `<main>` or body, less
+    /// menus, headers, footers and asides), to measure its copy against.
+    static func pageText(of html: String) -> String? {
+        ReadableText.extract(fromHTML: html)
+    }
+
+    /// Whether `article` is much shorter than `pageText`, the page's readable text (as
+    /// found when the article was saved, where the page isn't at hand).
     static func looksIncomplete(_ article: ReaderArticle, comparedWith pageText: String?) -> Bool {
         guard let pageText else { return false }
         let reference = ReaderHTML.weightedLength(of: pageText)

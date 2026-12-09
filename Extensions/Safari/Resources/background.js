@@ -65,28 +65,37 @@ if (browser.contextMenus) {
   });
 }
 
+// At most `ms` for `promise`, else `fallback`: Safari may leave a message to a tab that
+// can't answer (a PDF, a page still loading) unanswered for minutes, and the save with it.
+function within(ms, promise, fallback) {
+  return Promise.race([
+    promise.catch(() => fallback),
+    new Promise((resolve) => setTimeout(() => resolve(fallback), ms))
+  ]);
+}
+
 // The page as content.js reads it, with its selection; null where none can run (the
 // start page, a PDF). A page open before the extension was updated, or allowed on its
 // site, has no content.js running, or one Safari no longer answers: it's run there now,
-// as this click allows, so the words selected are still saved with it.
-async function capture(tabID) {
-  try {
-    const page = await browser.tabs.sendMessage(tabID, { type: "capture" });
-    if (page) return page;
-  } catch (error) {}
+// as this click allows, so the words selected are still saved with it. Never waits long:
+// without the page's details the link is saved, and Laterwise reads the page itself.
+async function capture(tab) {
+  // Safari shows a PDF itself: no script runs in it, and asking only waits.
+  if (isDocument(tab.url)) return null;
+  const page = await within(1500, browser.tabs.sendMessage(tab.id, { type: "capture" }), null);
+  if (page) return page;
   if (!browser.scripting) return null;
-  try {
-    await browser.scripting.executeScript({ target: { tabId: tabID }, files: ["content.js"] });
-    return (await browser.tabs.sendMessage(tabID, { type: "capture" })) || null;
-  } catch (error) {
-    return null;
-  }
+  const ran = await within(2000, browser.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] }).then(() => true), false);
+  if (!ran) return null;
+  return within(1500, browser.tabs.sendMessage(tab.id, { type: "capture" }), null);
 }
 
 // The page, with its selection as a highlight.
 async function savePage(tab, selectionText) {
+  // A PDF in front: noted at once, so that sharing it finds this one, not the one before.
+  if (isDocument(tab.url)) noteDocument(tab);
   // Pages where content scripts can't run (a PDF): the tab's link and title.
-  const page = (await capture(tab.id)) || {};
+  const page = (await capture(tab)) || {};
   const payload = Object.assign({ url: tab.url, title: tab.title }, page, { type: "save" });
   // Text selected inside a frame the content script doesn't run in.
   if (!payload.selection && selectionText) {
@@ -154,7 +163,7 @@ async function noteDocument(tab) {
 
 if (browser.tabs && browser.tabs.onUpdated) {
   browser.tabs.onUpdated.addListener((tabID, change, tab) => {
-    if (tab && tab.active && (change.url || change.status === "complete")) noteDocument(tab);
+    if (tab && tab.active && (change.url || change.title || change.status === "complete")) noteDocument(tab);
   });
 }
 if (browser.tabs && browser.tabs.onActivated) {

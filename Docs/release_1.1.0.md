@@ -84,6 +84,9 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G4 | Copies: a paper (arXiv) whole, with its formulas; a highlight on a saved article brings its page | §5.14 | S | Built (Dec 8) |
 | G5 | Quiet hours and the Weekly Review at any minute | §5.14 | XS | Built (Dec 8) |
 | G6 | Reader by default again; a short copy gives way to the page and is made again; Open Page and "Something missing?" in the Reader; a highlight opens the Reader at it; Open says Read | §5.15 | S | Built (Dec 9) |
+| G7 | Safari: a PDF saved from the toolbar at once; the share sheet no longer reuses a saved PDF, and says when it fills one in | §5.16 | S | Built (Dec 9) |
+| G8 | Copies: a story in parts (Medium) whole | §5.16 | XS | Built (Dec 9) |
+| G9 | A page's description where it gives none; a paper's web page (arXiv HTML) with its authors and abstract | §5.16 | S | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1172,6 +1175,60 @@ not to stop using copies.
   **Read** in words (**View** for a photo), not an icon like Share's and Pin's: it's the
   button nearly every visit is for. VoiceOver names what it does (Open in Reader, Open
   Page, View PDF); held, it still lists the other ways.
+
+### 5.16 Dec 9 device test: PDFs from Safari, Medium, arXiv's HTML
+
+From the iPhone log of Dec 9: Safari on iPhone shares a PDF as nothing at all (a property
+list with no page script results), so the share sheet relies on the PDF the Safari
+extension noted (`RecentDocument`).
+
+**G7. PDFs from Safari.**
+- *Saved late.* The toolbar's save asked the PDF's tab for its page (`tabs.sendMessage`,
+  then `scripting.executeScript`), which Safari left unanswered for minutes, holding the
+  save (it reached Later 2–3 minutes on). `background.js` no longer asks a PDF's tab
+  anything, and asks any other tab for at most 1.5 s, 2 s to run `content.js`, 1.5 s again
+  (`within`): past that the link is saved alone and Laterwise reads the page itself. The
+  PDF is noted at the click as well.
+- *The wrong PDF.* A PDF noted, then saved from the toolbar, stayed noted for 20 minutes;
+  a second PDF, which the extension couldn't see (no access to its site) or hadn't noted
+  yet, was then shared as nothing, and the sheet filled in the first ("Already in
+  Laterwise"). Saving a PDF from the toolbar now spends its note. Where the sheet fills one
+  in, it says so ("this is the PDF last open in Safari. If it isn't the one on screen, save
+  it with Laterwise in Safari's Extensions menu"); where nothing came, it says how to save
+  a PDF from Safari.
+
+**G8. A story in parts.** Medium splits a story at each section break into blocks of
+their own, and the copy kept the largest (from its fourth chapter on). Inside the page's
+article (`<article>`, `role="article"`, or a schema.org article's `itemtype`), the Reader
+now climbs through any wrapper to the element holding all of the article's paragraphs
+(each step adopted where it adds at least 100 weighted characters, or 5%, with link
+density under a third). `ReadingCopy.currentVersion` is 3, so copies made before are
+made again.
+
+**G9. Descriptions.**
+- *A page that doesn't describe itself* (no `description`, `og:description` or
+  `twitter:description`; a paper's HTML, many blogs) is described by what it says first
+  (`ReaderHTML.lead`): its abstract where it has one (`ltx_abstract`, `abstract` in a
+  class or id, `role="doc-abstract"`, or a section headed Abstract, Summary, 摘要, 概要,
+  要旨, Zusammenfassung, Résumé, Resumen), four sentences of it; else its first paragraph
+  that says something (80 weighted characters or more, few links), three sentences; at
+  most 600 or 450 characters. Saved from Safari, it's read from the page as shown. Not for
+  shops. It's the page's description, never a paper's abstract: an abstract is only what a
+  page states.
+- *A paper's web page.* arXiv's HTML (`/html/<id>`) names no authors, date or abstract in
+  its tags: like its PDF, it now gets them from its abstract page (`PaperLink`), keeping
+  its own words and link, so it shows its authors, arXiv and its Abstract.
+- *The item's screen* showed nothing under such a page's title: without Apple
+  Intelligence the summary is the page's first 240 characters, which the screen hides as
+  a repeat, and the page's description was never tried. It now takes the first candidate
+  that isn't a repeat.
+- `PipelineRunner.extractVersion` is 2: links saved in the last two weeks are read again.
+
+**Also, from the review.** A copy is measured against the page's readable text, from the
+page it was made from (`ReadableText`: its largest `<article>`, else `<main>` or body,
+less menus, headers, footers and asides), not the text found at saving: for a page saved
+from Safari that was its first 4,000 characters as shown, menus included, which would
+have marked short articles incomplete and opened them in Safari.
 
 ## 6. Testing
 

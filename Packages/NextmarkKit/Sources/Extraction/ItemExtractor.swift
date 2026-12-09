@@ -34,11 +34,15 @@ public struct ExtractionInput: Sendable, Equatable {
     public var text: String?
     /// When it was saved: a boarding pass barcode's day is placed in the year around it.
     public var capturedAt: Date?
+    /// The page as Safari showed it, kept for its reading copy: what it says first, where
+    /// its tags don't describe it.
+    public var sourcePage: URL?
 
     public init(
         kind: ItemKind, url: URL? = nil, pageContext: PageContext? = nil, files: [LocalFile] = [],
-        text: String? = nil, capturedAt: Date? = nil, transcript: URL? = nil
+        text: String? = nil, capturedAt: Date? = nil, transcript: URL? = nil, sourcePage: URL? = nil
     ) {
+        self.sourcePage = sourcePage
         self.kind = kind
         self.url = url
         self.pageContext = pageContext
@@ -110,6 +114,8 @@ public struct ItemExtractor: Sendable {
             // The variant as Safari saw it chosen (Amazon's), or as a shop's app named it.
             fromLink = Self.withVariant(input.pageContext?.meta?["laterwise:variant"].flatMap { ProductVariant.joined([$0]) }, fromLink)
             fromLink = Self.withSharedVariant(fromLink, input: input)
+            // A paper's web page that names neither its authors nor its abstract (arXiv's HTML).
+            fromLink = await withPaperPage(fromLink, url: input.url)
             // The PDF is here already: no sign-in needed for it.
             if pdf != nil { fromLink.pdfNeedsSignIn = false }
             if let fromFile, fromLink.title == nil, fromLink.contentText == nil, fromLink.structured == nil { return fromFile }
@@ -150,9 +156,11 @@ public struct ItemExtractor: Sendable {
                 tags: tags, title: tags["laterwise:name"], description: tags["og:description"], imageURL: picture,
                 siteName: tags["og:site_name"]
             )
-            let description = tags["description"] ?? tags["og:description"] ?? tags["twitter:description"]
+            let stated = tags["description"] ?? tags["og:description"] ?? tags["twitter:description"]
+            // A page that doesn't describe itself: what it says first, from the page as shown.
+            let description = stated ?? Self.lead(ofPageAt: input.sourcePage, url: input.url)
             let article = ArticleTags.article(
-                from: tags.mapValues { [$0] }, description: description, siteName: tags["og:site_name"]
+                from: tags.mapValues { [$0] }, description: stated, siteName: tags["og:site_name"]
             )
             return Extraction(
                 siteName: tags["og:site_name"],
@@ -170,7 +178,7 @@ public struct ItemExtractor: Sendable {
 
         // A paper's PDF (arXiv's): its own page says who wrote it, where it appeared and
         // what it found. The link saved stays the PDF's.
-        if let landing = PaperLink.landingPage(for: url),
+        if PDFLink.isPDF(url), let landing = PaperLink.landingPage(for: url),
            let resource = try? await fetcher.fetch(landing), (200..<300).contains(resource.statusCode),
            (resource.mimeType ?? "text/html").contains("html"), let html = resource.text {
             var extraction = Self.extraction(fromHTML: html, baseURL: resource.finalURL)
@@ -277,8 +285,10 @@ public struct ItemExtractor: Sendable {
         if PageText.isGate(title: metadata.title) {
             return Extraction(siteName: metadata.siteName)
         }
-        // The shop's description of itself (its home page's) says nothing of the item.
-        let description = metadata.description.flatMap { PageText.isShopBlurb($0) ? nil : $0 }
+        // The shop's description of itself (its home page's) says nothing of the item. A
+        // page that doesn't describe itself (a paper's HTML, many blogs): what it says first.
+        let stated = metadata.description.flatMap { PageText.isShopBlurb($0) ? nil : $0 }
+        let description = stated ?? (ProductPage.isShop(baseURL) ? nil : ReaderHTML.lead(fromHTML: html))
         let tagged = ProductPage.product(
             tags: tags, title: metadata.title, description: description,
             imageURL: metadata.imageURL?.absoluteString, siteName: metadata.siteName
@@ -293,7 +303,8 @@ public struct ItemExtractor: Sendable {
             return Extraction(siteName: metadata.siteName ?? shop)
         }
         let words = ReadableText.extract(fromHTML: html)
-        let article = ArticleTags.article(from: metadata.articleTags, description: description, siteName: metadata.siteName)
+        // A paper's abstract is only what its page states: not its first sentences.
+        let article = ArticleTags.article(from: metadata.articleTags, description: stated, siteName: metadata.siteName)
         let extraction = Extraction(
             // A paper's title with its math in symbols, as its headline has it.
             title: article?.isPaper == true ? metadata.title.map(MathText.unicode) : metadata.title,
@@ -421,6 +432,31 @@ public struct ItemExtractor: Sendable {
     }
 
     /// A paper's fields from its own page, when it can be read.
+    /// A paper's web page (arXiv's HTML, which names no authors, date or abstract in its
+    /// tags): those from the paper's own page, as its PDF gets them. The page's words and
+    /// link stay its own.
+    private func withPaperPage(_ extraction: Extraction, url: URL?) async -> Extraction {
+        guard let url, !PDFLink.isPDF(url), let landing = PaperLink.landingPage(for: url),
+              extraction.typedFields?.article?.abstract == nil,
+              let paper = await paperArticle(at: landing)
+        else { return extraction }
+        var merged = extraction
+        merged.structured = Self.withArticle(merged.structured, paper)
+        if merged.structured?.kind != .article, merged.structured?.fields.article == nil {
+            merged.structured = StructuredData(kind: .article, fields: TypedFields(article: paper))
+        }
+        merged.title = paper.headline ?? merged.title
+        return merged
+    }
+
+    /// What the page Safari showed says first, where its tags don't describe it.
+    static func lead(ofPageAt file: URL?, url: URL?) -> String? {
+        guard !ProductPage.isShop(url), let file, let data = try? Data(contentsOf: file),
+              let html = String(data: data, encoding: .utf8)
+        else { return nil }
+        return ReaderHTML.lead(fromHTML: html)
+    }
+
     private func paperArticle(at landing: URL) async -> ArticleFields? {
         guard let resource = try? await fetcher.fetch(landing), (200..<300).contains(resource.statusCode),
               (resource.mimeType ?? "text/html").contains("html"), let html = resource.text

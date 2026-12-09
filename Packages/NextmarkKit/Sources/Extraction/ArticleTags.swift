@@ -141,9 +141,13 @@ public enum PaperLink {
         }
         let path = url.path()
         if host == "arxiv.org" || host == "www.arxiv.org" || host == "export.arxiv.org" {
-            // /pdf/2602.11106, /pdf/2602.11106v2, /pdf/2602.11106.pdf, /pdf/hep-th/9901001
-            guard path.hasPrefix("/pdf/") else { return nil }
-            var id = String(path.dropFirst("/pdf/".count))
+            // /pdf/2602.11106, /pdf/2602.11106v2, /pdf/2602.11106.pdf, /pdf/hep-th/9901001;
+            // the paper as a web page: /html/2602.11106v1, /html/2602.11106v1/
+            let prefix = ["/pdf/", "/html/"].first { path.hasPrefix($0) }
+            guard let prefix else { return nil }
+            var id = String(path.dropFirst(prefix.count))
+            while id.hasSuffix("/") { id.removeLast() }
+            if prefix == "/html/", let slash = id.firstIndex(of: "/"), id[..<slash].contains(".") { id = String(id[..<slash]) }
             if id.hasSuffix(".pdf") { id.removeLast(4) }
             guard !id.isEmpty else { return nil }
             return URL(string: "https://arxiv.org/abs/" + id)

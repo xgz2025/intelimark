@@ -61,9 +61,11 @@ final class ShareViewController: UIViewController {
             content.dropStartPageTitle()
             content.useArXivName()
             let recent = RecentDocument.take()
+            let hadLink = content.url != nil
             if let startPage = content.useDocument(recent) {
                 try? FileManager.default.removeItem(at: payloadDirectory.appending(path: startPage.fileName))
             }
+            draft.usesRecentDocument = !hadLink && recent != nil && content.url == recent?.url
             // A page Safari shares as its words alone (on iPad, a big shop's): the page just
             // shown, as the Safari extension noted it, when the words are its own.
             content.usePage(RecentPage.take())

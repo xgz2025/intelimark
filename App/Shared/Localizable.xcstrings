@@ -40606,6 +40606,88 @@
           }
         }
       }
+    },
+    "Safari shared this PDF without its link: this is the PDF last open in Safari. If it isn't the one on screen, save it with Laterwise in Safari's Extensions menu." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari 浏览器分享这个 PDF 时没有带上链接：这里是 Safari 浏览器中最近打开的 PDF。如果不是屏幕上的这一个，请在 Safari 浏览器的“扩展”菜单中用“留一手”保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari 瀏覽器分享這個 PDF 時沒有附上連結：這裡是 Safari 瀏覽器中最近開啟的 PDF。如果不是螢幕上的這一個，請在 Safari 瀏覽器的「延伸功能」選單中用「留一手」儲存。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari hat dieses PDF ohne seinen Link geteilt: Dies ist das zuletzt in Safari geöffnete PDF. Ist es nicht das auf dem Bildschirm, sichere es mit Laterwise im Menü „Erweiterungen“ von Safari."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari a partagé ce PDF sans son lien : voici le dernier PDF ouvert dans Safari. Si ce n’est pas celui à l’écran, enregistrez-le avec Laterwise depuis le menu Extensions de Safari."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari compartió este PDF sin su enlace: este es el último PDF abierto en Safari. Si no es el que ves en pantalla, guárdalo con Laterwise desde el menú Extensiones de Safari."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari はこの PDF をリンクなしで共有しました。これは Safari で最後に開いた PDF です。画面上のものと違う場合は、Safari の「機能拡張」メニューの「あとで使う」で保存してください。"
+          }
+        }
+      }
+    },
+    "Nothing was shared. For a PDF open in Safari, save it with Laterwise in Safari's Extensions menu." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有收到分享的内容。如果是 Safari 浏览器中打开的 PDF，请在 Safari 浏览器的“扩展”菜单中用“留一手”保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有收到分享的內容。如果是 Safari 瀏覽器中開啟的 PDF，請在 Safari 瀏覽器的「延伸功能」選單中用「留一手」儲存。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts geteilt. Ein in Safari geöffnetes PDF sicherst du mit Laterwise im Menü „Erweiterungen“ von Safari."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été partagé. Pour un PDF ouvert dans Safari, enregistrez-le avec Laterwise depuis le menu Extensions de Safari."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se compartió nada. Si es un PDF abierto en Safari, guárdalo con Laterwise desde el menú Extensiones de Safari."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も共有されませんでした。Safari で開いている PDF は、Safari の「機能拡張」メニューの「あとで使う」で保存してください。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

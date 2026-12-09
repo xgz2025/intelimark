@@ -571,29 +571,39 @@ struct ItemDetailView: View {
     /// that's only the start of the recognized text (shown in full below) or the
     /// receipt's own lines (its facts say it better).
     static func snippet(for item: ItemRecord, card: ItemCard) -> String? {
-        let candidate: String? = switch card.style {
-        case .receipt, .travel: nil
+        let candidates: [String?] = switch card.style {
+        case .receipt, .travel: []
         // A Chinese marketplace's page says nothing more of the product than its name.
-        case .product: ShopLink.isChineseMarketplace(item.canonicalURL.flatMap { URL(string: $0) }) ? nil
-            : item.typedFields?.product?.description ?? item.typedFields?.pageDescription ?? item.summary
-        case .photo: item.imageDescription ?? item.summary
+        case .product: ShopLink.isChineseMarketplace(item.canonicalURL.flatMap { URL(string: $0) }) ? []
+            : [item.typedFields?.product?.description, item.typedFields?.pageDescription, item.summary]
+        case .photo: [item.imageDescription, item.summary]
         // A paper's abstract has a section of its own.
-        case .article where item.typedFields?.article?.abstract != nil: nil
+        case .article where item.typedFields?.article?.abstract != nil: []
         // A summary Apple Intelligence wrote, else the page's own description (as search
         // results show it), else the first words.
-        default: item.derivedVersion > 0 ? item.summary ?? item.typedFields?.pageDescription
-            : item.typedFields?.pageDescription ?? item.summary
+        default: item.derivedVersion > 0 ? [item.summary, item.typedFields?.pageDescription]
+            : [item.typedFields?.pageDescription, item.summary]
         }
-        guard let text = candidate.map({ PageText.withoutFurniture(PageText.withoutTags($0)) })?
-                .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
-              text.caseInsensitiveCompare(card.title) != .orderedSame
-        else { return nil }
-        let echoed = [item.ocrText, item.text, item.contentText].contains { source in
-            guard let source else { return false }
+        // The first that isn't only the start of the text shown in full below (a picture's,
+        // a note's, a book scan's), or of a page's words.
+        let shownBelow = [item.ocrText, item.text, item.kind == .link ? nil : item.contentText]
+        let echoesPage = item.kind == .link ? item.contentText : nil
+        for candidate in candidates {
+            guard let text = candidate.map({ PageText.withoutFurniture(PageText.withoutTags($0)) })?
+                    .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
+                  text.caseInsensitiveCompare(card.title) != .orderedSame
+            else { continue }
             let start = text.hasSuffix("…") ? String(text.dropLast()) : text
-            return source.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(start)
+            let echoed = shownBelow.contains { source in
+                source?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(start) == true
+            }
+            // A page's first words as its summary (no Apple Intelligence): menus and bylines
+            // as often as not; its description, or nothing, says it better.
+            let firstWords = candidate == item.summary
+                && echoesPage?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(start) == true
+            if !echoed, !firstWords { return text }
         }
-        return echoed ? nil : text
+        return nil
     }
 
     /// The text read from a picture, or from a book's scanned pages (a PDF in a book's

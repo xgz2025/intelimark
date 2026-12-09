@@ -33,6 +33,9 @@ public final class CaptureDraft {
     public var showsReminderLimit = false
     /// Words shared with no page, before Laterwise's Safari extension has ever run here.
     public var suggestsSafariExtension = false
+    /// Safari shared a PDF as nothing: the link is the PDF last open in Safari, as the
+    /// Safari extension noted it, which may not be the one on screen.
+    public var usesRecentDocument = false
 
     public init() {}
 
@@ -74,6 +77,14 @@ public struct CaptureSheet<Accessory: View>: View {
     }
 
     /// How to turn on Laterwise's Safari extension, where it's done on this device.
+    /// The link filled in for a PDF Safari shared as nothing.
+    private static let recentDocumentNote: LocalizedStringKey =
+        "Safari shared this PDF without its link: this is the PDF last open in Safari. If it isn't the one on screen, save it with Laterwise in Safari's Extensions menu."
+
+    /// Nothing came: Safari shares a PDF so, unless its Laterwise extension noted it.
+    private static let nothingSharedNote: LocalizedStringKey =
+        "Nothing was shared. For a PDF open in Safari, save it with Laterwise in Safari's Extensions menu."
+
     private static var safariExtensionNote: LocalizedStringKey {
         #if os(macOS)
         "From Safari? To save the page with the words and open it at their place, turn on Laterwise in Safari › Settings › Extensions, and allow it on every website."
@@ -116,6 +127,17 @@ public struct CaptureSheet<Accessory: View>: View {
                     let link = draft.content?.url ?? draft.content?.page?.canonicalURL
                     savedAt = SavedLinks.savedAt(link)
                     highlightCount = max(SavedHighlights.count(for: draft.content?.url), SavedHighlights.count(for: draft.content?.page?.canonicalURL))
+                }
+                if draft.usesRecentDocument || (!draft.isLoading && draft.content?.isEmpty == true) {
+                    Section {
+                        Label(
+                            draft.usesRecentDocument ? Self.recentDocumentNote : Self.nothingSharedNote,
+                            systemImage: "doc.richtext"
+                        )
+                        .labelStyle(.note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
                 }
                 if draft.suggestsSafariExtension {
                     Section {

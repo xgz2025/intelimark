@@ -64,6 +64,78 @@ public enum ReaderHTML {
         )
     }
 
+    // MARK: What it says first
+
+    /// What an article says first, for a page that doesn't describe itself: its abstract
+    /// where it has one (a paper's, a report's), else its first paragraph that says
+    /// something; a few sentences of either. Nil where neither is found.
+    public static func lead(fromHTML html: String) -> String? {
+        let root = Node.parse(html)
+        let body = root.first { $0.name == "body" } ?? root
+        prune(body)
+        if let abstract = body.first(where: isAbstract) {
+            let text = HTMLText.collapseWhitespace(textOutsideHeadings(abstract))
+            let cleaned = ArticleTags.cleanedAbstract(text)
+            if weightedLength(of: cleaned) >= 80 { return sentences(of: cleaned, count: 4, maxCharacters: 600) }
+        }
+        guard let content = mainContent(in: body) else { return nil }
+        let paragraphs = content.flatMap { node in node.name == "p" ? [node] : node.all { $0.name == "p" } }
+        for paragraph in paragraphs {
+            let text = HTMLText.collapseWhitespace(paragraph.textContent)
+            guard weightedLength(of: text) >= 80, linkDensity(of: paragraph) < 0.3, !PageText.isFurniture(text) else { continue }
+            return sentences(of: text, count: 3, maxCharacters: 450)
+        }
+        return nil
+    }
+
+    /// An abstract by its name (`ltx_abstract`, `article-abstract`, `role="doc-abstract"`),
+    /// or a section headed so.
+    static func isAbstract(_ node: Node) -> Bool {
+        guard ["div", "section", "blockquote", "p", "article"].contains(node.name) else { return false }
+        if node.attributes["role"]?.lowercased() == "doc-abstract" { return true }
+        let names = [node.attributes["class"], node.attributes["id"]].compactMap { $0 }.joined(separator: " ")
+        if matches(abstractName, names) { return true }
+        guard node.name == "section" || node.name == "div",
+              let heading = node.children.first(where: { $0.name != "#text" || !$0.text.allSatisfy(\.isWhitespace) }),
+              ["h1", "h2", "h3", "h4", "h5", "h6"].contains(heading.name)
+        else { return false }
+        return abstractHeadings.contains(HTMLText.collapseWhitespace(heading.textContent).lowercased())
+    }
+
+    static let abstractName = HTMLText.regex(#"(^|[\s_-])abstract([\s_-]|$)"#)
+    static let abstractHeadings: Set<String> = ["abstract", "summary", "摘要", "概要", "要旨", "zusammenfassung", "résumé", "resumen"]
+
+    /// An element's words, less its headings' ("Abstract").
+    static func textOutsideHeadings(_ node: Node) -> String {
+        if node.name == "#text" { return HTMLText.decodeEntities(node.text) }
+        if ["h1", "h2", "h3", "h4", "h5", "h6"].contains(node.name) { return " " }
+        let inner = node.children.map(textOutsideHeadings).joined()
+        return ["p", "div", "br", "li"].contains(node.name) ? " \(inner) " : inner
+    }
+
+    /// The first `count` sentences of `text`, at most about `maxCharacters` long (cut at a
+    /// word, with "…", where the first is longer).
+    static func sentences(of text: String, count: Int, maxCharacters: Int) -> String {
+        var result = ""
+        var taken = 0
+        var start = text.startIndex
+        let ends = text.matches(of: #/[.!?。！？](?=\s|$)/#)
+        for end in ends {
+            let sentence = text[start..<end.range.upperBound]
+            if !result.isEmpty, result.count + sentence.count > maxCharacters { break }
+            result += sentence
+            start = end.range.upperBound
+            taken += 1
+            if taken == count { break }
+        }
+        if result.isEmpty { result = text }
+        result = result.trimmingCharacters(in: .whitespaces)
+        guard result.count > maxCharacters else { return result }
+        let cut = result.prefix(maxCharacters)
+        let word = cut.lastIndex(where: \.isWhitespace).map { cut[..<$0] } ?? cut
+        return word.trimmingCharacters(in: .whitespaces) + "…"
+    }
+
     // MARK: Measures
 
     static func isCJK(_ scalar: Unicode.Scalar) -> Bool {
@@ -209,6 +281,21 @@ public enum ReaderHTML {
             top = parent
             topScore = max(topScore, ranked.first { $0.0 === parent }?.1 ?? 0)
         }
+        // Inside the page's article (`<article>`, or an element marked as one), all of its
+        // paragraphs are the article's: a story shown in parts (Medium's, split at each
+        // section break, came out from its fourth chapter on) is taken whole, through the
+        // wrappers that hold no more text than their part.
+        if let boundary = articleBoundary(of: top, below: body) {
+            var node = top
+            while node !== boundary, let parent = node.parent, parent !== body {
+                node = parent
+                let (holds, before) = (held[ObjectIdentifier(parent)] ?? 0, held[ObjectIdentifier(top)] ?? 0)
+                if holds - before >= max(100, before / 20), linkDensity(of: parent) < 0.33 {
+                    top = parent
+                    topScore = max(topScore, ranked.first { $0.0 === parent }?.1 ?? 0)
+                }
+            }
+        }
         // Siblings that read on from it: well scored, or paragraphs of their own.
         guard let parent = top.parent, top !== body else { return [top] }
         let threshold = max(10, topScore * 0.2)
@@ -225,6 +312,22 @@ public enum ReaderHTML {
             return false
         }
     }
+
+    /// The article `node` is in, short of `body`: the nearest `<article>`, or element
+    /// that says it's one (`role="article"`, a schema.org article's `itemtype`).
+    static func articleBoundary(of node: Node, below body: Node) -> Node? {
+        var ancestor = node.parent
+        while let current = ancestor, current !== body {
+            if current.name == "article" || current.attributes["role"]?.lowercased() == "article"
+                || current.attributes["itemtype"].map({ matches(articleType, $0) }) == true {
+                return current
+            }
+            ancestor = current.parent
+        }
+        return nil
+    }
+
+    static let articleType = HTMLText.regex(#"schema\.org/(Article|NewsArticle|BlogPosting|ScholarlyArticle|Report|TechArticle)\b"#)
 
     static func baseScore(_ name: String) -> Double {
         switch name {

@@ -18,8 +18,10 @@ import Grouping
 /// Drains the job queue one job at a time (Docs/architecture.md §5). Stages that
 /// aren't built yet complete immediately so the queue never stalls.
 public actor PipelineRunner {
-    /// Bump when extraction changes; older items are re-run lazily.
-    public static let extractVersion = 1
+    /// Bump when extraction changes; older items are re-run lazily (links saved in the
+    /// last two weeks). 2: a page's first sentences where it has no description; a paper's
+    /// web page (arXiv's HTML) with its abstract page's authors and abstract.
+    public static let extractVersion = 2
     /// Bump when the Understand prompt or schema changes; older items are re-run lazily.
     /// Provisional (no-model) results are stored as version 0 so they are re-run too.
     public static let understandVersion = 2
@@ -407,6 +409,8 @@ public actor PipelineRunner {
             // A book scan's pages as read when scanned.
             let transcript = attachments.first { $0.role == .transcript }
                 .map { itemsDirectory.appending(path: job.itemID).appending(path: $0.fileName) }
+            // The page as Safari showed it, until its reading copy is made from it.
+            let sourcePage = itemsDirectory.appending(path: job.itemID).appending(path: ReadingCopy.sourcePageName)
             let input = ExtractionInput(
                 kind: item.kind,
                 url: item.canonicalURL.flatMap { URL(string: $0) },
@@ -414,7 +418,8 @@ public actor PipelineRunner {
                 files: files,
                 text: item.text,
                 capturedAt: item.createdAt,
-                transcript: transcript
+                transcript: transcript,
+                sourcePage: FileManager.default.fileExists(atPath: sourcePage.path(percentEncoded: false)) ? sourcePage : nil
             )
             #if DEBUG && canImport(os)
             let extractStarted = ContinuousClock.now

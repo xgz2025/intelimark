@@ -154,41 +154,47 @@ struct ReadingCopyTests {
         #expect(html.contains("longer read"))
     }
 
-    /// The page's text found when the article was saved: five times the copy's.
-    static let longPageText = Array(repeating: paragraphs.joined(separator: "\n"), count: 5).joined(separator: "\n")
+    /// Words the page holds that the copy leaves out, four times the article's: a block
+    /// the Reader takes for the page's furniture.
+    static let leftOut = "<div class=\"related-widget\">" + (0..<32).map {
+        "<p>Teaser \($0): a story the copy leaves out, with enough words in it, and commas too, to count as text.</p>"
+    }.joined() + "</div>"
 
     @Test func aCopyMuchShorterThanThePageLooksIncomplete() async throws {
         let directory = try Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let maker = ReadingCopyMaker(fetcher: Self.site())
-        let short = try #require(try await maker.make(url: Self.article, itemDirectory: directory, pageText: Self.longPageText))
+        let short = try #require(try await ReadingCopyMaker(fetcher: Self.site(page: Self.page(extra: Self.leftOut)))
+            .make(url: Self.article, itemDirectory: directory))
         #expect(short.looksIncomplete == true)
         #expect(!short.isComplete)
         #expect(ReadingCopy.load(fromItemDirectory: directory)?.looksIncomplete == true)
 
-        // As long as the page's text, or with too little of it to judge by: whole.
-        let whole = try #require(try await maker.make(
-            url: Self.article, itemDirectory: directory, pageText: (Self.paragraphs + Self.paragraphs).joined(separator: "\n")
-        ))
+        // As long as the page's text: whole.
+        let whole = try #require(try await ReadingCopyMaker(fetcher: Self.site()).make(url: Self.article, itemDirectory: directory))
         #expect(whole.looksIncomplete == nil)
         #expect(whole.isComplete)
-        let unknown = try #require(try await maker.make(url: Self.article, itemDirectory: directory, pageText: "A short excerpt."))
-        #expect(unknown.isComplete)
     }
 
     @Test func aShortCopyFromSafarisPageGivesWayToTheWholePage() async throws {
         let directory = try Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        // Safari's page held a part of the article; the page fetched holds all of it.
-        try Data(Self.page().utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
+        // Safari's page made a short copy; the page fetched holds all of the article.
+        try Data(Self.page(extra: Self.leftOut).utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
         let all = Array(repeating: Self.paragraphs, count: 5).enumerated()
             .flatMap { part, paragraphs in paragraphs.map { "Part \(part + 1). \($0)" } }
         let copy = try #require(try await ReadingCopyMaker(fetcher: Self.site(page: Self.page(paragraphs: all)))
-            .make(url: Self.article, itemDirectory: directory, pageText: Self.longPageText))
+            .make(url: Self.article, itemDirectory: directory))
         #expect(!copy.fromSafari)
         #expect(copy.isComplete)
         let html = try String(contentsOf: ReadingCopy.directory(inItemDirectory: directory).appending(path: ReadingCopy.documentName), encoding: .utf8)
         #expect(html.contains("Part 5."))
+    }
+
+    @Test func aPageSayingTooLittleIsntJudged() throws {
+        let article = try #require(ReaderHTML.article(fromHTML: Self.page(), baseURL: Self.article))
+        #expect(!ReadingCopyMaker.looksIncomplete(article, comparedWith: "A short excerpt."))
+        #expect(!ReadingCopyMaker.looksIncomplete(article, comparedWith: nil))
+        #expect(ReadingCopyMaker.looksIncomplete(article, comparedWith: String(repeating: "Many more words than the copy has. ", count: 200)))
     }
 
     @Test func aCopyMadeAnOlderWayIsntWhole() {
