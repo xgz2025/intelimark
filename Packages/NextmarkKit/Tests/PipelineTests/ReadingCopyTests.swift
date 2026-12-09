@@ -154,6 +154,50 @@ struct ReadingCopyTests {
         #expect(html.contains("longer read"))
     }
 
+    /// The page's text found when the article was saved: five times the copy's.
+    static let longPageText = Array(repeating: paragraphs.joined(separator: "\n"), count: 5).joined(separator: "\n")
+
+    @Test func aCopyMuchShorterThanThePageLooksIncomplete() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let maker = ReadingCopyMaker(fetcher: Self.site())
+        let short = try #require(try await maker.make(url: Self.article, itemDirectory: directory, pageText: Self.longPageText))
+        #expect(short.looksIncomplete == true)
+        #expect(!short.isComplete)
+        #expect(ReadingCopy.load(fromItemDirectory: directory)?.looksIncomplete == true)
+
+        // As long as the page's text, or with too little of it to judge by: whole.
+        let whole = try #require(try await maker.make(
+            url: Self.article, itemDirectory: directory, pageText: (Self.paragraphs + Self.paragraphs).joined(separator: "\n")
+        ))
+        #expect(whole.looksIncomplete == nil)
+        #expect(whole.isComplete)
+        let unknown = try #require(try await maker.make(url: Self.article, itemDirectory: directory, pageText: "A short excerpt."))
+        #expect(unknown.isComplete)
+    }
+
+    @Test func aShortCopyFromSafarisPageGivesWayToTheWholePage() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // Safari's page held a part of the article; the page fetched holds all of it.
+        try Data(Self.page().utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
+        let all = Array(repeating: Self.paragraphs, count: 5).enumerated()
+            .flatMap { part, paragraphs in paragraphs.map { "Part \(part + 1). \($0)" } }
+        let copy = try #require(try await ReadingCopyMaker(fetcher: Self.site(page: Self.page(paragraphs: all)))
+            .make(url: Self.article, itemDirectory: directory, pageText: Self.longPageText))
+        #expect(!copy.fromSafari)
+        #expect(copy.isComplete)
+        let html = try String(contentsOf: ReadingCopy.directory(inItemDirectory: directory).appending(path: ReadingCopy.documentName), encoding: .utf8)
+        #expect(html.contains("Part 5."))
+    }
+
+    @Test func aCopyMadeAnOlderWayIsntWhole() {
+        let copy = ReadingCopy(
+            version: ReadingCopy.currentVersion - 1, sourceURL: Self.article, madeAt: Date(), wordCount: 900, imageCount: 0, byteSize: 1
+        )
+        #expect(!copy.isComplete)
+    }
+
     @Test func savedArticlesGetACopyThroughThePipeline() async throws {
         let harness = try PipelineHarness()
         let now = Date()

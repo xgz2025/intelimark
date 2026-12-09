@@ -80,9 +80,10 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | **G** | **Dec 8 device test** | | | |
 | G1 | Item screen: Share and Pin bottom left, Open bottom right; no title in the bar; a highlight tapped opens the page at it | §5.14 | S | Built (Dec 8) |
 | G2 | Pin: pinned items head Later | §5.14 | S | Built (Dec 8) |
-| G3 | Open Articles In: Safari by default; Download on Cellular on by default | §5.14 | XS | Built (Dec 8) |
+| G3 | Open Articles In: Safari by default (Reader again since G6); Download on Cellular on by default | §5.14 | XS | Built (Dec 8) |
 | G4 | Copies: a paper (arXiv) whole, with its formulas; a highlight on a saved article brings its page | §5.14 | S | Built (Dec 8) |
 | G5 | Quiet hours and the Weekly Review at any minute | §5.14 | XS | Built (Dec 8) |
+| G6 | Reader by default again; a short copy gives way to the page and is made again; Open Page and "Something missing?" in the Reader; a highlight opens the Reader at it | §5.15 | S | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1000,7 +1001,7 @@ them again by their words, not by where they were (`findHighlight` in `content.j
   world) applies the font (System, Serif, Rounded), text size (8 steps, following Dynamic
   Type), theme (Automatic, Light, Sepia, Dark) and line width (Narrow, Medium, Wide),
   keeps the place reached per article and shows progress. Toolbar: Done, Appearance,
-  Share, Open Original; the subtitle says when the copy was made. Opened with **Open in
+  Share, Open Original (**Open Page**, in words, since G6); the subtitle says when the copy was made. Opened with **Open in
   Reader** in the item's details where a copy is on this device (O3 makes it the default).
   Highlights in it come with O4.
 
@@ -1101,7 +1102,7 @@ is set by Pin and Unpin, on the item's bar and in a row's menu. Pinned items hea
 under **Pinned**, then the days as before; a pin shows on the row.
 
 **G3. Defaults.** Open Articles In is **Safari** by default: the page as its site shows
-it, and the copy offline. Download on Cellular is **on** by default: an article saved on
+it, and the copy offline (back to Reader the next day, G6, §5.15). Download on Cellular is **on** by default: an article saved on
 the way is there to read later, offline; with it off, a copy waits for Wi-Fi as before,
 and runs as soon as Wi-Fi is back (not when the pipeline next wakes, up to an hour on).
 
@@ -1128,6 +1129,46 @@ time pickers (hours and minutes), kept as the hour keys of 1.0 plus
 `moments.quietStartMinute`, `moments.quietEndMinute` and `moments.reviewMinute`, so
 settings made before stay as they were. Reminders before shows and trips keep their
 choices ("The day before at 18:00"), as Calendar's alerts do.
+
+### 5.15 Dec 9: Reader first, with a way out
+
+Why the Reader again: people save an article to read it later, often away from a good
+connection, and the copy is the reason to save it here and not in a browser's bookmarks.
+It opens at once, without ads, cookie banners or sign-in walls, offline the same as
+online, in the type and theme the person chose, at the place they reached, with their
+highlights drawn. Instapaper, Matter and Readwise Reader open their own reader first, as
+Pocket did, so people who come from them expect it. What G3 answered was a copy that
+missed most of an arXiv paper (fixed in G4): the cure for a wrong copy is to notice it,
+not to stop using copies.
+
+**G6.**
+- *Default.* Open Articles In is **Reader** again. Online, an article opens as the page
+  where it has no copy, isn't an article (videos, products, posts) or its copy isn't
+  whole (below); offline its copy opens, whatever it is. Settings › Reading › Safari stays
+  for people who want the site itself.
+- *A copy that looks short.* When a copy is made, its words are weighed (CJK characters
+  three times) against the page's text found when the article was saved
+  (`item.contentText`): a copy under 40% of it, where that text has at least 1,500, is
+  marked `looksIncomplete` in `copy.json`. A copy made from Safari's page that looks
+  short is compared with the page fetched, and the longer kept. A copy is whole
+  (`ReadingCopy.isComplete`) when it's made the current way (`currentVersion` 2, since
+  G4) and doesn't look short. Online, an article whose copy isn't whole opens as the
+  page, and opening its item makes the copy again quietly (an automatic Refresh Copy),
+  as Download on Cellular allows: once per run of the app, and, for one that came out
+  short again, not within a day of the last try. The extraction stage queues a copy
+  that isn't whole, as it does a missing one, and an update (O5) of one that looked short
+  makes it afresh, not asking the site whether it changed.
+- *The way out, in the Reader.* The compass in its bar is now **Open Page**, in words.
+  The article ends with "Something missing? Open the original page." (a line of the
+  app's own, not part of the text highlights are found in), for what a copy can't carry:
+  comments, videos, interactive charts, a part it missed.
+- *Highlights.* A highlight's card, tapped, opens the Reader at it wherever the copy is
+  whole and holds it, online too and whatever Open Articles In says, since the Reader
+  always draws it; else the page at its text fragment.
+- *The item's bar stays* (Share and Pin leading, Open trailing; Mark as Done top
+  trailing): Open, used on almost every visit, is where the thumb rests, as Mail's
+  compose button is; Mark as Done, which ends the item's time in Later, stays out of the
+  way of a stray tap; Edit Details is rare and stays in the More menu.
 
 ## 6. Testing
 

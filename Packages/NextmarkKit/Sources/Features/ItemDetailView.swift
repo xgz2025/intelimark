@@ -730,8 +730,9 @@ struct ItemDetailView: View {
         case page(URL)
     }
 
-    /// A file saved (a PDF, a photo) opens itself; an article opens as the page online
-    /// and from its copy offline, or always from its copy where Settings says so (§5.13).
+    /// A file saved (a PDF, a photo) opens itself; an article opens from its copy, in the
+    /// Reader (always offline; online unless Settings says Safari or the copy looks short),
+    /// else as the page (§5.13).
     private func openTarget(_ item: ItemRecord) -> OpenTarget? {
         let link = pageLink(item)
         if let original, item.kind != .link || link == nil { return .file(original) }
@@ -824,13 +825,18 @@ struct ItemDetailView: View {
         }
     }
 
-    /// A highlight tapped: the page at it, online in the browser; offline (or where
-    /// articles open in the Reader) in the article's copy, at the highlight (§5.13).
+    /// A highlight tapped: the article's copy at it, in the Reader, where it's drawn for
+    /// sure (online too, whatever opens the article); else the page at it, in the browser
+    /// (§5.13).
     private func openPage(at highlight: HighlightRecord) {
-        if opensInReader, highlight.pageHighlight != nil {
-            openReader(at: copyInfo?.placements?[highlight.id]?.state == .missing ? nil : highlight.id)
-        } else if let link = highlight.pageLink(with: highlights) {
+        let inCopy = highlight.pageHighlight != nil && copyInfo?.placements?[highlight.id]?.state != .missing
+        let link = highlight.pageLink(with: highlights)
+        if inCopy, readingCopy != nil, copyInfo?.isComplete == true || !connection.isOnline || link == nil {
+            openReader(at: highlight.id)
+        } else if let link {
             openURL(link)
+        } else if readingCopy != nil {
+            openReader(at: nil)
         }
     }
 
@@ -838,6 +844,23 @@ struct ItemDetailView: View {
         let directory = services.itemsDirectory?.appending(path: itemID)
         readingCopy = directory.flatMap { ReadingCopy.document(inItemDirectory: $0) }
         copyInfo = readingCopy == nil ? nil : directory.flatMap { ReadingCopy.load(fromItemDirectory: $0) }
+        remakeIfShort()
+    }
+
+    /// A copy that looks short, or was made an older way, is made again quietly when its
+    /// item is opened (an automatic Refresh Copy): the article opens as the page until
+    /// then. Once a day at most for one that came out short again, and as Download on
+    /// Cellular allows.
+    private func remakeIfShort() {
+        guard let copy = copyInfo, !copy.isComplete, !isRefreshingCopy, connection.allowsCopyDownloads,
+              copy.version < ReadingCopy.currentVersion || (copy.checkedAt ?? copy.madeAt) < Date().addingTimeInterval(-86_400),
+              QuietRemakes.shared.start(itemID)
+        else { return }
+        let (services, itemID) = (services, itemID)
+        Task {
+            _ = await services.refreshReadingCopy(itemID)
+            loadReadingCopy()
+        }
     }
 
     private func refreshCopy(_ item: ItemRecord) {
@@ -851,11 +874,11 @@ struct ItemDetailView: View {
         }
     }
 
-    /// Whether the article opens in its reading copy: as Settings says online, and
-    /// always offline, where the copy is all there is (§5.13).
+    /// Whether the article opens in its reading copy: online as Settings says (where the
+    /// copy is whole), and always offline, where the copy is all there is (§5.13).
     private var opensInReader: Bool {
         _ = connection.isOnline
-        return articleOpening.opensInReader(hasCopy: readingCopy != nil)
+        return articleOpening.opensInReader(copy: readingCopy == nil ? nil : copyInfo)
     }
 
     private func openReader(at highlight: String?) {
@@ -1257,5 +1280,17 @@ extension ItemDetailView {
         case .none: Text("This page isn't an article to keep a copy of.")
         case .failed: Text("Check your connection, then try again.")
         }
+    }
+}
+
+/// Items whose short copies were made again quietly in this run of the app: once each.
+@MainActor
+private final class QuietRemakes {
+    static let shared = QuietRemakes()
+    private var started: Set<String> = []
+
+    /// Whether the item's copy may be made again now; noted if so.
+    func start(_ itemID: String) -> Bool {
+        started.insert(itemID).inserted
     }
 }

@@ -177,6 +177,7 @@ struct ReaderView: View {
             ReaderWebView(
                 page: page,
                 document: document,
+                source: original,
                 settings: settings,
                 place: focusedHighlight == nil ? ReaderPlaces.place(of: item.id) : 0,
                 highlights: drawnHighlights,
@@ -401,10 +402,15 @@ struct ReaderView: View {
                 ShareLink(item: original) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
+            }
+        }
+        if let original {
+            // Named, not a bare compass: the way to the page, for what the copy can't carry.
+            ToolbarItem(placement: .primaryAction) {
                 Link(destination: original) {
-                    Label("Open Original", systemImage: "safari")
+                    Text("Open Page")
                 }
-                .help(Text(original.absoluteString))
+                .help(Text("Open the page in your browser"))
             }
         }
     }
@@ -577,14 +583,14 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
     private var isLoaded = false
     private weak var webView: WKWebView?
 
-    func makeWebView(document: URL, settings: ReaderSettings, place: Double, focus: String?) -> WKWebView {
+    func makeWebView(document: URL, source: URL?, settings: ReaderSettings, place: Double, focus: String?) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         configuration.mediaTypesRequiringUserActionForPlayback = .all
         let controller = configuration.userContentController
         controller.addUserScript(WKUserScript(
-            source: Self.highlightScript + "\n" + Self.script(settings: settings, place: place),
+            source: Self.highlightScript + "\n" + Self.script(settings: settings, place: place, source: source),
             injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient
         ))
         controller.add(self, contentWorld: .defaultClient, name: Self.messageName)
@@ -708,12 +714,26 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
 
     /// Runs in the app's own script world, apart from the page's, after the shared
     /// highlight script: styles the copy, opens it at its place, reports how far it's
-    /// read, the words selected and a highlight tapped.
-    static func script(settings: ReaderSettings, place: Double) -> String {
+    /// read, the words selected and a highlight tapped. Ends the article with the way to
+    /// its page, for what a copy can't carry (comments, videos, a missing part).
+    static func script(settings: ReaderSettings, place: Double, source: URL?) -> String {
         """
         (function () {
           var settings = \(settings.json);
           var place = \(place.isFinite ? place : 0);
+          var source = \(json(source?.absoluteString ?? ""));
+          var article = document.querySelector(".lw-article") || document.body;
+          if (source && article) {
+            var line = document.createElement("p");
+            line.className = "lw-missing";
+            line.setAttribute("data-laterwise-ui", "");
+            line.appendChild(document.createTextNode(\(json(String(localized: "Something missing?"))) + " "));
+            var link = document.createElement("a");
+            link.href = source;
+            link.textContent = \(json(String(localized: "Open the original page.")));
+            line.appendChild(link);
+            article.appendChild(line);
+          }
           var style = document.createElement("style");
           style.id = "lw-reader";
           style.setAttribute("data-laterwise-ui", "");
@@ -788,6 +808,8 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
         blockquote{border-left-color:var(--lw-rule)!important}
         td,th{border-color:var(--lw-rule)!important}
         hr{border:0;border-top:1px solid var(--lw-rule)}
+        .lw-missing{margin-top:2.5em;padding-top:1em;border-top:1px solid var(--lw-rule);color:var(--lw-soft)!important;\
+        font-size:.85em;-webkit-user-select:none;user-select:none}
         ::selection{background:rgba(255,204,0,.45)}
         """
 }
@@ -796,6 +818,8 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
 struct ReaderWebView: NSViewRepresentable {
     let page: ReaderCoordinator
     let document: URL
+    /// The page the copy was made from, offered at the article's end.
+    let source: URL?
     let settings: ReaderSettings
     let place: Double
     let highlights: [PageHighlight]
@@ -809,7 +833,9 @@ struct ReaderWebView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> WKWebView {
         connect(context.coordinator)
-        let webView = context.coordinator.makeWebView(document: document, settings: settings, place: place, focus: focus)
+        let webView = context.coordinator.makeWebView(
+            document: document, source: source, settings: settings, place: place, focus: focus
+        )
         context.coordinator.show(highlights)
         return webView
     }
@@ -835,6 +861,8 @@ struct ReaderWebView: NSViewRepresentable {
 struct ReaderWebView: UIViewRepresentable {
     let page: ReaderCoordinator
     let document: URL
+    /// The page the copy was made from, offered at the article's end.
+    let source: URL?
     let settings: ReaderSettings
     let place: Double
     let highlights: [PageHighlight]
@@ -848,7 +876,9 @@ struct ReaderWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         connect(context.coordinator)
-        let webView = context.coordinator.makeWebView(document: document, settings: settings, place: place, focus: focus)
+        let webView = context.coordinator.makeWebView(
+            document: document, source: source, settings: settings, place: place, focus: focus
+        )
         context.coordinator.show(highlights)
         return webView
     }

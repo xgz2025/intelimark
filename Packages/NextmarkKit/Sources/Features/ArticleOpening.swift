@@ -9,19 +9,21 @@
 //
 
 import Foundation
+import Model
 import Network
 import Observation
 import SwiftUI
 
-/// Where a saved article opens (Settings › Reading; Docs/release_1.1.0.md §5.13, O3): as
-/// the page itself in Safari (the default), or in the Reader, from its copy. With no
-/// connection it opens in the Reader either way.
+/// Where a saved article opens (Settings › Reading; Docs/release_1.1.0.md §5.13, O3): in
+/// the Reader, from its copy (the default), or as the page itself in Safari. With no
+/// connection it opens in the Reader either way; online, a copy that looks short (or was
+/// made an older way) gives way to the page while it's made again.
 enum ArticleOpening: String, CaseIterable, Identifiable {
     case reader, safari
     var id: Self { self }
 
     static let key = "openArticlesIn"
-    static let standard = ArticleOpening.safari
+    static let standard = ArticleOpening.reader
 
     var title: LocalizedStringKey {
         switch self {
@@ -30,10 +32,12 @@ enum ArticleOpening: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Whether an article with a copy on this device opens in the Reader.
+    /// Whether an article with `copy` on this device opens in the Reader: offline, any
+    /// copy; online, a whole one, where the Reader is chosen.
     @MainActor
-    func opensInReader(hasCopy: Bool) -> Bool {
-        hasCopy && (self == .reader || !ConnectionStatus.shared.isOnline)
+    func opensInReader(copy: ReadingCopy?) -> Bool {
+        guard let copy else { return false }
+        return !ConnectionStatus.shared.isOnline || (self == .reader && copy.isComplete)
     }
 }
 
@@ -44,18 +48,26 @@ final class ConnectionStatus {
     static let shared = ConnectionStatus()
 
     private(set) var isOnline = true
+    /// On cellular or a personal hotspot.
+    private(set) var isExpensive = false
     @ObservationIgnored private let monitor = NWPathMonitor()
 
     private init() {
         monitor.pathUpdateHandler = { @Sendable path in
-            let online = path.status == .satisfied
-            Task { @MainActor in ConnectionStatus.shared.update(online) }
+            let (online, expensive) = (path.status == .satisfied, path.isExpensive)
+            Task { @MainActor in ConnectionStatus.shared.update(online, expensive: expensive) }
         }
         monitor.start(queue: DispatchQueue(label: "com.veloworkspaces.nextmark.connection"))
     }
 
-    private func update(_ online: Bool) {
+    private func update(_ online: Bool, expensive: Bool) {
         if isOnline != online { isOnline = online }
+        if isExpensive != expensive { isExpensive = expensive }
+    }
+
+    /// Whether a copy may be downloaded now, as Download on Cellular says.
+    var allowsCopyDownloads: Bool {
+        isOnline && (!isExpensive || ReadingCopySettings.downloadsOnCellular())
     }
 }
 

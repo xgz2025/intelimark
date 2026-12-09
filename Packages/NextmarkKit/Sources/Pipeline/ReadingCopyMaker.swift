@@ -67,8 +67,11 @@ public struct ReadingCopyMaker: Sendable {
     /// before it. Returns it, or nil where the page isn't an article to read (a sign-in,
     /// a list of links, a page that's gone). Throws where it couldn't be read now.
     /// - Parameter highlights: the item's highlights by ID, found again in the new copy (O6).
+    /// - Parameter pageText: the page's text found when the article was saved, to tell a
+    ///   copy that missed part of the article.
     public func make(
-        url: URL, itemDirectory: URL, header: Header = Header(), highlights: [String: TextQuote] = [:], now: Date = Date()
+        url: URL, itemDirectory: URL, header: Header = Header(), highlights: [String: TextQuote] = [:],
+        pageText: String? = nil, now: Date = Date()
     ) async throws -> ReadingCopy? {
         let fileManager = FileManager.default
         let sourcePage = itemDirectory.appending(path: ReadingCopy.sourcePageName)
@@ -82,7 +85,18 @@ public struct ReadingCopyMaker: Sendable {
         var settled = false
         defer { if settled, safariPage != nil { try? fileManager.removeItem(at: sourcePage) } }
         var article = safariPage.flatMap { ReaderHTML.article(fromHTML: $0, baseURL: url) }
-        if article?.isReadable != true {
+        if let found = article, found.isReadable {
+            // Safari's page made a short copy: the page fetched may hold the whole article.
+            if Self.looksIncomplete(found, comparedWith: pageText),
+               let page = try? await fetcher.fetchArticle(url, changedSince: PageValidators()), Self.isPage(page),
+               let fetched = page.text.flatMap({ ReaderHTML.article(fromHTML: $0, baseURL: page.finalURL) }),
+               Self.isArticle(fetched), ReaderHTML.weightedLength(of: fetched.text) > ReaderHTML.weightedLength(of: found.text) {
+                pageURL = page.finalURL
+                validators = PageValidators(etag: page.etag, lastModified: page.lastModified)
+                fromSafari = false
+                article = fetched
+            }
+        } else {
             let page = try await fetcher.fetchArticle(url, changedSince: PageValidators())
             if page.statusCode == 429 || page.statusCode >= 500 { throw TemporaryFailure(statusCode: page.statusCode) }
             guard Self.isPage(page) else {
@@ -100,7 +114,8 @@ public struct ReadingCopyMaker: Sendable {
         }
         let copy = try await write(
             article, url: url, pageURL: pageURL, validators: validators, fromSafari: fromSafari, header: header,
-            previous: ReadingCopy.load(fromItemDirectory: itemDirectory), highlights: highlights, itemDirectory: itemDirectory, now: now
+            previous: ReadingCopy.load(fromItemDirectory: itemDirectory), highlights: highlights,
+            incomplete: Self.looksIncomplete(article, comparedWith: pageText), itemDirectory: itemDirectory, now: now
         )
         settled = true
         return copy
@@ -111,7 +126,7 @@ public struct ReadingCopyMaker: Sendable {
     /// article as long as the old one, more or less. Throws where it couldn't be read now.
     public func update(
         url: URL, itemDirectory: URL, previous: ReadingCopy, header: Header = Header(),
-        highlights: [String: TextQuote] = [:], now: Date = Date()
+        highlights: [String: TextQuote] = [:], pageText: String? = nil, now: Date = Date()
     ) async throws -> Update {
         let page = try await fetcher.fetchArticle(url, changedSince: PageValidators(etag: previous.etag, lastModified: previous.lastModified))
         var checked = previous
@@ -139,7 +154,8 @@ public struct ReadingCopyMaker: Sendable {
         }
         let copy = try await write(
             article, url: url, pageURL: page.finalURL, validators: PageValidators(etag: page.etag, lastModified: page.lastModified),
-            fromSafari: false, header: header, previous: previous, highlights: highlights, itemDirectory: itemDirectory, now: now
+            fromSafari: false, header: header, previous: previous, highlights: highlights,
+            incomplete: Self.looksIncomplete(article, comparedWith: pageText), itemDirectory: itemDirectory, now: now
         )
         return .made(copy)
     }
@@ -155,11 +171,27 @@ public struct ReadingCopyMaker: Sendable {
         article.isReadable && !PageText.isGate(title: article.heading) && !PageText.isBlockPage(title: article.heading)
     }
 
+    /// A copy shorter than this share of the page's text probably missed part of the
+    /// article (a paper copied as one of its sections). The page's text holds more than the
+    /// article (captions, a list of references), hence the room.
+    static let shortestCopy = 0.4
+    /// Page text shorter than this says too little to judge a copy by.
+    static let shortestReference = 1_500
+
+    /// Whether `article` is much shorter than `pageText`, the page's text found when the
+    /// article was saved.
+    static func looksIncomplete(_ article: ReaderArticle, comparedWith pageText: String?) -> Bool {
+        guard let pageText else { return false }
+        let reference = ReaderHTML.weightedLength(of: pageText)
+        guard reference >= shortestReference else { return false }
+        return Double(ReaderHTML.weightedLength(of: article.text)) < Double(reference) * shortestCopy
+    }
+
     /// Writes the article's copy, with its pictures, beside the copy before it, then puts
     /// it in that one's place.
     private func write(
         _ article: ReaderArticle, url: URL, pageURL: URL, validators: PageValidators, fromSafari: Bool, header: Header,
-        previous: ReadingCopy?, highlights: [String: TextQuote], itemDirectory: URL, now: Date
+        previous: ReadingCopy?, highlights: [String: TextQuote], incomplete: Bool, itemDirectory: URL, now: Date
     ) async throws -> ReadingCopy {
         let fileManager = FileManager.default
         let staging = itemDirectory.appending(path: ".\(ReadingCopy.directoryName)-new", directoryHint: .isDirectory)
@@ -197,7 +229,7 @@ public struct ReadingCopyMaker: Sendable {
                 sourceURL: url, madeAt: now, etag: validators.etag, lastModified: validators.lastModified, title: title,
                 byline: header.byline, siteName: header.siteName, wordCount: article.wordCount, imageCount: kept.count,
                 byteSize: byteSize, fromSafari: fromSafari, checkedAt: now, updatedAt: changed ? now : previous?.updatedAt,
-                textDigest: digest, placements: placements.isEmpty ? nil : placements
+                textDigest: digest, placements: placements.isEmpty ? nil : placements, looksIncomplete: incomplete ? true : nil
             )
             try copy.encoded().write(to: staging.appending(path: ReadingCopy.infoName))
             let destination = ReadingCopy.directory(inItemDirectory: itemDirectory)

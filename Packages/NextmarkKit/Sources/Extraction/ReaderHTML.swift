@@ -75,7 +75,7 @@ public enum ReaderHTML {
 
     /// Characters, a Chinese, Japanese or Korean one counting as three: one says about
     /// as much as a short English word.
-    static func weightedLength(of text: String) -> Int {
+    public static func weightedLength(of text: String) -> Int {
         text.unicodeScalars.reduce(0) { sum, scalar in
             scalar.properties.isWhitespace ? sum : sum + (isCJK(scalar) ? 3 : 1)
         }

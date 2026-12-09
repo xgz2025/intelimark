@@ -500,13 +500,13 @@ public actor PipelineRunner {
             }
             try await queue.enqueue(.understand, itemID: job.itemID, notBefore: now)
             // An article's copy to read offline, once it's understood: made again when
-            // Safari gave the page as it showed it, or by a newer way.
+            // Safari gave the page as it showed it, by a newer way, or where it looked short.
             if let updated = try await repository.item(id: job.itemID), updated.wantsReadingCopy {
                 let directory = itemsDirectory.appending(path: job.itemID)
                 let hasSafariPage = FileManager.default.fileExists(
                     atPath: directory.appending(path: ReadingCopy.sourcePageName).path(percentEncoded: false)
                 )
-                if hasSafariPage || (ReadingCopy.load(fromItemDirectory: directory)?.version ?? 0) < ReadingCopy.currentVersion {
+                if hasSafariPage || ReadingCopy.load(fromItemDirectory: directory)?.isComplete != true {
                     try await queue.enqueue(.readingCopy, itemID: job.itemID, notBefore: now)
                 }
             }

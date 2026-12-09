@@ -28,8 +28,9 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
     /// The copy's attachment record: `<directoryName>/<documentName>`.
     public static let attachmentFileName = "\(directoryName)/\(documentName)"
 
-    /// How copies are made: a copy made by an earlier way is made again.
-    public static let currentVersion = 1
+    /// How copies are made: a copy made by an earlier way is made again (2: a paper whole,
+    /// with its formulas).
+    public static let currentVersion = 2
 
     public var version: Int
     /// The page it was made from.
@@ -55,12 +56,16 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
     public var textDigest: String?
     /// Highlights (by ID) not where they were when the copy was updated (O6).
     public var placements: [String: HighlightPlacement]?
+    /// Much shorter than the page's text found when the article was saved: the copy
+    /// probably missed part of it, so the article opens in Safari while it's made again.
+    public var looksIncomplete: Bool?
 
     public init(
         version: Int = ReadingCopy.currentVersion, sourceURL: URL, madeAt: Date, etag: String? = nil,
         lastModified: String? = nil, title: String? = nil, byline: String? = nil, siteName: String? = nil,
         wordCount: Int, imageCount: Int, byteSize: Int64, fromSafari: Bool = false, checkedAt: Date? = nil,
-        updatedAt: Date? = nil, textDigest: String? = nil, placements: [String: HighlightPlacement]? = nil
+        updatedAt: Date? = nil, textDigest: String? = nil, placements: [String: HighlightPlacement]? = nil,
+        looksIncomplete: Bool? = nil
     ) {
         self.version = version
         self.sourceURL = sourceURL
@@ -78,6 +83,13 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
         self.updatedAt = updatedAt
         self.textDigest = textDigest
         self.placements = placements
+        self.looksIncomplete = looksIncomplete
+    }
+
+    /// Whether the copy is one to read in place of the page: made the current way, and not
+    /// much shorter than the page.
+    public var isComplete: Bool {
+        version >= Self.currentVersion && looksIncomplete != true
     }
 
     /// The copy's packed form, beside its folder, kept in iCloud (Pro, with Sync Original

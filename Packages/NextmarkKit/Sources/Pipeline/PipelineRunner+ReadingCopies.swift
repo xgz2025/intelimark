@@ -36,11 +36,13 @@ extension PipelineRunner {
         let hasSafariPage = FileManager.default.fileExists(
             atPath: directory.appending(path: ReadingCopy.sourcePageName).path(percentEncoded: false)
         )
-        // A copy made the current way: only replaced if the article changed.
-        if !hasSafariPage, let previous = ReadingCopy.load(fromItemDirectory: directory),
-           previous.version >= ReadingCopy.currentVersion, ReadingCopy.document(inItemDirectory: directory) != nil {
+        // A copy made the current way, whole: only replaced if the article changed. One that
+        // looked short is made again from the page.
+        if !hasSafariPage, let previous = ReadingCopy.load(fromItemDirectory: directory), previous.isComplete,
+           ReadingCopy.document(inItemDirectory: directory) != nil {
             switch try await readingCopies.update(
-                url: url, itemDirectory: directory, previous: previous, header: header, highlights: highlights, now: now
+                url: url, itemDirectory: directory, previous: previous, header: header, highlights: highlights,
+                pageText: item.contentText, now: now
             ) {
             case .made(let copy):
                 try await record(copy, forItem: itemID, in: directory)
@@ -52,7 +54,9 @@ extension PipelineRunner {
             }
         }
         let hadCopy = ReadingCopy.document(inItemDirectory: directory) != nil
-        guard let copy = try await readingCopies.make(url: url, itemDirectory: directory, header: header, highlights: highlights, now: now) else {
+        guard let copy = try await readingCopies.make(
+            url: url, itemDirectory: directory, header: header, highlights: highlights, pageText: item.contentText, now: now
+        ) else {
             // Not an article to read (too short, a sign-in page): none is looked for again.
             try? await repository.database.recordModelSkip(.readingCopy, subjectID: itemID)
             return hadCopy ? .kept : .none
