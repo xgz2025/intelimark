@@ -18,6 +18,31 @@ function isSavable(url) {
   return typeof url === "string" && /^(https?|file):/i.test(url);
 }
 
+// The site an address is on, without "www." or "m.": a page that changes its address
+// without loading (pushState) stays on its site, whatever path it shows.
+function siteOf(url) {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^(www|m|mobile)\./, "");
+  } catch (error) {
+    return null;
+  }
+}
+
+// Whether what a page says of itself is the page Safari shows in that tab. Its words
+// and its address are only kept together when both name the same site: a script left
+// running in the page before (Safari keeps one a moment as the tab moves on) would
+// otherwise give the next page's words the page before's address. Where Safari doesn't
+// say, the page is believed.
+function isShownPage(url, sender) {
+  const site = siteOf(url);
+  if (!site) return false;
+  for (const shown of [sender && sender.url, sender && sender.tab && sender.tab.url]) {
+    if (typeof shown !== "string" || !/^https?:/i.test(shown)) continue;
+    if (siteOf(shown) !== site) return false;
+  }
+  return true;
+}
+
 // Saves through the native handler; tells the page how it went, where it can. Only what
 // the page says: Laterwise itself fetches what a link leads to (a PDF's file).
 async function save(tabID, payload) {
@@ -95,7 +120,14 @@ async function savePage(tab, selectionText) {
   // A PDF in front: noted at once, so that sharing it finds this one, not the one before.
   if (isDocument(tab.url)) noteDocument(tab);
   // Pages where content scripts can't run (a PDF): the tab's link and title.
-  const page = (await capture(tab)) || {};
+  let page = (await capture(tab)) || {};
+  // The tab as it is now: the one given may be a moment old.
+  try {
+    tab = (await browser.tabs.get(tab.id)) || tab;
+  } catch (error) {}
+  // The page that answered isn't the one the tab shows (a script left from the page
+  // before): its words and HTML aren't saved with this address; the tab's link is.
+  if (/^https?:/i.test(page.url || "") && !isShownPage(page.url, { tab: tab })) page = {};
   const payload = Object.assign({ url: tab.url, title: tab.title }, page, { type: "save" });
   // Text selected inside a frame the content script doesn't run in.
   if (!payload.selection && selectionText) {
@@ -111,8 +143,11 @@ async function savePage(tab, selectionText) {
 // Text just selected on a page (content.js): noted on this device, so that the words,
 // shared from Safari's own menu with no link, are saved as a highlight on their page.
 // And the page on screen, for Safari on iPad sharing a page as its words alone.
-browser.runtime.onMessage.addListener((message) => {
+browser.runtime.onMessage.addListener((message, sender) => {
   if (!message || (message.type !== "selection" && message.type !== "page") || !isSavable(message.url)) return;
+  // Words or a page noted with another site's address than the tab shows: not kept, so
+  // that sharing them never puts them on the wrong page. Unselecting is always heard.
+  if (!message.cleared && /^https?:/i.test(message.url) && !isShownPage(message.url, sender)) return;
   // A page in front after the PDF: when the PDF is back in front, it's noted again.
   if (message.type === "page") lastNoted = { url: message.url, title: null, document: false };
   browser.runtime.sendNativeMessage("application.id", message).catch(() => {});
@@ -129,6 +164,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
   if (message.type === "mark" && message.page && message.page.selection && sender && sender.tab) {
     const payload = Object.assign({}, message.page, { type: "save", color: message.color });
     if (!isSavable(payload.url)) return;
+    // Marked on a page that isn't the one the tab shows: not saved to the wrong page;
+    // the page says it couldn't be saved, and marking again there saves it.
+    if (/^https?:/i.test(payload.url) && !isShownPage(payload.url, sender)) {
+      return browser.tabs.sendMessage(sender.tab.id, { type: "saved", ok: false }).catch(() => {});
+    }
     return save(sender.tab.id, payload);
   }
 });

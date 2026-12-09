@@ -50,9 +50,28 @@ public struct RecentSelection: Codable, Sendable, Equatable {
 
     /// The selection these shared words came from, if it was the last one made and it's
     /// recent. Kept: the share sheet may be cancelled, and the same words shared again.
-    public static func find(matching text: String, from file: URL = defaultURL, now: Date = Date()) -> RecentSelection? {
+    /// Not when a page on another site was shown after it (`pageFile`, `RecentPage`): the
+    /// person has moved on, and words like these are that page's, never the one before.
+    public static func find(
+        matching text: String, from file: URL = defaultURL, pageFile: URL = RecentPage.defaultURL, now: Date = Date()
+    ) -> RecentSelection? {
         guard let recent = read(file, now: now), recent.matches(text) else { return nil }
+        if let shown = RecentPage.take(from: pageFile, now: now), shown.shownAt > recent.selectedAt,
+           !sameSite(shown.url, recent.url) {
+            return nil
+        }
         return recent
+    }
+
+    /// The same site, whatever page of it: a page that changes its address as it's read
+    /// (a feed's, a shop's) is still where the words were selected.
+    static func sameSite(_ a: URL, _ b: URL) -> Bool {
+        func site(_ url: URL) -> String? {
+            guard var host = url.host()?.lowercased() else { return nil }
+            for prefix in ["www.", "m.", "mobile."] where host.hasPrefix(prefix) { host.removeFirst(prefix.count) }
+            return host
+        }
+        return site(a) != nil && site(a) == site(b)
     }
 
     /// The words selected on this page and still selected, for the page shared with no

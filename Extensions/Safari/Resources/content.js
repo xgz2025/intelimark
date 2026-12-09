@@ -731,7 +731,8 @@ function revealHighlight(id) {
   let noted = "";
   let settle = null;
   function noteSelection() {
-    if (!isPersonsSelection()) return;
+    // Only on the page on screen: one Safari keeps a moment as the tab moves on isn't it.
+    if (!isPersonsSelection() || document.visibilityState !== "visible") return;
     const selection = window.getSelection();
     let exact = selection ? selection.toString().trim() : "";
     if (!exact) {

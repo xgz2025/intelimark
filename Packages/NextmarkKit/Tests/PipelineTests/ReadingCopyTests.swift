@@ -143,6 +143,73 @@ struct ReadingCopyTests {
         }
     }
 
+    /// Another page handed over with the item's link (Safari moved on to a Medium story
+    /// from dev.to's): it isn't made the item's copy. Its highlights stay found, and the
+    /// item's own page is read instead.
+    @Test func anotherPagesHTMLNeverBecomesTheCopy() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let highlight = TextQuote(exact: "Paragraph 3 of the long read, with enough words in it")
+        _ = try await ReadingCopyMaker(fetcher: Self.site()).make(
+            url: Self.article, itemDirectory: directory, highlights: ["h1": highlight]
+        )
+        let story = (1...8).map { "Line \($0) of another story entirely, about an old computer brought back to life by one fix." }
+        let other = Self.page(paragraphs: story)
+        try Data(other.utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
+        let copy = try #require(try await ReadingCopyMaker(fetcher: Self.site()).make(
+            url: Self.article, itemDirectory: directory, highlights: ["h1": highlight]
+        ))
+        #expect(!copy.fromSafari)
+        #expect(copy.placements?["h1"] == nil)
+        let html = try String(contentsOf: ReadingCopy.directory(inItemDirectory: directory).appending(path: ReadingCopy.documentName), encoding: .utf8)
+        #expect(html.contains("Paragraph 3 of the long read"))
+        #expect(!html.contains("another story entirely"))
+        #expect(!FileManager.default.fileExists(atPath: directory.appending(path: ReadingCopy.sourcePageName).path(percentEncoded: false)))
+
+        // A page naming another site as its address, with no highlights to tell by.
+        let fresh = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: fresh) }
+        let named = other.replacingOccurrences(
+            of: "<title>", with: "<meta content=\"https://someone.medium.com/a-story\" property=\"og:url\"><title>"
+        )
+        try Data(named.utf8).write(to: fresh.appending(path: ReadingCopy.sourcePageName))
+        let own = try #require(try await ReadingCopyMaker(fetcher: Self.site()).make(url: Self.article, itemDirectory: fresh))
+        #expect(!own.fromSafari)
+        // The address a page names, and a site whatever its "www.".
+        #expect(ReadingCopyMaker.ownAddress(in: named)?.host() == "someone.medium.com")
+        #expect(ReadingCopyMaker.site(of: URL(string: "https://www.Blog.example.com/x")!) == "blog.example.com")
+    }
+
+    /// A copy made from another page, longer than the item's article: Refresh Copy puts
+    /// the article in its place, though it's much shorter, since the copy holds none of
+    /// it. A paywall's teaser, whose words the copy holds, still doesn't.
+    @Test func aCopyOfAnotherPageIsReplacedOnRefresh() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let story = (1...30).map { "Line \($0) of another story entirely, about an old computer brought back to life by one fix." }
+        try Data(Self.page(paragraphs: story).utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
+        _ = try await ReadingCopyMaker(fetcher: Self.site()).make(url: Self.article, itemDirectory: directory)
+        let wrong = try #require(ReadingCopy.load(fromItemDirectory: directory))
+        #expect(wrong.fromSafari)
+
+        let teaser = Self.page(paragraphs: Array(story.prefix(8)))
+        let kept = try await ReadingCopyMaker(fetcher: Self.site(page: teaser)).update(
+            url: Self.article, itemDirectory: directory, previous: wrong
+        )
+        #expect(kept == .kept)
+
+        let refreshed = try await ReadingCopyMaker(fetcher: Self.site()).update(
+            url: Self.article, itemDirectory: directory, previous: wrong
+        )
+        guard case .made(let copy) = refreshed else {
+            Issue.record("The article wasn't put in place: \(refreshed)")
+            return
+        }
+        #expect(!copy.fromSafari)
+        let html = try String(contentsOf: ReadingCopy.directory(inItemDirectory: directory).appending(path: ReadingCopy.documentName), encoding: .utf8)
+        #expect(html.contains("Paragraph 3 of the long read"))
+    }
+
     @Test func aCopyIsMadeAgainInPlaceOfTheOldOne() async throws {
         let directory = try Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

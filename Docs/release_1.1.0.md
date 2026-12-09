@@ -93,6 +93,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G13 | Settings › Offline Copies: list by site, sizes, select, delete | §5.17 | S | Built (Dec 9) |
 | G14 | Button colours: bar buttons monochrome, accent in content, red only to delete | §5.18 | XS | Built (Dec 9) |
 | G15 | Next Actions: a reminder shows as its item, its time on one line | §5.18 | S | Built (Dec 9) |
+| G16 | Words and pages from Safari never go to the page before | §5.19 | S | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1340,6 +1341,43 @@ time onto two lines. Now (`ActionContext.headline`, `ActionRow`):
 **Also, from the review.** A copy deleted in Settings › Offline Copies isn't brought back
 by another device's iCloud copy (`SyncStore.placeReadingCopy`); Refresh Copy on a PDF says
 it was updated, not made.
+
+### 5.19 Highlights put on the page before
+
+**Reported (Dec 9 device test).** A dev.to article was saved with a highlight. A Medium story
+was then opened in the same tab and text highlighted there. That highlight joined the dev.to
+item, and the dev.to highlight then showed "No longer on the page". The log shows both halves:
+- the share sheet paired the Medium words with a selection note carrying dev.to's address;
+- a Safari save rebuilt dev.to's copy from a page that didn't hold the dev.to highlight.
+
+**How a page is told.** Never by an index or a list of cached pages. Each note and save
+carries the address the page script read from the page (`document.URL`). The share sheet
+pairs shared words with the latest selection note whose words match; the app joins a
+highlight to the item saved for that address. So a wrong address on one message puts the
+words on the wrong page. The fix checks the address at every step instead of trusting it.
+
+**G16. Checked at each step:**
+1. **Safari extension** (`background.js`, `isShownPage`): a selection or page note, a mark
+   (colour bar) or a toolbar save is kept with its address only when that address is on
+   the site Safari says the tab shows (`sender.url`, `sender.tab.url`). A note that isn't
+   is dropped; a mark says it couldn't be saved; a toolbar save keeps the tab's own link
+   without the other page's words or HTML. `content.js` notes a selection only on the page
+   on screen.
+2. **Share sheet** (`RecentSelection.find`): a selection note isn't used once a page on
+   another site was shown after it (`RecentPage`). The same site's next page doesn't
+   count, since some pages change their address as they're read.
+3. **Reading copy** (`ReadingCopyMaker.isSamePage`): a page Safari handed over becomes the
+   item's copy only if it doesn't name another site as its address ("og:url") and it
+   holds every highlight the copy in place holds. Otherwise the item's own page is
+   fetched, so a copy is never rebuilt from another page.
+
+4. **Refresh Copy** (`ReadingCopyMaker.update`, `copyHolds`): an article much shorter than
+   the copy still kept the copy, to guard against a paywall's teaser. Now it keeps the copy
+   only when the copy holds the article's words, as a teaser's are. An article the copy
+   doesn't hold at all replaces it, so a copy taken from another page can be repaired.
+
+**Items already affected.** Delete the stray highlight from the item, then choose Refresh
+Copy: the copy is read from the item's own page again, and its highlights are found.
 
 ## 6. Testing
 

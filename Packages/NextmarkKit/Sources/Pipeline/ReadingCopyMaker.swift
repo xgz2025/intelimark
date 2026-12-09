@@ -94,8 +94,15 @@ public struct ReadingCopyMaker: Sendable {
         var settled = false
         defer { if settled, safariPage != nil { try? fileManager.removeItem(at: sourcePage) } }
         var article = safariPage.flatMap { ReaderHTML.article(fromHTML: $0, baseURL: url) }
+        // Safari's page is the item's only if it says so and keeps its highlights: one that
+        // names another site, or loses words the copy holds, is another page saved with
+        // this one's link; the item's own page is fetched instead.
+        if let safariPage, let found = article,
+           !Self.isSamePage(safariPage, article: found, url: url, itemDirectory: itemDirectory, highlights: highlights) {
+            article = nil
+        }
         // What the copy is measured against: the article's text as the page holds it.
-        var reference = safariPage.flatMap(Self.pageText(of:)) ?? pageText
+        var reference = article == nil ? pageText : safariPage.flatMap(Self.pageText(of:)) ?? pageText
         if let found = article, found.isReadable {
             // Safari's page made a short copy: the page fetched may hold the whole article.
             if Self.looksIncomplete(found, comparedWith: reference),
@@ -166,7 +173,11 @@ public struct ReadingCopyMaker: Sendable {
             try checked.save(inItemDirectory: itemDirectory)
             return .unchanged
         }
-        guard Double(article.wordCount) >= Double(previous.wordCount) * Self.shortestUpdate else {
+        // Much shorter: a paywall's teaser, whose words the copy holds, keeps the copy; an
+        // article the copy doesn't hold at all replaces it (a copy made from another page).
+        guard Double(article.wordCount) >= Double(previous.wordCount) * Self.shortestUpdate
+            || !Self.copyHolds(article.text, itemDirectory: itemDirectory)
+        else {
             try checked.save(inItemDirectory: itemDirectory)
             return .kept
         }
@@ -199,6 +210,58 @@ public struct ReadingCopyMaker: Sendable {
 
     /// A page's readable text (its largest `<article>`, else its `<main>` or body, less
     /// menus, headers, footers and asides), to measure its copy against.
+    /// Whether Safari's page is the item's own (at `url`): it doesn't name another site
+    /// as its address ("og:url"), and every highlight the copy in place holds is in it.
+    /// Safari may hand over the next page with the one before's link as the tab moves on;
+    /// a copy made from it would lose the item's article and its highlights.
+    static func isSamePage(
+        _ html: String, article: ReaderArticle, url: URL, itemDirectory: URL, highlights: [String: TextQuote]
+    ) -> Bool {
+        if let named = ownAddress(in: html), let site = site(of: named), let itemSite = site(of: url), site != itemSite {
+            return false
+        }
+        guard !highlights.isEmpty, let document = ReadingCopy.document(inItemDirectory: itemDirectory),
+              let previous = (try? Data(contentsOf: document)).flatMap({ String(data: $0, encoding: .utf8) }),
+              let previousText = ReadableText.extract(fromHTML: previous, maxCharacters: Self.comparedLetters)
+        else { return true }
+        let held = highlights.values.filter { HighlightRefinder.place($0, in: previousText) != .missing }
+        guard !held.isEmpty else { return true }
+        return held.allSatisfy { HighlightRefinder.place($0, in: article.text) != .missing }
+    }
+
+    /// Whether the copy in place holds most of these words: some stretches of them, the
+    /// same letters whatever the spaces. Without a copy to read, it's taken to.
+    static func copyHolds(_ text: String, itemDirectory: URL) -> Bool {
+        guard let document = ReadingCopy.document(inItemDirectory: itemDirectory),
+              let html = (try? Data(contentsOf: document)).flatMap({ String(data: $0, encoding: .utf8) }),
+              let held = ReadableText.extract(fromHTML: html, maxCharacters: comparedLetters)
+        else { return true }
+        let letters = Array(text.lowercased().filter { !$0.isWhitespace })
+        let copy = held.lowercased().filter { !$0.isWhitespace }
+        guard letters.count >= 48 else { return true }
+        let step = max(12, letters.count / 60)
+        let pieces = stride(from: 0, to: letters.count - 11, by: step).prefix(60).map { String(letters[$0..<($0 + 12)]) }
+        return pieces.filter { copy.contains($0) }.count * 10 >= pieces.count * 3
+    }
+
+    /// Text compared when telling whether a page is the copy's: all of a long article's.
+    static let comparedLetters = 2_000_000
+
+    /// The address a page gives itself in its "og:url" tag.
+    static func ownAddress(in html: String) -> URL? {
+        guard let tag = html.firstMatch(of: /(?i)<meta\b[^>]*["']og:url["'][^>]*>/)?.output,
+              let content = String(tag).firstMatch(of: /(?i)\bcontent\s*=\s*["']([^"']+)["']/)?.output.1
+        else { return nil }
+        return URL(string: content.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "&amp;", with: "&"))
+    }
+
+    /// A site, whatever its "www." or "m.".
+    static func site(of url: URL) -> String? {
+        guard var host = url.host()?.lowercased(), !host.isEmpty else { return nil }
+        for prefix in ["www.", "m.", "mobile."] where host.hasPrefix(prefix) { host.removeFirst(prefix.count) }
+        return host
+    }
+
     static func pageText(of html: String) -> String? {
         ReadableText.extract(fromHTML: html)
     }
