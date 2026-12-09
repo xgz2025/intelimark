@@ -87,6 +87,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G7 | Safari: a PDF saved from the toolbar at once; the share sheet no longer reuses a saved PDF, and says when it fills one in | §5.16 | S | Built (Dec 9) |
 | G8 | Copies: a story in parts (Medium) whole | §5.16 | XS | Built (Dec 9) |
 | G9 | A page's description where it gives none; a paper's web page (arXiv HTML) with its authors and abstract | §5.16 | S | Built (Dec 9) |
+| G10 | Widgets: solid background; tinted and clear Home Screens | §5.16 | XS | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1223,6 +1224,15 @@ made again.
   a repeat, and the page's description was never tried. It now takes the first candidate
   that isn't a repeat.
 - `PipelineRunner.extractVersion` is 2: links saved in the last two weeks are read again.
+
+**G10. Widgets' background.** Watching and Next Actions were drawn on a grey fill
+(`.fill.tertiary`); they're now on the system's solid background (white, or black in
+Dark), as Apple's own widgets are, to be read at a glance over any wallpaper. Blending
+with the wallpaper is the person's choice: a clear or tinted Home Screen (iOS 26) takes
+the background away itself. There, the header and what's news (a drop, back in stock,
+under target) take the person's tint (`widgetAccentable`), products' pictures are faded
+into it (`accentedDesaturated`), not flat blocks, and a change says itself without colour
+("↓ $17.00", "Back in Stock"). The Lock Screen and StandBy draw widgets their own way.
 
 **Also, from the review.** A copy is measured against the page's readable text, from the
 page it was made from (`ReadableText`: its largest `<article>`, else `<main>` or body,

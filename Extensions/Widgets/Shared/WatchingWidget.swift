@@ -79,6 +79,8 @@ struct WatchingWidgetView: View {
         Label("Watching", systemImage: "eye")
             .font(.caption.bold())
             .foregroundStyle(.secondary)
+            // In the person's tint, where the Home Screen is tinted or clear.
+            .widgetAccentable()
     }
 
     @ViewBuilder
@@ -253,6 +255,18 @@ struct WatchingStatus: View {
     let date: Date
 
     var body: some View {
+        // What's news stands out in the person's tint where colours aren't shown (a tinted
+        // or clear Home Screen); its words and arrow say it without colour.
+        status
+            .widgetAccentable(isNews)
+    }
+
+    private var isNews: Bool {
+        !product.isSoldOut && (product.isBackInStock(at: date) || product.isUnderTarget || product.isDrop)
+    }
+
+    @ViewBuilder
+    private var status: some View {
         if product.isSoldOut {
             Text("Sold Out").foregroundStyle(.secondary)
         } else if product.isBackInStock(at: date) {
@@ -281,6 +295,9 @@ struct WatchingPicture: View {
             if let image {
                 Image(decorative: image, scale: 1)
                     .resizable()
+                    // Faded into the person's tint on a tinted or clear Home Screen, not a
+                    // block of flat colour; as it is everywhere else.
+                    .widgetAccentedRenderingMode(.accentedDesaturated)
                     .scaledToFill()
             } else {
                 Image(systemName: "tag")
@@ -306,7 +323,9 @@ struct WatchingWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WatchingSnapshot.widgetKind, provider: WatchingProvider()) { entry in
             WatchingWidgetView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                // Solid, as Apple's own widgets are: read at a glance over any wallpaper. A
+                // clear or tinted Home Screen takes it away and blends the widget in itself.
+                .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName("Watching")
         .description("Watched products: their prices, drops and stock.")

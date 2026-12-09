@@ -50,6 +50,7 @@ struct NextActionsView: View {
             Label("Next", systemImage: "checklist")
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
+                .widgetAccentable()
             if entry.snapshot.actions.isEmpty {
                 Text("Nothing due.")
                     .font(.callout)
@@ -73,7 +74,8 @@ struct NextActionsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NextActions", provider: NextActionsProvider()) { entry in
             NextActionsView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                // Solid, as the Watching widget is (and Apple's own).
+                .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName("Next Actions")
         .description("Your next steps from saved items and plans.")
