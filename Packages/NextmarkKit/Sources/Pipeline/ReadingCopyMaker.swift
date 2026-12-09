@@ -74,6 +74,15 @@ public struct ReadingCopyMaker: Sendable {
         pageText: String? = nil, now: Date = Date()
     ) async throws -> ReadingCopy? {
         let fileManager = FileManager.default
+        // A PDF's link whose PDF Extract fetched: kept as it is, not downloaded again.
+        let fetchedPDF = itemDirectory.appending(path: ReadingCopy.fetchedPDFName)
+        if let data = try? Data(contentsOf: fetchedPDF, options: .mappedIfSafe) {
+            defer { try? fileManager.removeItem(at: fetchedPDF) }
+            let page = FetchedResource(data: data, mimeType: "application/pdf", finalURL: url)
+            if Self.isPDF(page) {
+                return try writePDF(page, url: url, header: header, itemDirectory: itemDirectory, now: now)
+            }
+        }
         let sourcePage = itemDirectory.appending(path: ReadingCopy.sourcePageName)
         var pageURL = url
         var validators = PageValidators()

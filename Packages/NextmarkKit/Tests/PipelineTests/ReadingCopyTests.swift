@@ -11,6 +11,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import Synchronization
 import Testing
 import UniformTypeIdentifiers
 import Model
@@ -360,5 +361,26 @@ struct ReadingCopyTests {
         #expect(await runner.refreshReadingCopy(itemID: article.id.rawValue, now: now) == .made)
         #expect(ReadingCopy.document(inItemDirectory: directory) != nil)
         #expect(!ReadingCopy.wasRemoved(inItemDirectory: directory))
+    }
+
+    /// A PDF's link is downloaded once: the PDF Extract fetched is the one kept to read
+    /// offline, not fetched again for its copy (§5.17).
+    @Test func aPDFsLinkIsDownloadedOnce() async throws {
+        let harness = try PipelineHarness()
+        let now = Date()
+        let report = URL(string: "https://reports.example.com/annual-2026.pdf")!
+        let fetches = Mutex(0)
+        let fetcher = StubFetcher { url in
+            if url == report { fetches.withLock { $0 += 1 } }
+            return FetchedResource(data: Self.pdf, mimeType: "application/pdf", finalURL: url)
+        }
+        let saved = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: report)
+        try await harness.capture(saved, now: now)
+        await harness.runner(fetcher: fetcher).drain(now: now)
+
+        let directory = harness.itemsDirectory.appending(path: saved.id.rawValue)
+        #expect(try Data(contentsOf: try #require(ReadingCopy.pdf(inItemDirectory: directory))) == Self.pdf)
+        #expect(!FileManager.default.fileExists(atPath: directory.appending(path: ReadingCopy.fetchedPDFName).path(percentEncoded: false)))
+        #expect(fetches.withLock { $0 } == 1)
     }
 }

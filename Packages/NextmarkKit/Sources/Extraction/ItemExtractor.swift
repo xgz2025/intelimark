@@ -37,12 +37,17 @@ public struct ExtractionInput: Sendable, Equatable {
     /// The page as Safari showed it, kept for its reading copy: what it says first, where
     /// its tags don't describe it.
     public var sourcePage: URL?
+    /// Where a link's PDF, once fetched whole, is kept for its reading copy
+    /// (`ReadingCopy.fetchedPDFName`), so it isn't downloaded again.
+    public var keepsPDFAt: URL?
 
     public init(
         kind: ItemKind, url: URL? = nil, pageContext: PageContext? = nil, files: [LocalFile] = [],
-        text: String? = nil, capturedAt: Date? = nil, transcript: URL? = nil, sourcePage: URL? = nil
+        text: String? = nil, capturedAt: Date? = nil, transcript: URL? = nil, sourcePage: URL? = nil,
+        keepsPDFAt: URL? = nil
     ) {
         self.sourcePage = sourcePage
+        self.keepsPDFAt = keepsPDFAt
         self.kind = kind
         self.url = url
         self.pageContext = pageContext
@@ -218,6 +223,12 @@ public struct ItemExtractor: Sendable {
 
         let mimeType = resource.mimeType ?? "text/html"
         if mimeType.contains("pdf") || resource.data.starts(with: Self.pdfMagic) {
+            // Whole (not cut at the most a document is fetched to): kept for its copy.
+            if let destination = input.keepsPDFAt, resource.data.starts(with: Self.pdfMagic),
+               resource.data.count < URLSessionPageFetcher.maxDocumentBytes {
+                try? FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try? resource.data.write(to: destination, options: .atomic)
+            }
             // A PDF on the web: an e-ticket or itinerary is a trip, as a PDF file is (a
             // ticket's link from an airline's email); else its own title and author.
             let text = Self.pdfText(data: resource.data)

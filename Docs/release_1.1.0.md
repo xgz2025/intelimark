@@ -1283,7 +1283,10 @@ button in Safari remains the surest way for a PDF: it reads the tab as it's tapp
 now keeps its PDF as its offline copy (`reader/document.pdf`, with `copy.json` saying
 `isPDF`), made by the reading-copy stage, as Download on Cellular allows, and backfilled
 for links saved before. Only a whole PDF: a sign-in page in its place, or one past the
-25 MB a document is fetched to, isn't kept. A link saved with its PDF (from Safari, or after
+25 MB a document is fetched to, isn't kept. It's downloaded once: the PDF Extract fetches
+to read its details is set aside (`fetched.pdf` in the item's folder) and kept as the copy,
+or removed when no copy is wanted. (An arXiv paper's details come from its abstract page,
+so its PDF is fetched only for the copy.) Refresh Copy downloads it again, by hand. A link saved with its PDF (from Safari, or after
 a sign-in) needs none. Read opens the PDF in the viewer: offline always, and online unless
 Open Articles In is Safari; Open Page stays in its menu. Rows and the item's screen say
 "Available Offline". PDFs aren't packed into iCloud copies (a pack holds an article).

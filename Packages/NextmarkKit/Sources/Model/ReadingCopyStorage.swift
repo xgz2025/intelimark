@@ -33,7 +33,10 @@ public enum ReadingCopyStorage {
         for item in itemDirectories(in: itemsDirectory) {
             let copy = ReadingCopy.directory(inItemDirectory: item)
             let had = fileManager.fileExists(atPath: copy.path(percentEncoded: false))
-            for url in [copy, item.appending(path: ReadingCopy.packName), item.appending(path: ".\(ReadingCopy.directoryName)-new")] {
+            for url in [
+                copy, item.appending(path: ReadingCopy.packName), item.appending(path: ".\(ReadingCopy.directoryName)-new"),
+                item.appending(path: ReadingCopy.fetchedPDFName),
+            ] {
                 try? fileManager.removeItem(at: url)
             }
             if had { removed += 1 }
@@ -106,7 +109,7 @@ public enum ReadingCopyStorage {
             let copy = ReadingCopy.directory(inItemDirectory: item)
             let pack = item.appending(path: ReadingCopy.packName)
             freed += directorySize(copy) + fileSize(pack)
-            for url in [copy, pack, item.appending(path: ".\(ReadingCopy.directoryName)-new")] {
+            for url in [copy, pack, item.appending(path: ".\(ReadingCopy.directoryName)-new"), item.appending(path: ReadingCopy.fetchedPDFName)] {
                 try? fileManager.removeItem(at: url)
             }
             try? Data().write(to: item.appending(path: ReadingCopy.removedMarkerName), options: .atomic)

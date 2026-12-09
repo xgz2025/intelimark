@@ -29,6 +29,9 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
     public static let imagesName = "images"
     /// A PDF's link: the PDF, kept to read offline.
     public static let pdfName = "document.pdf"
+    /// The PDF as Extract fetched it, in the item's folder, until the reading-copy stage
+    /// keeps it: the PDF is downloaded once, not again for its copy.
+    public static let fetchedPDFName = "fetched.pdf"
     /// The page as Safari showed it (signed in, past a consent banner), kept by a save
     /// from Safari until its copy is made.
     public static let sourcePageName = "page.html"

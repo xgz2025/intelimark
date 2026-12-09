@@ -411,6 +411,8 @@ public actor PipelineRunner {
                 .map { itemsDirectory.appending(path: job.itemID).appending(path: $0.fileName) }
             // The page as Safari showed it, until its reading copy is made from it.
             let sourcePage = itemsDirectory.appending(path: job.itemID).appending(path: ReadingCopy.sourcePageName)
+            // A link's PDF, fetched here, kept for its reading copy.
+            let fetchedPDF = itemsDirectory.appending(path: job.itemID).appending(path: ReadingCopy.fetchedPDFName)
             let input = ExtractionInput(
                 kind: item.kind,
                 url: item.canonicalURL.flatMap { URL(string: $0) },
@@ -419,7 +421,8 @@ public actor PipelineRunner {
                 text: item.text,
                 capturedAt: item.createdAt,
                 transcript: transcript,
-                sourcePage: FileManager.default.fileExists(atPath: sourcePage.path(percentEncoded: false)) ? sourcePage : nil
+                sourcePage: FileManager.default.fileExists(atPath: sourcePage.path(percentEncoded: false)) ? sourcePage : nil,
+                keepsPDFAt: item.kind == .link ? fetchedPDF : nil
             )
             #if DEBUG && canImport(os)
             let extractStarted = ContinuousClock.now
@@ -506,8 +509,9 @@ public actor PipelineRunner {
             try await queue.enqueue(.understand, itemID: job.itemID, notBefore: now)
             // An article's copy to read offline, once it's understood: made again when
             // Safari gave the page as it showed it, by a newer way, or where it looked short.
+            let directory = itemsDirectory.appending(path: job.itemID)
+            var copyQueued = false
             if let updated = try await repository.item(id: job.itemID), updated.wantsReadingCopy {
-                let directory = itemsDirectory.appending(path: job.itemID)
                 let hasSafariPage = FileManager.default.fileExists(
                     atPath: directory.appending(path: ReadingCopy.sourcePageName).path(percentEncoded: false)
                 )
@@ -515,8 +519,11 @@ public actor PipelineRunner {
                 if hasSafariPage
                     || (ReadingCopy.load(fromItemDirectory: directory)?.isComplete != true && !ReadingCopy.wasRemoved(inItemDirectory: directory)) {
                     try await queue.enqueue(.readingCopy, itemID: job.itemID, notBefore: now)
+                    copyQueued = true
                 }
             }
+            // A PDF fetched for no copy isn't kept.
+            if !copyQueued { try? FileManager.default.removeItem(at: directory.appending(path: ReadingCopy.fetchedPDFName)) }
 
         case .understand:
             guard let item = try await repository.item(id: job.itemID) else { return }
