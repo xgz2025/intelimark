@@ -63,6 +63,8 @@ struct ItemDetailView: View {
     @State private var readingCopy: URL?
     /// What's known of it: when it was made or updated, and its highlights' places (O6).
     @State private var copyInfo: ReadingCopy?
+    /// A PDF's link: the PDF kept on this device, to read offline.
+    @State private var keptPDF: URL?
     @State private var showsReader = false
     /// The highlight the Reader opens at; nil opens it where it was left.
     @State private var readerFocus: String?
@@ -423,12 +425,13 @@ struct ItemDetailView: View {
             .help(Text("Give it your own title"))
         }
         // Refresh Copy, by hand, whatever the setting (Free; §5.13, O5).
-        if item.wantsReadingCopy, item.status != .trashed {
+        // Not for a link saved with its PDF, which is on this device already.
+        if item.wantsReadingCopy, item.status != .trashed, linkPDF == nil || keptPDF != nil {
             ToolbarItem(placement: .secondaryAction) {
                 Button {
                     refreshCopy(item)
                 } label: {
-                    Label(readingCopy == nil ? LocalizedStringKey("Make Offline Copy") : "Refresh Copy", systemImage: "arrow.clockwise")
+                    Label(readingCopy == nil && keptPDF == nil ? LocalizedStringKey("Make Offline Copy") : "Refresh Copy", systemImage: "arrow.clockwise")
                 }
                 .disabled(isRefreshingCopy)
                 .help(Text("Make the article's copy again if its page changed, to read offline"))
@@ -507,15 +510,15 @@ struct ItemDetailView: View {
                 .accessibilityLabel(Text(Self.openTitle(for: item.kind, file: original)))
                 .help(Text(Self.openTitle(for: item.kind, file: original)))
             }
-            if card.source != nil || readingCopy != nil {
+            if card.source != nil || readingCopy != nil || linkPDF != nil {
                 HStack(spacing: 6) {
                     if let source = card.source {
                         Text(source)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
-                    // Its reading copy is on this device (§5.13).
-                    if readingCopy != nil {
+                    // Its reading copy, or its PDF, is on this device (§5.13).
+                    if readingCopy != nil || linkPDF != nil {
                         Label("Available Offline", systemImage: "arrow.down.circle")
                             .labelStyle(.titleAndIcon)
                             .lineLimit(1)
@@ -746,6 +749,11 @@ struct ItemDetailView: View {
     private func openTarget(_ item: ItemRecord) -> OpenTarget? {
         let link = pageLink(item)
         if let original, item.kind != .link || link == nil { return .file(original) }
+        // A PDF's link with the PDF on this device: the PDF, offline always, and online
+        // unless Settings says Safari.
+        if item.kind == .link, let pdf = linkPDF, let link {
+            return connection.isOnline && articleOpening == .safari ? .page(link) : .file(pdf)
+        }
         if opensInReader { return .reader }
         if let link { return .page(link) }
         if let original { return .file(original) }
@@ -765,8 +773,8 @@ struct ItemDetailView: View {
                 if readingCopy != nil {
                     Button("Open in Reader", systemImage: "doc.plaintext") { openReader(at: nil) }
                 }
-                if let original {
-                    Button(Self.openTitle(for: item.kind, file: original), systemImage: "eye") { previewedFile = original }
+                if let file = original ?? keptPDF {
+                    Button(Self.openTitle(for: item.kind, file: file), systemImage: "eye") { previewedFile = file }
                 }
             } label: {
                 // In words, not an icon among icons: the one button nearly every visit is for.
@@ -867,6 +875,7 @@ struct ItemDetailView: View {
     private func loadReadingCopy() {
         let directory = services.itemsDirectory?.appending(path: itemID)
         readingCopy = directory.flatMap { ReadingCopy.document(inItemDirectory: $0) }
+        keptPDF = directory.flatMap { ReadingCopy.pdf(inItemDirectory: $0) }
         copyInfo = readingCopy == nil ? nil : directory.flatMap { ReadingCopy.load(fromItemDirectory: $0) }
         remakeIfShort()
     }
@@ -896,6 +905,12 @@ struct ItemDetailView: View {
             isRefreshingCopy = false
             copyRefresh = outcome
         }
+    }
+
+    /// The PDF a link leads to, on this device: saved with it, or kept to read offline.
+    private var linkPDF: URL? {
+        if let original, UTType(filenameExtension: original.pathExtension)?.conforms(to: .pdf) == true { return original }
+        return keptPDF
     }
 
     /// Whether the article opens in its reading copy: online as Settings says (where the

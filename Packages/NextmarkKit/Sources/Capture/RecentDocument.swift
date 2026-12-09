@@ -11,11 +11,13 @@
 import Foundation
 import Model
 
-/// The PDF last opened in Safari (an arXiv paper's, say), with its link. Safari on iPad
-/// can share a PDF it shows as nothing at all: no link, no file. Laterwise's Safari
-/// extension notes the address of a tab showing a PDF, only such tabs and only the
-/// latest, on this device, for a short while; the share sheet saves that link when what
-/// Safari shared is empty, as often as it's shared. Never synced.
+/// The PDF in front in Safari (an arXiv paper's, say), with its link. Safari on iPhone and
+/// iPad shares a PDF it shows as nothing at all: no link, no file, since it runs no share
+/// script in it. Laterwise's Safari extension notes the address of the tab in front when
+/// it shows a PDF, and forgets it when another page comes in front; the page on screen,
+/// noted as it's shown or used (`RecentPage`), also says the PDF no longer is. The share
+/// sheet saves the PDF's link when what Safari shared is empty and nothing was noted after
+/// it (`inFront`), as often as it's shared. On this device only, never synced.
 public struct RecentDocument: Codable, Sendable, Equatable {
     public var url: URL
     public var title: String?
@@ -29,8 +31,10 @@ public struct RecentDocument: Codable, Sendable, Equatable {
 
     public static var defaultURL: URL { AppGroup.containerURL.appending(path: "recent-document.json") }
 
-    /// Long enough to read a little and then share it.
-    static let lifetime: TimeInterval = 20 * 60
+    /// A bound in case Safari said nothing of a page shown since (it can quit the extension
+    /// unseen): a paper read for a long while, then shared. What's in front is told by
+    /// what was noted after it, not by this.
+    static let lifetime: TimeInterval = 3 * 60 * 60
 
     /// A PDF's address, by its look: a ".pdf" path, or a paper archive's PDF.
     public static func isDocument(_ url: URL?) -> Bool {
@@ -63,6 +67,21 @@ public struct RecentDocument: Codable, Sendable, Equatable {
         guard now.timeIntervalSince(recent.openedAt) < lifetime, now >= recent.openedAt.addingTimeInterval(-60) else {
             // Out of date: not kept.
             clear(at: file)
+            return nil
+        }
+        return recent
+    }
+
+    /// The PDF noted in front, if no page was noted in front after it: the page on screen
+    /// Safari's extension noted as it was shown or used (`RecentPage`), which only an
+    /// ordinary page notes. A PDF shown again is noted again, after that page.
+    public static func inFront(
+        from file: URL = defaultURL,
+        pageFile: URL = RecentPage.defaultURL,
+        now: Date = Date()
+    ) -> RecentDocument? {
+        guard let recent = take(from: file, now: now) else { return nil }
+        if let page = RecentPage.take(from: pageFile, now: now), page.shownAt > recent.openedAt {
             return nil
         }
         return recent

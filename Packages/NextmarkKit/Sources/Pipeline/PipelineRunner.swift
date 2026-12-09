@@ -511,7 +511,9 @@ public actor PipelineRunner {
                 let hasSafariPage = FileManager.default.fileExists(
                     atPath: directory.appending(path: ReadingCopy.sourcePageName).path(percentEncoded: false)
                 )
-                if hasSafariPage || ReadingCopy.load(fromItemDirectory: directory)?.isComplete != true {
+                // Not one deleted by hand in Settings, unless Safari gave its page anew.
+                if hasSafariPage
+                    || (ReadingCopy.load(fromItemDirectory: directory)?.isComplete != true && !ReadingCopy.wasRemoved(inItemDirectory: directory)) {
                     try await queue.enqueue(.readingCopy, itemID: job.itemID, notBefore: now)
                 }
             }

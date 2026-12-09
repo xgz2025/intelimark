@@ -33,9 +33,6 @@ public final class CaptureDraft {
     public var showsReminderLimit = false
     /// Words shared with no page, before Laterwise's Safari extension has ever run here.
     public var suggestsSafariExtension = false
-    /// Safari shared a PDF as nothing: the link is the PDF last open in Safari, as the
-    /// Safari extension noted it, which may not be the one on screen.
-    public var usesRecentDocument = false
 
     public init() {}
 
@@ -74,11 +71,6 @@ public struct CaptureSheet<Accessory: View>: View {
         self.onSave = onSave
         self.onCancel = onCancel
         self.accessory = accessory()
-    }
-
-    /// The link filled in for a PDF Safari shared as nothing.
-    private static var recentDocumentNote: LocalizedStringKey {
-        "Safari shared this PDF without its link: this is the PDF last open in Safari. If it isn't the one on screen, save it with Laterwise in Safari's Extensions menu."
     }
 
     /// Nothing came: Safari shares a PDF so, unless its Laterwise extension noted it.
@@ -130,12 +122,9 @@ public struct CaptureSheet<Accessory: View>: View {
                     savedAt = SavedLinks.savedAt(link)
                     highlightCount = max(SavedHighlights.count(for: draft.content?.url), SavedHighlights.count(for: draft.content?.page?.canonicalURL))
                 }
-                if draft.usesRecentDocument || (!draft.isLoading && draft.content?.isEmpty == true) {
+                if !draft.isLoading && draft.content?.isEmpty == true {
                     Section {
-                        Label(
-                            draft.usesRecentDocument ? Self.recentDocumentNote : Self.nothingSharedNote,
-                            systemImage: "doc.richtext"
-                        )
+                        Label(Self.nothingSharedNote, systemImage: "doc.richtext")
                         .labelStyle(.note)
                         .font(.caption)
                         .foregroundStyle(.secondary)

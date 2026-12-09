@@ -265,9 +265,101 @@ struct ReadingCopyTests {
         #expect(!item("https://www.youtube.com/watch?v=1").wantsReadingCopy)
         #expect(!item("https://m.bilibili.com/video/1").wantsReadingCopy)
         #expect(!item("https://www.google.com/maps/place/x").wantsReadingCopy)
-        #expect(!item("https://example.com/paper.pdf").wantsReadingCopy)
+        // A PDF's link keeps its PDF, whatever it is.
+        #expect(item("https://example.com/paper.pdf").wantsReadingCopy)
+        #expect(item("https://arxiv.org/pdf/2612.11252").wantsReadingCopy)
+        #expect(item("https://example.com/ticket.pdf", semantic: .ticket).wantsReadingCopy)
+        #expect(!item("https://example.com/photo.jpg").wantsReadingCopy)
         #expect(!item("https://shop.example.com/chair", semantic: .product).wantsReadingCopy)
         #expect(!item("ftp://example.com/file").wantsReadingCopy)
         #expect(!item("https://example.com/a", kind: .note).wantsReadingCopy)
+    }
+
+    static let pdf = Data("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n".utf8)
+
+    /// A PDF's link keeps the PDF itself, whole, to read offline (§5.17); a sign-in page
+    /// in its place, or a PDF cut short, isn't kept.
+    @Test func aPDFsLinkKeepsThePDF() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let paper = URL(string: "https://arxiv.org/pdf/2612.11252")!
+        let fetcher = StubFetcher { url in FetchedResource(data: Self.pdf, mimeType: "application/pdf", finalURL: url, etag: "\"v1\"") }
+        let copy = try #require(try await ReadingCopyMaker(fetcher: fetcher).make(
+            url: paper, itemDirectory: directory, header: .init(title: "A Paper", siteName: "arXiv")
+        ))
+        #expect(copy.isPDF == true)
+        #expect(copy.title == "A Paper")
+        #expect(copy.byteSize == Int64(Self.pdf.count))
+        #expect(try Data(contentsOf: try #require(ReadingCopy.pdf(inItemDirectory: directory))) == Self.pdf)
+        #expect(ReadingCopy.document(inItemDirectory: directory) == nil)
+        #expect(ReadingCopy.isKept(inItemDirectory: directory))
+        #expect(ReadingCopy.load(fromItemDirectory: directory)?.isPDF == true)
+
+        let elsewhere = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: elsewhere) }
+        let signIn = StubFetcher { url in
+            FetchedResource(data: Data("<html><body><form>Sign in</form></body></html>".utf8), mimeType: "text/html", finalURL: url)
+        }
+        #expect(try await ReadingCopyMaker(fetcher: signIn).make(url: paper, itemDirectory: elsewhere) == nil)
+        var cut = Self.pdf
+        cut.append(Data(count: URLSessionPageFetcher.maxDocumentBytes))
+        let tooBig = StubFetcher { url in FetchedResource(data: cut, mimeType: "application/pdf", finalURL: url) }
+        #expect(try await ReadingCopyMaker(fetcher: tooBig).make(url: paper, itemDirectory: elsewhere) == nil)
+        #expect(!ReadingCopy.isKept(inItemDirectory: elsewhere))
+    }
+
+    /// Settings › Offline Copies lists each copy with its size, and deletes those chosen;
+    /// a copy deleted there isn't made again by itself (§5.17).
+    @Test func offlineCopiesAreListedAndDeletedOneByOne() async throws {
+        let items = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: items) }
+        let first = items.appending(path: "01A", directoryHint: .isDirectory)
+        let second = items.appending(path: "01B", directoryHint: .isDirectory)
+        let empty = items.appending(path: "01C", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+        _ = try await ReadingCopyMaker(fetcher: Self.site()).make(
+            url: Self.article, itemDirectory: first, header: .init(title: "The Long Read", siteName: "The Blog")
+        )
+        let fetcher = StubFetcher { url in FetchedResource(data: Self.pdf, mimeType: "application/pdf", finalURL: url) }
+        _ = try await ReadingCopyMaker(fetcher: fetcher).make(url: URL(string: "https://www.example.org/a.pdf")!, itemDirectory: second)
+
+        let copies = ReadingCopyStorage.copies(in: items)
+        #expect(Set(copies.map(\.id)) == ["01A", "01B"])
+        let article = try #require(copies.first { $0.id == "01A" })
+        #expect(article.title == "The Long Read")
+        #expect(article.siteName == "The Blog")
+        #expect(article.host == "blog.example.com")
+        #expect(!article.isPDF)
+        #expect(article.byteSize > 0)
+        let document = try #require(copies.first { $0.id == "01B" })
+        #expect(document.isPDF)
+        #expect(document.host == "example.org")
+        #expect(copies.reduce(0) { $0 + $1.byteSize } == ReadingCopyStorage.size(in: items))
+
+        let freed = ReadingCopyStorage.remove(itemIDs: ["01B", "../01A", ""], in: items)
+        #expect(freed == document.byteSize)
+        #expect(ReadingCopyStorage.copies(in: items).map(\.id) == ["01A"])
+        #expect(ReadingCopy.wasRemoved(inItemDirectory: second))
+        #expect(!ReadingCopy.wasRemoved(inItemDirectory: first))
+    }
+
+    /// A copy deleted in Settings isn't queued again by itself; Make Offline Copy makes it,
+    /// and then it's kept as any other.
+    @Test func aCopyDeletedByHandIsntMadeAgainByItself() async throws {
+        let harness = try PipelineHarness()
+        let now = Date()
+        let article = CaptureEnvelope(id: ULID(), device: "d", surface: .shareSheet, url: Self.article)
+        try await harness.capture(article, now: now)
+        let runner = harness.runner(fetcher: Self.site())
+        await runner.drain(now: now)
+        let directory = harness.itemsDirectory.appending(path: article.id.rawValue)
+        #expect(ReadingCopy.document(inItemDirectory: directory) != nil)
+
+        ReadingCopyStorage.remove(itemIDs: [article.id.rawValue], in: harness.itemsDirectory)
+        #expect(await runner.requeueMissingReadingCopies(now: now) == 0)
+
+        #expect(await runner.refreshReadingCopy(itemID: article.id.rawValue, now: now) == .made)
+        #expect(ReadingCopy.document(inItemDirectory: directory) != nil)
+        #expect(!ReadingCopy.wasRemoved(inItemDirectory: directory))
     }
 }

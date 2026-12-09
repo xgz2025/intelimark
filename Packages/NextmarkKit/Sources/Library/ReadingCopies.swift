@@ -31,9 +31,12 @@ public enum ReadingCopyOutcome: Sendable, Equatable {
 extension ItemRecord {
     /// Whether the item is an article to keep a reading copy of (Docs/release_1.1.0.md
     /// §5.13): a web page saved as a link, not a product, a video, a place, a show or a
-    /// trip, on a site of articles.
+    /// trip, on a site of articles. Or a PDF's link, whatever it is (a paper, a ticket):
+    /// the PDF is kept to read offline.
     public var wantsReadingCopy: Bool {
-        guard kind == .link, let url = canonicalURL.flatMap({ URL(string: $0) }), ReadingCopy.canKeep(url) else { return false }
+        guard kind == .link, let url = canonicalURL.flatMap({ URL(string: $0) }) else { return false }
+        if PDFLink.isPDF(url) { return true }
+        guard ReadingCopy.canKeep(url) else { return false }
         if let kind = semanticKind ?? structuredKind,
            [.product, .video, .place, .event, .ticket, .travel, .receipt, .person].contains(kind) {
             return false
@@ -45,10 +48,12 @@ extension ItemRecord {
 extension AttachmentRecord {
     /// An item's reading copy (`reader/index.html`). Kept on this device only: the
     /// copy is many files, made again where it's wanted (iCloud copies come with O7).
-    public static func readingCopy(itemID: String, byteSize: Int64?) -> AttachmentRecord {
+    /// A PDF's link keeps its PDF under the same record (`reader/document.pdf`).
+    public static func readingCopy(itemID: String, byteSize: Int64?, isPDF: Bool = false) -> AttachmentRecord {
         AttachmentRecord(
-            id: "\(itemID)-reader", itemID: itemID, role: .archive, fileName: ReadingCopy.attachmentFileName,
-            contentType: "public.html", byteSize: byteSize, syncPolicy: .never
+            id: "\(itemID)-reader", itemID: itemID, role: .archive,
+            fileName: isPDF ? "\(ReadingCopy.directoryName)/\(ReadingCopy.pdfName)" : ReadingCopy.attachmentFileName,
+            contentType: isPDF ? "com.adobe.pdf" : "public.html", byteSize: byteSize, syncPolicy: .never
         )
     }
 
@@ -65,10 +70,10 @@ extension AttachmentRecord {
 
 extension ItemRepository {
     /// Records the reading copy made in the item's folder.
-    public func saveReadingCopy(forItem itemID: String, byteSize: Int64) async throws {
+    public func saveReadingCopy(forItem itemID: String, byteSize: Int64, isPDF: Bool = false) async throws {
         try await database.writer.write { db in
             guard try ItemRecord.exists(db, key: itemID) else { return }
-            try AttachmentRecord.readingCopy(itemID: itemID, byteSize: byteSize).upsert(db)
+            try AttachmentRecord.readingCopy(itemID: itemID, byteSize: byteSize, isPDF: isPDF).upsert(db)
         }
     }
 

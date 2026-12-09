@@ -88,6 +88,9 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G8 | Copies: a story in parts (Medium) whole | §5.16 | XS | Built (Dec 9) |
 | G9 | A page's description where it gives none; a paper's web page (arXiv HTML) with its authors and abstract | §5.16 | S | Built (Dec 9) |
 | G10 | Widgets: solid background; tinted and clear Home Screens | §5.16 | XS | Built (Dec 9) |
+| G11 | Safari: the share sheet saves the PDF in front, never one before it | §5.17 | S | Built (Dec 9) |
+| G12 | Saved PDFs open offline: a PDF's link keeps its PDF | §5.17 | S | Built (Dec 9) |
+| G13 | Settings › Offline Copies: list by site, sizes, select, delete | §5.17 | S | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1239,6 +1242,66 @@ page it was made from (`ReadableText`: its largest `<article>`, else `<main>` or
 less menus, headers, footers and asides), not the text found at saving: for a page saved
 from Safari that was its first 4,000 characters as shown, menus included, which would
 have marked short articles incomplete and opened them in Safari.
+
+### 5.17 PDFs from Safari, kept PDFs, and the Offline Copies list
+
+**G11. The PDF in front, from the share sheet.** Safari on iPhone and iPad shares a PDF it
+shows as nothing at all: one property-list attachment whose page-script result is empty
+(the device log: `page script item: [nothing]`), with no title, no link and no file. Its
+PDF viewer runs no script, so the share extension's page script never runs there, and
+Safari then offers nothing else. Neither the share sheet nor anything else can ask Safari
+which tab is in front: the only places that know are Laterwise's own button in Safari
+(its tab, as the tap allows) and what the Safari extension notes as tabs change.
+
+So the extension notes the PDF in front (`RecentDocument`) and the share sheet saves its
+link when Safari shares nothing. The note was kept 20 minutes, a guess at how long a PDF is
+read before it's shared, because the extension can't always tell when the PDF is left: it
+sees a tab's address only on sites it's allowed on, and Safari may stop it between
+pages. That guess is what saved the PDF before when another was in front. Now:
+- *What's in front is told by what was noted after it, not by the clock.* Every ordinary
+  page notes itself as it's shown or used (`RecentPage`, from `content.js`); the share
+  sheet takes the PDF only while no page was noted after it (`RecentDocument.inFront`).
+  A PDF coming back in front is noted again, however recently it was before (the
+  extension no longer skips one it noted within the minute). A 3-hour bound remains for a
+  note the extension never got to replace.
+- *The tab in front in the window in use*: on iPad, Safari's other window loading a PDF
+  isn't noted, and a window coming into use notes its tab (`windows.onFocusChanged`).
+- *A save doesn't forget the PDF*: sharing it again says it's already in Laterwise, which
+  is true; the earlier "forget on save" left the next share empty.
+- *No more hints in the share sheet* about which PDF it is: it's the one in front, or
+  nothing (then, as before, the sheet says nothing was shared).
+
+On the person's three ideas: forgetting after each save (1) and noting every page as it
+opens (2) are what this does, with the share sheet checking which note is newest; more
+channels between the extension and the app (3) wouldn't help, since each save already goes
+alone (its own envelope) and the gap is only what Safari tells the share sheet. Laterwise's
+button in Safari remains the surest way for a PDF: it reads the tab as it's tapped.
+
+**G12. Saved PDFs open offline.** A PDF's link (an arXiv paper's, a ticket's, any `.pdf`)
+now keeps its PDF as its offline copy (`reader/document.pdf`, with `copy.json` saying
+`isPDF`), made by the reading-copy stage, as Download on Cellular allows, and backfilled
+for links saved before. Only a whole PDF: a sign-in page in its place, or one past the
+25 MB a document is fetched to, isn't kept. A link saved with its PDF (from Safari, or after
+a sign-in) needs none. Read opens the PDF in the viewer: offline always, and online unless
+Open Articles In is Safari; Open Page stays in its menu. Rows and the item's screen say
+"Available Offline". PDFs aren't packed into iCloud copies (a pack holds an article).
+
+**G13. Settings › Reading › Manage Offline Copies.** In place of one Remove Offline Copies
+button, a list of every copy and PDF on the device (`OfflineCopiesView`), read from the
+copies themselves, so it also works in the Mac's Settings window:
+- grouped by site, the sites taking the most room first, each header with its total;
+- each row with its title, size, PDF or not, and when it was made, largest first;
+- the total at the top;
+- swipe or the context menu to delete one;
+- on iPhone and iPad, Select (as in Photos and Files), then a site's Select in its header,
+  or Select All, and Delete in the bottom bar with the count chosen;
+- on the Mac, rows are chosen as in any list (click, ⌘-click, ⇧-click, ⌘A), with Select
+  All, the count and size chosen, and Delete… under the list, and the Delete key;
+- every deletion confirmed with the room it frees.
+
+A copy deleted here isn't made again by itself (a `.reader-removed` mark in its folder,
+cleared when a copy is made again), only with Make Offline Copy on its item, or a new save
+from Safari.
 
 ## 6. Testing
 

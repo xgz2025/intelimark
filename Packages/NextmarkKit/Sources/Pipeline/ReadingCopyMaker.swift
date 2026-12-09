@@ -102,6 +102,11 @@ public struct ReadingCopyMaker: Sendable {
         } else {
             let page = try await fetcher.fetchArticle(url, changedSince: PageValidators())
             if page.statusCode == 429 || page.statusCode >= 500 { throw TemporaryFailure(statusCode: page.statusCode) }
+            // A PDF's link: the PDF itself, kept whole to read offline.
+            if Self.isPDF(page) {
+                settled = true
+                return try writePDF(page, url: url, header: header, itemDirectory: itemDirectory, now: now)
+            }
             guard Self.isPage(page) else {
                 settled = true
                 return nil
@@ -196,6 +201,39 @@ public struct ReadingCopyMaker: Sendable {
         let reference = ReaderHTML.weightedLength(of: pageText)
         guard reference >= shortestReference else { return false }
         return Double(ReaderHTML.weightedLength(of: article.text)) < Double(reference) * shortestCopy
+    }
+
+    /// A whole PDF: one the site gave in full (not cut at the most a document is fetched
+    /// to), and a PDF by its first bytes, not a sign-in page in its place.
+    static func isPDF(_ page: FetchedResource) -> Bool {
+        page.statusCode < 400 && page.data.starts(with: Data("%PDF".utf8))
+            && page.data.count < URLSessionPageFetcher.maxDocumentBytes
+    }
+
+    /// Keeps a PDF's link's PDF (`reader/document.pdf`) in place of any copy before it.
+    private func writePDF(_ page: FetchedResource, url: URL, header: Header, itemDirectory: URL, now: Date) throws -> ReadingCopy {
+        let fileManager = FileManager.default
+        let staging = itemDirectory.appending(path: ".\(ReadingCopy.directoryName)-new", directoryHint: .isDirectory)
+        try? fileManager.removeItem(at: staging)
+        try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
+        do {
+            try page.data.write(to: staging.appending(path: ReadingCopy.pdfName))
+            let copy = ReadingCopy(
+                sourceURL: url, madeAt: now, etag: page.etag, lastModified: page.lastModified,
+                title: header.title, byline: header.byline, siteName: header.siteName ?? page.finalURL.host(),
+                wordCount: 0, imageCount: 0, byteSize: Int64(page.data.count), checkedAt: now, isPDF: true
+            )
+            try copy.encoded().write(to: staging.appending(path: ReadingCopy.infoName))
+            let destination = ReadingCopy.directory(inItemDirectory: itemDirectory)
+            if fileManager.fileExists(atPath: destination.path(percentEncoded: false)) {
+                try fileManager.removeItem(at: destination)
+            }
+            try fileManager.moveItem(at: staging, to: destination)
+            return copy
+        } catch {
+            try? fileManager.removeItem(at: staging)
+            throw error
+        }
     }
 
     /// Writes the article's copy, with its pictures, beside the copy before it, then puts

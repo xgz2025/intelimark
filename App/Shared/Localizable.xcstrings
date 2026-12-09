@@ -38844,47 +38844,6 @@
         }
       }
     },
-    "Laterwise keeps a copy of each article you save, to read without ads or a connection. Offline, articles open in the Reader either way." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "留一手会为你存储的每篇文章保留一份副本，无需网络、没有广告也能阅读。离线时，文章总是在阅读器中打开。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "留一手會為你儲存的每篇文章保留一份副本，無需網路、沒有廣告也能閱讀。離線時，文章總是在閱讀器中開啟。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laterwise behält eine Kopie jedes gesicherten Artikels, zum Lesen ohne Werbung und ohne Verbindung. Offline werden Artikel immer im Reader geöffnet."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laterwise garde une copie de chaque article enregistré, à lire sans publicité ni connexion. Hors ligne, les articles s’ouvrent toujours dans le lecteur."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laterwise guarda una copia de cada artículo que guardas, para leerlo sin anuncios ni conexión. Sin conexión, los artículos se abren siempre en el lector."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "あとで使うは保存した記事ごとにコピーを残し、広告なし・オフラインでも読めるようにします。オフラインのときは常にリーダーで開きます。"
-          }
-        }
-      }
-    },
     "Never" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39086,170 +39045,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "オフラインコピー"
-          }
-        }
-      }
-    },
-    "Remove Offline Copies…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除离线副本…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除離線副本⋯"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offline-Kopien entfernen …"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer les copies hors ligne…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar copias sin conexión…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オフラインコピーを削除…"
-          }
-        }
-      }
-    },
-    "Remove Offline Copies?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要移除离线副本吗？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要移除離線副本嗎？"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offline-Kopien entfernen?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer les copies hors ligne ?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Eliminar las copias sin conexión?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オフラインコピーを削除しますか？"
-          }
-        }
-      }
-    },
-    "Remove Offline Copies" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除离线副本"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除離線副本"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offline-Kopien entfernen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer les copies hors ligne"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar copias sin conexión"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オフラインコピーを削除"
-          }
-        }
-      }
-    },
-    "Articles open as pages online until a copy is made again. Your highlights and notes stay." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在重新制作副本之前，文章将以在线网页打开。你的高亮和备注会保留。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在重新製作副本之前，文章將以線上網頁開啟。你的高亮和備註會保留。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Artikel öffnen sich online als Webseiten, bis wieder eine Kopie erstellt wird. Deine Markierungen und Notizen bleiben."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les articles s’ouvrent en ligne comme pages web jusqu’à ce qu’une copie soit refaite. Vos surlignages et notes restent."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los artículos se abren como páginas en línea hasta que se vuelva a hacer una copia. Tus resaltados y notas se conservan."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "コピーが再び作成されるまで、記事はオンラインのページとして開きます。ハイライトとメモは残ります。"
           }
         }
       }
@@ -40607,47 +40402,6 @@
         }
       }
     },
-    "Safari shared this PDF without its link: this is the PDF last open in Safari. If it isn't the one on screen, save it with Laterwise in Safari's Extensions menu." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari 浏览器分享这个 PDF 时没有带上链接：这里是 Safari 浏览器中最近打开的 PDF。如果不是屏幕上的这一个，请在 Safari 浏览器的“扩展”菜单中用“留一手”保存。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari 瀏覽器分享這個 PDF 時沒有附上連結：這裡是 Safari 瀏覽器中最近開啟的 PDF。如果不是螢幕上的這一個，請在 Safari 瀏覽器的「延伸功能」選單中用「留一手」儲存。"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari hat dieses PDF ohne seinen Link geteilt: Dies ist das zuletzt in Safari geöffnete PDF. Ist es nicht das auf dem Bildschirm, sichere es mit Laterwise im Menü „Erweiterungen“ von Safari."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari a partagé ce PDF sans son lien : voici le dernier PDF ouvert dans Safari. Si ce n’est pas celui à l’écran, enregistrez-le avec Laterwise depuis le menu Extensions de Safari."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari compartió este PDF sin su enlace: este es el último PDF abierto en Safari. Si no es el que ves en pantalla, guárdalo con Laterwise desde el menú Extensiones de Safari."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Safari はこの PDF をリンクなしで共有しました。これは Safari で最後に開いた PDF です。画面上のものと違う場合は、Safari の「機能拡張」メニューの「あとで使う」で保存してください。"
-          }
-        }
-      }
-    },
     "Nothing was shared. For a PDF open in Safari, save it with Laterwise in Safari's Extensions menu." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40685,6 +40439,498 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "何も共有されませんでした。Safari で開いている PDF は、Safari の「機能拡張」メニューの「あとで使う」で保存してください。"
+          }
+        }
+      }
+    },
+    "Delete Offline Copies?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除离线副本？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除離線副本？"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline-Kopien löschen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les copies hors ligne ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar las copias sin conexión?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインコピーを削除しますか？"
+          }
+        }
+      }
+    },
+    "No Offline Copies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有离线副本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有離線副本"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Offline-Kopien"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune copie hors ligne"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay copias sin conexión"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインコピーはありません"
+          }
+        }
+      }
+    },
+    "PDF" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF"
+          }
+        }
+      }
+    },
+    "Deselect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消選取"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl aufheben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désélectionner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deseleccionar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択解除"
+          }
+        }
+      }
+    },
+    "Delete…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除⋯"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除…"
+          }
+        }
+      }
+    },
+    "Select %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取「%@」"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ auswählen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner « %@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleccionar «%@»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”を選択"
+          }
+        }
+      }
+    },
+    "Deselect %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消选择“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消選取「%@」"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl von „%@“ aufheben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désélectionner « %@ »"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deseleccionar «%@»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”の選択を解除"
+          }
+        }
+      }
+    },
+    "Manage Offline Copies…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理离线副本…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理離線副本⋯"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline-Kopien verwalten …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer les copies hors ligne…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestionar copias sin conexión…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインコピーを管理…"
+          }
+        }
+      }
+    },
+    "Articles and PDFs you save are kept here to read without a connection." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你保存的文章和 PDF 会存放在这里，没有网络也能阅读。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你儲存的文章和 PDF 會存放在這裡，沒有網路也能閱讀。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesicherte Artikel und PDFs werden hier aufbewahrt, damit du sie ohne Verbindung lesen kannst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les articles et PDF que vous enregistrez sont conservés ici pour être lus sans connexion."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los artículos y PDF que guardas se conservan aquí para leerlos sin conexión."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存した記事や PDF はここに保管され、オフラインでも読めます。"
+          }
+        }
+      }
+    },
+    "A copy you delete isn't downloaded again unless you choose Make Offline Copy on its item." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除的副本不会再自动下载，除非你在该项目中选择“制作离线副本”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除的副本不會再自動下載，除非你在該項目中選擇「製作離線副本」。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine gelöschte Kopie wird erst wieder geladen, wenn du beim Objekt „Offline-Kopie erstellen“ wählst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une copie supprimée n’est retéléchargée que si vous choisissez « Créer une copie hors ligne » sur son élément."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una copia que elimines no se vuelve a descargar salvo que elijas «Crear copia sin conexión» en su elemento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除したコピーは、その項目で“オフラインコピーを作成”を選ばない限り再ダウンロードされません。"
+          }
+        }
+      }
+    },
+    "This frees %@. They open as pages online until you make a copy again. Your highlights and notes stay." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这将释放 %@。在你重新制作副本之前，它们会在联网时以网页打开。你的高亮和笔记会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這將釋放 %@。在你重新製作副本之前，它們會在連網時以網頁開啟。你的螢光標示和筆記會保留。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dadurch werden %@ frei. Bis du wieder eine Kopie erstellst, öffnen sie sich online als Seiten. Deine Markierungen und Notizen bleiben erhalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela libère %@. Ils s’ouvriront comme pages en ligne jusqu’à ce que vous refassiez une copie. Vos surlignages et notes sont conservés."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto libera %@. Se abrirán como páginas en línea hasta que vuelvas a crear una copia. Tus resaltados y notas se conservan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ が解放されます。もう一度コピーを作成するまでは、オンラインでページとして開きます。ハイライトとメモは残ります。"
+          }
+        }
+      }
+    },
+    "Laterwise keeps a copy of each article you save, and the PDF of each PDF link, to read without ads or a connection. Offline, they open from it either way." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“留一手”会为你保存的每篇文章留一份副本，PDF 链接则保存 PDF 本身，不用看广告，没有网络也能阅读。离线时，它们总会从副本打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「留一手」會為你儲存的每篇文章留一份副本，PDF 連結則儲存 PDF 本身，不用看廣告，沒有網路也能閱讀。離線時，它們總會從副本開啟。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise behält von jedem gesicherten Artikel eine Kopie und von jedem PDF-Link das PDF, zum Lesen ohne Werbung oder Verbindung. Offline öffnen sie sich in jedem Fall daraus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise conserve une copie de chaque article enregistré, et le PDF de chaque lien PDF, pour les lire sans publicité ni connexion. Hors ligne, ils s’ouvrent toujours depuis cette copie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laterwise guarda una copia de cada artículo que guardas, y el PDF de cada enlace a un PDF, para leerlos sin anuncios ni conexión. Sin conexión, siempre se abren desde ella."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“あとで使う”は、保存した記事ごとにコピーを、PDF リンクは PDF そのものを保管し、広告なし・オフラインで読めるようにします。オフラインでは常にそこから開きます。"
           }
         }
       }

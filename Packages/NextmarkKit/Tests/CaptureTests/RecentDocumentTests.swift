@@ -37,7 +37,24 @@ struct RecentDocumentTests {
         #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(120))?.url == paper)
 
         try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file)
-        #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(3600)) == nil)
+        #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(3600))?.url == paper)
+        #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(4 * 3600)) == nil)
+    }
+
+    /// A page noted in front after the PDF (Safari's extension saw it shown or used): the
+    /// PDF isn't on screen any more, however recently it was, so a PDF opened next on a
+    /// site the extension can't see isn't saved as that one. Shown again, it's noted again.
+    @Test func aPageShownAfterThePDFMeansItsNoLongerInFront() throws {
+        let file = folder.appending(path: "recent-document.json")
+        let pageFile = folder.appending(path: "recent-page.json")
+        try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file)
+        #expect(RecentDocument.inFront(from: file, pageFile: pageFile, now: now.addingTimeInterval(5))?.url == paper)
+
+        try RecentPage(url: URL(string: "https://example.com/news")!, title: "News", summary: nil, shownAt: now.addingTimeInterval(30)).write(to: pageFile)
+        #expect(RecentDocument.inFront(from: file, pageFile: pageFile, now: now.addingTimeInterval(60)) == nil)
+
+        try RecentDocument(url: paper, title: nil, openedAt: now.addingTimeInterval(90)).write(to: file)
+        #expect(RecentDocument.inFront(from: file, pageFile: pageFile, now: now.addingTimeInterval(120))?.url == paper)
     }
 
     /// Another page in front in Safari: the PDF before is forgotten, so a PDF opened

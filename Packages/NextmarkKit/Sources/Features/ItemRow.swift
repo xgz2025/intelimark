@@ -76,10 +76,10 @@ struct ItemRow: View {
     @Environment(\.watchedItemIDs) private var watchedItemIDs
     @Environment(\.highlightSummaries) private var highlightSummaries
 
-    /// A link whose reading copy is on this device.
+    /// A link whose reading copy, or PDF, is on this device.
     private var isAvailableOffline: Bool {
         guard item.kind == .link, let itemsDirectory else { return false }
-        return ReadingCopy.document(inItemDirectory: itemsDirectory.appending(path: item.id)) != nil
+        return ReadingCopy.isKept(inItemDirectory: itemsDirectory.appending(path: item.id))
     }
 
     var body: some View {

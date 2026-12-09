@@ -86,7 +86,7 @@ public struct URLSessionPageFetcher: PageFetcher {
     static let maxHTMLBytes = 3_000_000
     /// A page read for its reading copy.
     static let maxArticleBytes = 10_000_000
-    static let maxDocumentBytes = 25_000_000
+    public static let maxDocumentBytes = 25_000_000
 
     private let session: URLSession
 

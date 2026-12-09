@@ -17,11 +17,18 @@ import Foundation
 ///     Items/<id>/reader/index.html   the copy
 ///     Items/<id>/reader/images/…     its pictures (0.jpg, 1.png, …)
 ///     Items/<id>/reader/copy.json    where and when it was made (`ReadingCopy`)
+///
+/// A PDF's link keeps the PDF itself instead, to read in the PDF viewer offline:
+///
+///     Items/<id>/reader/document.pdf the PDF, as the site gave it
+///     Items/<id>/reader/copy.json    its details (`isPDF`)
 public struct ReadingCopy: Codable, Sendable, Equatable {
     public static let directoryName = "reader"
     public static let documentName = "index.html"
     public static let infoName = "copy.json"
     public static let imagesName = "images"
+    /// A PDF's link: the PDF, kept to read offline.
+    public static let pdfName = "document.pdf"
     /// The page as Safari showed it (signed in, past a consent banner), kept by a save
     /// from Safari until its copy is made.
     public static let sourcePageName = "page.html"
@@ -59,13 +66,15 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
     /// Much shorter than the page's text found when the article was saved: the copy
     /// probably missed part of it, so the article opens in Safari while it's made again.
     public var looksIncomplete: Bool?
+    /// The PDF a link leads to, kept as it is (`pdfName`), not an article made into HTML.
+    public var isPDF: Bool?
 
     public init(
         version: Int = ReadingCopy.currentVersion, sourceURL: URL, madeAt: Date, etag: String? = nil,
         lastModified: String? = nil, title: String? = nil, byline: String? = nil, siteName: String? = nil,
         wordCount: Int, imageCount: Int, byteSize: Int64, fromSafari: Bool = false, checkedAt: Date? = nil,
         updatedAt: Date? = nil, textDigest: String? = nil, placements: [String: HighlightPlacement]? = nil,
-        looksIncomplete: Bool? = nil
+        looksIncomplete: Bool? = nil, isPDF: Bool? = nil
     ) {
         self.version = version
         self.sourceURL = sourceURL
@@ -84,6 +93,7 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
         self.textDigest = textDigest
         self.placements = placements
         self.looksIncomplete = looksIncomplete
+        self.isPDF = isPDF
     }
 
     /// Whether the copy is one to read in place of the page: made the current way, and not
@@ -122,6 +132,26 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
     public static func document(inItemDirectory itemDirectory: URL) -> URL? {
         let url = directory(inItemDirectory: itemDirectory).appending(path: documentName)
         return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
+    }
+
+    /// The PDF kept of a PDF's link, where it's on this device.
+    public static func pdf(inItemDirectory itemDirectory: URL) -> URL? {
+        let url = directory(inItemDirectory: itemDirectory).appending(path: pdfName)
+        return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
+    }
+
+    /// Marks an item whose copy was deleted in Settings › Offline Copies: it isn't made
+    /// again by itself, only by Make Offline Copy (or a new save from Safari).
+    public static let removedMarkerName = ".reader-removed"
+
+    /// Whether the item's copy was deleted by hand, and not made again since.
+    public static func wasRemoved(inItemDirectory itemDirectory: URL) -> Bool {
+        FileManager.default.fileExists(atPath: itemDirectory.appending(path: removedMarkerName).path(percentEncoded: false))
+    }
+
+    /// Whether the item has something kept to read offline: its copy, or its PDF.
+    public static func isKept(inItemDirectory itemDirectory: URL) -> Bool {
+        document(inItemDirectory: itemDirectory) != nil || pdf(inItemDirectory: itemDirectory) != nil
     }
 
     /// What's known of the copy in an item's folder.

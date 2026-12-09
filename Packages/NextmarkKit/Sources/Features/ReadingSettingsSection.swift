@@ -14,7 +14,7 @@ import SwiftUI
 
 /// Settings › Reading (Docs/release_1.1.0.md §5.13): where articles open, how often their
 /// copies are brought up to date (Pro), whether copies download on cellular, and the room
-/// they take, with Remove Offline Copies.
+/// they take, with the list of them to delete from (`OfflineCopiesView`).
 struct ReadingSettingsSection: View {
     /// Where the app keeps each item's files (the Mac's Settings window has no library).
     @Environment(\.itemsDirectory) private var libraryItems
@@ -23,8 +23,7 @@ struct ReadingSettingsSection: View {
     @AppStorage(CopyUpdates.key) private var updates = CopyUpdates.monthly
     @AppStorage(ReadingCopySettings.cellularKey) private var onCellular = true
     @State private var size: Int64?
-    @State private var confirmsRemoval = false
-    @State private var isRemoving = false
+    @State private var showsCopies = false
     @State private var showsPaywall = false
 
     private var isPro: Bool { pro?.isPro == true }
@@ -53,29 +52,27 @@ struct ReadingSettingsSection: View {
             }
             Toggle("Download on Cellular", isOn: $onCellular)
             LabeledContent("Offline Copies") {
-                if isRemoving || size == nil {
-                    ProgressView().controlSize(.small)
+                if let size {
+                    Text(size, format: .byteCount(style: .file))
                 } else {
-                    Text(size ?? 0, format: .byteCount(style: .file))
+                    ProgressView().controlSize(.small)
                 }
             }
-            Button("Remove Offline Copies…", role: .destructive) { confirmsRemoval = true }
-                .disabled(itemsDirectory == nil || (size ?? 0) == 0 || isRemoving)
+            Button("Manage Offline Copies…") { showsCopies = true }
+                .disabled(itemsDirectory == nil || (size ?? 0) == 0)
         } header: {
             Text("Reading")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Laterwise keeps a copy of each article you save, to read without ads or a connection. Offline, articles open in the Reader either way.")
+                Text("Laterwise keeps a copy of each article you save, and the PDF of each PDF link, to read without ads or a connection. Offline, they open from it either way.")
                 Text("With Pro, copies are brought up to date on Wi-Fi while charging, and kept in iCloud when original files sync.")
             }
         }
         .task { await measure() }
-        .confirmationDialog("Remove Offline Copies?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
-            Button("Remove Offline Copies", role: .destructive) {
-                Task { await removeCopies() }
+        .sheet(isPresented: $showsCopies, onDismiss: { Task { await measure() } }) {
+            if let itemsDirectory {
+                OfflineCopiesView(itemsDirectory: itemsDirectory)
             }
-        } message: {
-            Text("Articles open as pages online until a copy is made again. Your highlights and notes stay.")
         }
         .sheet(isPresented: $showsPaywall) {
             ProPaywallView(feature: .savedCopies)
@@ -88,15 +85,5 @@ struct ReadingSettingsSection: View {
             return
         }
         size = await Task.detached(priority: .utility) { ReadingCopyStorage.size(in: itemsDirectory) }.value
-    }
-
-    private func removeCopies() async {
-        guard let itemsDirectory else { return }
-        isRemoving = true
-        // Older articles aren't copied again by themselves; new saves still are.
-        UserDefaults.standard.set(Date(), forKey: ReadingCopySettings.removedAtKey)
-        _ = await Task.detached(priority: .userInitiated) { ReadingCopyStorage.removeAll(in: itemsDirectory) }.value
-        isRemoving = false
-        await measure()
     }
 }

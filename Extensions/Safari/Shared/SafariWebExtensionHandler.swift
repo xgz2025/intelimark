@@ -126,12 +126,6 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             content.highlightColor = color
         }
         guard !content.isEmpty else { return false }
-        // A PDF saved from its tab: its note is spent. Shared next, with nothing from
-        // Safari, it's likely another PDF, one this extension may not see (no access to
-        // its site): better nothing than this one again.
-        if let url = content.url, RecentDocument.take()?.url == url {
-            RecentDocument.clear()
-        }
         let id = ULID()
         let store = EnvelopeStore()
         do {

@@ -113,6 +113,8 @@ async function savePage(tab, selectionText) {
 // And the page on screen, for Safari on iPad sharing a page as its words alone.
 browser.runtime.onMessage.addListener((message) => {
   if (!message || (message.type !== "selection" && message.type !== "page") || !isSavable(message.url)) return;
+  // A page in front after the PDF: when the PDF is back in front, it's noted again.
+  if (message.type === "page") lastNoted = { url: message.url, title: null, document: false };
   browser.runtime.sendNativeMessage("application.id", message).catch(() => {});
 });
 
@@ -131,33 +133,42 @@ browser.runtime.onMessage.addListener((message, sender) => {
   }
 });
 
-// A tab showing a PDF (an arXiv paper's): its link, noted on this device, since Safari on
-// iPad can share a PDF it shows with no link at all. Only PDFs, only the latest.
+// A tab showing a PDF (an arXiv paper's): its link, noted on this device, since Safari
+// on iPhone and iPad shares a PDF it shows with no link at all: it runs no share script
+// in it. Only the tab in front, only PDFs, only the latest.
 function isDocument(url) {
   return typeof url === "string" && /^https?:/i.test(url) &&
     (/\.pdf(?:$|[?#])/i.test(url) || /^https?:\/\/(?:www\.|export\.)?arxiv\.org\/pdf\//i.test(url) ||
       /^https?:\/\/openreview\.net\/pdf(?:$|[?#])/i.test(url));
 }
 
-// Its link and title only, at once: nothing is fetched here, so noting never holds up a
-// save. Laterwise fetches the PDF when it's saved.
-let lastNoted = { url: null, at: 0 };
+// What this extension last told Laterwise is in front: a PDF (`document`), another page
+// (content.js noted it), or one it can't see. Its link and title only, at once: nothing
+// is fetched here, so noting never holds up a save. Laterwise fetches the PDF when it's
+// saved. The share sheet takes the PDF only while nothing was noted after it, so a PDF is
+// noted again whenever it comes back in front, however recently it was before.
+let lastNoted = { url: null, title: null, document: false };
 
 async function noteDocument(tab) {
   if (!tab || !tab.active) return;
+  // The tab in front in the window in use: on iPad, Safari's other window may be loading.
+  try {
+    const front = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+    if (front.length && front[0].id !== tab.id) return;
+  } catch (error) {}
   if (tab.incognito || !isDocument(tab.url)) {
     // Another page in front (or one whose address this extension may not see): the PDF
     // noted before isn't what Safari would share now, so it's forgotten. Once, not on
     // every page.
-    if (lastNoted.url === "") return;
-    lastNoted = { url: "", at: Date.now() };
+    if (!lastNoted.document) return;
+    lastNoted = { url: null, title: null, document: false };
     browser.runtime.sendNativeMessage("application.id", { type: "document", url: null }).catch(() => {});
     return;
   }
   // A tab tells of its PDF several times as it loads (its title may come later).
   const title = tab.title || null;
-  if (lastNoted.url === tab.url && lastNoted.title === title && Date.now() - lastNoted.at < 60 * 1000) return;
-  lastNoted = { url: tab.url, title: title, at: Date.now() };
+  if (lastNoted.document && lastNoted.url === tab.url && lastNoted.title === title) return;
+  lastNoted = { url: tab.url, title: title, document: true };
   browser.runtime.sendNativeMessage("application.id", { type: "document", url: tab.url, title: title }).catch(() => {});
 }
 
@@ -170,6 +181,16 @@ if (browser.tabs && browser.tabs.onActivated) {
   browser.tabs.onActivated.addListener(async (info) => {
     try {
       noteDocument(await browser.tabs.get(info.tabId));
+    } catch (error) {}
+  });
+}
+// Another Safari window in use (iPad, Mac): its tab is the one in front now.
+if (browser.windows && browser.windows.onFocusChanged) {
+  browser.windows.onFocusChanged.addListener(async (windowID) => {
+    if (windowID === browser.windows.WINDOW_ID_NONE) return;
+    try {
+      const front = await browser.tabs.query({ active: true, windowId: windowID });
+      if (front.length) noteDocument(front[0]);
     } catch (error) {}
   });
 }

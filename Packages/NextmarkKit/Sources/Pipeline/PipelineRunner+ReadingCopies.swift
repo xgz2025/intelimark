@@ -28,6 +28,16 @@ extension PipelineRunner {
             published: article?.publishedAt
         )
         let directory = itemsDirectory.appending(path: itemID)
+        // A PDF's link saved with its PDF (Safari's, or one a sign-in got): that's kept
+        // already, and isn't looked for again.
+        let attachments = try await repository.attachments(forItem: itemID)
+        if attachments.contains(where: { attachment in
+            attachment.role == .original && attachment.contentType == "com.adobe.pdf"
+                && FileManager.default.fileExists(atPath: directory.appending(path: attachment.fileName).path(percentEncoded: false))
+        }) {
+            try? await repository.database.recordModelSkip(.readingCopy, subjectID: itemID)
+            return .none
+        }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let highlights = Dictionary(
             (try await repository.highlights(forItem: itemID)).compactMap { highlight in highlight.textQuote.map { (highlight.id, $0) } },
@@ -67,7 +77,9 @@ extension PipelineRunner {
 
     /// Records a copy made, packed for iCloud where copies are kept there (O7).
     private func record(_ copy: ReadingCopy, forItem itemID: String, in directory: URL) async throws {
-        try await repository.saveReadingCopy(forItem: itemID, byteSize: copy.byteSize)
+        try await repository.saveReadingCopy(forItem: itemID, byteSize: copy.byteSize, isPDF: copy.isPDF == true)
+        // Deleted by hand before, made again now (Make Offline Copy): kept current again.
+        try? FileManager.default.removeItem(at: directory.appending(path: ReadingCopy.removedMarkerName))
         if keepsCopiesInCloud, let size = try? ReadingCopyPack.pack(itemDirectory: directory) {
             try await repository.saveReadingCopyPack(forItem: itemID, byteSize: size)
         }
@@ -96,7 +108,8 @@ extension PipelineRunner {
         await queueReadingCopies(limit: limit, scanning: scanning, now: now) { offset, page in
             try await self.repository.linksForReadingCopies(savedAfter: savedAfter, offset: offset, limit: page)
         } wants: { item, directory in
-            item.wantsReadingCopy && ReadingCopy.document(inItemDirectory: directory) == nil
+            item.wantsReadingCopy && !ReadingCopy.isKept(inItemDirectory: directory)
+                && !ReadingCopy.wasRemoved(inItemDirectory: directory)
         }
     }
 
