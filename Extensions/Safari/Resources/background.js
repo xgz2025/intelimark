@@ -47,11 +47,17 @@ function isShownPage(url, sender) {
 // the page says: Laterwise itself fetches what a link leads to (a PDF's file).
 async function save(tabID, payload) {
   let ok = false;
-  try {
-    const reply = await browser.runtime.sendNativeMessage("application.id", payload);
-    ok = Boolean(reply && reply.ok);
-  } catch (error) {
-    ok = false;
+  // Laterwise not reached (the extension still starting, on a new tab): tried once more
+  // a moment later. Not when it answered: a save it refused isn't sent twice.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const reply = await browser.runtime.sendNativeMessage("application.id", payload);
+      ok = Boolean(reply && reply.ok);
+      break;
+    } catch (error) {
+      ok = false;
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
   }
   try {
     await browser.tabs.sendMessage(tabID, { type: "saved", ok });

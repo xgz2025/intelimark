@@ -1449,6 +1449,8 @@ made a separate item for the page, and seemed to miss the one just saved.
   starting) is sent again, up to three times over about ten seconds, while the page is
   shown. A note whose address the tab doesn't show yet is checked again a moment later
   against the tab, instead of being dropped.
+- **Colour highlights** (`background.js` `save`): one that didn't reach Laterwise is sent
+  once more a second later; one Laterwise answered is never sent twice.
 - **Share sheet**: when Safari shared a page with neither results nor link
   (`SharedContent.safariGaveNoLink`), it waits up to three seconds for the extension's
   note. If none names the page, it says Safari didn't pass the link and that saving keeps
