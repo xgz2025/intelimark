@@ -472,8 +472,22 @@ function nextmarkHeadIsStale() {
 // would come without its results, and so without its link.
 var NEXTMARK_BUDGET_MS = 1200;
 
+// The headline the page shows its readers: its article's top heading. A site may title
+// the page otherwise for search engines (a Medium story's "SEO title"); Laterwise
+// prefers the headline where the two name the same story (`PageHeadline`).
+function nextmarkHeadline() {
+  var heading = document.querySelector("article h1, main h1, [role='main'] h1") || document.querySelector("h1");
+  if (!heading) return null;
+  var text = (heading.innerText || heading.textContent || "").replace(/\s+/g, " ").trim();
+  return text.length >= 4 && text.length <= 300 ? text : null;
+}
+
 function nextmarkMeta(stale, inTime) {
   var meta = {};
+  try {
+    var headline = nextmarkHeadline();
+    if (headline) meta["laterwise:headline"] = headline;
+  } catch (error) {}
   // A head left from another page tells nothing of this one.
   (stale ? [] : NEXTMARK_META_KEYS).forEach(function (key) {
     var tag = document.querySelector('meta[property="' + key + '"], meta[name="' + key + '"]');

@@ -130,4 +130,17 @@ struct ArticleTagsTests {
         let alone = ItemExtractor.extraction(fromHTML: paper, baseURL: link)
         #expect(alone.pageDescription == "We show that quantum kernels generalise. The proof is short. It holds for every kernel we consider. Experiments agree.")
     }
+
+    /// Read from the page itself (a link saved without Safari): the headline it shows.
+    @Test func aStoryFetchedIsTitledByItsHeadline() {
+        let html = """
+            <html><head><title>2011 Mac mini Home Cloud &amp; Offline AI Server (₹770/Yr) | Medium</title>
+            <meta property="og:site_name" content="Medium"></head><body><header><h1>Medium</h1></header>
+            <article><h1 class="pw-post-title">I Turned a 15-Year-Old Mac mini Into an 11W Private Cloud &amp; Offline AI Brain</h1>
+            <p>My old Mac mini sat in a drawer for years, until I gave it a new job at home.</p></article></body></html>
+            """
+        let link = URL(string: "https://srinivasa-yadav.medium.com/2011-mac-mini-private-cloud-offline-ai-brain-93bbc6382a3b")!
+        let extraction = ItemExtractor.extraction(fromHTML: html, baseURL: link)
+        #expect(extraction.title == "I Turned a 15-Year-Old Mac mini Into an 11W Private Cloud & Offline AI Brain")
+    }
 }

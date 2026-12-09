@@ -102,6 +102,18 @@ struct SharedContentTests {
         #expect(taobao.title == "Apple/苹果 iPhone 17 Pro Max 256GB")
     }
 
+    /// Medium's page title is for search engines: the share sheet shows the headline.
+    @Test func aStoryIsSharedByItsHeadline() {
+        let headline = "I Turned a 15-Year-Old Mac mini Into an 11W Private Cloud & Offline AI Brain (And Fired iCloud)"
+        var content = SharedContent()
+        content.apply(PageCapture(dictionary: [
+            "url": "https://srinivasa-yadav.medium.com/2011-mac-mini-private-cloud-offline-ai-brain-93bbc6382a3b",
+            "title": "2011 Mac mini Home Cloud & Offline AI Server (₹770/Yr) | Medium",
+            "meta": ["laterwise:headline": headline, "og:site_name": "Medium"],
+        ]))
+        #expect(content.title == headline)
+    }
+
     @Test func textSelectedOnAPageBecomesAQuote() {
         var content = SharedContent(url: URL(string: "https://example.com"), text: "open until midnight")
         content.quoteTextFromPage()

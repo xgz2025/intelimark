@@ -318,7 +318,12 @@ public struct ItemExtractor: Sendable {
         let article = ArticleTags.article(from: metadata.articleTags, description: stated, siteName: metadata.siteName)
         let extraction = Extraction(
             // A paper's title with its math in symbols, as its headline has it.
-            title: article?.isPaper == true ? metadata.title.map(MathText.unicode) : metadata.title,
+            // The headline the page shows, where its title is one for search engines.
+            title: article?.isPaper == true
+                ? metadata.title.map(MathText.unicode)
+                : tagged != nil || ProductPage.isShop(baseURL)
+                    ? metadata.title
+                    : PageHeadline.title(pageTitle: metadata.title, headline: Self.headline(inHTML: html), siteName: metadata.siteName),
             siteName: metadata.siteName,
             language: metadata.language,
             // Where the page says it lives, else where the request ended up (a short link's
@@ -339,6 +344,17 @@ public struct ItemExtractor: Sendable {
         // Amazon's page names the variant chosen only beside its choices.
         guard baseURL.host()?.lowercased().contains("amazon.") == true else { return extraction }
         return withVariant(AmazonVariant.selected(inHTML: html), extraction)
+    }
+
+    /// The page's top heading, its article's where it has one: the headline it shows.
+    static func headline(inHTML html: String) -> String? {
+        let start = html.range(of: "<article", options: .caseInsensitive)?.lowerBound ?? html.startIndex
+        guard let match = html[start...].firstMatch(of: /(?is)<h1\b[^>]*>(.*?)<\/h1>/)
+            ?? html.firstMatch(of: /(?is)<h1\b[^>]*>(.*?)<\/h1>/)
+        else { return nil }
+        let text = HTMLText.collapseWhitespace(HTMLText.decodeEntities(String(match.output.1).replacing(/<[^>]*>/, with: " ")))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
     }
 
     /// The product's variant, where nothing named it yet.

@@ -442,6 +442,12 @@ public struct Ingestor: Sendable {
             if item.typedFields?.product != nil || item.extractVersion == 0, Self.sharesAnotherVariant(envelope, than: item) {
                 return nil
             }
+            // Saved before by the title a site gives search engines: by the headline it shows,
+            // as the page now names it (`SharedContent.apply`). Never over a title typed.
+            if let shown = envelope.title, shown == envelope.pageContext?.meta?[PageHeadline.metaKey],
+               item.sourceTitle != shown, item.typedFields?.product == nil {
+                item.sourceTitle = shown
+            }
             Self.resurface(&item, with: envelope, now: now)
             try item.update(db)
             try Self.addReminder(from: envelope, to: item.id, now: now, db: db)

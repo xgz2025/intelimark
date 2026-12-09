@@ -163,6 +163,16 @@ struct ReaderView: View {
     #endif
 
     private var original: URL? { item.canonicalURL.flatMap { URL(string: $0) } }
+
+    /// The page opened at the highlight the copy was opened at, its other highlights marked
+    /// too, as from the item's highlights: Safari scrolls there and marks them even before
+    /// the extension draws them. Opened for no highlight, the page as it is.
+    private func pageLink(to original: URL) -> URL {
+        guard let focusedHighlight, let focused = highlights.first(where: { $0.id == focusedHighlight }),
+              let quote = focused.textQuote else { return original }
+        let rest = highlights.filter { $0.id != focused.id }.compactMap(\.textQuote)
+        return TextFragment.url(for: original, quotes: [quote] + rest) ?? original
+    }
     private var isPro: Bool { pro?.isPro == true }
 
     private var settings: ReaderSettings {
@@ -407,7 +417,7 @@ struct ReaderView: View {
         if let original {
             // Named, not a bare compass: the way to the page, for what the copy can't carry.
             ToolbarItem(placement: .primaryAction) {
-                Link(destination: original) {
+                Link(destination: pageLink(to: original)) {
                     Text("Open Page")
                 }
                 .help(Text("Open the page in your browser"))

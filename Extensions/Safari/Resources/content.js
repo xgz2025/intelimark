@@ -637,6 +637,16 @@ function revealHighlight(id) {
     return href;
   }
 
+  // The headline the page shows its readers: its article's top heading. A site may title
+  // the page otherwise for search engines (a Medium story's "SEO title"); Laterwise
+  // prefers the headline where the two name the same story (`PageHeadline`).
+  function shownHeadline() {
+    const heading = document.querySelector("article h1, main h1, [role='main'] h1") || document.querySelector("h1");
+    if (!heading) return null;
+    const text = (heading.innerText || heading.textContent || "").replace(/\s+/g, " ").trim();
+    return text.length >= 4 && text.length <= 300 ? text : null;
+  }
+
   function pageMeta() {
     const meta = {};
     // A tag left from another page tells nothing of this one.
@@ -644,6 +654,10 @@ function revealHighlight(id) {
       const value = metaValue(key);
       if (value && !isLeftOver(key, value)) meta[key] = value.slice(0, key === "citation_abstract" ? 4000 : 1000);
     }
+    try {
+      const headline = shownHeadline();
+      if (headline) meta["laterwise:headline"] = headline;
+    } catch (error) {}
     let authors = authorNames();
     if (hasMoved() && authors.length && authors.join("; ") === firstPage.authors) authors = [];
     if (authors.length) meta["citation_authors"] = authors.slice(0, 60).join("; ").slice(0, 3000);
@@ -809,6 +823,10 @@ function revealHighlight(id) {
         try {
           updateMarkBar();
         } catch (error) {}
+        // Not known yet whether the bar shows here (or the page moved on): asked now.
+        try {
+          if (!marksOnPage || marksAnsweredFor !== document.URL.split("#")[0]) askForMarks();
+        } catch (error) {}
       }, 400);
     });
   }
@@ -909,6 +927,12 @@ function revealHighlight(id) {
         try {
           notePage(moved);
         } catch (error) {}
+        // Another page's highlights, and the bar, for the page now on screen.
+        if (moved) {
+          try {
+            askForMarks();
+          } catch (error) {}
+        }
       }, 1000);
     }
   }
@@ -1043,15 +1067,54 @@ function revealHighlight(id) {
     if (selection) selection.removeAllRanges();
   }
 
+  // When Laterwise was last asked, the page it last answered for, and when it said this
+  // isn't Pro (`askForMarks`).
+  let marksAskedAt = 0;
+  let marksAnsweredFor = null;
+  let notProAt = 0;
   if (!(browser.extension && browser.extension.inIncognitoContext) && window.top === window && /^https?:/i.test(document.URL)) {
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") hideMarkBar();
     });
     window.addEventListener("resize", hideMarkBar);
-    browser.runtime.sendMessage({ type: "highlights", url: document.URL }).then((reply) => {
-      if (!reply || !reply.pro) return;
+    askForMarks();
+    // Not answered as the page loaded (Safari still starting the extension, on a new tab
+    // or the first page after it's installed): asked again a moment later.
+    setTimeout(askForMarks, 3000);
+    setTimeout(askForMarks, 8000);
+  }
+
+  // Whether this page draws highlights and offers the colour bar (Pro), with the page's
+  // saved highlights: asked of Laterwise as the page loads, and again (at most every few
+  // seconds) until it answers, and when words are selected, so that the bar shows even
+  // if Safari didn't pass the first question on. Asked for the page now on screen: one
+  // that changed its address without loading has highlights of its own.
+  function askForMarks() {
+    if (browser.extension && browser.extension.inIncognitoContext) return;
+    if (window.top !== window || !/^https?:/i.test(document.URL)) return;
+    const url = document.URL;
+    if (marksAnsweredFor === url.split("#")[0]) return;
+    const now = Date.now();
+    // Not Pro when last asked: asked again now and then, in case that changed.
+    if (now - marksAskedAt < 2500 || (notProAt && now - notProAt < 15000)) return;
+    marksAskedAt = now;
+    browser.runtime.sendMessage({ type: "highlights", url: url }).then((reply) => {
+      // No answer from Laterwise (the extension wasn't ready): asked again later.
+      if (!reply || reply.ok !== true) return;
+      if (!reply.pro) {
+        notProAt = Date.now();
+        marksOnPage = false;
+        return;
+      }
+      if (document.URL !== url) return;
+      notProAt = 0;
+      marksAnsweredFor = url.split("#")[0];
       marksOnPage = true;
       colorBar = reply.bar !== false;
+      // Words selected while waiting: the bar for them now.
+      try {
+        updateMarkBar();
+      } catch (error) {}
       const highlights = reply.highlights || [];
       if (!highlights.length) return;
       try {

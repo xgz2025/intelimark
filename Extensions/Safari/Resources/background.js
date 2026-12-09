@@ -158,8 +158,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
 browser.runtime.onMessage.addListener((message, sender) => {
   if (!message) return;
   if (message.type === "highlights" && isSavable(message.url)) {
+    // Not answered (Laterwise couldn't be reached): said so, and the page asks again.
     return browser.runtime.sendNativeMessage("application.id", { type: "highlights", url: message.url })
-      .catch(() => ({ pro: false, highlights: [] }));
+      .catch(() => ({ ok: false }));
   }
   if (message.type === "mark" && message.page && message.page.selection && sender && sender.tab) {
     const payload = Object.assign({}, message.page, { type: "save", color: message.color });

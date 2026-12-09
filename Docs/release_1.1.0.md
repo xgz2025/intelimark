@@ -95,6 +95,9 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G15 | Next Actions: a reminder shows as its item, its time on one line | §5.18 | S | Built (Dec 9) |
 | G16 | Words and pages from Safari never go to the page before | §5.19 | S | Built (Dec 9) |
 | G17 | Same site: a canonical link left from the article before is never trusted | §5.19 | S | Built (Dec 9) |
+| G18 | The colour bar and highlights in Safari when the extension answers late | §5.20 | S | Built (Dec 9) |
+| G19 | Open Page from the Reader opens the page at the highlight | §5.20 | S | Built (Dec 9) |
+| G20 | A story is titled by the headline it shows (Medium's search-engine titles) | §5.20 | S | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1397,6 +1400,40 @@ only distrusted the head when none of its tags had changed.
 
 **Items already affected.** Delete the stray highlight from the item, then choose Refresh
 Copy: the copy is read from the item's own page again, and its highlights are found.
+
+### 5.20 Highlights in Safari, Open Page, headlines (G18–G20)
+
+**G18. The colour bar and highlights in Safari.** The page script asked Laterwise once, as
+the page loaded, whether to offer the colour bar and which highlights to draw. On a new
+tab, or the first page after a build, Safari was still starting the extension and the
+question went unanswered; the background script read that as "not Pro", so the page had
+no bar and drew no highlights until it was loaded again. It looked as if the extension had
+quit; the logs show no crash.
+- The background script now replies `{ok: false}` when Laterwise can't be reached, never
+  "not Pro".
+- The page script (`askForMarks`) asks at load, again after 3 and 8 seconds until it's
+  answered, when words are selected on a page not answered yet, and when the page changes
+  its address without loading. At most every 2.5 seconds, and every 15 seconds after "not
+  Pro" (in case the user subscribes).
+
+**G19. Open Page from the Reader.** Opened at a highlight (tapping it on the item), the
+Reader's Open Page now opens the page's text-fragment link: Safari scrolls to that
+highlight and marks it and the item's others, even before the extension draws them in
+their colours. Opened for no highlight, the page opens as it is.
+
+**G20. Headlines.** Medium (and other sites) give a story a `<title>` for search engines
+that isn't its headline: "2011 Mac mini Home Cloud & Offline AI Server (₹770/Yr) | Medium"
+over "I Turned a 15-Year-Old Mac mini Into an 11W Private Cloud…". Both page scripts now
+send the page's top heading (`laterwise:headline`; the article's `h1`, else the page's),
+and the extractor reads the same from a fetched page. `PageHeadline.title` uses it when:
+- it's 4–300 characters, isn't the site's name or the title's site part, and the title
+  doesn't already hold it ("Headline | Site" stays as it is);
+- it shares at least two words with the title (pairs of characters in Chinese and
+  Japanese), so a section's or another story's heading is never taken;
+- the page isn't a product's: a shop's title and name come from its own data.
+
+An item saved before is retitled when it's saved again from Safari or the share sheet,
+unless its title was typed.
 
 ## 6. Testing
 

@@ -50,7 +50,8 @@ public struct SharedContent: Sendable, Equatable {
 
     public mutating func apply(_ page: PageCapture) {
         url = url ?? page.url
-        title = page.title ?? title
+        // The headline the page shows, where its title is one for search engines (Medium's).
+        title = PageHeadline.title(pageTitle: page.title, meta: page.meta) ?? title
         // A shop's page titled with its name alone ("Amazon.com"): the product's name as
         // the page shows it.
         if let shown = page.meta["laterwise:name"], title == nil || PageText.namesOnlyTheShop(title) {

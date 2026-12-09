@@ -68,7 +68,7 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
               let quote = page.selection
         else { return false }
         do {
-            try RecentSelection(url: url, title: page.title, quote: quote).write()
+            try RecentSelection(url: url, title: PageHeadline.title(pageTitle: page.title, meta: page.meta), quote: quote).write()
             return true
         } catch {
             return false
