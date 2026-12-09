@@ -36401,6 +36401,7 @@
       }
     },
     "Scan one page at a time, pressed flat" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36441,6 +36442,7 @@
       }
     },
     "Copy Text" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36481,6 +36483,7 @@
       }
     },
     "Copy the pages' text, in paragraphs" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36521,6 +36524,7 @@
       }
     },
     "Export Text as PDF…" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36561,6 +36565,7 @@
       }
     },
     "A PDF of the pages' text, set to read, with the book's page numbers" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36601,6 +36606,7 @@
       }
     },
     "Export as Markdown…" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36641,6 +36647,7 @@
       }
     },
     "The pages' text as Markdown, for notes apps" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36681,6 +36688,7 @@
       }
     },
     "Pages %@–%@" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36721,6 +36729,7 @@
       }
     },
     "Text of pages %@–%@, scanned %@" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36761,6 +36770,7 @@
       }
     },
     "Page %@" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36801,6 +36811,7 @@
       }
     },
     "Text of page %@, scanned %@" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36841,6 +36852,7 @@
       }
     },
     "^[%lld page](inflect: true)" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36881,6 +36893,7 @@
       }
     },
     "Text of ^[%lld page](inflect: true), scanned %@" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36921,6 +36934,7 @@
       }
     },
     "p. %@" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -36961,6 +36975,7 @@
       }
     },
     "%@ · Scanned %@" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -37001,6 +37016,7 @@
       }
     },
     "Your Highlights" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
