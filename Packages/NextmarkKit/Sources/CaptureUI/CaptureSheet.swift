@@ -76,15 +76,17 @@ public struct CaptureSheet<Accessory: View>: View {
         self.accessory = accessory()
     }
 
-    /// How to turn on Laterwise's Safari extension, where it's done on this device.
     /// The link filled in for a PDF Safari shared as nothing.
-    private static let recentDocumentNote: LocalizedStringKey =
+    private static var recentDocumentNote: LocalizedStringKey {
         "Safari shared this PDF without its link: this is the PDF last open in Safari. If it isn't the one on screen, save it with Laterwise in Safari's Extensions menu."
+    }
 
     /// Nothing came: Safari shares a PDF so, unless its Laterwise extension noted it.
-    private static let nothingSharedNote: LocalizedStringKey =
+    private static var nothingSharedNote: LocalizedStringKey {
         "Nothing was shared. For a PDF open in Safari, save it with Laterwise in Safari's Extensions menu."
+    }
 
+    /// How to turn on Laterwise's Safari extension, where it's done on this device.
     private static var safariExtensionNote: LocalizedStringKey {
         #if os(macOS)
         "From Safari? To save the page with the words and open it at their place, turn on Laterwise in Safari › Settings › Extensions, and allow it on every website."
