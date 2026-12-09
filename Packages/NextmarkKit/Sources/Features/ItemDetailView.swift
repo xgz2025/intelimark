@@ -759,11 +759,9 @@ struct ItemDetailView: View {
                     Button(Self.openTitle(for: item.kind, file: original), systemImage: "eye") { previewedFile = original }
                 }
             } label: {
-                switch target {
-                case .file(let file): Label(Self.openTitle(for: item.kind, file: file), systemImage: "eye")
-                case .reader: Label("Open in Reader", systemImage: "doc.plaintext")
-                case .page: Label("Open Page", systemImage: "safari")
-                }
+                // In words, not an icon among icons: the one button nearly every visit is for.
+                Text(Self.openWord(target, item.kind))
+                    .accessibilityLabel(Text(Self.openName(target, item.kind)))
             } primaryAction: {
                 open(target, item)
             }
@@ -782,6 +780,22 @@ struct ItemDetailView: View {
             openReader(at: found ? only?.id : nil)
         case .page(let link):
             openURL(link)
+        }
+    }
+
+    /// Open's word: Read, or View for a photo.
+    private static func openWord(_ target: OpenTarget, _ kind: ItemKind) -> LocalizedStringKey {
+        guard case .file(let file) = target else { return "Read" }
+        let isPhoto = kind == .image || UTType(filenameExtension: file.pathExtension)?.conforms(to: .image) == true
+        return isPhoto ? "View" : "Read"
+    }
+
+    /// What Open does, for VoiceOver.
+    private static func openName(_ target: OpenTarget, _ kind: ItemKind) -> LocalizedStringKey {
+        switch target {
+        case .file(let file): openTitle(for: kind, file: file)
+        case .reader: "Open in Reader"
+        case .page: "Open Page"
         }
     }
 

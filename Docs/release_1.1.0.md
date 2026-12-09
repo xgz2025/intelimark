@@ -83,7 +83,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G3 | Open Articles In: Safari by default (Reader again since G6); Download on Cellular on by default | §5.14 | XS | Built (Dec 8) |
 | G4 | Copies: a paper (arXiv) whole, with its formulas; a highlight on a saved article brings its page | §5.14 | S | Built (Dec 8) |
 | G5 | Quiet hours and the Weekly Review at any minute | §5.14 | XS | Built (Dec 8) |
-| G6 | Reader by default again; a short copy gives way to the page and is made again; Open Page and "Something missing?" in the Reader; a highlight opens the Reader at it | §5.15 | S | Built (Dec 9) |
+| G6 | Reader by default again; a short copy gives way to the page and is made again; Open Page and "Something missing?" in the Reader; a highlight opens the Reader at it; Open says Read | §5.15 | S | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1168,7 +1168,10 @@ not to stop using copies.
 - *The item's bar stays* (Share and Pin leading, Open trailing; Mark as Done top
   trailing): Open, used on almost every visit, is where the thumb rests, as Mail's
   compose button is; Mark as Done, which ends the item's time in Later, stays out of the
-  way of a stray tap; Edit Details is rare and stays in the More menu.
+  way of a stray tap; Edit Details is rare and stays in the More menu. Open says
+  **Read** in words (**View** for a photo), not an icon like Share's and Pin's: it's the
+  button nearly every visit is for. VoiceOver names what it does (Open in Reader, Open
+  Page, View PDF); held, it still lists the other ways.
 
 ## 6. Testing
 
