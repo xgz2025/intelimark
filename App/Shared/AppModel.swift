@@ -311,8 +311,9 @@ final class AppModel {
                     let snapshot = WidgetSnapshot(generatedAt: Date(), actions: open.prefix(8).map { context in
                         WidgetSnapshot.Action(
                             id: context.id,
-                            title: context.action.title,
-                            groupTitle: context.groupTitle ?? context.itemTitle,
+                            // A bare reminder ("Read it") as its item, as the app's list shows it.
+                            title: context.headline,
+                            groupTitle: context.subject,
                             dueDate: context.action.dueAt
                         )
                     })

@@ -434,6 +434,7 @@ private struct SearchResultsSelection: View {
                     selected = []
                 }
                 .buttonStyle(.bordered)
+                .foregroundStyle(.primary)
                 Button("Move to Trash", systemImage: "trash", role: .destructive) { confirmsTrash = true }
                     .buttonStyle(.borderedProminent)
                     .disabled(selected.isEmpty)
@@ -598,8 +599,10 @@ struct ScreenshotSearchView: View {
                 Button(allSelected ? LocalizedStringKey("Deselect All") : "Select All") {
                     selected = allSelected ? [] : Set(ids)
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                // A bar's button: in the label's colour on glass, as Photos draws it; the
+                // accent is for what's chosen, red only for Trash.
+                .buttonStyle(.glass)
+                .foregroundStyle(.primary)
                 .keyboardShortcut("a", modifiers: .command)
                 .disabled(ids.isEmpty)
             } else {
@@ -612,8 +615,8 @@ struct ScreenshotSearchView: View {
                 isSelecting.toggle()
                 selected = []
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
+            .buttonStyle(.glass)
+            .foregroundStyle(.primary)
             .disabled(!isSelecting && ids.isEmpty)
         }
         .frame(minHeight: 44)
@@ -660,6 +663,7 @@ struct ScreenshotSearchView: View {
                     .keyboardShortcut(.delete, modifiers: .command)
             } else {
                 Button("Cancel") { dismiss() }
+                    .foregroundStyle(.primary)
                     .keyboardShortcut(.cancelAction)
             }
         }

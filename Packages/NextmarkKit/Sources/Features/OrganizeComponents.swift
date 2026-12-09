@@ -129,7 +129,13 @@ struct ItemLinkRow: View {
 /// A checkable action (PRD A1).
 struct ActionRow: View {
     let action: ActionRecord
+    /// The group or item it's for, under its words (Next Actions).
     var context: String?
+    /// A reminder that only says "Read it" (Next Actions): its item's title in its place,
+    /// with an icon for what the item is, and the item's price for a product.
+    var headline: String?
+    var itemStyle: ItemCard.Style?
+    var figure: String?
     let onToggle: () -> Void
 
     private var isDone: Bool { action.status == .done }
@@ -153,32 +159,97 @@ struct ActionRow: View {
             .accessibilityLabel(isDone ? Text("Mark as not done") : Text("Mark as done"))
             .help(isDone ? Text("Mark as not done") : Text("Mark as done"))
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(action.title)
+            VStack(alignment: .leading, spacing: 3) {
+                title
                     .strikethrough(isDone)
                     .foregroundStyle(isDone ? .secondary : .primary)
-                if action.dueAt != nil || context != nil {
-                    HStack(spacing: 8) {
-                        if let rings = action.remindAt, !isDone {
-                            // A reminder set for a time: when it rings, "Fri, Oct 24, 20:00".
-                            Label(
-                                rings.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()),
-                                systemImage: rings > Date() ? "bell" : "bell.slash"
-                            )
-                            .foregroundStyle(rings > Date() ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                        } else if let due = action.dueAt {
-                            Label(due.formatted(.relative(presentation: .named)), systemImage: "calendar")
-                                .foregroundStyle(isOverdue ? .red : .secondary)
-                        }
-                        if let context {
-                            Text(context).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                    }
-                    .font(.caption)
+                if action.dueAt != nil || context != nil || figure != nil {
+                    details
+                        .font(.caption)
                 }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The action's words; for a bare reminder, its item's title after an icon saying
+    /// what to do with it (read it, buy it, go to it), on one line.
+    @ViewBuilder
+    private var title: some View {
+        if let headline {
+            Label {
+                Text(headline).lineLimit(1)
+            } icon: {
+                Image(systemName: Self.symbol(for: itemStyle))
+                    .foregroundStyle(.secondary)
+            }
+            .labelStyle(.titleAndIcon)
+            .accessibilityLabel(Text(verbatim: "\(action.title): \(headline)"))
+        } else {
+            Text(action.title)
+        }
+    }
+
+    /// When it rings, or is due, kept whole on its line; then the price, then what it's
+    /// for, cut short first.
+    private var details: some View {
+        HStack(spacing: 6) {
+            if let rings = action.remindAt, !isDone {
+                Label(Self.when(rings), systemImage: rings > Date() ? "bell" : "bell.slash")
+                    .foregroundStyle(rings > Date() ? AnyShapeStyle(.tint) : AnyShapeStyle(.red))
+                    .lineLimit(1)
+                    .fixedSize()
+            } else if let due = action.dueAt {
+                Label(due.formatted(.relative(presentation: .named)), systemImage: "calendar")
+                    .foregroundStyle(isOverdue ? .red : .secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            if let figure {
+                Text(figure)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            if let context {
+                Text(context)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        }
+        .labelStyle(.titleAndIcon)
+    }
+
+    /// What to do with an item, by what it is.
+    static func symbol(for style: ItemCard.Style?) -> String {
+        switch style {
+        case .product: "cart"
+        case .event: "ticket"
+        case .travel: "airplane"
+        case .place: "mappin.and.ellipse"
+        case .recipe: "fork.knife"
+        case .photo: "photo"
+        case .receipt: "doc.text"
+        case .note: "note.text"
+        case .web, .article, .document, nil: "book"
+        }
+    }
+
+    /// When a reminder rings, short enough for one line: "Today, 20:00", "Tomorrow, 09:30",
+    /// "Fri 20:00" within the week, else "Dec 24, 20:00" (and its year, another year's).
+    static func when(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let time = date.formatted(.dateTime.hour().minute())
+        if calendar.isDate(date, inSameDayAs: now) { return String(localized: "Today, \(time)") }
+        if calendar.isDateInTomorrow(date) { return String(localized: "Tomorrow, \(time)") }
+        if calendar.isDateInYesterday(date) { return String(localized: "Yesterday, \(time)") }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+        if (2...6).contains(days) { return date.formatted(.dateTime.weekday(.abbreviated).hour().minute()) }
+        if calendar.component(.year, from: date) == calendar.component(.year, from: now) {
+            return date.formatted(.dateTime.month(.abbreviated).day().hour().minute())
+        }
+        return date.formatted(.dateTime.year().month(.abbreviated).day().hour().minute())
     }
 }
 

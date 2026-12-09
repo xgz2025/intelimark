@@ -347,7 +347,7 @@ struct ItemDetailView: View {
         }
         .highlightSheets(editing: $editingHighlight, showsPaywall: $showsHighlightPaywall, services: services)
         .readReminderSheets(
-            itemID: item.id, title: Self.isToRead(item) ? ReadReminder.actionTitle : String(localized: "Come back to it"),
+            itemID: item.id, title: Self.isToRead(item) ? ReadReminder.actionTitle : ReadReminder.returnTitle,
             services: services, isPresented: $showsReminder, showsPaywall: $showsReminderPaywall
         )
         // Leaving while still typing keeps the note.

@@ -36,6 +36,30 @@ struct ActionRepositoryTests {
         #expect(list[1].groupEmoji == "🧳")
     }
 
+    /// A reminder that only says "Read it" shows as its item, not the same words on every
+    /// row (or in the widget); an action with words of its own keeps them, with its item
+    /// or group under them.
+    @Test func aBareReminderShowsAsItsItem() async throws {
+        let item = try await fixture.insertItem("How a Mac mini became my offline AI brain")
+        let group = try await fixture.groups.createGroup(title: "Kyoto", emoji: "🧳", now: now)
+        let reminder = try await actions.remind(itemID: item, at: now.addingTimeInterval(3600), now: now)
+        let own = try await actions.add(title: "Share it with Sam", dueAt: now.addingTimeInterval(7200), itemID: item, now: now)
+        let planned = try await actions.add(title: "Pack", dueAt: now.addingTimeInterval(9000), groupID: group, now: now)
+
+        let list = try #require(try await firstValue(actions.nextActions()))
+        let bare = try #require(list.first { $0.id == reminder })
+        #expect(bare.namesItsItem)
+        #expect(bare.headline == "How a Mac mini became my offline AI brain")
+        #expect(bare.subject == nil)
+        let worded = try #require(list.first { $0.id == own })
+        #expect(!worded.namesItsItem)
+        #expect(worded.headline == "Share it with Sam")
+        #expect(worded.subject == "How a Mac mini became my offline AI brain")
+        #expect(list.first { $0.id == planned }?.subject == "🧳 Kyoto")
+        #expect(ReadReminder.isBareTitle("Come back to it"))
+        #expect(!ReadReminder.isBareTitle("Read it twice"))
+    }
+
     @Test func doneActionsAndDoneGroupsLeaveTheList() async throws {
         let group = try await fixture.groups.createGroup(title: "Old plan", now: now)
         try await actions.add(title: "Group step", groupID: group, now: now)
