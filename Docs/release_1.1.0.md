@@ -99,6 +99,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G19 | Open Page from the Reader opens the page at the highlight | §5.20 | S | Built (Dec 9) |
 | G20 | A story is titled by the headline it shows (Medium's search-engine titles) | §5.20 | S | Built (Dec 9) |
 | G21 | A page shared without its link: found by the Safari extension's note, never saved as its title | §5.20 | S | Built (Dec 9) |
+| G22 | Open Page from the Reader shows the item's highlights; the extension asks until answered | §5.20 | S | Built (Dec 9) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1451,6 +1452,20 @@ made a separate item for the page, and seemed to miss the one just saved.
   against the tab, instead of being dropped.
 - **Colour highlights** (`background.js` `save`): one that didn't reach Laterwise is sent
   once more a second later; one Laterwise answered is never sent twice.
+
+**G22. Highlights on the page opened from the Reader.** Opened with Read (not at a
+highlight), the Reader's Open Page opened the page bare, leaving the highlights to the
+Safari extension; on a page opened from another app it may not answer within the eight
+seconds the page asked for.
+- **Open Page** now opens the page's text-fragment link for all the item's highlights
+  (G19's, extended): Safari marks them itself, with or without the extension, and scrolls
+  to the first: the one the copy was opened at, else the first saved. The extension, once
+  it answers, draws them in their colours and Safari's marks give way.
+- **The page script** asks for highlights at load and then, until answered, after 3, 6,
+  10, 15, 22, 30, 45 and 60 seconds, and whenever the page is shown again.
+- Development builds note each request the Safari extension answers (the site, whether
+  Pro, how many highlights) and each save, in the log printed when Laterwise comes to the
+  front.
 - **Share sheet**: when Safari shared a page with neither results nor link
   (`SharedContent.safariGaveNoLink`), it waits up to three seconds for the extension's
   note. If none names the page, it says Safari didn't pass the link and that saving keeps

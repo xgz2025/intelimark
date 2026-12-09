@@ -1111,10 +1111,15 @@ function revealHighlight(id) {
     });
     window.addEventListener("resize", hideMarkBar);
     askForMarks();
-    // Not answered as the page loaded (Safari still starting the extension, on a new tab
-    // or the first page after it's installed): asked again a moment later.
-    setTimeout(askForMarks, 3000);
-    setTimeout(askForMarks, 8000);
+    // Not answered as the page loaded (Safari still starting the extension, on a new tab,
+    // a page opened from another app, the first page after it's installed): asked again,
+    // less and less often, for a minute; each time a no-op once answered.
+    for (const seconds of [3, 6, 10, 15, 22, 30, 45, 60]) setTimeout(askForMarks, seconds * 1000);
+    // And when the page is shown again (Safari back in front, its tab chosen).
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") askForMarks();
+    });
+    window.addEventListener("pageshow", () => askForMarks());
   }
 
   // Whether this page draws highlights and offers the colour bar (Pro), with the page's

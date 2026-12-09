@@ -46,11 +46,19 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     private func highlights(_ message: [String: Any]) -> [String: Any] {
         let isPro = SavedHighlights.keepsAll()
         guard isPro, let url = (message["url"] as? String).flatMap({ URL(string: $0) }) else {
+            #if DEBUG
+            ShareDiagnostics.note("safari highlights asked: pro \(isPro)")
+            #endif
             return ["ok": true, "pro": isPro, "highlights": [Any]()]
         }
+        let highlights = HighlightIndex.highlights(for: url)
+        #if DEBUG
+        // Its site and how many, never the words.
+        ShareDiagnostics.note("safari highlights asked: \(url.host() ?? "-"), pro, \(highlights.count) saved")
+        #endif
         return [
             "ok": true, "pro": true, "bar": SavedHighlights.showsColorBar(),
-            "highlights": HighlightIndex.highlights(for: url).map(\.dictionary),
+            "highlights": highlights.map(\.dictionary),
         ]
     }
 
@@ -130,6 +138,9 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let store = EnvelopeStore()
         do {
             try CaptureWriter.commit(content, id: id, surface: .safariExtension, store: store)
+            #if DEBUG
+            ShareDiagnostics.note("safari saved: \(content.url?.host() ?? "-"), highlight \(content.selection != nil), page \(content.pageHTML != nil)")
+            #endif
             return true
         } catch {
             try? store.discard(id)

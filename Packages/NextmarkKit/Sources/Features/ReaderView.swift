@@ -164,14 +164,16 @@ struct ReaderView: View {
 
     private var original: URL? { item.canonicalURL.flatMap { URL(string: $0) } }
 
-    /// The page opened at the highlight the copy was opened at, its other highlights marked
-    /// too, as from the item's highlights: Safari scrolls there and marks them even before
-    /// the extension draws them. Opened for no highlight, the page as it is.
+    /// The page with the item's highlights marked: Safari marks them from the link itself,
+    /// whether or not the Safari extension is on or answers in time to draw them in their
+    /// colours (it then draws them, and Safari's own marks give way). Safari scrolls to the
+    /// first: the one the copy was opened at, else the first saved. No highlights, the
+    /// page as it is.
     private func pageLink(to original: URL) -> URL {
-        guard let focusedHighlight, let focused = highlights.first(where: { $0.id == focusedHighlight }),
-              let quote = focused.textQuote else { return original }
-        let rest = highlights.filter { $0.id != focused.id }.compactMap(\.textQuote)
-        return TextFragment.url(for: original, quotes: [quote] + rest) ?? original
+        let ordered = highlights.filter { $0.id == focusedHighlight } + highlights.filter { $0.id != focusedHighlight }
+        let quotes = ordered.compactMap(\.textQuote)
+        guard !quotes.isEmpty else { return original }
+        return TextFragment.url(for: original, quotes: quotes) ?? original
     }
     private var isPro: Bool { pro?.isPro == true }
 
