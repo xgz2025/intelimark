@@ -217,7 +217,7 @@ public struct ReadingCopyMaker: Sendable {
     static func isSamePage(
         _ html: String, article: ReaderArticle, url: URL, itemDirectory: URL, highlights: [String: TextQuote]
     ) -> Bool {
-        if let named = ownAddress(in: html), let site = site(of: named), let itemSite = site(of: url), site != itemSite {
+        if let named = ownAddress(in: html), let namedSite = site(of: named), let itemSite = site(of: url), namedSite != itemSite {
             return false
         }
         guard !highlights.isEmpty, let document = ReadingCopy.document(inItemDirectory: itemDirectory),
