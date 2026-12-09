@@ -33,7 +33,7 @@ struct OfflineCopiesView: View {
         let id: String
         let name: String
         let copies: [ReadingCopyStorage.StoredCopy]
-        var byteSize: Int64 { copies.reduce(0) { $0 + $1.byteSize } }
+        var byteSize: Int64 { copies.reduce(Int64(0)) { $0 + $1.byteSize } }
     }
 
     var body: some View {
@@ -71,7 +71,7 @@ struct OfflineCopiesView: View {
             List(selection: $selection) {
                 Section {
                     LabeledContent("Total") {
-                        Text(copies.reduce(0) { $0 + $1.byteSize }, format: .byteCount(style: .file))
+                        Text(copies.reduce(Int64(0)) { $0 + $1.byteSize }, format: .byteCount(style: .file))
                     }
                     .selectionDisabled()
                 } footer: {

@@ -301,8 +301,7 @@ struct ReadingCopyTests {
             FetchedResource(data: Data("<html><body><form>Sign in</form></body></html>".utf8), mimeType: "text/html", finalURL: url)
         }
         #expect(try await ReadingCopyMaker(fetcher: signIn).make(url: paper, itemDirectory: elsewhere) == nil)
-        var cut = Self.pdf
-        cut.append(Data(count: URLSessionPageFetcher.maxDocumentBytes))
+        let cut = Self.pdf + Data(count: URLSessionPageFetcher.maxDocumentBytes)
         let tooBig = StubFetcher { url in FetchedResource(data: cut, mimeType: "application/pdf", finalURL: url) }
         #expect(try await ReadingCopyMaker(fetcher: tooBig).make(url: paper, itemDirectory: elsewhere) == nil)
         #expect(!ReadingCopy.isKept(inItemDirectory: elsewhere))
@@ -334,7 +333,7 @@ struct ReadingCopyTests {
         let document = try #require(copies.first { $0.id == "01B" })
         #expect(document.isPDF)
         #expect(document.host == "example.org")
-        #expect(copies.reduce(0) { $0 + $1.byteSize } == ReadingCopyStorage.size(in: items))
+        #expect(copies.reduce(Int64(0)) { $0 + $1.byteSize } == ReadingCopyStorage.size(in: items))
 
         let freed = ReadingCopyStorage.remove(itemIDs: ["01B", "../01A", ""], in: items)
         #expect(freed == document.byteSize)
