@@ -27,7 +27,7 @@ public enum SearchTerms {
     public static let version = 1
 
     /// Characters of Chinese and Japanese kept for an item, about a long article's.
-    static let longestRun = 30_000
+    public static let longestRun = 30_000
 
     // MARK: Making them
 
