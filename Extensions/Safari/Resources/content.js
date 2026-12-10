@@ -554,6 +554,28 @@ function eraseHighlights(keep) {
   for (const parent of parents) parent.normalize();
 }
 
+// The page's highlights made what Laterwise says they are now: those deleted, or whose
+// colour changed (in the app, the Reader, another device), taken away; those missing
+// drawn. One just marked here and not in the list yet (Laterwise hasn't saved it) stays.
+function applyHighlights(highlights) {
+  const list = (highlights || []).filter((highlight) => highlight && highlight.id && highlight.exact);
+  const saved = new Set(list.map((highlight) => lettersOf(highlight.exact).toLowerCase()));
+  const keep = {};
+  for (const highlight of list) keep[highlight.id] = highlight.color || "";
+  const fresh = {};
+  for (const mark of document.querySelectorAll("mark[data-laterwise-highlight]")) {
+    const id = mark.getAttribute("data-laterwise-highlight") || "";
+    if (!id.startsWith("new-")) continue;
+    fresh[id] = fresh[id] || { text: "", color: mark.getAttribute("data-laterwise-color") || "" };
+    fresh[id].text += mark.textContent;
+  }
+  for (const id of Object.keys(fresh)) {
+    if (!saved.has(lettersOf(fresh[id].text).toLowerCase())) keep[id] = fresh[id].color;
+  }
+  eraseHighlights(keep);
+  drawHighlights(list);
+}
+
 // Scrolls a highlight drawn on the page into the middle of the window; false if it isn't.
 function revealHighlight(id) {
   const mark = document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(id) + '"]');
@@ -1092,8 +1114,10 @@ function revealHighlight(id) {
     page.selection = quote;
     browser.runtime.sendMessage({ type: "mark", color: color, page: page }).catch(() => showResult(false));
     hideMarkBar();
+    const marked = { id: "new-" + Date.now(), exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: color };
+    lastMarked = marked;
     try {
-      drawHighlights([{ id: "new-" + Date.now(), exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: color }]);
+      drawHighlights([marked]);
       hideFragmentHighlight();
     } catch (error) {}
     const selection = window.getSelection();
@@ -1105,21 +1129,71 @@ function revealHighlight(id) {
   let marksAskedAt = 0;
   let marksAnsweredFor = null;
   let notProAt = 0;
+  let lastMarked = null;
+  let askAgainTimer = null;
+
+  // The page's highlights as Laterwise last gave them, kept by the extension (never the
+  // page: its scripts can't read it), so a reload draws them at once, before Laterwise
+  // answers, or if it doesn't. Only with Pro; a page without highlights keeps nothing.
+  function marksKey(url) {
+    return "marks:" + (url || document.URL).split("#")[0];
+  }
+  function canRemember() {
+    return Boolean(browser.storage && browser.storage.local) && !(browser.extension && browser.extension.inIncognitoContext);
+  }
+  function rememberMarks(change, url) {
+    if (!canRemember()) return;
+    const key = marksKey(url);
+    browser.storage.local.get(key).then((stored) => {
+      const before = stored && stored[key] && Array.isArray(stored[key].highlights) ? stored[key].highlights : [];
+      const after = change(before).filter((highlight) => highlight && highlight.exact).slice(-500);
+      if (after.length) {
+        return browser.storage.local.set({ [key]: { highlights: after, bar: colorBar !== false, at: Date.now() } });
+      }
+      return browser.storage.local.remove(key);
+    }).catch(() => {});
+  }
+  function drawRemembered() {
+    if (!canRemember()) return;
+    const key = marksKey();
+    browser.storage.local.get(key).then((stored) => {
+      const kept = stored && stored[key];
+      // Laterwise answered first: its list is the one drawn.
+      if (!kept || !Array.isArray(kept.highlights) || marksAnsweredFor || notProAt) return;
+      marksOnPage = true;
+      colorBar = kept.bar !== false;
+      // Safari's own marks (a link from Open Page) stay until Laterwise answers: this copy
+      // may lack a highlight made since in Laterwise, which only Safari's marks show.
+      try {
+        drawHighlights(kept.highlights);
+      } catch (error) {}
+      setTimeout(() => {
+        if (marksAnsweredFor) return;
+        try {
+          drawHighlights(kept.highlights);
+        } catch (error) {}
+      }, 2500);
+    }).catch(() => {});
+  }
+
   if (!(browser.extension && browser.extension.inIncognitoContext) && window.top === window && /^https?:/i.test(document.URL)) {
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") hideMarkBar();
     });
     window.addEventListener("resize", hideMarkBar);
+    drawRemembered();
     askForMarks();
     // Not answered as the page loaded (Safari still starting the extension, on a new tab,
     // a page opened from another app, the first page after it's installed): asked again,
     // less and less often, for a minute; each time a no-op once answered.
     for (const seconds of [3, 6, 10, 15, 22, 30, 45, 60]) setTimeout(askForMarks, seconds * 1000);
-    // And when the page is shown again (Safari back in front, its tab chosen).
+    // And when the page is shown again (Safari back in front, its tab chosen, as Open Page
+    // in Laterwise does when the page is open already), asked again even if answered: a
+    // highlight may have been added, recoloured or deleted in Laterwise meanwhile.
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") askForMarks();
+      if (document.visibilityState === "visible") askForMarks(true);
     });
-    window.addEventListener("pageshow", () => askForMarks());
+    window.addEventListener("pageshow", () => askForMarks(true));
   }
 
   // Whether this page draws highlights and offers the colour bar (Pro), with the page's
@@ -1127,14 +1201,24 @@ function revealHighlight(id) {
   // seconds) until it answers, and when words are selected, so that the bar shows even
   // if Safari didn't pass the first question on. Asked for the page now on screen: one
   // that changed its address without loading has highlights of its own.
-  function askForMarks() {
+  function askForMarks(again) {
     if (browser.extension && browser.extension.inIncognitoContext) return;
     if (window.top !== window || !/^https?:/i.test(document.URL)) return;
     const url = document.URL;
-    if (marksAnsweredFor === url.split("#")[0]) return;
+    if (!again && marksAnsweredFor === url.split("#")[0]) return;
     const now = Date.now();
     // Not Pro when last asked: asked again now and then, in case that changed.
-    if (now - marksAskedAt < 2500 || (notProAt && now - notProAt < 15000)) return;
+    if (notProAt && now - notProAt < 15000) return;
+    if (now - marksAskedAt < 2500) {
+      // Asked a moment ago: asked again once that moment has passed, not lost.
+      if (again && !askAgainTimer) {
+        askAgainTimer = setTimeout(() => {
+          askAgainTimer = null;
+          askForMarks(true);
+        }, 2500 - (now - marksAskedAt) + 50);
+      }
+      return;
+    }
     marksAskedAt = now;
     browser.runtime.sendMessage({ type: "highlights", url: url }).then((reply) => {
       // No answer from Laterwise (the extension wasn't ready): asked again later.
@@ -1142,6 +1226,11 @@ function revealHighlight(id) {
       if (!reply.pro) {
         notProAt = Date.now();
         marksOnPage = false;
+        // No highlights drawn without Pro: none from before, none kept.
+        try {
+          eraseHighlights({});
+        } catch (error) {}
+        rememberMarks(() => [], url);
         return;
       }
       if (document.URL !== url) return;
@@ -1154,11 +1243,16 @@ function revealHighlight(id) {
         updateMarkBar();
       } catch (error) {}
       const highlights = reply.highlights || [];
-      if (!highlights.length) return;
+      // Kept for the next reload: Laterwise's list, with any just marked it hasn't saved.
+      rememberMarks((before) => highlights.concat(before.filter((kept) =>
+        String(kept.id).startsWith("new-") &&
+        !highlights.some((highlight) => lettersOf(highlight.exact).toLowerCase() === lettersOf(kept.exact).toLowerCase()) &&
+        Date.now() - Number(String(kept.id).slice(4)) < 10 * 60 * 1000)), url);
       try {
-        drawHighlights(highlights);
-        hideFragmentHighlight();
+        applyHighlights(highlights);
+        if (highlights.length) hideFragmentHighlight();
       } catch (error) {}
+      if (!highlights.length) return;
       // A page may draw its article a moment after it loads: what wasn't found yet, then.
       setTimeout(() => {
         try {
@@ -1179,6 +1273,11 @@ function revealHighlight(id) {
       }
     } else if (message.type === "saved") {
       showResult(Boolean(message.ok));
+      // Saved: drawn again on a reload even if Laterwise doesn't answer then.
+      if (message.ok && lastMarked) {
+        rememberMarks((list) => list.concat([lastMarked]));
+        lastMarked = null;
+      }
     }
   });
 })();

@@ -26,6 +26,14 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let request = context.inputItems.first as? NSExtensionItem
         let message = request?.userInfo?[SFExtensionMessageKey] as? [String: Any] ?? [:]
         SafariExtensionUse.markUsed()
+        #if DEBUG
+        // Every message, by its kind and site: a question that never arrives shows as missing.
+        let kind = message["type"] as? String ?? "-"
+        if kind != "highlights", kind != "save" {
+            let site = (message["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "-"
+            ShareDiagnostics.note("safari \(kind): \(site)")
+        }
+        #endif
         var reply: [String: Any] = [:]
         switch message["type"] as? String {
         case "save": reply["ok"] = save(message)

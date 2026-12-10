@@ -100,6 +100,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G20 | A story is titled by the headline it shows (Medium's search-engine titles) | §5.20 | S | Built (Dec 9) |
 | G21 | A page shared without its link: found by the Safari extension's note, never saved as its title | §5.20 | S | Built (Dec 9) |
 | G22 | Open Page from the Reader shows the item's highlights; the extension asks until answered | §5.20 | S | Built (Dec 9) |
+| G23 | Highlights on a page in Safari follow changes made in Laterwise, and survive a reload | §5.20 | M | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1469,6 +1470,26 @@ seconds the page asked for.
 - **A highlight made in Safari** is added to its site's highlight file by the extension
   itself (`HighlightIndex.add`, Pro), so a reload draws it even before Laterwise has opened
   and saved it; the app's next write of the files, from its library, replaces the entry.
+
+**G23. Highlights in Safari kept in step with Laterwise.** Two cases drew the wrong
+highlights. (1) A highlight added in the Reader, then Open Page: Safari switched to the tab
+already showing the page, without loading it, and the page script, answered once, never
+asked again. (2) A reload, or a new tab, when Laterwise didn't answer the page script:
+nothing was drawn, or only Safari's own text-fragment marks, all in one colour.
+- **Asked again when shown** (`askForMarks(true)`): whenever the page is shown again (its
+  tab chosen, Safari back in front, back-forward cache), even if answered, at most every
+  2.5 seconds; a question inside that moment is asked when it has passed, not dropped.
+- **Made to match** (`applyHighlights`): Laterwise's answer is the list. Highlights deleted
+  or recoloured since are taken away and drawn again; new ones drawn; one just marked on
+  the page that Laterwise hasn't saved yet stays. Without Pro, none are drawn.
+- **A copy kept by the extension** (`browser.storage.local`, the `storage` permission; not
+  the page's storage, which its scripts could read): each page's highlights as Laterwise
+  last gave them, and each one marked and saved on it, so a reload draws them at once and
+  even if Laterwise doesn't answer. A page with no highlights keeps nothing; without Pro,
+  the copy goes. Until Laterwise answers, Safari's own marks from an Open Page link stay,
+  for highlights made since in Laterwise that the copy doesn't have.
+- Development builds log every message the Safari extension receives (its kind and site),
+  so a question that never reaches Laterwise shows as missing.
 - **Share sheet**: when Safari shared a page with neither results nor link
   (`SharedContent.safariGaveNoLink`), it waits up to three seconds for the extension's
   note. If none names the page, it says Safari didn't pass the link and that saving keeps
