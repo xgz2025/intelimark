@@ -108,12 +108,13 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G28 | A colour chosen on a page always gets an answer, and each step of its save is logged | §5.20 | S | Built (Dec 10) |
 | G29 | A highlight sends the page copy once per page, not every time; the page script runs once per page | §5.20 | S | Built (Dec 10) |
 | G30 | The share script sends no nulls (Safari dropped all its results for one); a page shared without them keeps its headline and a product's shown price | §5.20 | S | Built (Dec 10) |
+| G31 | Pre-release review: debug notes only to debug builds; the copy task's expiration handler set first; version 1.1.0 (12); What's New to what's built | §5.20 | XS | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
-| F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
+| F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref (only if A5 ships) | §2.4 | XS | Not started |
 | F3 | Translations of new strings (ja, zh-Hans, zh-Hant, de, fr, es), checked by a native speaker | — | S | In progress |
 | F4 | QA: paper platforms list, OCR set, migration, shopping fixes, the checks by eye for D3 and D4 | §6 | M | Not started |
-| F5 | App Store: What's New, screenshots if the Compare or Screenshots screens appear in them | §7 | S | Not started |
+| F5 | App Store: What's New, screenshots if the Compare or Screenshots screens appear in them | §7 | S | In progress: What's New drafted to what's built (Dec 10) |
 | F6 | Submit 1.1.0 | §7 | — | Not started |
 
 ## 1. Scope at a glance
@@ -1623,6 +1624,26 @@ front by the extension's note; what was lost was what only the page could tell.
   So the cause was the nulls, not Safari's timing: Safari dropped all the results for one
   null value. The shown details stay as the fallback for a share that comes without them.
 
+
+**G31. Pre-release review (Dec 10).** All 1.1.0 changes looked over again for crashes,
+freezes, privacy and release settings:
+- **Clean:** no forced unwraps, forced `try` or casts, no blocking waits in the new code;
+  every share-diagnostics call is in debug builds only; no database migration in 1.1.0
+  (new fields are optional, so 1.0 devices read 1.1's data through iCloud); the Reader
+  runs no script of a saved page, and its own scripts run in a world the page can't
+  reach; every string is translated in all six languages with matching placeholders; the
+  privacy manifests need nothing new (file sizes aren't a required-reason API).
+- **The Safari extension's debug notes** (a tap, a colour chosen, a failed save) went to
+  Laterwise in App Store builds too, one more message each, read by nothing. Laterwise now
+  answers the extension's start with whether it's a development build, and only then are
+  they sent.
+- **Update Saved Copies in the background:** the task's expiration handler is set the
+  moment the system starts it, not after a hop to the main actor; a task ended before it
+  had one would end the app.
+- **Version 1.1.0, build 12** (was 1.0.2, 11); the Safari extension's manifest says 1.1.0.
+- **What's New** (§7) listed work not built (A1–A6, B1–B2) and the Redeem Code button,
+  which is hidden: redrafted to what's built.
+
 ## 6. Testing
 
 - **Unit tests (Swift Testing, on the CI runner).**
@@ -1669,24 +1690,31 @@ aimed at early February. There's no 1.0.3: the quick fixes ship in 1.1.0.
 | Jan 25 – Feb 5 | QA (F4); translations checked (F3); privacy notes (F2); App Store text and screenshots (F5) |
 | Feb 8 | Submit 1.1.0 (F6) |
 
-**What's new (draft, for the App Store):**
+**What's new (draft, for the App Store; revised Dec 10 to what's built):**
 
-- PDFs show their title, authors and summary, from arXiv, ACM, IEEE, Springer, Nature,
-  ScienceDirect, PubMed Central and more.
-- Search finds a paper by its keywords and authors.
-- Search finds Chinese and Japanese words anywhere in what you saved.
-- Book scans read more accurately, and every page is searchable.
-- New: export the text of scanned pages as a clean, readable PDF.
-- A redesigned Screenshots search, and a Redeem Code button for offer codes.
-- Price comparison reads better: each shop on its own row, with how much more it costs.
-- Variants chosen in the Amazon and Sephora apps are saved with their own price, and
-  more shops show their product pictures.
-- A product's style, size or shade is shown with it.
 - New: read your saved articles offline, on a train or a plane, in a clean Reader. Add
-  highlights there, and see them in Safari once you're online.
+  highlights there, tap one to jump to it, and see them in Safari once you're online.
+- Saved PDFs open offline too.
+- Settings › Offline Copies: see what each copy takes, and delete the ones you don't need.
+- Pin what matters to the top of Later.
+- The Safari extension saves highlights and pages more reliably, and the share sheet
+  always saves the page you're on.
+- Book scans read more accurately, and every page is kept and searchable. New: export
+  their text as a clean PDF or Markdown, or copy it.
+- A redesigned Screenshots search.
+- Price comparison reads better: each shop on its own row, with how much more it costs.
+- Variants chosen in the Amazon and Sephora apps are saved with their own price, a
+  product's style, size or shade is shown with it, and more shops show their pictures.
+- Next Actions shows each item and its time at a glance.
+- Quiet hours and the Weekly Review can start at any minute.
 - New in Pro: saved articles kept up to date, and kept in iCloud on all your devices.
 - New in Pro: know when a sold-out product is back in stock.
 - New in Pro: a Watching widget for your Home and Lock Screen, with today's prices.
+
+Not in this draft, because not built: the papers work (A1–A6: PDF details from ACM, IEEE
+and others, the Crossref lookup, keyword chips) and the search work (B1, B2: authors and
+keywords, Chinese and Japanese mid-sentence), nor the Redeem Code button, hidden until
+there are codes (§5.2). Add a line back only once its item is built.
 
 Pro features are labelled Pro in the listing, as always: saving more than one page per
 scan, price comparison, the price watch, back-in-stock alerts, the Watching widget, and

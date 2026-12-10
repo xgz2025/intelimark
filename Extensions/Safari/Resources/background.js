@@ -90,7 +90,17 @@ function native(message, ms) {
 
 // Told to Laterwise each time Safari starts this script (development builds log it): a
 // stretch with no start after the extension fell silent means Safari didn't start it again.
-native({ type: "started" }).catch(() => {});
+// Its answer says whether it's a development build: only then are the notes below sent,
+// which nothing but its log reads.
+let diagnosing = false;
+native({ type: "started" }).then((reply) => {
+  diagnosing = Boolean(reply && reply.debug);
+}).catch(() => {});
+
+// A note for a development build's log; none otherwise.
+function diagnose(note) {
+  if (diagnosing) native(note).catch(() => {});
+}
 
 // Saves through the native handler; tells the page how it went, where it can. Only what
 // the page says: Laterwise itself fetches what a link leads to (a PDF's file).
@@ -107,8 +117,7 @@ async function save(tabID, payload) {
       ok = false;
       // Told to Laterwise, a small note that gets through where the save didn't
       // (development builds log why): a save that never arrives shows as failed, not missing.
-      native({ type: "save-failed", url: payload.url || null, reason: String((error && error.message) || error).slice(0, 200) })
-        .catch(() => {});
+      diagnose({ type: "save-failed", url: payload.url || "", reason: String((error && error.message) || error).slice(0, 200) });
       // Sent but not answered in time: it may have been saved, so it isn't sent twice.
       if (error && error.unanswered) break;
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -279,7 +288,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
   }
   if (message.type === "mark" && message.page && message.page.selection && sender && sender.tab) {
     // Logged in development builds: a colour chosen that never reaches here shows as missing.
-    native({ type: "marking", url: message.page.url || null }).catch(() => {});
+    diagnose({ type: "marking", url: message.page.url || "" });
     const payload = Object.assign({}, message.page, { type: "save", color: message.color });
     if (!isSavable(payload.url)) return;
     // Marked on a page that isn't the one the tab shows: not saved to the wrong page;
@@ -357,7 +366,7 @@ if (browser.action) {
     if (!tab) return;
     // Told to Laterwise at once (development builds log it): a tap Safari never brings
     // here shows as missing.
-    native({ type: "tapped", url: tab.url || null }).catch(() => {});
+    diagnose({ type: "tapped", url: tab.url || "" });
     await savePage(tab, null);
   });
 }

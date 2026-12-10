@@ -23,9 +23,11 @@ enum CopyUpdateTask {
         // The system calls this on its own queue.
         _ = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { @Sendable task in
             let box = TaskBox(task: task)
+            let work = Task { @MainActor in await model.updateCopiesInBackground() }
+            // Before anything else: the system may end the task at any moment, and one with
+            // no expiration handler then ends the app.
+            task.expirationHandler = { work.cancel() }
             Task { @MainActor in
-                let work = Task { await model.updateCopiesInBackground() }
-                box.task.expirationHandler = { work.cancel() }
                 await work.value
                 box.task.setTaskCompleted(success: !work.isCancelled)
                 schedule()

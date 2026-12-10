@@ -44,7 +44,15 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         case "save": reply["ok"] = save(message)
         case "selection": reply["ok"] = note(message)
         case "tab": reply["ok"] = noteTab(message)
-        case "tapped", "started", "marking": reply["ok"] = true  // logged above
+        case "tapped", "marking": reply["ok"] = true  // logged above
+        case "started":
+            reply["ok"] = true
+            // The extension sends its notes for this log only to a development build.
+            #if DEBUG
+            reply["debug"] = true
+            #else
+            reply["debug"] = false
+            #endif
         case "save-failed":
             #if DEBUG
             // Why the extension's save didn't arrive: its error, never the page's words.
