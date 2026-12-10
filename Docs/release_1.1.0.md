@@ -1713,7 +1713,7 @@ freezes, privacy and release settings:
 - **Update Saved Copies in the background:** the task's expiration handler is set the
   moment the system starts it, not after a hop to the main actor; a task ended before it
   had one would end the app.
-- **Version 1.1.0, build 11** (1.0.2 shipped as build 10; first set to 12 here, then 11); the Safari extension's manifest says 1.1.0.
+- **Version 1.1.0, build 12** (1.0.2 shipped as build 10; raised from 11 to 12 on Dec 10); the Safari extension's manifest says 1.1.0.
 - **What's New** (§7) listed work not built (A1–A6, B1–B2) and the Redeem Code button,
   which is hidden: redrafted to what's built.
 
