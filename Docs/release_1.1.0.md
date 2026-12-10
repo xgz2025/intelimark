@@ -1467,8 +1467,9 @@ seconds the page asked for.
 - Development builds note each request the Safari extension answers (the site, whether
   Pro, how many highlights) and each save, in the log printed when Laterwise comes to the
   front.
-- **A highlight made in Safari** is added to its site's highlight file by the extension
-  itself (`HighlightIndex.add`, Pro), so a reload draws it even before Laterwise has opened
+- **A highlight made in Safari** (with its colour bar, its toolbar button or the share
+  sheet: `CaptureWriter.keepHighlightForSafari`) is added to its site's highlight file at
+  once (`HighlightIndex.add`, Pro), so a reload draws it even before Laterwise has opened
   and saved it; the app's next write of the files, from its library, replaces the entry.
 
 **G23. Highlights in Safari kept in step with Laterwise.** Two cases drew the wrong

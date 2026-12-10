@@ -214,4 +214,17 @@ public enum CaptureWriter {
         }
         try store.commit(envelope)
     }
+
+    /// A highlight just saved from Safari (its extension or the share sheet), kept for the
+    /// Safari extension to draw again if the page is reloaded before Laterwise opens and
+    /// saves it (Pro; `HighlightIndex.add`). Called by those surfaces, never in tests.
+    public static func keepHighlightForSafari(_ content: SharedContent, id: ULID, in directory: URL = HighlightIndex.defaultDirectory) {
+        guard let quote = content.selection, let url = content.url, url.scheme?.hasPrefix("http") == true,
+              SavedHighlights.keepsAll()
+        else { return }
+        let highlight = PageHighlight(
+            id: "pending-" + id.rawValue, exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: content.highlightColor
+        )
+        try? HighlightIndex.add(highlight, for: url, in: directory)
+    }
 }
