@@ -110,6 +110,10 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G30 | The share script sends no nulls (Safari dropped all its results for one); a page shared without them keeps its headline and a product's shown price | §5.20 | S | Built (Dec 10) |
 | G31 | Pre-release review: debug notes only to debug builds; the copy task's expiration handler set first; version 1.1.0 (11); What's New to what's built | §5.20 | XS | Built (Dec 10) |
 | G32 | Second pre-release review (papers, search, details layout): keyword chips as buttons; journals from a Subject only beside a DOI or by name; short CJK titles kept; Keywords section for papers only | §5.20 | XS | Built (Dec 10) |
+| G33 | Formulas in highlights read on one line (Safari, share sheet, Reader, the copy's text); old ones still found and shown on one line | §5.21 | S | Built (Dec 10) |
+| G34 | Mac Reader in a window of its own (resizable, full screen, restored), Open Page in its toolbar | §5.21 | S | Built (Dec 10) |
+| G35 | Reader for long reading and papers: equations, tables, code, figures, Increase Contrast; time left; bars hide while reading (iPhone, iPad) | §5.21 | S | Built (Dec 10) |
+| G36 | Mac dates read as on iPhone ("Jan 1, 2027") with a calendar, not "2027/ 1/ 1" | §5.21 | XS | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Done (Dec 10): App Review notes updated; the privacy page's Crossref line is live |
@@ -1733,6 +1737,58 @@ keyword chips (A6), publishers' readers, and the Details layout.
   Chinese or Japanese title (日记) was too. Only two ASCII letters are now.
 - **Keywords section:** shown for a paper only. A document's keywords are a tool's or a
   template's (Laterwise's own book exports carry the book's name and author).
+
+
+### 5.21 Dec 10: formulas in highlights, the Mac Reader, papers, Mac dates (G33–G36)
+
+**G33. Formulas in highlights.** Safari copies a selection with a formula a symbol per line
+("bounded by\nΔ\n, we show that\nn\n=\nO\n(\nH\n2…"), and that was the highlight's text.
+Now a shared page script (`laterwiseMathText`, the same block in `Extensions/Shared/Highlights.js`,
+the Safari extension's `content.js` and the share sheet's `PageCapture.js`; a test keeps them
+alike) writes each MathML formula on one line, as it reads: "n = O(H²/ϵ² (Δ + log 1/δ))".
+- **Rules:** scripts as ² and ᵢ where Unicode has them (else ^(…), _(…)), fractions as a/b
+  with brackets where needed, √, accents, sums and integrals with their limits, spaces
+  around relations and operations, none for a minus sign or f(x). A formula partly selected
+  is taken whole. The TeX beside it (`annotation`) is never read.
+- **Finding highlights:** the page script reads each formula on one line when it looks for
+  a highlight's words, and marks the formula as a whole. The Reader copy's text writes
+  formulas the same way (`MathLine.swift`; a test runs the page script through
+  JavaScriptCore and checks the two agree).
+- **Highlights saved before:** they're still found, by comparing without brackets, slashes,
+  roots, accents and raised or lowered characters, in Safari, the Reader and when a copy is
+  updated. They're shown with their symbols put back on one line (`HighlightText`), in the
+  item, the Reader, Copy and the Markdown export; their saved text isn't changed.
+
+**G34. The Mac Reader in a window.** The Reader was a sheet of fixed size, and its toolbar
+didn't show Open Page. On the Mac it now opens in a window of its own (`ReaderWindow`,
+`WindowGroup(id: "reader", for: ReaderWindowRequest)`): resized, zoomed and full screen like
+any window, one per article (opening the same article again brings its window to the
+front), and opened again after a relaunch. Highlights, Appearance, Share and **Open Page**
+are in the window's toolbar; the window's own close button replaces Done.
+
+**G35. The Reader for long reading and papers.** In the Reader's style, so every copy
+already saved gets it:
+- Formulas in a math face (STIX Two Math), display equations centred, an equation's number
+  to its side in a softer colour; wide ones scroll rather than overflow.
+- Tables with their caption above, header cells tinted and figures in tabular digits; code
+  in a monospaced face on a tint, scrolled rather than wrapped; figure captions left
+  aligned; diagrams on white in the dark theme, where black lines would vanish.
+- Headings spaced and weighted for scanning, hyphenation, footnote marks that don't open
+  the line spacing, long links that wrap.
+- **Increase Contrast** (Accessibility) honoured: black or white text, darker secondary
+  text, stronger rules, in each theme.
+- **Progress:** the bar at the top, and "38% · 12 min left" at the bottom (220 words a
+  minute), hidden while words are selected.
+- **Distraction-free on iPhone and iPad:** the bars and status bar hide as the article is
+  read on, come back on scrolling back, a tap on the text, a selection, or the article's end.
+
+**G36. Mac dates.** The Mac's date field writes some languages' dates with spaces for
+single digits ("2027/ 1/ 1" in Chinese and Japanese). A shared `DateField` shows the date
+as iPhone does, in each language's own words ("Jan 1, 2027", "2027年1月1日"), and opens a
+calendar; the time keeps the Mac's own field. Used for the reminder's own time, a next
+action's due date, a plan's date and corrected dates. Every other date the app shows is
+written by the system's date formats, which have no such spaces; the fixed formats in the
+code only read dates from pages and files.
 
 ## 6. Testing
 

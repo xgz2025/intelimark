@@ -65,7 +65,7 @@ struct MathLineTests {
         let script = try String(contentsOf: repository.appending(path: "Extensions/Shared/Highlights.js"), encoding: .utf8)
         let start = try #require(script.range(of: "// BEGIN laterwiseMathText"))
         let end = try #require(script.range(of: "// END laterwiseMathText"))
-        let context = try #require(JSContext())
+        let context: JSContext = JSContext()
         context.evaluateScript(String(script[start.lowerBound..<end.upperBound]))
         context.evaluateScript("""
             function fake(j) {

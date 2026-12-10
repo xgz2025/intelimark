@@ -308,7 +308,7 @@ struct NewActionSheet: View {
                 TextField("Action", text: $title, prompt: Text("What's the next step?"))
                 Toggle("Due Date", isOn: $hasDueDate.animation())
                 if hasDueDate {
-                    DatePicker("Due", selection: $dueDate, displayedComponents: [.date])
+                    DateField("Due", selection: $dueDate, displayedComponents: [.date])
                 }
             }
             .formStyle(.grouped)

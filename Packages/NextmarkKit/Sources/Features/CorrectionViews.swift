@@ -11,6 +11,7 @@
 import SwiftUI
 import Model
 import Library
+import DesignSystem
 
 /// "Correct?": fields Laterwise read by rules or a model, not stated by the item,
 /// put to the person once: right, wrong in places, or not that kind of thing.
@@ -187,11 +188,9 @@ private struct OptionalDateRow: View {
             let binding = Binding(get: { current }, set: { date = $0 })
             if let hasTime {
                 Toggle("Time Known", isOn: hasTime)
-                DatePicker(title, selection: binding, displayedComponents: hasTime.wrappedValue ? [.date, .hourAndMinute] : [.date])
-                    .labelsHidden()
+                DateField(title, selection: binding, displayedComponents: hasTime.wrappedValue ? [.date, .hourAndMinute] : [.date], showsTitle: false)
             } else {
-                DatePicker(title, selection: binding, displayedComponents: [.date, .hourAndMinute])
-                    .labelsHidden()
+                DateField(title, selection: binding, displayedComponents: [.date, .hourAndMinute], showsTitle: false)
             }
         }
     }

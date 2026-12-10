@@ -1048,9 +1048,7 @@ private struct OpenPresentations: ViewModifier {
         content
             .sharePicker(isPresented: $showsShare, items: shared)
             .sharePicker(isPresented: $showsCardShare, items: cardShared)
-            .readerPresentation(isPresented: $showsReader) {
-                if let reader { reader }
-            }
+            .readerPresentation(isPresented: $showsReader, reader: reader)
     }
 }
 

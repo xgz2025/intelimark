@@ -49,6 +49,16 @@ struct NextmarkApp: App {
             .commands { LibraryCommands(navigator: model.navigator) }
         #endif
         #if os(macOS)
+        // The Reader's windows, one per article: resized, zoomed or full screen like any
+        // window, and opened again where they were after a relaunch.
+        WindowGroup("Reader", id: ReaderWindowRequest.windowID, for: ReaderWindowRequest.self) { $request in
+            if let request {
+                ReaderWindow(request: request, services: model.services)
+                    .environment(model.pro)
+            }
+        }
+        .defaultSize(width: 860, height: 1000)
+        .windowToolbarStyle(.unified(showsTitle: true))
         MenuBarExtra("Laterwise", systemImage: "bookmark.fill") {
             QuickCaptureMenu()
         }

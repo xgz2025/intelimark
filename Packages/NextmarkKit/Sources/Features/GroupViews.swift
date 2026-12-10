@@ -581,7 +581,7 @@ private struct PlanSheet: View {
                 TextField("Goal", text: $goal, prompt: Text("Trip to Kyoto, Pick a new desk…"))
                 Toggle("Date", isOn: $hasDate.animation())
                 if hasDate {
-                    DatePicker("Date", selection: $date, displayedComponents: [.date])
+                    DateField("Date", selection: $date, displayedComponents: [.date])
                 }
             }
             .formStyle(.grouped)
