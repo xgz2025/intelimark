@@ -39,6 +39,12 @@ pull requests.
 | A: Compare prices (replaces the Price page) | compare → save from any shop → alert, then price chart (iPhone #4) | comparison, wishlist |
 | B: Price tracker | alert → price chart (enlarged) → compare | tracker, alert, drop |
 
+- Links (`https://apps.apple.com/us/app/laterwise-read-later-remind/id6822739724?ppid=…`):
+  - Default page: https://apps.apple.com/app/laterwise-read-later-remind/id6822739724
+  - Read later: `ppid=9c3d4a3e-5dcc-4649-8387-bca67e253e48`
+  - B: Price tracker: `ppid=227a9309-93bd-4f50-8ed7-baaa12017096`
+  - A: Compare prices: `ppid=8a33e062-deba-4401-b107-621d39eaf5f3`
+  - Trips: `ppid=05c5045e-1db0-407a-80db-bd37aee07452`
 - Japanese localizations exist for A and B (iPhone only, with keywords 価格, 比較, 買い物 /
   値下げ, セール, ほしいもの).
 - The default product page leads with price comparison. Its subtitle is "Price drops, trips,
