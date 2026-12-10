@@ -176,6 +176,28 @@ function eraseHighlights(keep) {
   for (const parent of parents) parent.normalize();
 }
 
+// The page's highlights made what Laterwise says they are now: those deleted, or whose
+// colour changed (in the app, the Reader, another device), taken away; those missing
+// drawn. One just marked here and not in the list yet (Laterwise hasn't saved it) stays.
+function applyHighlights(highlights) {
+  const list = (highlights || []).filter((highlight) => highlight && highlight.id && highlight.exact);
+  const saved = new Set(list.map((highlight) => lettersOf(highlight.exact).toLowerCase()));
+  const keep = {};
+  for (const highlight of list) keep[highlight.id] = highlight.color || "";
+  const fresh = {};
+  for (const mark of document.querySelectorAll("mark[data-laterwise-highlight]")) {
+    const id = mark.getAttribute("data-laterwise-highlight") || "";
+    if (!id.startsWith("new-")) continue;
+    fresh[id] = fresh[id] || { text: "", color: mark.getAttribute("data-laterwise-color") || "" };
+    fresh[id].text += mark.textContent;
+  }
+  for (const id of Object.keys(fresh)) {
+    if (!saved.has(lettersOf(fresh[id].text).toLowerCase())) keep[id] = fresh[id].color;
+  }
+  eraseHighlights(keep);
+  drawHighlights(list);
+}
+
 // Scrolls a highlight drawn on the page into the middle of the window; false if it isn't.
 function revealHighlight(id) {
   const mark = document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(id) + '"]');
