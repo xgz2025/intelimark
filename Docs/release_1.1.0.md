@@ -109,6 +109,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G29 | A highlight sends the page copy once per page, not every time; the page script runs once per page | §5.20 | S | Built (Dec 10) |
 | G30 | The share script sends no nulls (Safari dropped all its results for one); a page shared without them keeps its headline and a product's shown price | §5.20 | S | Built (Dec 10) |
 | G31 | Pre-release review: debug notes only to debug builds; the copy task's expiration handler set first; version 1.1.0 (11); What's New to what's built | §5.20 | XS | Built (Dec 10) |
+| G32 | Second pre-release review (papers, search, details layout): keyword chips as buttons; journals from a Subject only beside a DOI or by name; short CJK titles kept; Keywords section for papers only | §5.20 | XS | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Drafted (Dec 10): App Review notes updated; the privacy page change is on the website repo's `claude/laterwise-privacy-crossref` branch, live once merged |
@@ -1710,6 +1711,28 @@ freezes, privacy and release settings:
 - **Version 1.1.0, build 11** (1.0.2 shipped as build 10; first set to 12 here, then 11); the Safari extension's manifest says 1.1.0.
 - **What's New** (§7) listed work not built (A1–A6, B1–B2) and the Redeem Code button,
   which is hidden: redrafted to what's built.
+
+**G32. Second pre-release review (Dec 10).** Everything since G31: the Redeem Code button
+dropped, search terms (B1, B2), paper pages and Crossref (A4, A5), PDF details (A1, A2),
+keyword chips (A6), publishers' readers, and the Details layout.
+- **Sound:** the `v8-search-terms` migration only creates an empty table and its triggers,
+  so it's instant on any library; the table is outside `SyncCatalog` and lists don't
+  observe it, so its background fill neither syncs nor redraws a screen; the fill writes
+  25 items a transaction, so a save waits one batch at most. Crossref requests carry only
+  the DOI, through the ephemeral session (no cookies) with the app's generic user agent.
+  A reader's PDF is fetched only where copies may be downloaded (Download on Cellular). A
+  1.0 device ignores the new `keywords` in an item's fields; if it edits that item, the
+  keywords are dropped until the item is read again (derived data, harmless).
+- **Keyword chips** were navigation links, several in one list row: iOS opens only one
+  link per row, so a tap could open another keyword's search. They're buttons now, and the
+  screen pushes Search.
+- **A Subject's journal:** "Annual Report, 2021" read as a citation made a report a paper
+  published in "Annual Report". A citation's head is a journal now only beside a DOI or by
+  its name (Journal, Proceedings, Transactions, IEEE, 学报…).
+- **Placeholder titles:** every title under three characters was dropped, so a two-character
+  Chinese or Japanese title (日记) was too. Only two ASCII letters are now.
+- **Keywords section:** shown for a paper only. A document's keywords are a tool's or a
+  template's (Laterwise's own book exports carry the book's name and author).
 
 ## 6. Testing
 

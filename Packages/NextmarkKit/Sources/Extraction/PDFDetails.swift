@@ -64,7 +64,12 @@ public struct PDFDetails: Sendable, Hashable {
         let subject = info.subject.flatMap(Self.cleaned)
         let citation = subject.flatMap { Self.isCitation($0) ? $0 : nil }
         let doi = xmp.doi.flatMap(ArticleTags.doi(from:)) ?? citation.flatMap(ArticleTags.doi(from:))
-        let venue = xmp.venue.flatMap(Self.cleaned) ?? citation.flatMap(Self.venue(inCitation:))
+        // A citation's head is a journal only beside a DOI, or by its name ("Journal of…",
+        // "Proceedings…"): "Annual Report, 2021" isn't one.
+        let cited = citation.flatMap(Self.venue(inCitation:)).flatMap { head in
+            citation.flatMap(ArticleTags.doi(from:)) != nil || Self.namesAJournal(head) ? head : nil
+        }
+        let venue = xmp.venue.flatMap(Self.cleaned) ?? cited
         let isPaper = doi != nil || venue != nil
         let prose = [xmp.description, subject].lazy.compactMap { $0.flatMap(Self.cleaned) }.first(where: Self.isProse)
         let abstract = isPaper ? prose.map { String(ArticleTags.cleanedAbstract($0).prefix(4000)) } : nil
@@ -132,6 +137,16 @@ public struct PDFDetails: Sendable, Hashable {
               !head.lowercased().hasPrefix("doi"), !head.contains("://")
         else { return nil }
         return head
+    }
+
+    static func namesAJournal(_ head: String) -> Bool {
+        let words = [
+            "journal", "proceedings", "transactions", "review", "letters", "conference", "symposium", "workshop",
+            "annals", "bulletin", "magazine", "acta", "ieee", "acm", "nature", "science", "lancet", "plos",
+            "zeitschrift", "revue", "revista", "学报", "期刊", "論文誌", "学会誌",
+        ]
+        let lowered = head.lowercased()
+        return words.contains { lowered.contains($0) }
     }
 
     /// Sentences: a summary or a description, not a label or a list of terms.

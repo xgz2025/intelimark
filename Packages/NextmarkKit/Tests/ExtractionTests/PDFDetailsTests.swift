@@ -91,6 +91,11 @@ struct PDFDetailsTests {
         #expect(manual.article?.isPaper == false)
         #expect(manual.description == "How to install, use and clean your new dishwasher safely.")
 
+        // A report's Subject with a year isn't a journal.
+        let report = PDFDetails.combining(info: .init(title: "Results", subject: "Annual Report, 2021"), xmp: nil)
+        #expect(report.article?.venue == nil)
+        #expect(report.article?.isPaper == false)
+
         // A label isn't prose.
         let labelled = PDFDetails.combining(info: .init(title: "Q3 report", subject: "Finance"), xmp: nil)
         #expect(labelled.description == nil)
@@ -101,7 +106,7 @@ struct PDFDetailsTests {
                       "10.1016/j.jhydrol.2022.128123", "JHYDROL-D-22-01234", "pone.0123456", "ab"] {
             #expect(PDFMetadataTitle.isPlaceholder(title), "\(title)")
         }
-        for title in ["COVID-19", "GPT-4 Technical Report", "成年人的依恋关系", "Attention Is All You Need"] {
+        for title in ["COVID-19", "GPT-4 Technical Report", "成年人的依恋关系", "Attention Is All You Need", "日记"] {
             #expect(!PDFMetadataTitle.isPlaceholder(title), "\(title)")
         }
         let details = PDFDetails.combining(info: .init(title: "Layout 1", author: "Microsoft Office User"), xmp: nil)

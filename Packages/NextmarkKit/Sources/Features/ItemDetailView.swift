@@ -73,6 +73,8 @@ struct ItemDetailView: View {
     /// What Refresh Copy did, said once it's done.
     @State private var copyRefresh: ReadingCopyOutcome?
     @State private var connection = ConnectionStatus.shared
+    /// A paper's keyword tapped: Search for it, pushed.
+    @State private var searchedKeyword: String?
     @Environment(\.openURL) private var openURL
     /// Laying out a very long text at once stalls the screen; longer text is shown on request.
     static let previewCharacters = 4_000
@@ -131,6 +133,10 @@ struct ItemDetailView: View {
             try? await services.items.markOpened(itemID)
         }
         .quickLookPreview($previewedFile)
+        // On the screen, not in the list: a list's rows can't hold a destination.
+        .navigationDestination(item: $searchedKeyword) { keyword in
+            SearchView(services: services, text: keyword)
+        }
         .alert(
             copyRefresh.map(Self.refreshTitle) ?? Text(verbatim: ""),
             isPresented: Binding(get: { copyRefresh != nil }, set: { if !$0 { copyRefresh = nil } }),
@@ -218,11 +224,12 @@ struct ItemDetailView: View {
             if let abstract = article?.abstract, !abstract.isEmpty {
                 Section("Abstract") {
                     longText(MathText.unicode(abstract))
-                    if !keywords.isEmpty { KeywordChips(keywords: keywords, services: services) }
+                    if !keywords.isEmpty { KeywordChips(keywords: keywords) { searchedKeyword = $0 } }
                 }
-            } else if !keywords.isEmpty {
+            } else if !keywords.isEmpty, article?.isPaper == true {
+                // A paper's own terms; a document's (a tool's, a template's) aren't shown.
                 Section("Keywords") {
-                    KeywordChips(keywords: keywords, services: services)
+                    KeywordChips(keywords: keywords) { searchedKeyword = $0 }
                 }
             }
 
@@ -1401,16 +1408,17 @@ private final class QuietRemakes {
     }
 }
 
-/// A paper's keywords as chips; each opens Search for it.
+/// A paper's keywords as chips; each opens Search for it. Buttons, not links: a list row
+/// holding several links opens only one of them, whichever is tapped.
 private struct KeywordChips: View {
     let keywords: [String]
-    let services: LibraryServices
+    let search: (String) -> Void
 
     var body: some View {
         FlowLayout(spacing: 8, lineSpacing: 8) {
             ForEach(keywords, id: \.self) { keyword in
-                NavigationLink {
-                    SearchView(services: services, text: keyword)
+                Button {
+                    search(keyword)
                 } label: {
                     Text(keyword)
                         .font(.callout)
@@ -1419,8 +1427,9 @@ private struct KeywordChips: View {
                         .padding(.vertical, 6)
                         .background(Color.secondary.opacity(0.12), in: Capsule())
                         .foregroundStyle(Color.primary)
+                        .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .accessibilityHint(Text("Search for \(keyword)"))
             }
         }

@@ -112,7 +112,8 @@ enum PDFMetadataTitle {
 
     static func isPlaceholder(_ value: String) -> Bool {
         let lowered = value.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-        guard lowered.count >= 3 else { return true }
+        // Two letters say nothing; two Chinese or Japanese characters (日记) can be a title.
+        guard lowered.count >= 3 || (lowered.count == 2 && !lowered.allSatisfy(\.isASCII)) else { return true }
         if prefixes.contains(where: lowered.hasPrefix) || names.contains(lowered) || suffixes.contains(where: lowered.hasSuffix) {
             return true
         }
