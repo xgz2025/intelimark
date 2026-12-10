@@ -108,10 +108,10 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G28 | A colour chosen on a page always gets an answer, and each step of its save is logged | §5.20 | S | Built (Dec 10) |
 | G29 | A highlight sends the page copy once per page, not every time; the page script runs once per page | §5.20 | S | Built (Dec 10) |
 | G30 | The share script sends no nulls (Safari dropped all its results for one); a page shared without them keeps its headline and a product's shown price | §5.20 | S | Built (Dec 10) |
-| G31 | Pre-release review: debug notes only to debug builds; the copy task's expiration handler set first; version 1.1.0 (12); What's New to what's built | §5.20 | XS | Built (Dec 10) |
+| G31 | Pre-release review: debug notes only to debug builds; the copy task's expiration handler set first; version 1.1.0 (11); What's New to what's built | §5.20 | XS | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
-| F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Needed: A5 ships. App Review notes updated (`app_store_listing.md`); the privacy policy page should name Crossref (DOI only) |
+| F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Drafted (Dec 10): App Review notes updated; the privacy page change is on the website repo's `claude/laterwise-privacy-crossref` branch, live once merged |
 | F3 | Translations of new strings (ja, zh-Hans, zh-Hant, de, fr, es), checked by a native speaker | — | S | In progress |
 | F4 | QA: paper platforms list, OCR set, migration, shopping fixes, the checks by eye for D3 and D4 | §6 | M | Not started |
 | F5 | App Store: What's New, screenshots if the Compare or Screenshots screens appear in them | §7 | S | In progress: What's New drafted to what's built (Dec 10) |
@@ -331,6 +331,15 @@ two-character search and the same word in a sentence could come out differently.
 **On the item (A6).** A paper's keywords show as chips under its abstract (or in a
 Keywords section); each opens Search for it. Meaning-based search reads a paper's
 authors, keywords and abstract too, for items embedded from now on.
+
+**Publishers' readers (Dec 10).** ACM's eReader (`/doi/epdf/`), saved from Safari, came
+with no authors or abstract: the page Safari showed was used as it was, and neither the
+paper's page nor Crossref was asked. A paper's page Safari showed that names neither now
+gets them from the paper's page, else Crossref by its DOI. Its offline copy is the paper's
+PDF (ACM's `/doi/pdf/`, Wiley's `/doi/pdfdirect/`), else its full text as a page (ACM's
+`/doi/fullHtml/`, the others' `/doi/full/`), never the viewer itself: a PDF.js text layer
+is pieces of lines, drawn only for the pages scrolled to. Where the publisher turns the app
+away from both, there's no copy and Read opens the reader in Safari.
 
 **Not built: A3,** guessing a title, abstract or DOI from the first page's text. The
 DOI on a first page is still used when Crossref's title matches; the rest waits for 1.2.
@@ -1698,7 +1707,7 @@ freezes, privacy and release settings:
 - **Update Saved Copies in the background:** the task's expiration handler is set the
   moment the system starts it, not after a hop to the main actor; a task ended before it
   had one would end the app.
-- **Version 1.1.0, build 12** (was 1.0.2, 11); the Safari extension's manifest says 1.1.0.
+- **Version 1.1.0, build 11** (1.0.2 shipped as build 10; first set to 12 here, then 11); the Safari extension's manifest says 1.1.0.
 - **What's New** (§7) listed work not built (A1–A6, B1–B2) and the Redeem Code button,
   which is hidden: redrafted to what's built.
 
