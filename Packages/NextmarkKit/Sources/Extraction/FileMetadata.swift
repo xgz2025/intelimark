@@ -83,37 +83,56 @@ public enum PhotoMetadata {
 #if canImport(PDFKit)
 import PDFKit
 
-/// A PDF's own title and author, from its document info.
+/// A PDF's own details: its document info and its XMP packet (`PDFDetails`).
 public enum PDFMetadata {
     public static func read(from url: URL) -> ArticleFields? {
-        PDFDocument(url: url).flatMap(read(from:))
+        details(from: url).article
     }
 
     public static func read(from data: Data) -> ArticleFields? {
-        PDFDocument(data: data).flatMap(read(from:))
+        details(from: data).article
     }
 
-    static func read(from document: PDFDocument) -> ArticleFields? {
+    public static func details(from url: URL) -> PDFDetails {
+        PDFDocument(url: url).map(details(from:)) ?? PDFDetails()
+    }
+
+    public static func details(from data: Data) -> PDFDetails {
+        PDFDocument(data: data).map(details(from:)) ?? PDFDetails()
+    }
+
+    static func details(from document: PDFDocument) -> PDFDetails {
         let attributes = document.documentAttributes ?? [:]
         func text(_ key: PDFDocumentAttribute) -> String? {
-            guard let value = (attributes[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !value.isEmpty, !isPlaceholder(value)
-            else { return nil }
-            return value
+            (attributes[key] as? String).flatMap(PDFDetails.cleaned)
         }
-        let fields = ArticleFields(
-            headline: text(.titleAttribute),
-            author: text(.authorAttribute),
-            publishedAt: attributes[PDFDocumentAttribute.creationDateAttribute] as? Date
+        var info = PDFDetails.Info(
+            title: text(.titleAttribute), author: text(.authorAttribute), subject: text(.subjectAttribute),
+            creationDate: attributes[PDFDocumentAttribute.creationDateAttribute] as? Date
         )
-        return fields.headline == nil && fields.author == nil ? nil : fields
+        if let keywords = attributes[PDFDocumentAttribute.keywordsAttribute] as? [String] {
+            info.keywords = keywords
+        } else if let keywords = attributes[PDFDocumentAttribute.keywordsAttribute] as? String {
+            info.keywords = [keywords]
+        }
+        return PDFDetails.combining(info: info, xmp: xmpData(of: document).flatMap(PDFXMP.fields(fromXML:)))
     }
 
-    /// Titles tools fill in on their own: "Microsoft Word - draft.docx", "untitled".
-    static func isPlaceholder(_ value: String) -> Bool {
-        let lowered = value.lowercased()
-        return lowered.hasPrefix("microsoft word - ") || lowered == "untitled" || lowered.hasSuffix(".docx")
-            || lowered.hasSuffix(".doc") || lowered.hasSuffix(".pdf")
+    /// The catalog's `/Metadata` stream, decoded, when it's of a size a packet is.
+    static func xmpData(of document: PDFDocument) -> Data? {
+        guard let catalog = document.documentRef?.catalog else { return nil }
+        var stream: CGPDFStreamRef?
+        guard CGPDFDictionaryGetStream(catalog, "Metadata", &stream), let stream else { return nil }
+        var length: CGPDFInteger = 0
+        if let dictionary = CGPDFStreamGetDictionary(stream), CGPDFDictionaryGetInteger(dictionary, "Length", &length),
+           length > PDFXMP.maxBytes {
+            return nil
+        }
+        var format = CGPDFDataFormat.raw
+        guard let data = CGPDFStreamCopyData(stream, &format) as Data?, format == .raw, data.count <= PDFXMP.maxBytes else {
+            return nil
+        }
+        return data
     }
 }
 #endif

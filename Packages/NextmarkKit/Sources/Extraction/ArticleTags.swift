@@ -20,6 +20,7 @@ public enum ArticleTags {
         "citation_title", "citation_author", "citation_authors", "citation_date", "citation_publication_date",
         "citation_online_date", "citation_journal_title", "citation_conference_title", "citation_inbook_title",
         "citation_publisher", "citation_doi", "citation_abstract", "citation_arxiv_id", "citation_pdf_url",
+        "citation_keywords", "dc.subject",
         "dc.title", "dc.creator", "dc.date", "dc.publisher", "dc.identifier", "dc.description",
         "dcterms.title", "dcterms.creator", "dcterms.date", "dcterms.issued", "dcterms.abstract",
         "prism.publicationname", "prism.doi", "prism.publicationdate",
@@ -61,8 +62,30 @@ public enum ArticleTags {
             abstract: scholarly ? abstract : nil,
             venue: venue,
             doi: first("citation_doi", "prism.doi").flatMap(doi(from:))
-                ?? tags["dc.identifier"]?.lazy.compactMap(doi(from:)).first
+                ?? tags["dc.identifier"]?.lazy.compactMap(doi(from:)).first,
+            // A story's tags are a site's search words; a paper's are its own.
+            keywords: scholarly ? keywords(from: (tags["citation_keywords"] ?? []) + (tags["dc.subject"] ?? [])) : nil
         )
+    }
+
+    /// A paper's keywords, each once: lists split ("ML; vision", "ML, vision"), their label
+    /// dropped ("Keywords:", "Index Terms—", "关键词："), at most 20. Nil when there are none.
+    static func keywords(from values: [String]) -> [String]? {
+        var found: [String] = []
+        var seen: Set<String> = []
+        for value in values {
+            var text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let label = text.firstMatch(of: /^(?i:key\s*words?|index\s+terms|关键词|關鍵詞|キーワード)(?:\s*[:：—–-]\s*|\s+)/) {
+                text = String(text[label.range.upperBound...])
+            }
+            for piece in text.split(whereSeparator: { ";,；，、\n".contains($0) }) {
+                let term = piece.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".·•")))
+                guard (2...80).contains(term.count), !term.contains("://"), seen.insert(term.lowercased()).inserted else { continue }
+                found.append(term)
+                if found.count == 20 { return found }
+            }
+        }
+        return found.isEmpty ? nil : found
     }
 
     /// Every author, each once, as a person writes their name: Scholar's "Lee, Ann" is

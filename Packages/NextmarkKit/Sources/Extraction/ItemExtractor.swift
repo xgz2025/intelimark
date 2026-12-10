@@ -266,7 +266,8 @@ public struct ItemExtractor: Sendable {
             if let ticket = text.flatMap({ ShowText.parse($0, reference: input.capturedAt ?? Date()) }) {
                 return Extraction(contentText: text, structured: StructuredData(kind: .ticket, fields: TypedFields(ticket: ticket)))
             }
-            var article = Self.pdfArticle(data: resource.data)
+            let details = Self.pdfDetails(data: resource.data)
+            var article = details?.article
             // A paper whose file doesn't say who wrote it or what it found: by its DOI, from the
             // file or its first page, what Crossref says of it, ahead of the file's own.
             if article?.author == nil || article?.abstract == nil,
@@ -277,7 +278,8 @@ public struct ItemExtractor: Sendable {
             }
             return Extraction(
                 title: article?.headline, contentText: text, ocrText: pictured?.text,
-                structured: article.map { StructuredData(kind: .article, fields: TypedFields(article: $0)) }
+                structured: article.map { StructuredData(kind: .article, fields: TypedFields(article: $0)) },
+                pageDescription: details?.description
             )
         }
         if mimeType.hasPrefix("image/"), let analyzer = imageAnalyzer {
@@ -458,14 +460,12 @@ public struct ItemExtractor: Sendable {
     /// "%PDF": a PDF, whatever type it's served as.
     static let pdfMagic = Data([0x25, 0x50, 0x44, 0x46])
 
-    static func pdfArticle(data: Data) -> ArticleFields? {
+    static func pdfDetails(data: Data) -> PDFDetails? {
         #if canImport(PDFKit)
-        return PDFMetadata.read(from: data).map { fields in
-            // A PDF's creation date is the file's, not the paper's.
-            var fields = fields
-            fields.publishedAt = nil
-            return fields
-        }
+        var details = PDFMetadata.details(from: data)
+        // A PDF's creation date is the file's, not the paper's: only the date it says it appeared.
+        details.article?.publishedAt = details.publicationDate
+        return details
         #else
         return nil
         #endif
@@ -560,7 +560,8 @@ public struct ItemExtractor: Sendable {
             let trip = text.flatMap { TravelText.parse($0, reference: reference) }
             // Else a show's, a concert's or a game's e-ticket.
             let ticket = trip == nil ? text.flatMap { ShowText.parse($0, reference: reference) } : nil
-            var article = Self.pdfFields(url: file.url)
+            let details = Self.pdfDetails(url: file.url)
+            var article = details?.article
             // An arXiv paper kept as its file (Safari on iPad shares the PDF, not its link):
             // its own page says who wrote it, where it appeared and what it found.
             if trip == nil, ticket == nil, let landing = text.flatMap(PaperLink.arXivPage(inText:)), let paper = await paperArticle(at: landing) {
@@ -572,7 +573,8 @@ public struct ItemExtractor: Sendable {
                 barcodes: pictured?.barcodes ?? [],
                 structured: trip.map { StructuredData(kind: .travel, fields: TypedFields(trip: $0)) }
                     ?? ticket.map { StructuredData(kind: .ticket, fields: TypedFields(ticket: $0)) },
-                fileFields: article.map { TypedFields(article: $0) }
+                fileFields: article.map { TypedFields(article: $0) },
+                pageDescription: trip == nil && ticket == nil ? details?.description : nil
             )
         }
         if DocumentText.canRead(type, fileName: name) {
@@ -706,8 +708,12 @@ public struct ItemExtractor: Sendable {
     }
 
     static func pdfFields(url: URL) -> ArticleFields? {
+        pdfDetails(url: url)?.article
+    }
+
+    static func pdfDetails(url: URL) -> PDFDetails? {
         #if canImport(PDFKit)
-        return PDFMetadata.read(from: url)
+        return PDFMetadata.details(from: url)
         #else
         return nil
         #endif
