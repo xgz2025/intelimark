@@ -57,7 +57,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | C7 | Export Text as PDF (Free), Copy Text, Export as Markdown | §3.2 | M | Built (Dec 7) |
 | **D** | **From the handoff** | | | |
 | D1 | Review prompt at more good moments | §5.1 | S | Built |
-| D2 | Redeem Code in the paywall and Settings | §5.2 | S | Built |
+| D2 | Redeem Code in the paywall and Settings | §5.2 | S | Dropped (Dec 10) |
 | D3 | Screenshots search, Photos-style | §5.3 | M | Built |
 | D4 | Compare polish: the six handoff items and the three related fixes | §5.4 | M | Built |
 | D5 | Price chart dates as short dates | §5.5 | XS | Built |
@@ -516,6 +516,10 @@ separate Decide action. The 10th save is counted once, from the saves ingested.
 The system also limits the prompt to three times a year.
 
 ### 5.2 Redeem Code
+
+**Dropped (Dec 10).** The button, hidden since Dec 7, is removed from the code and its string
+from the catalog. Offer codes still work without it: from a code's redemption link, or the
+App Store app's own Redeem, arriving through `Transaction.updates`.
 
 - **Where.** In the paywall footer, next to Restore Purchases, and in Settings › Laterwise
   Pro: **Redeem Code**.
@@ -1713,8 +1717,8 @@ aimed at early February. There's no 1.0.3: the quick fixes ship in 1.1.0.
 
 Not in this draft, because not built: the papers work (A1–A6: PDF details from ACM, IEEE
 and others, the Crossref lookup, keyword chips) and the search work (B1, B2: authors and
-keywords, Chinese and Japanese mid-sentence), nor the Redeem Code button, hidden until
-there are codes (§5.2). Add a line back only once its item is built.
+keywords, Chinese and Japanese mid-sentence), nor the Redeem Code button, dropped (§5.2).
+Add a line back only once its item is built.
 
 Pro features are labelled Pro in the listing, as always: saving more than one page per
 scan, price comparison, the price watch, back-in-stock alerts, the Watching widget, and
