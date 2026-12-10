@@ -105,6 +105,10 @@ async function save(tabID, payload) {
       break;
     } catch (error) {
       ok = false;
+      // Told to Laterwise, a small note that gets through where the save didn't
+      // (development builds log why): a save that never arrives shows as failed, not missing.
+      native({ type: "save-failed", url: payload.url || null, reason: String((error && error.message) || error).slice(0, 200) })
+        .catch(() => {});
       // Sent but not answered in time: it may have been saved, so it isn't sent twice.
       if (error && error.unanswered) break;
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -274,6 +278,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
       .catch(() => ({ ok: false }));
   }
   if (message.type === "mark" && message.page && message.page.selection && sender && sender.tab) {
+    // Logged in development builds: a colour chosen that never reaches here shows as missing.
+    native({ type: "marking", url: message.page.url || null }).catch(() => {});
     const payload = Object.assign({}, message.page, { type: "save", color: message.color });
     if (!isSavable(payload.url)) return;
     // Marked on a page that isn't the one the tab shows: not saved to the wrong page;

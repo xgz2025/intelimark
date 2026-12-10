@@ -105,6 +105,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G25 | The toolbar button always answers on the page; every tap and refused save logged | §5.20 | S | Built (Dec 10) |
 | G26 | The Safari extension's background runs as a non-persistent page, not a service worker | §5.20 | S | Built (Dec 10) |
 | G27 | Nothing a page holds can stop the Safari extension: clean text, bounded work, calls that time out | §5.20 | M | Built (Dec 10) |
+| G28 | A colour chosen on a page always gets an answer, and each step of its save is logged | §5.20 | S | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1567,6 +1568,17 @@ the share script's results empty, and may break the extension's messaging.
   script and in content.js.
 - **Logged** (development builds): each time Safari starts the background script
   (`started`), so a silence with no start after it shows Safari didn't start it again.
+
+**G28. A colour chosen, followed to the end.** After a fresh start of Safari, colours chosen
+on the first page saved nothing, while the extension went on noting tabs, pages and
+selections, and the share sheet saved the page. Nothing reached Laterwise from the colour,
+and the log couldn't tell where it stopped.
+- **An answer on the page**: if the extension doesn't answer a colour within 25 seconds,
+  the page says it couldn't be saved, as it does when the extension refuses it.
+- **Logged** (development builds): the colour reaching the background script
+  (`marking`); the save arriving in Laterwise, with its site and the size of its page copy
+  (`save arrived`); and a save the background script couldn't deliver, with its error
+  (`save didn't arrive`).
 
 ## 6. Testing
 

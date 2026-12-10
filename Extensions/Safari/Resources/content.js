@@ -1145,7 +1145,20 @@ function revealHighlight(id) {
     }
     // The words the bar was shown for, even if a tap ended the selection meanwhile.
     page.selection = quote;
-    browser.runtime.sendMessage({ type: "mark", color: color, page: page }).catch(() => showResult(false));
+    // Never no word back: a message the extension doesn't answer in time says it couldn't
+    // be saved (marking again saves it), as one it refuses does.
+    let answered = false;
+    const late = setTimeout(() => {
+      if (!answered) showResult(false);
+    }, 25000);
+    browser.runtime.sendMessage({ type: "mark", color: color, page: page }).then(() => {
+      answered = true;
+      clearTimeout(late);
+    }, () => {
+      answered = true;
+      clearTimeout(late);
+      showResult(false);
+    });
     hideMarkBar();
     const marked = { id: "new-" + Date.now(), exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: color };
     lastMarked = marked;

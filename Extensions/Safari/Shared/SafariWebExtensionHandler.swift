@@ -29,7 +29,12 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         #if DEBUG
         // Every message, by its kind and site: a question that never arrives shows as missing.
         let kind = message["type"] as? String ?? "-"
-        if kind != "highlights", kind != "save" {
+        if kind == "save" {
+            // Each save as it arrives, by its site and size: one that arrives and is lost shows.
+            let size = (message["html"] as? String)?.utf8.count ?? 0
+            let site = (message["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "-"
+            ShareDiagnostics.note("safari save arrived: \(site), \(size / 1024) KB of page")
+        } else if kind != "highlights" {
             let site = (message["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "-"
             ShareDiagnostics.note("safari \(kind): \(site)")
         }
@@ -39,7 +44,13 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         case "save": reply["ok"] = save(message)
         case "selection": reply["ok"] = note(message)
         case "tab": reply["ok"] = noteTab(message)
-        case "tapped", "started": reply["ok"] = true  // the toolbar button; the extension's script started: logged above
+        case "tapped", "started", "marking": reply["ok"] = true  // logged above
+        case "save-failed":
+            #if DEBUG
+            // Why the extension's save didn't arrive: its error, never the page's words.
+            ShareDiagnostics.note("safari save didn't arrive: \(message["reason"] as? String ?? "-")")
+            #endif
+            reply["ok"] = true
         case "page": reply["ok"] = notePage(message)
         case "highlights": reply = highlights(message)
         default: reply["ok"] = false
