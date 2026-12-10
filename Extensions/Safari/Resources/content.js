@@ -870,6 +870,8 @@ function revealHighlight(id) {
   let pageNotedAt = 0;
   function notePage(loaded) {
     if (window.top !== window || !/^https?:/i.test(document.URL)) return true;
+    // A PDF Safari shows: the background script notes its tab, as for every tab.
+    if (document.contentType === "application/pdf") return true;
     if (document.visibilityState !== "visible") {
       if (loaded) browser.runtime.sendMessage({ type: "selection", url: document.URL, cleared: true }).catch(() => {});
       return true;

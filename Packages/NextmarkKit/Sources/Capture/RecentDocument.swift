@@ -72,19 +72,23 @@ public struct RecentDocument: Codable, Sendable, Equatable {
         return recent
     }
 
-    /// The PDF noted in front, if no page was noted in front after it: the page on screen
-    /// Safari's extension noted as it was shown or used (`RecentPage`), which only an
-    /// ordinary page notes. A PDF shown again is noted again, after that page.
+    /// The PDF noted in front, if what Safari's extension noted last is still that PDF:
+    /// the tab in front (`RecentTab`) or the page on screen (`RecentPage`), whichever was
+    /// noted later. Another address noted after it means another page is in front now. A
+    /// PDF shown again is noted again, after that page.
     public static func inFront(
         from file: URL = defaultURL,
         pageFile: URL = RecentPage.defaultURL,
+        tabFile: URL = RecentTab.defaultURL,
         now: Date = Date()
     ) -> RecentDocument? {
         guard let recent = take(from: file, now: now) else { return nil }
-        if let page = RecentPage.take(from: pageFile, now: now), page.shownAt > recent.openedAt {
-            return nil
-        }
-        return recent
+        let later: [(url: URL, at: Date)] = [
+            RecentTab.take(from: tabFile, now: now).map { ($0.url, $0.shownAt) },
+            RecentPage.take(from: pageFile, now: now).map { ($0.url, $0.shownAt) },
+        ].compactMap { $0 }.filter { $0.at >= recent.openedAt }
+        guard let latest = later.max(by: { $0.at < $1.at }) else { return recent }
+        return RecentSelection.samePage(latest.url, recent.url) ? recent : nil
     }
 
     /// Forgotten: another page is in front in Safari now.

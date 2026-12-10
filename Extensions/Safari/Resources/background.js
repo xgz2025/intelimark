@@ -124,7 +124,7 @@ async function capture(tab) {
 // The page, with its selection as a highlight.
 async function savePage(tab, selectionText) {
   // A PDF in front: noted at once, so that sharing it finds this one, not the one before.
-  if (isDocument(tab.url)) noteDocument(tab);
+  if (isDocument(tab.url)) noteTab(tab);
   // Pages where content scripts can't run (a PDF): the tab's link and title.
   let page = (await capture(tab)) || {};
   // The tab as it is now: the one given may be a moment old.
@@ -166,8 +166,8 @@ async function noteForShareSheet(message, sender) {
     const tab = await browser.tabs.get(sender.tab.id).catch(() => null);
     if (!tab || !isShownPage(message.url, { url: sender.url, tab: tab })) return { ok: false, wrongPage: true };
   }
-  // A page in front after the PDF: when the PDF is back in front, it's noted again.
-  if (message.type === "page") lastNoted = { url: message.url, title: null, document: false };
+  // A page noted after the tab: when the tab before is back in front, it's noted again.
+  if (message.type === "page") lastNoted = { url: message.url, title: null };
   try {
     const reply = await browser.runtime.sendNativeMessage("application.id", message);
     return { ok: Boolean(reply && reply.ok) };
@@ -197,54 +197,53 @@ browser.runtime.onMessage.addListener((message, sender) => {
   }
 });
 
-// A tab showing a PDF (an arXiv paper's): its link, noted on this device, since Safari
-// on iPhone and iPad shares a PDF it shows with no link at all: it runs no share script
-// in it. Only the tab in front, only PDFs, only the latest.
+// A PDF's address (an arXiv paper's): Safari shows it itself, runs no script in it, and
+// on iPhone and iPad shares it with no link at all.
 function isDocument(url) {
   return typeof url === "string" && /^https?:/i.test(url) &&
     (/\.pdf(?:$|[?#])/i.test(url) || /^https?:\/\/(?:www\.|export\.)?arxiv\.org\/pdf\//i.test(url) ||
       /^https?:\/\/openreview\.net\/pdf(?:$|[?#])/i.test(url));
 }
 
-// What this extension last told Laterwise is in front: a PDF (`document`), another page
-// (content.js noted it), or one it can't see. Its link and title only, at once: nothing
-// is fetched here, so noting never holds up a save. Laterwise fetches the PDF when it's
-// saved. The share sheet takes the PDF only while nothing was noted after it, so a PDF is
-// noted again whenever it comes back in front, however recently it was before.
-let lastNoted = { url: null, title: null, document: false };
+// What this extension last told Laterwise is in front: the tab, by its link and title,
+// whatever it shows (a PDF, which runs no script; a page just opened, before it has run
+// any), or a page content.js noted. Noted by this background script itself, as Safari
+// tells of tabs, so the note never waits on the page: Safari may share a page with no
+// link at all (its share script didn't run in time), and the share sheet saves the tab in
+// front. Its link and title only, at once: nothing is fetched here, so noting never holds
+// up a save. Remembered only while this script runs: once Safari has stopped it, the next
+// tab is noted whatever was noted before.
+let lastNoted = { url: undefined, title: undefined };
 
-async function noteDocument(tab) {
+async function noteTab(tab) {
   if (!tab || !tab.active) return;
   // The tab in front in the window in use: on iPad, Safari's other window may be loading.
   try {
     const front = await browser.tabs.query({ active: true, lastFocusedWindow: true });
     if (front.length && front[0].id !== tab.id) return;
   } catch (error) {}
-  if (tab.incognito || !isDocument(tab.url)) {
-    // Another page in front (or one whose address this extension may not see): the PDF
-    // noted before isn't what Safari would share now, so it's forgotten. Once, not on
-    // every page.
-    if (!lastNoted.document) return;
-    lastNoted = { url: null, title: null, document: false };
-    browser.runtime.sendNativeMessage("application.id", { type: "document", url: null }).catch(() => {});
-    return;
-  }
-  // A tab tells of its PDF several times as it loads (its title may come later).
-  const title = tab.title || null;
-  if (lastNoted.document && lastNoted.url === tab.url && lastNoted.title === title) return;
-  lastNoted = { url: tab.url, title: title, document: true };
-  browser.runtime.sendNativeMessage("application.id", { type: "document", url: tab.url, title: title }).catch(() => {});
+  // A private window's tab, or a browser page: nothing kept, and what was noted before
+  // isn't in front.
+  const url = !tab.incognito && /^https?:/i.test(tab.url || "") ? tab.url : null;
+  // A tab tells of its page several times as it loads (its title may come later).
+  const title = url ? tab.title || null : null;
+  if (lastNoted.url === url && lastNoted.title === title) return;
+  lastNoted = { url: url, title: title };
+  browser.runtime.sendNativeMessage("application.id", { type: "tab", url: url, title: title }).catch(() => {
+    // Not kept (Laterwise's extension still starting): noted again at the next change.
+    if (lastNoted.url === url && lastNoted.title === title) lastNoted = { url: undefined, title: undefined };
+  });
 }
 
 if (browser.tabs && browser.tabs.onUpdated) {
   browser.tabs.onUpdated.addListener((tabID, change, tab) => {
-    if (tab && tab.active && (change.url || change.title || change.status === "complete")) noteDocument(tab);
+    if (tab && tab.active && (change.url || change.title || change.status === "loading" || change.status === "complete")) noteTab(tab);
   });
 }
 if (browser.tabs && browser.tabs.onActivated) {
   browser.tabs.onActivated.addListener(async (info) => {
     try {
-      noteDocument(await browser.tabs.get(info.tabId));
+      noteTab(await browser.tabs.get(info.tabId));
     } catch (error) {}
   });
 }
@@ -254,7 +253,7 @@ if (browser.windows && browser.windows.onFocusChanged) {
     if (windowID === browser.windows.WINDOW_ID_NONE) return;
     try {
       const front = await browser.tabs.query({ active: true, windowId: windowID });
-      if (front.length) noteDocument(front[0]);
+      if (front.length) noteTab(front[0]);
     } catch (error) {}
   });
 }

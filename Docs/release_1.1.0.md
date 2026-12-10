@@ -101,6 +101,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G21 | A page shared without its link: found by the Safari extension's note, never saved as its title | §5.20 | S | Built (Dec 9) |
 | G22 | Open Page from the Reader shows the item's highlights; the extension asks until answered | §5.20 | S | Built (Dec 9) |
 | G23 | Highlights on a page in Safari follow changes made in Laterwise, and survive a reload | §5.20 | M | Built (Dec 10) |
+| G24 | A page Safari shares with no link is saved as the tab in front, never a PDF opened before it | §5.20 | M | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1495,6 +1496,30 @@ nothing was drawn, or only Safari's own text-fragment marks, all in one colour.
   (`SharedContent.safariGaveNoLink`), it waits up to three seconds for the extension's
   note. If none names the page, it says Safari didn't pass the link and that saving keeps
   only the words; sharing again saves the page.
+
+**G24. The tab in front, noted by the extension itself.** Two arXiv PDFs shared from new
+tabs, then the paper's HTML page from another: the page failed. Safari's share script
+returns nothing on arXiv's pages (and sometimes on a tab just opened), and a PDF always
+comes with nothing, so the share sheet relied on notes: the PDF noted in front, cleared
+only when the background script remembered noting it (forgotten once Safari stopped the
+script), and the page note, sent by the page once loaded. A page shared before it had
+loaded found the PDF before it, or nothing at all.
+- **`RecentTab`**: the background script notes the tab in front, its link and title, as
+  Safari tells of it (a tab chosen, a window in use, an address, a title, loading and
+  loaded), whatever it shows, and before the page has run anything. Only changes are sent;
+  one not kept is sent at the next. A private window's tab or a browser page clears it.
+  The note of a PDF tab is also its `RecentDocument`; any other tab's clears that one. The
+  older `document` message is gone.
+- **`RecentDocument.inFront`**: the PDF only while the latest note (the tab's or the
+  page's) is the PDF's own address.
+- **`SharedContent.useTab`**: a Safari share with no link and nothing else, or the page's
+  title alone, is saved as the tab in front; never words of the page (a selection, which
+  `RecentSelection` places), nor anything another app shared. The share sheet's wait for a
+  note now also takes the tab and PDF notes.
+- content.js no longer notes a PDF as a page.
+- **Safari's share script made quicker**: the headline is read as written, not as shown,
+  which laid the whole page out first; a paper's page (citation tags, arxiv.org) skips the
+  product name, picture and price, which do the same.
 
 ## 6. Testing
 

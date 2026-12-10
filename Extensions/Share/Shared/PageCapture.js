@@ -478,7 +478,9 @@ var NEXTMARK_BUDGET_MS = 1200;
 function nextmarkHeadline() {
   var heading = document.querySelector("article h1, main h1, [role='main'] h1") || document.querySelector("h1");
   if (!heading) return null;
-  var text = (heading.innerText || heading.textContent || "").replace(/\s+/g, " ").trim();
+  // Its text as written: reading it as shown would lay the whole page out first, which on
+  // a big page (an arXiv paper's, all equations) takes longer than Safari waits.
+  var text = (heading.textContent || "").replace(/\s+/g, " ").trim();
   return text.length >= 4 && text.length <= 300 ? text : null;
 }
 
@@ -509,6 +511,10 @@ function nextmarkMeta(stale, inTime) {
     if (code) meta["itemprop:priceCurrency"] = code.trim().slice(0, 10);
   }
   if (!inTime()) return meta;
+  // A paper's page isn't a product's: its name, picture and price aren't looked for,
+  // which lays the whole page out (slow on a big one, an arXiv paper's, all equations).
+  // Not by "og:type": shops' product pages may call themselves articles.
+  if (meta["citation_title"] || meta["citation_arxiv_id"] || /(^|\.)arxiv\.org$/i.test(location.hostname)) return meta;
   try {
     var name = laterwiseShownName();
     if (name) meta["laterwise:name"] = name;
