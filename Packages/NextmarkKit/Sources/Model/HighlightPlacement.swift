@@ -86,6 +86,12 @@ public enum HighlightRefinder {
         if let best = starts.max(by: { text.contextScore(prefix, suffix, at: $0, length: exact.count) < text.contextScore(prefix, suffix, at: $1, length: exact.count) }) {
             return .moved(text.quote(from: best, to: best + exact.count))
         }
+        // Its words saved before formulas were read on one line, a symbol at a time
+        // ("H 2 ϵ 2"), where the copy now has "H²/ϵ²": compared without brackets and scripts.
+        if starts.isEmpty, case let folded = Letters.folded(exact), !folded.isEmpty,
+           !Letters(scalars: Letters.folded(text.letters)).occurrences(of: folded, limit: 1).isEmpty {
+            return .found
+        }
         // 3. Close words.
         guard fuzzyLetters.contains(exact.count), let match = closest(exact, in: text) else { return .missing }
         return .moved(text.quote(from: match.lowerBound, to: match.upperBound))
@@ -177,6 +183,39 @@ public enum HighlightRefinder {
         static func letters(of text: String) -> [Unicode.Scalar] {
             text.unicodeScalars.filter { !$0.properties.isWhitespace }
         }
+
+        /// Letters alone, to search in.
+        init(scalars letters: [Unicode.Scalar]) {
+            scalars = letters
+            self.letters = letters
+            positions = Array(letters.indices)
+        }
+
+        /// Letters without a formula's brackets, slashes, roots, accents and invisible
+        /// operators, raised and lowered characters as the plain ones: as the page script
+        /// compares them (`folded` in Extensions/Shared/Highlights.js).
+        static func folded(_ letters: [Unicode.Scalar]) -> [Unicode.Scalar] {
+            letters.compactMap { letter in
+                if foldedAway.contains(letter) || (0x0300...0x036F).contains(letter.value) || (0x20D0...0x20FF).contains(letter.value)
+                    || (0x2061...0x2064).contains(letter.value) || letter.value == 0x200B {
+                    return nil
+                }
+                return unscripted[letter] ?? letter
+            }
+        }
+
+        static let foldedAway = Set("()[]{}/^_√ˆ˜¯‾˙¨".unicodeScalars)
+        static let unscripted: [Unicode.Scalar: Unicode.Scalar] = {
+            var table: [Unicode.Scalar: Unicode.Scalar] = [:]
+            for scripts in [MathText.superscripts, MathText.subscripts] {
+                for (plain, raised) in scripts {
+                    guard let key = raised.unicodeScalars.first, var value = plain.unicodeScalars.first else { continue }
+                    if value == "-" { value = "−" }
+                    if table[key] == nil || value == "−" { table[key] = value }
+                }
+            }
+            return table
+        }()
 
         /// Where `pattern` starts in the letters, at most `limit` places.
         func occurrences(of pattern: [Unicode.Scalar], limit: Int) -> [Int] {

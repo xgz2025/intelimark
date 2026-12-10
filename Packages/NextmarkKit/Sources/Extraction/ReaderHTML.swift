@@ -450,6 +450,9 @@ public enum ReaderHTML {
             if ["p", "div", "li", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "tr", "dt", "dd", "figcaption", "br"].contains(name) {
                 text += inner.text + "\n"
                 if ["p", "div", "li", "blockquote", "pre", "tr", "dd", "figcaption"].contains(name) || name.hasPrefix("h") { html += "\n" }
+            } else if name == "math" {
+                // A formula on one line, as a highlight's words have it.
+                text += MathLine.line(of: node)
             } else {
                 text += inner.text + (["td", "th"].contains(name) ? " " : "")
             }

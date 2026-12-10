@@ -25,6 +25,9 @@ public struct HighlightRecord: Codable, Sendable, Identifiable, Hashable, Fetcha
     public var anchor: SelectionAnchor?
     /// The words, for search.
     public var quote: String
+    /// The words as they're shown, copied and exported: a formula saved a symbol per line
+    /// put back on its line (`HighlightText`).
+    public var shownQuote: String { HighlightText.readable(quote) }
     /// Nil for the default colour (Pro chooses others).
     public var color: String?
     public var note: String?
@@ -113,7 +116,7 @@ extension HighlightRecord {
         var parts = ["## " + title]
         if let link { parts.append(link) }
         for highlight in highlights {
-            var block = highlight.quote.split(whereSeparator: \.isNewline).map { "> " + $0 }.joined(separator: "\n")
+            var block = highlight.shownQuote.split(whereSeparator: \.isNewline).map { "> " + $0 }.joined(separator: "\n")
             if let note = highlight.note { block += "\n\n" + note }
             parts.append(block)
         }

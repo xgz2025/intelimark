@@ -236,12 +236,12 @@ struct ReaderView: View {
                 presenting: tapped
             ) { highlight in
                 Button(highlight.note == nil ? LocalizedStringKey("Add Note…") : "Edit Note…") { editing = highlight }
-                Button("Copy") { HighlightsSection.copy(highlight.quote) }
+                Button("Copy") { HighlightsSection.copy(highlight.shownQuote) }
                 Button("Delete Highlight", role: .destructive) {
                     Task { try? await services.items.deleteHighlight(highlight.id) }
                 }
             } message: { highlight in
-                Text(highlight.quote)
+                Text(highlight.shownQuote)
             }
             .sheet(item: $editing) { highlight in
                 HighlightNoteEditor(highlight: highlight) { note in
