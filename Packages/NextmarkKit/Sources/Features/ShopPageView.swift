@@ -395,6 +395,80 @@ public enum ShopBrowser {
         }
     }
 
+    /// Whether the product can be bought, as the page says once its scripts have run:
+    /// its schema.org data (the offer of the variant in its address, else the only one,
+    /// else sold out only if every offer is), its tags, or Amazon's own markers.
+    @MainActor
+    public static func availability(in view: WKWebView) async -> String? {
+        let script = """
+            function word(value) {
+              if (!value) return null;
+              if (typeof value === "object") value = value["@id"] || value.url || null;
+              return value ? String(value).split("/").pop() : null;
+            }
+            var chosen = new URLSearchParams(location.search).get("variant") || new URLSearchParams(location.search).get("sku");
+            var offers = [];
+            function walk(node, depth) {
+              if (!node || depth > 6) return;
+              if (Array.isArray(node)) { node.forEach(function (n) { walk(n, depth + 1); }); return; }
+              if (typeof node !== "object") return;
+              if (node.availability) offers.push(node);
+              for (var key in node) {
+                if (key === "offers" || key === "hasVariant" || key === "@graph" || key === "itemOffered") walk(node[key], depth + 1);
+              }
+            }
+            document.querySelectorAll("script[type='application/ld+json']").forEach(function (tag) {
+              try { walk(JSON.parse(tag.textContent), 0); } catch (e) {}
+            });
+            if (chosen) {
+              var own = offers.filter(function (o) { return [o.sku, o.url, o["@id"]].some(function (v) { return v && String(v).indexOf(chosen) >= 0; }); });
+              if (own.length) return word(own[0].availability);
+            }
+            if (offers.length === 1) return word(offers[0].availability);
+            if (offers.length > 1) {
+              var words = offers.map(function (o) { return (word(o.availability) || "").toLowerCase(); });
+              return words.every(function (w) { return w === "outofstock" || w === "soldout"; }) ? "OutOfStock" : null;
+            }
+            var tag = document.querySelector("meta[property='product:availability'], meta[property='og:availability'], [itemprop='availability']");
+            if (tag) return word(tag.getAttribute("content") || tag.getAttribute("href"));
+            if (/(^|\\.)amazon\\./.test(location.hostname)) {
+              if (document.querySelector("#outOfStock")) return "OutOfStock";
+              if (document.querySelector("#add-to-cart-button, #buy-now-button")) return "InStock";
+            }
+            return null;
+            """
+        return try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+    }
+
+    /// The variant chosen on the page, as it shows it beside each choice (Amazon's
+    /// "Style: Acai Mango"), as laterwiseShownVariant and `AmazonVariant` read it.
+    @MainActor
+    public static func productVariant(in view: WKWebView) async -> String? {
+        let script = """
+            if (!/(^|\\.)amazon\\./.test(location.hostname)) return null;
+            var values = [];
+            var seen = {};
+            function add(dimension, node) {
+              if (!node || seen[dimension]) return;
+              var text = (node.textContent || "").replace(/\\s+/g, " ").trim();
+              if (!text || text.length > 60) return;
+              seen[dimension] = true;
+              values.push(text);
+            }
+            var inline = document.querySelectorAll("[id^='inline-twister-expanded-dimension-text-']");
+            for (var i = 0; i < inline.length && i < 12; i++) {
+              add(inline[i].id.replace("inline-twister-expanded-dimension-text-", ""), inline[i]);
+            }
+            var rows = document.querySelectorAll("[id^='variation_']");
+            for (var j = 0; j < rows.length && j < 12; j++) {
+              add(rows[j].id.replace("variation_", ""), rows[j].querySelector(".selection"));
+            }
+            return values;
+            """
+        let values = try? await view.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient) as? [String]
+        return values.flatMap { list in ProductVariant.joined(list.map { Optional($0) }) }
+    }
+
     /// The price as a picture of the page's top shows it (`PagePictureReader`): for a page
     /// whose text gave none, where the shop draws its digits as pictures (JD).
     @MainActor
@@ -1070,6 +1144,7 @@ struct ShopPageSheet: View {
         if let pickedSpot { PriceSpots().remember(pickedSpot.path, forHost: pickedSpot.host) }
         let (items, id, currency) = (services.items, item.id, currency)
         let (description, name, text, image, store) = (page?.description, page?.name, page?.text, page?.image, page?.store)
+        let variant = page?.variant
         let refresh = services.refresh
         // A deal below the price saved (the person may have typed theirs).
         let deal = page?.deal.flatMap { $0.price < price - 0.005 ? $0 : nil }
@@ -1088,6 +1163,7 @@ struct ShopPageSheet: View {
             if let description { try await items.fillPageDescription(description, forItem: id) }
             if let image { try await items.fillImage(image, forItem: id) }
             if let store { try await items.fillStore(store, forItem: id) }
+            if let variant { try await items.fillVariant(variant, forItem: id) }
             if replaced { await refresh() }
         }
         dismiss()
@@ -1108,6 +1184,8 @@ final class ShopPage {
     @ObservationIgnored private(set) var image: String?
     /// The seller's shop on a marketplace (`fillStore`).
     @ObservationIgnored private(set) var store: String?
+    /// The variant chosen on the page (`fillVariant`).
+    @ObservationIgnored private(set) var variant: String?
     /// The page's words, for an item whose words were another page's (`replaceStandInPage`).
     @ObservationIgnored private(set) var text: String?
     /// The shop's bot protection turned this browser away (Akamai's "Access Denied" at
@@ -1288,6 +1366,7 @@ final class ShopPage {
             if tick % 4 == 1 || text == nil { text = await ShopBrowser.pageText(in: view) ?? text }
             if image == nil, !PageText.isGate(title: view.title) { image = await ShopBrowser.productImage(in: view) }
             if store == nil, !PageText.isGate(title: view.title) { store = await ShopBrowser.shopName(in: view) }
+            variant = await ShopBrowser.productVariant(in: view) ?? variant
         }
     }
 }

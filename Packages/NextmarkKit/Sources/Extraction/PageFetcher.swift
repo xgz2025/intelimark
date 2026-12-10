@@ -17,13 +17,21 @@ public struct FetchedResource: Sendable, Equatable {
     public var textEncodingName: String?
     public var finalURL: URL
     public var statusCode: Int
+    /// The response's `ETag` and `Last-Modified`, to ask later whether the page changed.
+    public var etag: String?
+    public var lastModified: String?
 
-    public init(data: Data, mimeType: String?, textEncodingName: String? = nil, finalURL: URL, statusCode: Int = 200) {
+    public init(
+        data: Data, mimeType: String?, textEncodingName: String? = nil, finalURL: URL, statusCode: Int = 200,
+        etag: String? = nil, lastModified: String? = nil
+    ) {
         self.data = data
         self.mimeType = mimeType
         self.textEncodingName = textEncodingName
         self.finalURL = finalURL
         self.statusCode = statusCode
+        self.etag = etag
+        self.lastModified = lastModified
     }
 
     public var text: String? {
@@ -40,13 +48,45 @@ public struct FetchedResource: Sendable, Equatable {
 
 public protocol PageFetcher: Sendable {
     func fetch(_ url: URL) async throws -> FetchedResource
+    /// The page only if it changed since the copy made from it: else status 304, with
+    /// nothing in it. Fetchers that can't ask fetch it whole.
+    func fetch(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource
+    /// A page for its reading copy: as `fetch(_:changedSince:)`, but allowed to be longer
+    /// (a paper's page, with its formulas, can be several megabytes).
+    func fetchArticle(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource
 }
 
-/// Fetches the saved URL directly — the only page Laterwise ever requests
-/// (Docs/architecture.md §12). Ephemeral session: no cookies, no cache.
+extension PageFetcher {
+    public func fetch(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
+        try await fetch(url)
+    }
+
+    public func fetchArticle(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
+        try await fetch(url, changedSince: validators)
+    }
+}
+
+/// What a site said of a page last time (`ETag`, `Last-Modified`), to ask whether it changed.
+public struct PageValidators: Sendable, Equatable {
+    public var etag: String?
+    public var lastModified: String?
+
+    public init(etag: String? = nil, lastModified: String? = nil) {
+        self.etag = etag
+        self.lastModified = lastModified
+    }
+
+    public var isEmpty: Bool { etag == nil && lastModified == nil }
+}
+
+/// Fetches the saved URL directly — the only page Laterwise ever requests — and the
+/// pictures of a saved article's reading copy (Docs/architecture.md §12). Ephemeral
+/// session: no cookies, no cache.
 public struct URLSessionPageFetcher: PageFetcher {
     static let maxHTMLBytes = 3_000_000
-    static let maxDocumentBytes = 25_000_000
+    /// A page read for its reading copy.
+    static let maxArticleBytes = 10_000_000
+    public static let maxDocumentBytes = 25_000_000
 
     private let session: URLSession
 
@@ -81,6 +121,18 @@ public struct URLSessionPageFetcher: PageFetcher {
     }
 
     public func fetch(_ url: URL) async throws -> FetchedResource {
+        try await fetch(url, changedSince: PageValidators())
+    }
+
+    public func fetch(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
+        try await fetch(url, changedSince: validators, htmlLimit: Self.maxHTMLBytes)
+    }
+
+    public func fetchArticle(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
+        try await fetch(url, changedSince: validators, htmlLimit: Self.maxArticleBytes)
+    }
+
+    private func fetch(_ url: URL, changedSince validators: PageValidators, htmlLimit: Int) async throws -> FetchedResource {
         // App Transport Security allows only https; sites shared as http:// (Xiaohongshu's
         // links) serve it too.
         var url = url
@@ -88,14 +140,17 @@ public struct URLSessionPageFetcher: PageFetcher {
             components.scheme = "https"
             url = components.url ?? url
         }
-        let (bytes, response) = try await session.bytes(from: url)
+        var request = URLRequest(url: url)
+        if let etag = validators.etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
+        if let lastModified = validators.lastModified { request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since") }
+        let (bytes, response) = try await session.bytes(for: request)
         let http = response as? HTTPURLResponse
         let mimeType = response.mimeType?.lowercased()
         // A ticket's or a paper's PDF is often served as any file ("binary/octet-stream"):
         // by its name, it's a document, not a page to cut short.
         let isDocument = mimeType?.contains("pdf") == true || mimeType?.hasPrefix("image/") == true
             || url.path().lowercased().hasSuffix(".pdf")
-        let limit = isDocument ? Self.maxDocumentBytes : Self.maxHTMLBytes
+        let limit = isDocument ? Self.maxDocumentBytes : htmlLimit
 
         var data = Data()
         if response.expectedContentLength > 0 {
@@ -113,7 +168,9 @@ public struct URLSessionPageFetcher: PageFetcher {
             mimeType: mimeType,
             textEncodingName: response.textEncodingName,
             finalURL: response.url ?? url,
-            statusCode: http?.statusCode ?? 200
+            statusCode: http?.statusCode ?? 200,
+            etag: http?.value(forHTTPHeaderField: "ETag"),
+            lastModified: http?.value(forHTTPHeaderField: "Last-Modified")
         )
     }
 }

@@ -29,6 +29,10 @@ struct NextmarkApp: App {
         // and Services arrive with no window open. Not while hosting tests: an unsigned
         // test build has no iCloud entitlement, and the tests need none of it.
         if !AppModel.isHostingTests {
+            #if os(iOS)
+            // Saved articles' copies brought up to date in the background (§5.13, O5).
+            CopyUpdateTask.register(model: model)
+            #endif
             Task { await model.start() }
         }
     }
@@ -58,6 +62,8 @@ struct NextmarkApp: App {
     private var main: some View {
         RootView(services: model.services, navigator: model.navigator, rescue: model.rescue)
             .environment(model.pro)
+            // A widget's tap (`WidgetLink`).
+            .onOpenURL { url in model.open(url) }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     Task { await model.becameActive() }

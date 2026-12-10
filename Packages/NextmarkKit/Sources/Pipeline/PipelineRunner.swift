@@ -18,8 +18,10 @@ import Grouping
 /// Drains the job queue one job at a time (Docs/architecture.md §5). Stages that
 /// aren't built yet complete immediately so the queue never stalls.
 public actor PipelineRunner {
-    /// Bump when extraction changes; older items are re-run lazily.
-    public static let extractVersion = 1
+    /// Bump when extraction changes; older items are re-run lazily (links saved in the
+    /// last two weeks). 2: a page's first sentences where it has no description; a paper's
+    /// web page (arXiv's HTML) with its abstract page's authors and abstract.
+    public static let extractVersion = 2
     /// Bump when the Understand prompt or schema changes; older items are re-run lazily.
     /// Provisional (no-model) results are stored as version 0 so they are re-run too.
     public static let understandVersion = 2
@@ -33,10 +35,11 @@ public actor PipelineRunner {
     let repository: ItemRepository
     let groups: GroupRepository
     private let extractor: ItemExtractor
+    let readingCopies: ReadingCopyMaker
     private let understander: any ItemUnderstander
     let embedder: (any EmbeddingProvider)?
     let briefWriter: any GroupBriefWriter
-    private let itemsDirectory: URL
+    let itemsDirectory: URL
 
     // Group engine state (PipelineRunner+Groups.swift).
     let assigner: GroupAssigner
@@ -73,6 +76,21 @@ public actor PipelineRunner {
         priceObserver = observer
     }
 
+    /// Whether reading copies may be downloaded now: not on cellular unless Download on
+    /// Cellular is on (§5.13, O7). Asked as each copy's job runs.
+    var copyDownloadsAllowed: @Sendable () -> Bool = { true }
+
+    public func setCopyDownloadsAllowed(_ allowed: @escaping @Sendable () -> Bool) {
+        copyDownloadsAllowed = allowed
+    }
+
+    /// Copies are packed for iCloud (Pro, with Sync Original Files on; O7).
+    var keepsCopiesInCloud = false
+
+    public func setKeepsCopiesInCloud(_ value: Bool) {
+        keepsCopiesInCloud = value
+    }
+
     /// Reads a shop's page as a browser shows it, for a shop link saved without a price
     /// or words to sum up (shared from the Amazon or Shein app, whose pages state
     /// neither to a plain request).
@@ -104,6 +122,7 @@ public actor PipelineRunner {
         groups = GroupRepository(database: database)
         self.itemsDirectory = itemsDirectory
         self.extractor = extractor
+        readingCopies = ReadingCopyMaker(fetcher: extractor.fetcher)
         self.understander = understander
         self.embedder = embedder
         self.briefWriter = briefWriter
@@ -207,6 +226,10 @@ public actor PipelineRunner {
 
     private func giveUp(on job: JobRecord, now: Date) async {
         try? await queue.complete(job)
+        // The page couldn't be read for its copy: not queued again at each launch.
+        if job.stage == .readingCopy {
+            try? await repository.database.recordModelSkip(.readingCopy, subjectID: job.itemID)
+        }
         // Extraction gave up (e.g. offline for days): understand what we have, unless the
         // item already is (a link fetched again later and given up on again).
         if job.stage == .extract,
@@ -240,6 +263,7 @@ public actor PipelineRunner {
 
     static let requeuedExtractTries = 3
 
+
     /// Fetches waiting out a backoff run now: the network just came back.
     public func retryFetchesNow(now: Date = Date()) async {
         try? await queue.makeDue(.extract, now: now)
@@ -258,6 +282,21 @@ public actor PipelineRunner {
             return 0
         }
         return await enqueue(.understand, ids: ids, now: now)
+    }
+
+    /// Makes the search terms of items without them, or with out-of-date ones
+    /// (Docs/release_1.1.0.md §4): a batch at a time, with a pause between, at most
+    /// `batches` of them. Returns how many items were done.
+    @discardableResult
+    public func refreshSearchTerms(batches: Int = 40) async -> Int {
+        var done = 0
+        for _ in 0..<batches {
+            guard !Task.isCancelled, let made = try? await repository.refreshSearchTerms(), made > 0 else { break }
+            done += made
+            // The database is shared with what the person is doing: a moment between batches.
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return done
     }
 
     /// Queues Embed for items without a vector, or with one from a model the embedder
@@ -344,6 +383,12 @@ public actor PipelineRunner {
         add(highlightText(highlights, limit: 1_000) ?? item.text, limit: 1_000)
         add(item.imageDescription)
         add(item.keywords.joined(separator: ", "))
+        // A paper's own: who wrote it, its terms and what it found.
+        if let article = item.typedFields?.article {
+            add(article.author, limit: 300)
+            add(article.keywords?.joined(separator: ", "), limit: 300)
+            add(article.abstract, limit: 800)
+        }
         add(item.siteName)
         add(item.ocrText, limit: 400)
         add(item.contentText, limit: 1_000)
@@ -373,7 +418,8 @@ public actor PipelineRunner {
         switch job.stage {
         case .extract:
             guard let item = try await repository.item(id: job.itemID) else { return }
-            let files = try await repository.attachments(forItem: job.itemID)
+            let attachments = try await repository.attachments(forItem: job.itemID)
+            let files = attachments
                 .filter { $0.role == .original }
                 .map { attachment in
                     LocalFile(
@@ -381,13 +427,23 @@ public actor PipelineRunner {
                         contentType: attachment.contentType
                     )
                 }
+            // A book scan's pages as read when scanned.
+            let transcript = attachments.first { $0.role == .transcript }
+                .map { itemsDirectory.appending(path: job.itemID).appending(path: $0.fileName) }
+            // The page as Safari showed it, until its reading copy is made from it.
+            let sourcePage = itemsDirectory.appending(path: job.itemID).appending(path: ReadingCopy.sourcePageName)
+            // A link's PDF, fetched here, kept for its reading copy.
+            let fetchedPDF = itemsDirectory.appending(path: job.itemID).appending(path: ReadingCopy.fetchedPDFName)
             let input = ExtractionInput(
                 kind: item.kind,
                 url: item.canonicalURL.flatMap { URL(string: $0) },
                 pageContext: item.pageContext,
                 files: files,
                 text: item.text,
-                capturedAt: item.createdAt
+                capturedAt: item.createdAt,
+                transcript: transcript,
+                sourcePage: FileManager.default.fileExists(atPath: sourcePage.path(percentEncoded: false)) ? sourcePage : nil,
+                keepsPDFAt: item.kind == .link ? fetchedPDF : nil
             )
             #if DEBUG && canImport(os)
             let extractStarted = ContinuousClock.now
@@ -450,6 +506,12 @@ public actor PipelineRunner {
                 if let store = page.store {
                     try await repository.fillStore(store, forItem: job.itemID, now: now)
                 }
+                if let variant = page.variant {
+                    try await repository.fillVariant(variant, forItem: job.itemID, now: now)
+                }
+                if let availability = page.availability {
+                    try await repository.recordAvailability(availability, forItem: job.itemID, now: now)
+                }
                 if let full = page.fullPrice {
                     try await repository.recordFullPrice(full, forItem: job.itemID, now: now)
                 }
@@ -466,6 +528,23 @@ public actor PipelineRunner {
                 if let found, !comparesProductsAutomatically { foundComparisons.insert(found) }
             }
             try await queue.enqueue(.understand, itemID: job.itemID, notBefore: now)
+            // An article's copy to read offline, once it's understood: made again when
+            // Safari gave the page as it showed it, by a newer way, or where it looked short.
+            let directory = itemsDirectory.appending(path: job.itemID)
+            var copyQueued = false
+            if let updated = try await repository.item(id: job.itemID), updated.wantsReadingCopy {
+                let hasSafariPage = FileManager.default.fileExists(
+                    atPath: directory.appending(path: ReadingCopy.sourcePageName).path(percentEncoded: false)
+                )
+                // Not one deleted by hand in Settings, unless Safari gave its page anew.
+                if hasSafariPage
+                    || (ReadingCopy.load(fromItemDirectory: directory)?.isComplete != true && !ReadingCopy.wasRemoved(inItemDirectory: directory)) {
+                    try await queue.enqueue(.readingCopy, itemID: job.itemID, notBefore: now)
+                    copyQueued = true
+                }
+            }
+            // A PDF fetched for no copy isn't kept.
+            if !copyQueued { try? FileManager.default.removeItem(at: directory.appending(path: ReadingCopy.fetchedPDFName)) }
 
         case .understand:
             guard let item = try await repository.item(id: job.itemID) else { return }
@@ -527,6 +606,23 @@ public actor PipelineRunner {
 
         case .group:
             try await suggestGroup(forItem: job.itemID, now: now)
+
+        case .readingCopy:
+            // On cellular, with Download on Cellular off: later, the try not counted (O7).
+            guard copyDownloadsAllowed() else {
+                try await queue.enqueue(
+                    .readingCopy, itemID: job.itemID, notBefore: now.addingTimeInterval(3_600), attempts: max(0, job.attempts - 1)
+                )
+                return
+            }
+            #if DEBUG && canImport(os)
+            let copyStarted = ContinuousClock.now
+            let outcome = try await makeReadingCopy(forItem: job.itemID, now: now)
+            let copyURL = try? await repository.item(id: job.itemID)?.canonicalURL.flatMap { URL(string: $0) }
+            DebugTiming.log("reading copy", copyURL, since: copyStarted, "\(outcome)")
+            #else
+            _ = try await makeReadingCopy(forItem: job.itemID, now: now)
+            #endif
 
         case .prefilter, .digest, .index, .moments, .rollup:
             // TODO: later milestones (Docs/architecture.md §14, Docs/ai_sessions_spec.md §4).

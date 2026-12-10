@@ -47,6 +47,8 @@ public struct ItemCard: Sendable, Equatable {
     public var lacksPrice = false
     /// A product at or under the price the person wants it at.
     public var isUnderTarget = false
+    /// A product its page says is sold out (its saved variant, where it says which).
+    public var isSoldOut = false
     /// What it is, in a line or two.
     public var snippet: String?
 }
@@ -101,7 +103,10 @@ extension ItemRecord {
             if userTitle == nil {
                 card.title = ProductName.cleaned(product?.name ?? card.title, store: product?.store ?? siteName, host: host)
             }
-            card.byline = Self.join([product?.store ?? siteName ?? host.map(Self.siteHost), product?.brand])
+            // The variant first, so two shades or sizes of one product read apart; not where
+            // the name says it already ("… - Berry").
+            let variant = product?.variant.flatMap { ProductVariant.isNamed($0, in: card.title) ? nil : $0 }
+            card.byline = Self.join([variant, product?.store ?? siteName ?? host.map(Self.siteHost), product?.brand])
             // The shop is in the byline; the address line would only repeat it.
             card.source = card.byline == nil ? Self.breadcrumb(canonicalURL, siteName: siteName) : nil
             card.figure = product?.price.map { Self.money($0, currency: product?.currency) }
@@ -110,6 +115,7 @@ extension ItemRecord {
                 card.isDrop = change < 0
             }
             if let target = targetPrice, let price = product?.price, price <= target { card.isUnderTarget = true }
+            card.isSoldOut = product?.stock == .soldOut
             // Read, with no price found (and not for want of a sign-in, or only in the
             // shop's app): the shop's page is the way to it.
             card.lacksPrice = product?.price == nil && extractVersion > 0 && !card.needsSignIn && !card.opensOnlyInApp
@@ -263,7 +269,8 @@ extension ItemRecord {
     /// `text`, unless it only repeats the title.
     static func distinct(_ text: String?, from title: String) -> String? {
         // Summaries written from a page's first words may start with its skip links.
-        guard let text = text.map(PageText.withoutFurniture)?.trimmingCharacters(in: .whitespacesAndNewlines),
+        // A description saved before tags were taken out when a page is read shows without them too.
+        guard let text = text.map({ PageText.withoutFurniture(PageText.withoutTags($0)) })?.trimmingCharacters(in: .whitespacesAndNewlines),
               !text.isEmpty else { return nil }
         if text.caseInsensitiveCompare(title) == .orderedSame || title.hasPrefix(text) { return nil }
         // A summary or note that starts with the title says the rest after it.

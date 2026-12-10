@@ -46,6 +46,9 @@ struct ItemDetailView: View {
     @State private var showsFieldsEditor = false
     @State private var showsReminder = false
     @State private var showsPassage = false
+    /// A book scan's text, exported to a file to share or save.
+    @State private var exportedText: URL?
+    @State private var showsTextExport = false
     @State private var showsReminderPaywall = false
     @Environment(ProAccess.self) private var pro: ProAccess?
     @Environment(\.rowSheets) private var rowSheets
@@ -56,6 +59,23 @@ struct ItemDetailView: View {
     /// The saved photo, PDF or file itself, when it's on this device.
     @State private var original: URL?
     @State private var previewedFile: URL?
+    /// The article's reading copy, where one has been made on this device.
+    @State private var readingCopy: URL?
+    /// What's known of it: when it was made or updated, and its highlights' places (O6).
+    @State private var copyInfo: ReadingCopy?
+    /// A PDF's link: the PDF kept on this device, to read offline.
+    @State private var keptPDF: URL?
+    @State private var showsReader = false
+    /// The highlight the Reader opens at; nil opens it where it was left.
+    @State private var readerFocus: String?
+    @AppStorage(ArticleOpening.key) private var articleOpening = ArticleOpening.standard
+    @State private var isRefreshingCopy = false
+    /// What Refresh Copy did, said once it's done.
+    @State private var copyRefresh: ReadingCopyOutcome?
+    @State private var connection = ConnectionStatus.shared
+    /// A paper's keyword tapped: Search for it, pushed.
+    @State private var searchedKeyword: String?
+    @Environment(\.openURL) private var openURL
     /// Laying out a very long text at once stalls the screen; longer text is shown on request.
     static let previewCharacters = 4_000
 
@@ -98,6 +118,13 @@ struct ItemDetailView: View {
         .task(id: "\(itemID)-\(item?.card.pdfNeedsSignIn == true)") {
             original = await originalFile()
         }
+        // Again as its copy is made, or made again (or removed in Settings): offline, Open
+        // goes to it.
+        .task(id: itemID) {
+            for await _ in services.items.observeReadingCopy(forItem: itemID).ignoringErrors() {
+                loadReadingCopy()
+            }
+        }
         .task(id: itemID) {
             // Opening an item keeps it out of the stale pile in the Weekly Review. After
             // the screen is up: the write redraws the lists behind it.
@@ -106,6 +133,19 @@ struct ItemDetailView: View {
             try? await services.items.markOpened(itemID)
         }
         .quickLookPreview($previewedFile)
+        // On the screen, not in the list: a list's rows can't hold a destination.
+        .navigationDestination(item: $searchedKeyword) { keyword in
+            SearchView(services: services, text: keyword)
+        }
+        .alert(
+            copyRefresh.map(Self.refreshTitle) ?? Text(verbatim: ""),
+            isPresented: Binding(get: { copyRefresh != nil }, set: { if !$0 { copyRefresh = nil } }),
+            presenting: copyRefresh
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { outcome in
+            Self.refreshMessage(outcome)
+        }
         .task(id: itemID) {
             for await value in services.groups.context(forItem: itemID).ignoringErrors() {
                 context = value
@@ -151,7 +191,9 @@ struct ItemDetailView: View {
             if !highlights.isEmpty {
                 HighlightsSection(
                     item: item, highlights: highlights, services: services,
-                    editing: $editingHighlight, showsPaywall: $showsHighlightPaywall
+                    editing: $editingHighlight, showsPaywall: $showsHighlightPaywall,
+                    open: { highlight in openPage(at: highlight) },
+                    placements: copyInfo?.placements ?? [:]
                 )
             } else if let quote = item.text, !quote.isEmpty, !item.hasWebHighlight,
                       item.anchor != nil || !(item.kind == .link && quote.contains("http")) {
@@ -175,10 +217,19 @@ struct ItemDetailView: View {
                 }
             }
 
-            // A paper's abstract, whole: what it found, before opening it.
-            if let abstract = item.typedFields?.article?.abstract, !abstract.isEmpty {
+            // A paper's abstract, whole: what it found, before opening it. Its keywords
+            // under it, each a search for the other things saved on it.
+            let article = item.typedFields?.article
+            let keywords = article?.keywords ?? []
+            if let abstract = article?.abstract, !abstract.isEmpty {
                 Section("Abstract") {
                     longText(MathText.unicode(abstract))
+                    if !keywords.isEmpty { KeywordChips(keywords: keywords) { searchedKeyword = $0 } }
+                }
+            } else if !keywords.isEmpty, article?.isPaper == true {
+                // A paper's own terms; a document's (a tool's, a template's) aren't shown.
+                Section("Keywords") {
+                    KeywordChips(keywords: keywords) { searchedKeyword = $0 }
                 }
             }
 
@@ -203,6 +254,16 @@ struct ItemDetailView: View {
                     // A book page's passage worth keeping, as a quote of its own.
                     Button("Save a Passage…", systemImage: "text.quote") { showsPassage = true }
                         .help(Text("Keep part of this text as a quote, with the page it's from"))
+                    // A book scan's text, all of it, in paragraphs: to paste, read or keep elsewhere.
+                    if BookTextExport.isBookScan(item, groups: context.groups) {
+                        Button("Copy Text", systemImage: "doc.on.doc") { copyBookText(item) }
+                            .help(Text("Copy the pages' text, in paragraphs"))
+                        Button("Export Text as PDF…", systemImage: "doc.richtext") { exportBookText(item, as: .pdf) }
+                            .help(Text("A PDF of the pages' text, set to read, with the book's page numbers"))
+                            .sharePicker(isPresented: $showsTextExport, items: [exportedText].compactMap { $0 })
+                        Button("Export as Markdown…", systemImage: "doc.plaintext") { exportBookText(item, as: .markdown) }
+                            .help(Text("The pages' text as Markdown, for notes apps"))
+                    }
                 } header: {
                     HStack {
                         Text(recognized.title)
@@ -284,18 +345,24 @@ struct ItemDetailView: View {
                     .submitLabel(.done)
             }
         }
-        .navigationTitle(item.card.title)
+        // No title in the bar: the header says it, large (as Mail and Notes show a message).
         #if os(iOS)
-        // The header shows the title large; the bar only needs it once scrolled away.
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbar(item) }
+        // On the list, not in its header: Open and Share are in the bar, tapped with the
+        // header scrolled away (and a row off screen has nothing to present from).
+        .modifier(OpenPresentations(
+            showsShare: $showsShare, showsCardShare: $showsCardShare, showsReader: $showsReader,
+            shared: [original ?? pageLink(item)].compactMap { $0 }, cardShared: [card, pageLink(item)].compactMap { $0 },
+            reader: readingCopy.map { ReaderView(item: item, document: $0, services: services, focusedHighlight: readerFocus) }
+        ))
         .sheet(isPresented: $showsPassage) {
             PassageSheet(item: item, groups: context.groups, services: services)
         }
         .highlightSheets(editing: $editingHighlight, showsPaywall: $showsHighlightPaywall, services: services)
         .readReminderSheets(
-            itemID: item.id, title: Self.isToRead(item) ? ReadReminder.actionTitle : String(localized: "Come back to it"),
+            itemID: item.id, title: Self.isToRead(item) ? ReadReminder.actionTitle : ReadReminder.returnTitle,
             services: services, isPresented: $showsReminder, showsPaywall: $showsReminderPaywall
         )
         // Leaving while still typing keeps the note.
@@ -326,6 +393,24 @@ struct ItemDetailView: View {
 
     @ToolbarContentBuilder
     private func toolbar(_ item: ItemRecord) -> some ToolbarContent {
+        // As Mail and Notes have them under a message: Share and Pin at the bottom's
+        // leading end, Open at its trailing end, alike. On the Mac, in the window's bar.
+        #if os(iOS)
+        ToolbarItemGroup(placement: .bottomBar) {
+            shareMenu(item)
+            pinButton(item)
+        }
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) {
+            openMenu(item)
+        }
+        #else
+        ToolbarItemGroup(placement: .primaryAction) {
+            openMenu(item)
+            shareMenu(item)
+            pinButton(item)
+        }
+        #endif
         ToolbarItem(placement: .primaryAction) {
             switch item.status {
             case .done:
@@ -353,6 +438,19 @@ struct ItemDetailView: View {
                 Label("Rename…", systemImage: "pencil")
             }
             .help(Text("Give it your own title"))
+        }
+        // Refresh Copy, by hand, whatever the setting (Free; §5.13, O5).
+        // Not for a link saved with its PDF, which is on this device already.
+        if item.wantsReadingCopy, item.status != .trashed, linkPDF == nil || keptPDF != nil {
+            ToolbarItem(placement: .secondaryAction) {
+                Button {
+                    refreshCopy(item)
+                } label: {
+                    Label(readingCopy == nil && keptPDF == nil ? LocalizedStringKey("Make Offline Copy") : "Refresh Copy", systemImage: "arrow.clockwise")
+                }
+                .disabled(isRefreshingCopy)
+                .help(Text("Make the article's copy again if its page changed, to read offline"))
+            }
         }
         if [.travel, .show, .receipt, .product].contains(item.saveType) {
             ToolbarItem(placement: .secondaryAction) {
@@ -398,7 +496,7 @@ struct ItemDetailView: View {
         let card = item.card
         return VStack(alignment: .leading, spacing: 8) {
             if item.thumbnailURL(in: services.itemsDirectory) == nil, card.style == .product || card.style == .web,
-               let picture = (item.typedFields?.product?.imageURL ?? item.heroImageURL).flatMap({ URL(string: $0) }) {
+               let picture = (item.typedFields?.product?.imageURL ?? item.heroImageURL).flatMap({ URL(string: PageText.secureImage($0)) }) {
                 // A product's (or page's) own picture, as its row shows it.
                 AsyncImage(url: picture) { image in
                     image.resizable().scaledToFit()
@@ -427,12 +525,23 @@ struct ItemDetailView: View {
                 .accessibilityLabel(Text(Self.openTitle(for: item.kind, file: original)))
                 .help(Text(Self.openTitle(for: item.kind, file: original)))
             }
-            if let source = card.source {
-                Text(source)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+            if card.source != nil || readingCopy != nil || linkPDF != nil {
+                HStack(spacing: 6) {
+                    if let source = card.source {
+                        Text(source)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    // Its reading copy, or its PDF, is on this device (§5.13).
+                    if readingCopy != nil || linkPDF != nil {
+                        Label("Available Offline", systemImage: "arrow.down.circle")
+                            .labelStyle(.titleAndIcon)
+                            .lineLimit(1)
+                            .layoutPriority(1)
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(card.title)
@@ -451,7 +560,16 @@ struct ItemDetailView: View {
                                 .foregroundStyle(.secondary)
                                 .accessibilityLabel(Text("Full price \(full)"))
                         }
+                        if card.isSoldOut {
+                            Text("Sold Out")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                } else if card.isSoldOut {
+                    Text("Sold Out")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
                 }
             }
             if let byline = card.byline {
@@ -463,8 +581,6 @@ struct ItemDetailView: View {
                 Text(snippet)
                     .textSelection(.enabled)
             }
-            openButtons(item)
-                .padding(.top, 4)
         }
         .padding(.vertical, 4)
     }
@@ -473,28 +589,39 @@ struct ItemDetailView: View {
     /// that's only the start of the recognized text (shown in full below) or the
     /// receipt's own lines (its facts say it better).
     static func snippet(for item: ItemRecord, card: ItemCard) -> String? {
-        let candidate: String? = switch card.style {
-        case .receipt, .travel: nil
+        let candidates: [String?] = switch card.style {
+        case .receipt, .travel: []
         // A Chinese marketplace's page says nothing more of the product than its name.
-        case .product: ShopLink.isChineseMarketplace(item.canonicalURL.flatMap { URL(string: $0) }) ? nil
-            : item.typedFields?.product?.description ?? item.typedFields?.pageDescription ?? item.summary
-        case .photo: item.imageDescription ?? item.summary
+        case .product: ShopLink.isChineseMarketplace(item.canonicalURL.flatMap { URL(string: $0) }) ? []
+            : [item.typedFields?.product?.description, item.typedFields?.pageDescription, item.summary]
+        case .photo: [item.imageDescription, item.summary]
         // A paper's abstract has a section of its own.
-        case .article where item.typedFields?.article?.abstract != nil: nil
+        case .article where item.typedFields?.article?.abstract != nil: []
         // A summary Apple Intelligence wrote, else the page's own description (as search
         // results show it), else the first words.
-        default: item.derivedVersion > 0 ? item.summary ?? item.typedFields?.pageDescription
-            : item.typedFields?.pageDescription ?? item.summary
+        default: item.derivedVersion > 0 ? [item.summary, item.typedFields?.pageDescription]
+            : [item.typedFields?.pageDescription, item.summary]
         }
-        guard let text = candidate.map(PageText.withoutFurniture)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
-              text.caseInsensitiveCompare(card.title) != .orderedSame
-        else { return nil }
-        let echoed = [item.ocrText, item.text, item.contentText].contains { source in
-            guard let source else { return false }
+        // The first that isn't only the start of the text shown in full below (a picture's,
+        // a note's, a book scan's), or of a page's words.
+        let shownBelow = [item.ocrText, item.text, item.kind == .link ? nil : item.contentText]
+        let echoesPage = item.kind == .link ? item.contentText : nil
+        for candidate in candidates {
+            guard let text = candidate.map({ PageText.withoutFurniture(PageText.withoutTags($0)) })?
+                    .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
+                  text.caseInsensitiveCompare(card.title) != .orderedSame
+            else { continue }
             let start = text.hasSuffix("…") ? String(text.dropLast()) : text
-            return source.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(start)
+            let echoed = shownBelow.contains { source in
+                source?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(start) == true
+            }
+            // A page's first words as its summary (no Apple Intelligence): menus and bylines
+            // as often as not; its description, or nothing, says it better.
+            let firstWords = candidate == item.summary
+                && echoesPage?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(start) == true
+            if !echoed, !firstWords { return text }
         }
-        return echoed ? nil : text
+        return nil
     }
 
     /// The text read from a picture, or from a book's scanned pages (a PDF in a book's
@@ -614,49 +741,223 @@ struct ItemDetailView: View {
         }
     }
 
-    /// Back to the thing itself: the page (at the highlight), or the saved file.
-    @ViewBuilder
-    private func openButtons(_ item: ItemRecord) -> some View {
-        // With every highlight marked, at the first; a mail message at its place.
-        let link = HighlightRecord.pageLink(for: highlights)
+    /// The page: with every highlight marked, at the first; a mail message at its place.
+    private func pageLink(_ item: ItemRecord) -> URL? {
+        HighlightRecord.pageLink(for: highlights)
             ?? (item.hasWebHighlight ? nil : item.anchorURL)
             ?? item.canonicalURL.flatMap { URL(string: $0) }
-        let shared = [original ?? link].compactMap { $0 }
-        if link != nil || original != nil {
-            // One row while the labels fit, else stacked: never squeezed or cut, in any
-            // language. The first is the one to tap.
-            ButtonRow(spacing: 10) {
+    }
+
+    /// Where Open goes.
+    private enum OpenTarget {
+        /// The saved file (a PDF, a photo), in Quick Look.
+        case file(URL)
+        /// The article's copy, in the Reader.
+        case reader
+        /// The page, in the browser.
+        case page(URL)
+    }
+
+    /// A file saved (a PDF, a photo) opens itself; an article opens from its copy, in the
+    /// Reader (always offline; online unless Settings says Safari or the copy looks short),
+    /// else as the page (§5.13).
+    private func openTarget(_ item: ItemRecord) -> OpenTarget? {
+        let link = pageLink(item)
+        if let original, item.kind != .link || link == nil { return .file(original) }
+        // A PDF's link with the PDF on this device: the PDF, offline always, and online
+        // unless Settings says Safari.
+        if item.kind == .link, let pdf = linkPDF, let link {
+            return connection.isOnline && articleOpening == .safari ? .page(link) : .file(pdf)
+        }
+        if opensInReader { return .reader }
+        if let link { return .page(link) }
+        if let original { return .file(original) }
+        return readingCopy == nil ? nil : .reader
+    }
+
+    /// Open: the page, its copy or the file, as `openTarget` decides; held (or clicked
+    /// on its arrow on the Mac), the other ways it can open.
+    @ViewBuilder
+    private func openMenu(_ item: ItemRecord) -> some View {
+        if let target = openTarget(item) {
+            let link = pageLink(item)
+            Menu {
                 if let link {
-                    Link(destination: link) {
-                        Label(highlights.count == 1 ? LocalizedStringKey("Open at Highlight") : "Open Page", systemImage: "safari")
-                            .lineLimit(1)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .help(Text(link.absoluteString))
+                    Button("Open Page", systemImage: "safari") { openURL(link) }
                 }
-                if let original {
-                    Button {
-                        previewedFile = original
-                    } label: {
-                        Label(Self.openTitle(for: item.kind, file: original), systemImage: "eye")
-                            .lineLimit(1)
-                    }
-                    .borderedButton(prominent: link == nil)
-                    .help(Text("Quick Look"))
+                if readingCopy != nil {
+                    Button("Open in Reader", systemImage: "doc.plaintext") { openReader(at: nil) }
                 }
-                Menu {
-                    Button("Share…", systemImage: "square.and.arrow.up") { showsShare = true }
-                    Button("Share as Card…", systemImage: "photo.on.rectangle") { shareCard(item) }
-                } label: {
-                    Label("Share", systemImage: "square.and.arrow.up")
-                        .lineLimit(1)
+                if let file = original ?? keptPDF {
+                    Button(Self.openTitle(for: item.kind, file: file), systemImage: "eye") { previewedFile = file }
                 }
-                .buttonStyle(.bordered)
-                .help(Text("Share it, or a card of it for where links don't show well"))
+            } label: {
+                // In words, not an icon among icons: the one button nearly every visit is for.
+                Text(Self.openWord(target, item.kind))
+                    .accessibilityLabel(Text(Self.openName(target, item.kind)))
+            } primaryAction: {
+                open(target, item)
             }
-            .controlSize(.small)
-            .sharePicker(isPresented: $showsShare, items: shared)
-            .sharePicker(isPresented: $showsCardShare, items: [card, link].compactMap { $0 })
+            .help(Text(Self.openHelp(target)))
+        }
+    }
+
+    private func open(_ target: OpenTarget, _ item: ItemRecord) {
+        switch target {
+        case .file(let file):
+            previewedFile = file
+        case .reader:
+            // With one highlight, the Reader opens at it, as the page would.
+            let only = highlights.count == 1 ? highlights[0] : nil
+            let found = only.map { $0.pageHighlight != nil && copyInfo?.placements?[$0.id]?.state != .missing } ?? false
+            openReader(at: found ? only?.id : nil)
+        case .page(let link):
+            openURL(link)
+        }
+    }
+
+    /// Open's word: Read, or View for a photo.
+    private static func openWord(_ target: OpenTarget, _ kind: ItemKind) -> LocalizedStringKey {
+        guard case .file(let file) = target else { return "Read" }
+        let isPhoto = kind == .image || UTType(filenameExtension: file.pathExtension)?.conforms(to: .image) == true
+        return isPhoto ? "View" : "Read"
+    }
+
+    /// What Open does, for VoiceOver.
+    private static func openName(_ target: OpenTarget, _ kind: ItemKind) -> LocalizedStringKey {
+        switch target {
+        case .file(let file): openTitle(for: kind, file: file)
+        case .reader: "Open in Reader"
+        case .page: "Open Page"
+        }
+    }
+
+    private static func openHelp(_ target: OpenTarget) -> LocalizedStringKey {
+        switch target {
+        case .file: "Quick Look"
+        case .reader: "Read the saved copy, online or offline"
+        case .page: "Open the page in your browser"
+        }
+    }
+
+    /// The item, its file, or a card of it for where links don't preview well.
+    private func shareMenu(_ item: ItemRecord) -> some View {
+        Menu {
+            if original != nil || pageLink(item) != nil {
+                Button("Share…", systemImage: "square.and.arrow.up") { showsShare = true }
+            }
+            Button("Share as Card…", systemImage: "photo.on.rectangle") { shareCard(item) }
+            if BookTextExport.isBookScan(item, groups: context.groups) {
+                Divider()
+                Button("Export Text as PDF…", systemImage: "doc.richtext") { exportBookText(item, as: .pdf) }
+                Button("Export as Markdown…", systemImage: "doc.plaintext") { exportBookText(item, as: .markdown) }
+            }
+        } label: {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+        .help(Text("Share it, or a card of it for where links don't show well"))
+    }
+
+    /// Pinned at the top of Later (as Mail and Notes pin).
+    @ViewBuilder
+    private func pinButton(_ item: ItemRecord) -> some View {
+        if item.status != .trashed {
+            Button {
+                let (items, id, pinned) = (services.items, item.id, !item.pinned)
+                performEdit { try await items.setPinned(pinned, forItem: id) }
+            } label: {
+                Label(item.pinned ? "Unpin" : "Pin", systemImage: item.pinned ? "pin.fill" : "pin")
+            }
+            .help(item.pinned ? Text("Take it off the top of Later") : Text("Keep it at the top of Later"))
+        }
+    }
+
+    /// A highlight tapped: the article's copy at it, in the Reader, where it's drawn for
+    /// sure (online too, whatever opens the article); else the page at it, in the browser
+    /// (§5.13).
+    private func openPage(at highlight: HighlightRecord) {
+        let inCopy = highlight.pageHighlight != nil && copyInfo?.placements?[highlight.id]?.state != .missing
+        let link = highlight.pageLink(with: highlights)
+        if inCopy, readingCopy != nil, copyInfo?.isComplete == true || !connection.isOnline || link == nil {
+            openReader(at: highlight.id)
+        } else if let link {
+            openURL(link)
+        } else if readingCopy != nil {
+            openReader(at: nil)
+        }
+    }
+
+    private func loadReadingCopy() {
+        let directory = services.itemsDirectory?.appending(path: itemID)
+        readingCopy = directory.flatMap { ReadingCopy.document(inItemDirectory: $0) }
+        keptPDF = directory.flatMap { ReadingCopy.pdf(inItemDirectory: $0) }
+        copyInfo = readingCopy == nil ? nil : directory.flatMap { ReadingCopy.load(fromItemDirectory: $0) }
+        remakeIfShort()
+    }
+
+    /// A copy that looks short, or was made an older way, is made again quietly when its
+    /// item is opened (an automatic Refresh Copy): the article opens as the page until
+    /// then. Once a day at most for one that came out short again, and as Download on
+    /// Cellular allows.
+    private func remakeIfShort() {
+        guard let copy = copyInfo, !copy.isComplete, !isRefreshingCopy, connection.allowsCopyDownloads,
+              copy.version < ReadingCopy.currentVersion || (copy.checkedAt ?? copy.madeAt) < Date().addingTimeInterval(-86_400),
+              QuietRemakes.shared.start(itemID)
+        else { return }
+        let (services, itemID) = (services, itemID)
+        Task {
+            _ = await services.refreshReadingCopy(itemID)
+            loadReadingCopy()
+        }
+    }
+
+    private func refreshCopy(_ item: ItemRecord) {
+        isRefreshingCopy = true
+        let (services, itemID) = (services, item.id)
+        Task {
+            let outcome = await services.refreshReadingCopy(itemID)
+            loadReadingCopy()
+            isRefreshingCopy = false
+            copyRefresh = outcome
+        }
+    }
+
+    /// The PDF a link leads to, on this device: saved with it, or kept to read offline.
+    private var linkPDF: URL? {
+        if let original, UTType(filenameExtension: original.pathExtension)?.conforms(to: .pdf) == true { return original }
+        return keptPDF
+    }
+
+    /// Whether the article opens in its reading copy: online as Settings says (where the
+    /// copy is whole), and always offline, where the copy is all there is (§5.13).
+    private var opensInReader: Bool {
+        _ = connection.isOnline
+        return articleOpening.opensInReader(copy: readingCopy == nil ? nil : copyInfo)
+    }
+
+    private func openReader(at highlight: String?) {
+        readerFocus = highlight
+        showsReader = true
+    }
+
+    /// A book scan's text, laid out in paragraphs, on the clipboard.
+    private func copyBookText(_ item: ItemRecord) {
+        let (groups, services) = (context.groups, services)
+        Task {
+            guard let document = await BookTextExport.document(for: item, groups: groups, services: services) else { return }
+            HighlightsSection.copy(document.text.text)
+        }
+    }
+
+    /// A book scan's text as a reading PDF or as Markdown, made now, then shared or saved.
+    private func exportBookText(_ item: ItemRecord, as format: BookTextExport.Format) {
+        let (groups, services) = (context.groups, services)
+        Task {
+            guard let document = await BookTextExport.document(for: item, groups: groups, services: services),
+                  let file = BookTextExport.file(for: document, as: format)
+            else { return }
+            exportedText = file
+            showsTextExport = true
         }
     }
 
@@ -734,23 +1035,64 @@ struct ItemDetailView: View {
     }
 }
 
+/// The item's share sheets and its Reader.
+private struct OpenPresentations: ViewModifier {
+    @Binding var showsShare: Bool
+    @Binding var showsCardShare: Bool
+    @Binding var showsReader: Bool
+    let shared: [URL]
+    let cardShared: [URL]
+    let reader: ReaderView?
+
+    func body(content: Content) -> some View {
+        content
+            .sharePicker(isPresented: $showsShare, items: shared)
+            .sharePicker(isPresented: $showsCardShare, items: cardShared)
+            .readerPresentation(isPresented: $showsReader) {
+                if let reader { reader }
+            }
+    }
+}
+
 /// A fact the item states about itself, with where it came from underneath.
 private struct FactRow: View {
     let fact: ItemFact
     /// Where the fact leads: a photo's place in Maps, a paper's DOI.
     var link: URL?
+    /// A long list of authors shows its first few until asked for all.
+    @State private var showsAllAuthors = false
+
+    /// Authors shown before "Show All".
+    static let shortAuthorList = 3
 
     var body: some View {
-        let row = LabeledContent {
-            Text(value)
-                .multilineTextAlignment(.trailing)
-                .textSelection(.enabled)
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Self.title(for: fact.label))
-                Text(Self.source(for: fact.source))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        // Side by side while the value fits on one line (a date, a price); else the label
+        // over the value, both from the leading edge, as Contacts lays out a long address.
+        let row = ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                label(stacked: false)
+                Spacer(minLength: 12)
+                Text(shownValue)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .foregroundStyle(link == nil ? Color.primary : Color.accentColor)
+                    .textSelection(.enabled)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                label(stacked: true)
+                Text(shownValue)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(link == nil ? Color.primary : Color.accentColor)
+                    .textSelection(.enabled)
+                if hiddenAuthors > 0 {
+                    Button {
+                        withAnimation { showsAllAuthors = true }
+                    } label: {
+                        Text("Show All \(authors.count) Authors")
+                            .font(.subheadline)
+                    }
+                    .buttonStyle(.borderless)
+                }
             }
         }
         if let link {
@@ -758,6 +1100,43 @@ private struct FactRow: View {
                 .help(fact.label == .doi ? Text("Open the paper's DOI page") : Text("Show in Maps"))
         } else {
             row
+        }
+    }
+
+    private func label(stacked: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(Self.title(for: fact.label))
+                .font(stacked ? .subheadline : .body)
+                .foregroundStyle(.secondary)
+            // Where a fact came from, only where Laterwise read or worked it out (a receipt's
+            // text, Apple Intelligence) or you corrected it: what a page, a file or a pass
+            // states of itself needs no note.
+            if Self.notesSource(fact.source) {
+                Text(Self.source(for: fact.source))
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+
+    private var authors: [String] {
+        guard fact.label == .author, case .text(let text) = fact.value else { return [] }
+        return text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    private var hiddenAuthors: Int {
+        showsAllAuthors || authors.count <= Self.shortAuthorList + 1 ? 0 : authors.count - Self.shortAuthorList
+    }
+
+    private var shownValue: String {
+        guard hiddenAuthors > 0 else { return value }
+        return authors.prefix(Self.shortAuthorList).joined(separator: ", ") + ", …"
+    }
+
+    static func notesSource(_ source: ItemFact.Source) -> Bool {
+        switch source {
+        case .page, .documentInfo, .photoMetadata, .walletPass, .calendarFile: false
+        case .receiptText, .photoLocation, .barcode, .textRules, .model, .shownOnPage, .user, .capture: true
         }
     }
 
@@ -797,6 +1176,7 @@ private struct FactRow: View {
         case .deal: "Deal Price"
         case .fullPrice: "Full Price"
         case .priceChecked: "Price Checked"
+        case .variant: "Variant"
         case .store: "Store"
         case .doors: "Doors Open"
         case .seat: "Seat"
@@ -988,5 +1368,71 @@ extension ItemRecord {
         return ItemPlace(
             name: photo.placeName ?? "", latitude: latitude, longitude: longitude, source: .structured
         ).mapsURL
+    }
+}
+
+extension ItemDetailView {
+    /// What Refresh Copy did (§5.13, O5).
+    static func refreshTitle(_ outcome: ReadingCopyOutcome) -> Text {
+        switch outcome {
+        case .made: Text("Offline Copy Made")
+        case .updated: Text("Copy Updated")
+        case .unchanged: Text("Copy Up to Date")
+        case .kept: Text("Copy Kept")
+        case .none: Text("No Offline Copy")
+        case .failed: Text("Couldn't Refresh the Copy")
+        }
+    }
+
+    static func refreshMessage(_ outcome: ReadingCopyOutcome) -> Text {
+        switch outcome {
+        case .made: Text("You can read this article with no connection.")
+        case .updated: Text("The article changed since its copy was made. Your highlights were found again where they could be.")
+        case .unchanged: Text("The article hasn't changed since its copy was made.")
+        case .kept: Text("The page didn't give the article just now, so the copy you have stays.")
+        case .none: Text("This page isn't an article to keep a copy of.")
+        case .failed: Text("Check your connection, then try again.")
+        }
+    }
+}
+
+/// Items whose short copies were made again quietly in this run of the app: once each.
+@MainActor
+private final class QuietRemakes {
+    static let shared = QuietRemakes()
+    private var started: Set<String> = []
+
+    /// Whether the item's copy may be made again now; noted if so.
+    func start(_ itemID: String) -> Bool {
+        started.insert(itemID).inserted
+    }
+}
+
+/// A paper's keywords as chips; each opens Search for it. Buttons, not links: a list row
+/// holding several links opens only one of them, whichever is tapped.
+private struct KeywordChips: View {
+    let keywords: [String]
+    let search: (String) -> Void
+
+    var body: some View {
+        FlowLayout(spacing: 8, lineSpacing: 8) {
+            ForEach(keywords, id: \.self) { keyword in
+                Button {
+                    search(keyword)
+                } label: {
+                    Text(keyword)
+                        .font(.callout)
+                        .lineLimit(1)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.secondary.opacity(0.12), in: Capsule())
+                        .foregroundStyle(Color.primary)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityHint(Text("Search for \(keyword)"))
+            }
+        }
+        .padding(.vertical, 4)
     }
 }

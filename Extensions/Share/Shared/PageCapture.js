@@ -17,16 +17,49 @@ var NextmarkPageCapture = function () {};
 NextmarkPageCapture.prototype = {
   run: function (args) {
     var result;
+    var started = Date.now();
     try {
       result = nextmarkCapturePage();
     } catch (error) {
       // An unusual page must not leave the share sheet waiting: send what's certain.
       result = { url: document.URL, title: document.title };
     }
+    // Text Safari can pass on: a page's words cut in the middle of a character made of two
+    // halves (math letters, emoji) or holding control characters would leave nothing.
+    try {
+      result = nextmarkWellFormed(result, 0);
+    } catch (error) {
+      result = { url: document.URL, title: document.title };
+    }
+    // How long it took, for the share sheet's diagnostics: a page Safari shares without
+    // these results is told from one this script was slow on.
+    result["laterwise:ms"] = String(Date.now() - started);
     args.completionFunction(result);
   },
   finalize: function (args) {}
 };
+
+function nextmarkWellFormed(value, depth) {
+  if (typeof value === "string") {
+    var text = typeof value.toWellFormed === "function" ? value.toWellFormed()
+      : value.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, "\uFFFD").replace(/(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "$1\uFFFD");
+    return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "");
+  }
+  if (!value || typeof value !== "object" || depth > 8) return value;
+  // Nothing that isn't text, a number, a list or a dictionary: Safari passes the results
+  // on as a property list, which has no null, and may drop them all for one.
+  function kept(item) {
+    return item !== null && item !== undefined && typeof item !== "function" && !(typeof item === "number" && !isFinite(item));
+  }
+  if (Array.isArray(value)) {
+    return value.filter(kept).map(function (item) { return nextmarkWellFormed(item, depth + 1); });
+  }
+  var clean = {};
+  Object.keys(value).forEach(function (key) {
+    if (kept(value[key])) clean[key] = nextmarkWellFormed(value[key], depth + 1);
+  });
+  return clean;
+}
 
 var NEXTMARK_MAX_EXACT = 2000;
 var NEXTMARK_CONTEXT_LENGTH = 48;
@@ -106,7 +139,16 @@ function laterwisePrice() {
   function priced(element) {
     if (!element) return null;
     var text = clean(element.getAttribute("content") || element.textContent);
-    return text.length <= 40 && /\d/.test(text) && money.test(text) && !masked.test(text) ? text : null;
+    return text.length <= 40 && /\d/.test(text) && money.test(text) && !masked.test(text) && !isRange(text) ? text : null;
+  }
+  // A price range ("$24.00 - $36.00", a product's variants' together) isn't one price.
+  function isRange(text) {
+    var found = text.match(/(?:US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d(?:[\d.,]*\d)?|\d(?:[\d.,]*\d)?\s?(?:€|元|円)/g);
+    if (!found) return false;
+    for (var r = 1; r < found.length; r++) {
+      if (found[r].replace(/\s/g, "") !== found[0].replace(/\s/g, "")) return true;
+    }
+    return false;
   }
   function currency() {
     var tag = document.querySelector("meta[property='product:price:currency'], meta[property='og:price:currency'], [itemprop='priceCurrency']");
@@ -343,6 +385,33 @@ function laterwiseShownName() {
 }
 // END laterwiseShownName
 
+// BEGIN laterwiseShownVariant
+// The variant chosen on the page, as the page shows it beside each choice: Amazon's
+// "Style: Acai Mango", "Size: 0.7 Ounce". AmazonVariant reads its HTML the same way.
+// Its values joined with " · ", or null.
+function laterwiseShownVariant() {
+  if (!/(^|\.)amazon\./.test(location.hostname)) return null;
+  var values = [];
+  var seen = {};
+  function add(dimension, node) {
+    if (!node || seen[dimension]) return;
+    var text = (node.textContent || "").replace(/\s+/g, " ").trim();
+    if (!text || text.length > 60 || /^(select|choose)/i.test(text)) return;
+    seen[dimension] = true;
+    values.push(text);
+  }
+  var inline = document.querySelectorAll("[id^='inline-twister-expanded-dimension-text-']");
+  for (var i = 0; i < inline.length && i < 12; i++) {
+    add(inline[i].id.replace("inline-twister-expanded-dimension-text-", ""), inline[i]);
+  }
+  var rows = document.querySelectorAll("[id^='variation_']");
+  for (var j = 0; j < rows.length && j < 12; j++) {
+    add(rows[j].id.replace("variation_", ""), rows[j].querySelector(".selection"));
+  }
+  return values.length ? values.join(" · ").slice(0, 120) : null;
+}
+// END laterwiseShownVariant
+
 // BEGIN laterwiseShownImage
 // The product's picture as its page shows it, for a page whose tags name none
 // (Amazon's): Amazon's main picture in its largest size (its "data-a-dynamic-image"
@@ -430,14 +499,30 @@ function nextmarkHeadIsStale() {
 }
 
 // What the share sheet waits for: the page's link and title, its tags and structured
-// data, at once; its shown name, picture and price, and its words, only while this
-// much time has gone by. A page grown huge (an endless feed, a shop's page left open)
+// data, at once; its shown name, picture and price, and its words, only while less than
+// this much time has gone by. A page grown huge (an endless feed, a shop's page left open)
 // takes seconds to search, and Safari doesn't wait for a script that long: the page
 // would come without its results, and so without its link.
-var NEXTMARK_BUDGET_MS = 1200;
+var NEXTMARK_BUDGET_MS = 800;
+
+// The headline the page shows its readers: its article's top heading. A site may title
+// the page otherwise for search engines (a Medium story's "SEO title"); Laterwise
+// prefers the headline where the two name the same story (`PageHeadline`).
+function nextmarkHeadline() {
+  var heading = document.querySelector("article h1, main h1, [role='main'] h1") || document.querySelector("h1");
+  if (!heading) return null;
+  // Its text as written: reading it as shown would lay the whole page out first, which on
+  // a big page (an arXiv paper's, all equations) takes longer than Safari waits.
+  var text = (heading.textContent || "").replace(/\s+/g, " ").trim();
+  return text.length >= 4 && text.length <= 300 ? text : null;
+}
 
 function nextmarkMeta(stale, inTime) {
   var meta = {};
+  try {
+    var headline = nextmarkHeadline();
+    if (headline) meta["laterwise:headline"] = headline;
+  } catch (error) {}
   // A head left from another page tells nothing of this one.
   (stale ? [] : NEXTMARK_META_KEYS).forEach(function (key) {
     var tag = document.querySelector('meta[property="' + key + '"], meta[name="' + key + '"]');
@@ -459,9 +544,17 @@ function nextmarkMeta(stale, inTime) {
     if (code) meta["itemprop:priceCurrency"] = code.trim().slice(0, 10);
   }
   if (!inTime()) return meta;
+  // A paper's page isn't a product's: its name, picture and price aren't looked for,
+  // which lays the whole page out (slow on a big one, an arXiv paper's, all equations).
+  // Not by "og:type": shops' product pages may call themselves articles.
+  if (meta["citation_title"] || meta["citation_arxiv_id"] || /(^|\.)arxiv\.org$/i.test(location.hostname)) return meta;
   try {
     var name = laterwiseShownName();
     if (name) meta["laterwise:name"] = name;
+  } catch (error) {}
+  try {
+    var variant = laterwiseShownVariant();
+    if (variant) meta["laterwise:variant"] = variant;
   } catch (error) {}
   // No picture in its tags (Amazon's pages), or only the shop's own (a logo): the one it shows.
   if (meta["og:image"] && !laterwiseIsProductPicture(meta["og:image"])) delete meta["og:image"];
@@ -483,11 +576,13 @@ function nextmarkMeta(stale, inTime) {
   return meta;
 }
 
-// The page's words, its first few thousand characters: as shown (innerText), or on a
-// page too big to lay out as text in time, its text as written, scripts and styles left out.
+// The page's words, its first few thousand characters: as shown (innerText) on a page of
+// ordinary size, else its text as written, scripts and styles left out. Reading a page as
+// shown lays it all out first, which on a big one (an arXiv paper's, all equations) takes
+// longer than Safari waits.
 function nextmarkExcerpt(inTime) {
   if (!document.body) return null;
-  if (inTime() && document.getElementsByTagName("*").length < 20000) return document.body.innerText.slice(0, 4000);
+  if (inTime() && document.getElementsByTagName("*").length < 5000) return document.body.innerText.slice(0, 4000);
   var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
     acceptNode: function (node) {
       var parent = node.parentElement;
@@ -503,6 +598,33 @@ function nextmarkExcerpt(inTime) {
     length += words.length + 1;
   }
   return parts.join("\n").slice(0, 4000);
+}
+
+// The page as shown, for its reading copy: its HTML without scripts, styles, frames or
+// forms, each picture at the address it was shown from (a lazy-loaded one's real one).
+// Only for a page of ordinary size, and nothing past about 1 MB: copying a huge page
+// takes Safari longer than it waits for this script, and a large result may not reach
+// the share sheet at all; either way the page would come without its link. The app
+// fetches the page instead.
+var NEXTMARK_MAX_HTML = 1000000;
+var NEXTMARK_MAX_ELEMENTS = 15000;
+
+function nextmarkPageHTML() {
+  if (!document.body || !/^https?:/i.test(document.URL)) return null;
+  if (document.getElementsByTagName("*").length > NEXTMARK_MAX_ELEMENTS) return null;
+  // An arXiv paper's copy is made by Laterwise from arXiv itself (its equations kept).
+  if (/(^|\.)arxiv\.org$/i.test(location.hostname)) return null;
+  var shown = Array.prototype.map.call(document.images, function (image) { return image.currentSrc || ""; });
+  var root = document.documentElement.cloneNode(true);
+  Array.prototype.forEach.call(root.querySelectorAll("img"), function (image, index) {
+    if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
+  });
+  Array.prototype.forEach.call(
+    root.querySelectorAll("script,style,noscript,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog"),
+    function (element) { element.parentNode.removeChild(element); }
+  );
+  var html = "<!DOCTYPE html>" + root.outerHTML;
+  return html.length <= NEXTMARK_MAX_HTML ? html : null;
 }
 
 function nextmarkCapturePage() {
@@ -537,6 +659,15 @@ function nextmarkCapturePage() {
   try {
     result.excerpt = nextmarkExcerpt(inTime);
   } catch (error) {}
+  // Its HTML last, and only with most of the time still to spare: the link, title and
+  // tags above are what the share sheet can't do without.
+  if (Date.now() - started < NEXTMARK_BUDGET_MS * 0.4) {
+    try {
+      var html = nextmarkPageHTML();
+      // Copying it took too long: not sent, so that the rest arrives at once.
+      if (html && Date.now() - started < NEXTMARK_BUDGET_MS * 1.25) result.html = html;
+    } catch (error) {}
+  }
   if (exact) {
     result.selection = {
       exact: exact,

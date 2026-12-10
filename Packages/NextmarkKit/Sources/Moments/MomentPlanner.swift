@@ -78,13 +78,21 @@ public struct MomentPolicy: Sendable, Equatable {
     /// Hours in the user's calendar; quiet hours may wrap past midnight.
     public var quietHoursStart: Int
     public var quietHoursEnd: Int
+    /// Minutes past those hours (quiet from 22:30 until 7:15).
+    public var quietStartMinute: Int
+    public var quietEndMinute: Int
     /// iOS keeps at most 64 pending local notifications per app; leave headroom.
     public var maxPending: Int
 
-    public init(maxPerDay: Int = 3, quietHoursStart: Int = 22, quietHoursEnd: Int = 8, maxPending: Int = 40) {
+    public init(
+        maxPerDay: Int = 3, quietHoursStart: Int = 22, quietHoursEnd: Int = 8, quietStartMinute: Int = 0, quietEndMinute: Int = 0,
+        maxPending: Int = 40
+    ) {
         self.maxPerDay = maxPerDay
         self.quietHoursStart = quietHoursStart
         self.quietHoursEnd = quietHoursEnd
+        self.quietStartMinute = quietStartMinute
+        self.quietEndMinute = quietEndMinute
         self.maxPending = maxPending
     }
 }
@@ -131,17 +139,19 @@ public struct MomentPlanner: Sendable {
 
     /// Moves a date that falls in quiet hours to the end of them.
     func outsideQuietHours(_ date: Date) -> Date {
-        let start = policy.quietHoursStart
-        let end = policy.quietHoursEnd
+        // In minutes of the day.
+        let start = policy.quietHoursStart * 60 + policy.quietStartMinute
+        let end = policy.quietHoursEnd * 60 + policy.quietEndMinute
         guard start != end else { return date }
-        let hour = calendar.component(.hour, from: date)
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        let time = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
         let wraps = start > end
-        let isQuiet = wraps ? (hour >= start || hour < end) : (hour >= start && hour < end)
+        let isQuiet = wraps ? (time >= start || time < end) : (time >= start && time < end)
         guard isQuiet else { return date }
         var day = calendar.startOfDay(for: date)
-        if wraps && hour >= start, let next = calendar.date(byAdding: .day, value: 1, to: day) {
+        if wraps && time >= start, let next = calendar.date(byAdding: .day, value: 1, to: day) {
             day = next
         }
-        return calendar.date(bySettingHour: end, minute: 0, second: 0, of: day) ?? date
+        return calendar.date(bySettingHour: policy.quietHoursEnd, minute: policy.quietEndMinute, second: 0, of: day) ?? date
     }
 }

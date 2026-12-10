@@ -378,6 +378,7 @@ private struct ProductEditor: View {
     @State private var price: String
     @State private var currency: String
     @State private var store: String
+    @State private var variant: String
     let save: (FieldCorrection) -> Void
 
     init(product: ProductFields, save: @escaping (FieldCorrection) -> Void) {
@@ -385,6 +386,7 @@ private struct ProductEditor: View {
         _price = State(initialValue: ProductPriceSection.text(for: product.price))
         _currency = State(initialValue: product.currency ?? "")
         _store = State(initialValue: product.store ?? "")
+        _variant = State(initialValue: product.variant ?? "")
         self.save = save
     }
 
@@ -392,6 +394,7 @@ private struct ProductEditor: View {
         Form {
             Section {
                 TextField("Name", text: $name)
+                TextField("Variant", text: $variant, prompt: Text("Style, size or color"))
                 LabeledContent("Price") {
                     HStack(spacing: 4) {
                         TextField("Price", text: $price)
@@ -415,7 +418,7 @@ private struct ProductEditor: View {
                 Button("Save") {
                     save(.product(
                         name: cleaned(name), price: ProductPriceSection.parse(price),
-                        currency: cleaned(currency)?.uppercased(), store: cleaned(store)
+                        currency: cleaned(currency)?.uppercased(), store: cleaned(store), variant: cleaned(variant)
                     ))
                 }
             }

@@ -57,16 +57,36 @@ final class ShareViewController: UIViewController {
                 draft.suggestsSafariExtension = content.url == nil && !SafariExtensionUse.hasBeenUsed()
             }
             // A PDF Safari shares as nothing (on iPad): its name, if it's an arXiv paper's,
-            // else the PDF just open in Safari, as the Safari extension noted it.
+            // else the PDF in front in Safari, as the Safari extension noted it, when no
+            // page was noted in front after it.
             content.dropStartPageTitle()
             content.useArXivName()
-            let recent = RecentDocument.take()
-            if let startPage = content.useDocument(recent) {
+            if let startPage = content.useDocument(RecentDocument.inFront()) {
                 try? FileManager.default.removeItem(at: payloadDirectory.appending(path: startPage.fileName))
             }
             // A page Safari shares as its words alone (on iPad, a big shop's): the page just
             // shown, as the Safari extension noted it, when the words are its own.
             content.usePage(RecentPage.take())
+            // A page Safari shares as nothing, or its title alone (its page script didn't run
+            // in time, on a big page or a tab just opened): the tab in front, as the Safari
+            // extension noted it.
+            content.useTab(RecentTab.take())
+            content.useShownDetails(RecentPage.take())
+            // Safari shared the page without its link: Laterwise's Safari extension notes the
+            // tab in front and the page on screen, and sends a note again if it wasn't kept
+            // (the extension still starting), so a moment for it to arrive.
+            if content.url == nil, content.files.isEmpty, content.safariGaveNoLink {
+                for _ in 0..<6 where content.url == nil {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    if let text = content.text { content.attachPage(from: RecentSelection.find(matching: text)) }
+                    content.usePage(RecentPage.take())
+                    content.useDocument(RecentDocument.inFront())
+                    content.useTab(RecentTab.take())
+                    content.useShownDetails(RecentPage.take())
+                }
+                draft.pageLinkMissing = content.url == nil
+                if content.url != nil { draft.suggestsSafariExtension = false }
+            }
             #if DEBUG
             Self.log("to save", content)
             #endif
@@ -110,6 +130,8 @@ final class ShareViewController: UIViewController {
                 content, id: captureID, surface: .shareSheet,
                 intent: draft.intent, note: draft.trimmedNote, remindAt: draft.reminderToSave, store: store
             )
+            // Words from a Safari page: drawn there again on a reload before Laterwise opens.
+            CaptureWriter.keepHighlightForSafari(content, id: captureID)
             // A reading reminder rings even if Laterwise isn't opened before then.
             if let remindAt = draft.reminderToSave {
                 let (id, title, context) = (captureID.rawValue, content.title, extensionContext)

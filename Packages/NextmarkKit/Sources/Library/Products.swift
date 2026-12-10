@@ -23,6 +23,18 @@ public enum PriceCheckOutcome: Sendable, Equatable {
     case unavailable
 }
 
+/// What a check of a product's page found: its price, and whether it's back in stock.
+public struct PriceCheckResult: Sendable, Equatable {
+    public var outcome: PriceCheckOutcome
+    /// It was sold out, and the page says it can be bought again.
+    public var isBackInStock: Bool
+
+    public init(outcome: PriceCheckOutcome, isBackInStock: Bool = false) {
+        self.outcome = outcome
+        self.isBackInStock = isBackInStock
+    }
+}
+
 /// Products saved to compare before buying (Docs/save_types.md): their prices over
 /// time, and similar products kept together in a comparison group.
 extension ItemRepository {
@@ -220,7 +232,7 @@ extension ItemRepository {
     /// The product's picture as its page showed it, for an item saved without one (the
     /// request at saving got the shop's sign-in or home page, or a robot check).
     public func fillImage(_ address: String, forItem id: String, now: Date = Date()) async throws {
-        guard let url = URL(string: address), url.scheme == "https" || url.scheme == "http" else { return }
+        guard let url = URL(string: PageText.secureImage(address)), url.scheme == "https" else { return }
         try await database.writer.write { db in
             guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
             var changed = false
@@ -262,6 +274,22 @@ extension ItemRepository {
             }
             guard isStandIn(product.store) else { return }
             product.store = name
+            fields.product = product
+            item.typedFields = fields
+            item.updatedAt = now
+            try item.update(db)
+        }
+    }
+
+    /// The variant the shop's page shows chosen (Amazon's style and size), for a product
+    /// saved without one. One it has already, read or given by the person, stays.
+    public func fillVariant(_ variant: String, forItem id: String, now: Date = Date()) async throws {
+        guard let variant = ProductVariant.joined([variant]) else { return }
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id), var fields = item.typedFields, var product = fields.product,
+                  product.variant == nil
+            else { return }
+            product.variant = variant
             fields.product = product
             item.typedFields = fields
             item.updatedAt = now
@@ -313,6 +341,28 @@ extension ItemRepository {
             item.typedFields = fields
             item.updatedAt = now
             try item.update(db)
+        }
+    }
+
+    /// Records whether the product can be bought, as its page says now. Returns true when
+    /// it was sold out and is in stock again (noted in `restockedAt`). A page that says
+    /// nothing keeps what was known.
+    @discardableResult
+    public func recordAvailability(_ availability: String?, forItem id: String, now: Date = Date()) async throws -> Bool {
+        guard let availability, let stock = ProductFields.stock(of: availability) else { return false }
+        return try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: id), var fields = item.typedFields,
+                  var product = fields.product
+            else { return false }
+            let restocked = product.stock == .soldOut && stock == .inStock
+            guard product.availability != availability else { return false }
+            product.availability = availability
+            if restocked { product.restockedAt = now }
+            fields.product = product
+            item.typedFields = fields
+            item.updatedAt = now
+            try item.update(db)
+            return restocked
         }
     }
 
@@ -393,6 +443,36 @@ extension ItemRepository {
             }
     }
 
+    /// The watched products as the Watching widget shows them, the latest changed first
+    /// (`WatchingSnapshot.ordered` puts news before them). Their pictures are where they
+    /// are now: the app makes them small for the widget.
+    public func watchingProducts(limit: Int = 12) async throws -> [WatchingSnapshot.Product] {
+        let watched = Set(try await watchedProducts().map(\.id))
+        let items = try await database.writer.read { db in
+            try ItemRecord.filter(keys: Array(watched)).fetchAll(db)
+        }
+        return items
+            .sorted { ($0.updatedAt, $0.id) > ($1.updatedAt, $1.id) }
+            .prefix(limit)
+            .map { item in
+                let card = item.card
+                let product = item.typedFields?.product
+                return WatchingSnapshot.Product(
+                    id: item.id,
+                    name: card.title,
+                    variant: product?.variant.flatMap { ProductVariant.isNamed($0, in: card.title) ? nil : $0 },
+                    price: card.figure,
+                    change: card.change,
+                    isDrop: card.isDrop,
+                    target: item.targetPrice.map { ItemRecord.money($0, currency: product?.currency) },
+                    isUnderTarget: card.isUnderTarget,
+                    isSoldOut: card.isSoldOut,
+                    restockedAt: product?.restockedAt,
+                    pictureSource: product?.imageURL ?? item.heroImageURL
+                )
+            }
+    }
+
     /// Watched products due for a check, the longest waiting first; not one only the
     /// shop's app opens.
     public func productIDsDueForPriceCheck(now: Date = Date(), limit: Int) async throws -> [String] {
@@ -427,17 +507,20 @@ extension GroupRepository {
     /// away; otherwise a suggestion. Returns the group's ID, if any.
     @discardableResult
     public func groupSimilarProducts(itemID: String, autoAccept: Bool, now: Date = Date()) async throws -> String? {
-        let match = try await database.writer.read { db -> (others: [String], groupID: String?, name: String)? in
+        let match = try await database.writer.read { db -> (others: [String], groupID: String?, names: [String], brand: String?)? in
             guard let item = try ItemRecord.fetchOne(db, key: itemID), item.saveType == .product else { return nil }
-            let name = item.typedFields?.product?.name ?? item.displayTitle
-            let others = try ItemRecord
+            let similar = try ItemRecord
                 .filter([ItemStatus.inbox.rawValue, ItemStatus.active.rawValue].contains(Column("status")))
                 .filter(Column("id") != itemID)
                 .filter(Column("typedFields").like("%\"product\"%"))
                 .fetchAll(db)
                 .filter { $0.saveType == .product && ProductMatching.matches(item, $0) }
-                .map(\.id)
+            let others = similar.map(\.id)
             guard !others.isEmpty else { return nil }
+            // Named by what they're all called, as their rows show them (without the shop's
+            // name or code), and by their brand.
+            let names = ([item] + similar).map { $0.card.title }
+            let brand = ([item] + similar).lazy.compactMap { $0.typedFields?.product?.brand }.first
             // A group of the similar products that's still in play, and that the
             // person hasn't taken this product out of.
             let groupID = try String.fetchOne(db, sql: """
@@ -459,7 +542,7 @@ extension GroupRepository {
                     WHERE own.itemID = ? AND other.itemID IN (\(others.map { _ in "?" }.joined(separator: ",")))
                 )
                 """, arguments: StatementArguments([itemID] + others)) ?? false
-            return alreadyGrouped ? nil : (others, groupID, name)
+            return alreadyGrouped ? nil : (others, groupID, names, brand)
         }
         guard let match else { return nil }
         if let groupID = match.groupID {
@@ -467,7 +550,7 @@ extension GroupRepository {
             if autoAccept { try await confirmItem(itemID, in: groupID, now: now) }
             return groupID
         }
-        let title = ProductMatching.groupTitle(for: [match.name])
+        let title = ProductMatching.groupTitle(for: match.names, brand: match.brand)
         let members = [itemID] + match.others
         if autoAccept {
             return try await createComparisonGroup(title: title, itemIDs: members, now: now)
@@ -589,6 +672,15 @@ public enum ProductMatching {
         return differ(a.storage, b.storage) || differ(a.inches, b.inches) || (byColor && differ(a.colors, b.colors))
     }
 
+    /// Two names a shop's app shared with one link (Sephora's, the same for every shade)
+    /// that name two variants: the same product, with another last part, the variant
+    /// chosen ("… Vitamin C - Berry", "… Vitamin C - Strawberry Shortcake").
+    public static func sharedVariantsDiffer(_ lhs: String, _ rhs: String) -> Bool {
+        guard let a = SharedText.variantPart(of: lhs), let b = SharedText.variantPart(of: rhs) else { return false }
+        return a.product.caseInsensitiveCompare(b.product) == .orderedSame
+            && a.variant.caseInsensitiveCompare(b.variant) != .orderedSame
+    }
+
     /// Model numbers in a name: letters and digits together ("1000xm5", "a2337"), not
     /// sizes or amounts ("16gb", "500ml", "1080p").
     static func modelCodes(_ name: String) -> Set<String> {
@@ -627,12 +719,92 @@ public enum ProductMatching {
         character.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
     }
 
-    /// "Compare: Wool Coat": the product's name, short.
-    static func groupTitle(for names: [String]) -> String {
-        let name = names.first ?? ""
-        let words = name.split(separator: " ").prefix(4).joined(separator: " ")
-        let short = words.count > 32 ? String(words.prefix(31)) + "…" : words
-        return String(localized: "Compare: \(short)")
+    /// A comparison: a group with two or more products, as its screen shows them side
+    /// by side.
+    public static func isComparison(_ members: [ItemRecord]) -> Bool {
+        members.filter { $0.saveType == .product }.count >= 2
+    }
+
+    /// The currency most of a comparison's products are priced in.
+    public static func mainCurrency(of members: [ItemRecord]) -> String? {
+        let currencies = members.compactMap { $0.typedFields?.product?.currency }
+        return Dictionary(grouping: currencies, by: { $0 }).max { lhs, rhs in
+            lhs.value.count != rhs.value.count ? lhs.value.count < rhs.value.count : lhs.key > rhs.key
+        }?.key
+    }
+
+    /// The lowest price among a comparison's products in `currency`.
+    public static func cheapest(_ members: [ItemRecord], currency: String?) -> Double? {
+        members.compactMap { item -> Double? in
+            guard let product = item.typedFields?.product, product.currency == currency else { return nil }
+            return product.price
+        }.min()
+    }
+
+    /// "+$4.20": how much more a product costs than the cheapest of its comparison. Nil
+    /// for the cheapest, for a price in another currency than the cheapest's (no gap
+    /// across currencies), and without a price.
+    public static func priceGap(price: Double?, currency: String?, cheapest: Double?, cheapestCurrency: String?) -> String? {
+        guard let price, let cheapest, currency == cheapestCurrency, price - cheapest >= 0.005 else { return nil }
+        return "+" + ItemRecord.money(price - cheapest, currency: currency)
+    }
+
+    /// What tells a product's name from the others in its comparison: the words not in
+    /// every name and not its brand's, its variant, size or shade ("Gummy Bear 0.7 oz").
+    /// The whole name when that leaves nothing, or for a Chinese or Japanese name, whose
+    /// words have no spaces between them.
+    public static func distinctiveName(_ name: String, among names: [String], brand: String? = nil) -> String {
+        guard names.count >= 2, !name.contains(where: isCJK) else { return name }
+        func key(_ word: Substring) -> String {
+            word.trimmingCharacters(in: .punctuationCharacters).lowercased()
+        }
+        let sets = names.map { Set($0.split(whereSeparator: \.isWhitespace).map(key)) }
+        var common = sets.dropFirst().reduce(sets.first ?? []) { $0.intersection($1) }
+        for word in (brand ?? "").split(whereSeparator: \.isWhitespace) { common.insert(key(word)) }
+        let kept = name.split(whereSeparator: \.isWhitespace).filter { word in
+            let token = key(word)
+            return !token.isEmpty && !common.contains(token)
+        }
+        let rest = kept.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,;:|-–—/·"))
+        return rest.contains(where: { $0.isLetter || $0.isNumber }) ? rest : name
+    }
+
+    /// A comparison group's name: what its products are called, short, without
+    /// "Compare:" (its screen says that). The words every product's name shares, in the
+    /// first's order ("LANEIGE Lip Sleeping Mask" from three shops' longer names), with
+    /// the brand before them when they leave it out; the first name alone when they share
+    /// fewer than two. Up to 40 characters, cut at a word, and 6 words ("LANEIGE Lip
+    /// Sleeping Mask Gummy Bear"); Chinese and Japanese names, which have no spaces to cut
+    /// at, 20 characters.
+    static func groupTitle(for names: [String], brand: String? = nil) -> String {
+        let cleaned = names.map { ProductName.cleaned($0) }.filter { !$0.isEmpty }
+        guard let first = cleaned.first else { return names.first ?? "" }
+        if first.contains(where: isCJK) {
+            return first.count > 20 ? String(first.prefix(19)) + "…" : first
+        }
+        func words(_ name: String) -> [String] {
+            name.split(whereSeparator: \.isWhitespace)
+                .map { $0.trimmingCharacters(in: .punctuationCharacters.subtracting(CharacterSet(charactersIn: "&+"))) }
+                .filter { !$0.isEmpty }
+        }
+        var chosen = words(first)
+        let others = cleaned.dropFirst().map { Set(words($0).map { $0.lowercased() }) }
+        if !others.isEmpty {
+            let shared = chosen.filter { word in others.allSatisfy { $0.contains(word.lowercased()) } }
+            if shared.count >= 2 { chosen = shared }
+        }
+        if let brand = brand?.trimmingCharacters(in: .whitespacesAndNewlines), !brand.isEmpty, brand.count <= 20,
+           !chosen.joined(separator: " ").localizedCaseInsensitiveContains(brand) {
+            chosen.insert(brand, at: 0)
+        }
+        var title = ""
+        for (index, word) in chosen.enumerated() {
+            let next = title.isEmpty ? word : title + " " + word
+            guard index < 6, next.count <= 40 else { break }
+            title = next
+        }
+        if title.isEmpty { title = String(chosen.first?.prefix(39) ?? "") + "…" }
+        return title
     }
 }
 
@@ -641,12 +813,12 @@ public enum ProductMatching {
 /// are the same product (Safari refresh, Docs/save_types.md).
 public enum ProductURL {
     /// Query parameters that say which product (or which variant) it is.
-    static let identifyingParameters: Set<String> = [
+    static let identifyingParameters: Set<String> = Set<String>([
         "id", "itemid", "item_id", "goods_id", "goodsid", "productid", "product_id", "pid", "sku", "skuid",
         "sku_id", "variant", "spuid", "spu_id", "asin",
         // A variant's own: Rakuten's variantId, Uniqlo's colour and size codes.
         "variantid", "variant_id", "colordisplaycode", "sizedisplaycode", "colorcode", "sizecode",
-    ]
+    ]).union(ShopLink.variantParameters)
 
     /// Whether a key names one product: Amazon's ASIN, a product parameter, or a path
     /// with an ID or a product's name in it ("/products/wool-coat", "/itm/3256…").

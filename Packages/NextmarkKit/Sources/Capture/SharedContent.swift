@@ -22,6 +22,12 @@ public struct SharedContent: Sendable, Equatable {
     public var sourceApp: String?
     /// The colour the selection was marked in, on the page (Pro).
     public var highlightColor: String?
+    /// The page as Safari showed it (signed in, past a consent banner), for its reading
+    /// copy (Docs/release_1.1.0.md §5.13). Kept beside the envelope, not in it.
+    public var pageHTML: String?
+    /// Safari shared a page (its page script's item came) but neither its script's results
+    /// nor its link: what came instead is its title or words, not the page.
+    public var safariGaveNoLink = false
 
     public init(
         url: URL? = nil,
@@ -47,13 +53,15 @@ public struct SharedContent: Sendable, Equatable {
 
     public mutating func apply(_ page: PageCapture) {
         url = url ?? page.url
-        title = page.title ?? title
+        // The headline the page shows, where its title is one for search engines (Medium's).
+        title = PageHeadline.title(pageTitle: page.title, meta: page.meta) ?? title
         // A shop's page titled with its name alone ("Amazon.com"): the product's name as
         // the page shows it.
         if let shown = page.meta["laterwise:name"], title == nil || PageText.namesOnlyTheShop(title) {
             title = shown
         }
         selection = page.selection ?? selection
+        pageHTML = page.html ?? pageHTML
         self.page = PageContext(
             canonicalURL: page.canonicalURL,
             language: page.language,
@@ -118,6 +126,11 @@ public struct PageCapture: Sendable, Equatable {
     public var excerpt: String?
     public var jsonLD: [String]
     public var meta: [String: String]
+    /// The page's HTML as shown, without its scripts; nil past `maxHTMLCharacters`.
+    public var html: String?
+
+    /// About 2 MB of a page: an article's, with room to spare.
+    public static let maxHTMLCharacters = 2_000_000
 
     public init(dictionary: [String: Any]) {
         url = (dictionary["url"] as? String).flatMap { URL(string: $0) }
@@ -127,6 +140,7 @@ public struct PageCapture: Sendable, Equatable {
         excerpt = Self.nonEmpty(dictionary["excerpt"])
         jsonLD = dictionary["jsonLD"] as? [String] ?? []
         meta = (dictionary["meta"] as? [String: Any] ?? [:]).compactMapValues { Self.nonEmpty($0) }
+        html = (dictionary["html"] as? String).flatMap { $0.count <= Self.maxHTMLCharacters && !$0.isEmpty ? $0 : nil }
         if let selection = dictionary["selection"] as? [String: Any], let exact = Self.nonEmpty(selection["exact"]) {
             self.selection = TextQuote(
                 exact: exact,
@@ -192,6 +206,25 @@ public enum CaptureWriter {
         let envelope = CaptureEnvelope(
             id: id, content: content, surface: surface, intent: intent, note: note, device: device, remindAt: remindAt
         )
+        // The page as shown, for its reading copy: written before the envelope, which
+        // marks the capture complete. Without it, the page is fetched.
+        if let html = content.pageHTML, content.url != nil {
+            let directory = try store.makePayloadDirectory(for: id)
+            try? Data(html.utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName), options: .atomic)
+        }
         try store.commit(envelope)
+    }
+
+    /// A highlight just saved from Safari (its extension or the share sheet), kept for the
+    /// Safari extension to draw again if the page is reloaded before Laterwise opens and
+    /// saves it (Pro; `HighlightIndex.add`). Called by those surfaces, never in tests.
+    public static func keepHighlightForSafari(_ content: SharedContent, id: ULID, in directory: URL = HighlightIndex.defaultDirectory) {
+        guard let quote = content.selection, let url = content.url, url.scheme?.hasPrefix("http") == true,
+              SavedHighlights.keepsAll()
+        else { return }
+        let highlight = PageHighlight(
+            id: "pending-" + id.rawValue, exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: content.highlightColor
+        )
+        try? HighlightIndex.add(highlight, for: url, in: directory)
     }
 }

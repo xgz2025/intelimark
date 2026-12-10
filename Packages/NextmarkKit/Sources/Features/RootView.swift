@@ -71,6 +71,8 @@ public struct RootView: View {
 
     public var body: some View {
         observingLibrary(navigation)
+            // A good moment for a rating, from anywhere (`ReviewMoment`).
+            .requestsReviewWhenDue()
     }
 
     /// The window: its navigation, sheets and commands. Kept apart from the
@@ -97,21 +99,7 @@ public struct RootView: View {
         .environment(\.screenshotRescue, rescue)
         .environment(\.watchedItemIDs, pro?.isPro == true ? watchedIDs : [])
         .environment(\.highlightSummaries, highlightSummaries)
-        .sheet(item: Binding(get: { rowSheets.addToGroup }, set: { rowSheets.addToGroup = $0 })) { link in
-            AddToGroupSheet(itemIDs: [link.id], services: services)
-        }
-        .sheet(item: Binding(get: { rowSheets.addAction }, set: { rowSheets.addAction = $0 })) { link in
-            NewActionSheet(itemID: link.id, groupID: nil, services: services)
-        }
-        .sheet(item: Binding(get: { rowSheets.shopPage }, set: { rowSheets.shopPage = $0 })) { request in
-            ShopPageSheet(item: request.item, url: request.url, services: services)
-        }
-        .sheet(item: Binding(get: { rowSheets.documentPage }, set: { rowSheets.documentPage = $0 })) { request in
-            DocumentPageSheet(request: request, services: services)
-        }
-        .sheet(item: Binding(get: { rowSheets.paywall }, set: { rowSheets.paywall = $0 })) { request in
-            ProPaywallView(feature: request.feature)
-        }
+        .modifier(RowSheetPresenter(rowSheets: rowSheets, services: services))
         .onChange(of: selection) {
             clearPath()
         }
@@ -497,3 +485,32 @@ private struct SceneReader: UIViewRepresentable {
     }
 }
 #endif
+
+/// The sheets an item row's menu opens (`RowSheets`), from the window's root. Apart from
+/// the root's long chain of modifiers, which the compiler can only check in pieces.
+private struct RowSheetPresenter: ViewModifier {
+    let rowSheets: RowSheets
+    let services: LibraryServices
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: Binding(get: { rowSheets.addToGroup }, set: { rowSheets.addToGroup = $0 })) { link in
+                AddToGroupSheet(itemIDs: [link.id], services: services)
+            }
+            .sheet(item: Binding(get: { rowSheets.addAction }, set: { rowSheets.addAction = $0 })) { link in
+                NewActionSheet(itemID: link.id, groupID: nil, services: services)
+            }
+            .sheet(item: Binding(get: { rowSheets.shopPage }, set: { rowSheets.shopPage = $0 })) { request in
+                ShopPageSheet(item: request.item, url: request.url, services: services)
+            }
+            .sheet(item: Binding(get: { rowSheets.documentPage }, set: { rowSheets.documentPage = $0 })) { request in
+                DocumentPageSheet(request: request, services: services)
+            }
+            .sheet(item: Binding(get: { rowSheets.paywall }, set: { rowSheets.paywall = $0 })) { request in
+                ProPaywallView(feature: request.feature)
+            }
+            .readerPresentation(item: Binding(get: { rowSheets.reader }, set: { rowSheets.reader = $0 })) { request in
+                ReaderView(item: request.item, document: request.document, services: services)
+            }
+    }
+}

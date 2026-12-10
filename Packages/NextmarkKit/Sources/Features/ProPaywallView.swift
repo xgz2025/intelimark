@@ -16,7 +16,7 @@ import Library
 
 /// What Pro adds, one line each on the paywall.
 public enum ProFeature: CaseIterable, Sendable {
-    case priceWatch, moments, highlights, briefs, smartGroups, groupPrices, addFromLater, bookScans
+    case priceWatch, moments, highlights, briefs, smartGroups, groupPrices, addFromLater, bookScans, savedCopies
 }
 
 /// Laterwise Pro (PRD P4): what it adds, the three ways to get it, and Restore.
@@ -214,10 +214,14 @@ public struct ProPaywallView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 16) {
+            // Restore on a row of its own, the links below: one row doesn't fit a phone's width
+            // in every language.
+            VStack(spacing: 8) {
                 RestorePurchasesButton()
-                Link("Terms of Use", destination: NextmarkLinks.termsOfUse)
-                Link("Privacy Policy", destination: NextmarkLinks.privacy)
+                HStack(spacing: 16) {
+                    Link("Terms of Use", destination: NextmarkLinks.termsOfUse)
+                    Link("Privacy Policy", destination: NextmarkLinks.privacy)
+                }
             }
             .font(.caption)
         }
@@ -442,6 +446,10 @@ extension ProPaywallView {
         case .addFromLater:
             ProFeatureRow(symbol: "plus.rectangle.on.folder", title: "Add from Later in a group") {
                 Text("Pick saves from Later right inside your groups.")
+            }
+        case .savedCopies:
+            ProFeatureRow(symbol: "arrow.clockwise.icloud", title: "Saved articles kept current") {
+                Text("Copies updated as their pages change, and kept in iCloud on all your devices.")
             }
         }
     }

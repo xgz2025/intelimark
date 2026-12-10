@@ -17,20 +17,48 @@ import Capture
 /// Native side of the Safari Web Extension (PRD C7). `background.js` sends
 /// `{type: "save", …page capture…}` via `browser.runtime.sendNativeMessage`, and
 /// `{type: "selection", url, title, selection}` as text is selected, and
-/// `{type: "document", url, title}` for a tab showing a PDF (`url: null` once another
-/// page is in front), and
-/// `{type: "page", url, title, description, name}` for the page on screen, and
+/// `{type: "tab", url, title}` for the tab in front, whatever it shows (`url: null` for
+/// one whose address isn't kept), and
+/// `{type: "page", url, title, description, name, details}` for the page on screen, and
 /// `{type: "highlights", url}` for the highlights saved on a page, to draw them (Pro).
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {
         let request = context.inputItems.first as? NSExtensionItem
         let message = request?.userInfo?[SFExtensionMessageKey] as? [String: Any] ?? [:]
         SafariExtensionUse.markUsed()
+        #if DEBUG
+        // Every message, by its kind and site: a question that never arrives shows as missing.
+        let kind = message["type"] as? String ?? "-"
+        if kind == "save" {
+            // Each save as it arrives, by its site and size: one that arrives and is lost shows.
+            let size = (message["html"] as? String)?.utf8.count ?? 0
+            let site = (message["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "-"
+            ShareDiagnostics.note("safari save arrived: \(site), \(size / 1024) KB of page")
+        } else if kind != "highlights" {
+            let site = (message["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "-"
+            ShareDiagnostics.note("safari \(kind): \(site)")
+        }
+        #endif
         var reply: [String: Any] = [:]
         switch message["type"] as? String {
         case "save": reply["ok"] = save(message)
         case "selection": reply["ok"] = note(message)
-        case "document": reply["ok"] = noteDocument(message)
+        case "tab": reply["ok"] = noteTab(message)
+        case "tapped", "marking": reply["ok"] = true  // logged above
+        case "started":
+            reply["ok"] = true
+            // The extension sends its notes for this log only to a development build.
+            #if DEBUG
+            reply["debug"] = true
+            #else
+            reply["debug"] = false
+            #endif
+        case "save-failed":
+            #if DEBUG
+            // Why the extension's save didn't arrive: its error, never the page's words.
+            ShareDiagnostics.note("safari save didn't arrive: \(message["reason"] as? String ?? "-")")
+            #endif
+            reply["ok"] = true
         case "page": reply["ok"] = notePage(message)
         case "highlights": reply = highlights(message)
         default: reply["ok"] = false
@@ -46,11 +74,19 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     private func highlights(_ message: [String: Any]) -> [String: Any] {
         let isPro = SavedHighlights.keepsAll()
         guard isPro, let url = (message["url"] as? String).flatMap({ URL(string: $0) }) else {
+            #if DEBUG
+            ShareDiagnostics.note("safari highlights asked: pro \(isPro)")
+            #endif
             return ["ok": true, "pro": isPro, "highlights": [Any]()]
         }
+        let highlights = HighlightIndex.highlights(for: url)
+        #if DEBUG
+        // Its site and how many, never the words.
+        ShareDiagnostics.note("safari highlights asked: \(url.host() ?? "-"), pro, \(highlights.count) saved")
+        #endif
         return [
             "ok": true, "pro": true, "bar": SavedHighlights.showsColorBar(),
-            "highlights": HighlightIndex.highlights(for: url).map(\.dictionary),
+            "highlights": highlights.map(\.dictionary),
         ]
     }
 
@@ -68,25 +104,36 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
               let quote = page.selection
         else { return false }
         do {
-            try RecentSelection(url: url, title: page.title, quote: quote).write()
+            try RecentSelection(url: url, title: PageHeadline.title(pageTitle: page.title, meta: page.meta), quote: quote).write()
             return true
         } catch {
             return false
         }
     }
 
-    /// A tab showing a PDF: its link, for the share sheet when Safari shares the PDF as
-    /// nothing at all (`RecentDocument`).
-    private func noteDocument(_ message: [String: Any]) -> Bool {
-        // No link: another page is in front, and the PDF before isn't what Safari shares now.
-        guard let link = message["url"] as? String else {
+    /// The tab in front, by its link and title, noted by the extension itself whenever a
+    /// tab comes in front or changes (`RecentTab`): for the share sheet when Safari shares
+    /// a page with no link at all. A PDF's is its document too (`RecentDocument`); another
+    /// page's means the PDF before isn't in front. No link: a tab whose address isn't kept
+    /// (a private window's, a browser page) is in front, and nothing before it is.
+    private func noteTab(_ message: [String: Any]) -> Bool {
+        guard let link = message["url"] as? String, let url = URL(string: link),
+              let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme)
+        else {
+            RecentTab.clear()
             RecentDocument.clear()
             return true
         }
-        guard let url = URL(string: link), RecentDocument.isDocument(url) else { return false }
-        let title = (message["title"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let title = (message["title"] as? String)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .flatMap { $0.isEmpty ? nil : $0 }
         do {
-            try RecentDocument(url: url, title: title).write()
+            try RecentTab(url: url, title: title).write()
+            if RecentDocument.isDocument(url) {
+                try RecentDocument(url: url, title: title).write()
+            } else {
+                RecentDocument.clear()
+            }
             return true
         } catch {
             return false
@@ -106,7 +153,10 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             RecentSelection.clear(onPage: url)
         }
         do {
-            try RecentPage(url: url, title: text("title"), summary: text("description"), name: text("name")).write()
+            let details = (message["details"] as? [String: Any])?.compactMapValues { $0 as? String }
+            try RecentPage(
+                url: url, title: text("title"), summary: text("description"), name: text("name"), details: details
+            ).write()
             return true
         } catch {
             return false
@@ -125,14 +175,27 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         if content.selection != nil, let color = message["color"] as? String, SavedHighlights.colors.contains(color) {
             content.highlightColor = color
         }
-        guard !content.isEmpty else { return false }
+        guard !content.isEmpty else {
+            #if DEBUG
+            ShareDiagnostics.note("safari save refused: nothing to keep")
+            #endif
+            return false
+        }
         let id = ULID()
         let store = EnvelopeStore()
         do {
             try CaptureWriter.commit(content, id: id, surface: .safariExtension, store: store)
+            // Drawn again if the page is opened before Laterwise is (Pro).
+            CaptureWriter.keepHighlightForSafari(content, id: id)
+            #if DEBUG
+            ShareDiagnostics.note("safari saved: \(content.url?.host() ?? "-"), highlight \(content.selection != nil), page \(content.pageHTML != nil)")
+            #endif
             return true
         } catch {
             try? store.discard(id)
+            #if DEBUG
+            ShareDiagnostics.note("safari save failed: \(content.url?.host() ?? "-"), \(error.localizedDescription)")
+            #endif
             return false
         }
     }

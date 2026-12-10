@@ -37,7 +37,51 @@ struct RecentDocumentTests {
         #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(120))?.url == paper)
 
         try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file)
-        #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(3600)) == nil)
+        #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(3600))?.url == paper)
+        #expect(RecentDocument.take(from: file, now: now.addingTimeInterval(4 * 3600)) == nil)
+    }
+
+    /// A page noted in front after the PDF (Safari's extension saw it shown or used): the
+    /// PDF isn't on screen any more, however recently it was, so a PDF opened next on a
+    /// site the extension can't see isn't saved as that one. Shown again, it's noted again.
+    @Test func aPageShownAfterThePDFMeansItsNoLongerInFront() throws {
+        let file = folder.appending(path: "recent-document.json")
+        let pageFile = folder.appending(path: "recent-page.json")
+        let tabFile = folder.appending(path: "recent-tab.json")
+        try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file)
+        #expect(RecentDocument.inFront(from: file, pageFile: pageFile, tabFile: tabFile, now: now.addingTimeInterval(5))?.url == paper)
+
+        try RecentPage(url: URL(string: "https://example.com/news")!, title: "News", summary: nil, shownAt: now.addingTimeInterval(30)).write(to: pageFile)
+        #expect(RecentDocument.inFront(from: file, pageFile: pageFile, tabFile: tabFile, now: now.addingTimeInterval(60)) == nil)
+
+        try RecentDocument(url: paper, title: nil, openedAt: now.addingTimeInterval(90)).write(to: file)
+        #expect(RecentDocument.inFront(from: file, pageFile: pageFile, tabFile: tabFile, now: now.addingTimeInterval(120))?.url == paper)
+    }
+
+    /// A page opened in a new tab after the PDF, noted by the extension as the tab in
+    /// front before the page itself has run anything (arXiv's HTML paper after its PDF):
+    /// the PDF isn't what Safari shares now. A note of the PDF's own tab, or of the PDF
+    /// shown as a page, keeps it in front.
+    @Test func aTabNotedInFrontAfterThePDFMeansItsNoLongerInFront() throws {
+        let file = folder.appending(path: "recent-document.json")
+        let pageFile = folder.appending(path: "recent-page.json")
+        let tabFile = folder.appending(path: "recent-tab.json")
+        try RecentDocument(url: paper, title: nil, openedAt: now).write(to: file)
+        try RecentTab(url: paper, title: nil, shownAt: now).write(to: tabFile)
+        try RecentPage(url: paper, title: nil, summary: nil, shownAt: now.addingTimeInterval(2)).write(to: pageFile)
+        #expect(RecentDocument.inFront(from: file, pageFile: pageFile, tabFile: tabFile, now: now.addingTimeInterval(5))?.url == paper)
+
+        let html = URL(string: "https://arxiv.org/html/2612.13660v1")!
+        try RecentTab(url: html, title: "A Paper", shownAt: now.addingTimeInterval(30)).write(to: tabFile)
+        #expect(RecentDocument.inFront(from: file, pageFile: pageFile, tabFile: tabFile, now: now.addingTimeInterval(31)) == nil)
+
+        // Safari shares the page as nothing: the tab in front is saved, not the PDF.
+        var content = SharedContent()
+        content.safariGaveNoLink = true
+        content.useDocument(RecentDocument.inFront(from: file, pageFile: pageFile, tabFile: tabFile, now: now.addingTimeInterval(31)))
+        content.useTab(RecentTab.take(from: tabFile, now: now.addingTimeInterval(31)))
+        #expect(content.url == html)
+        #expect(content.title == "A Paper")
     }
 
     /// Another page in front in Safari: the PDF before is forgotten, so a PDF opened

@@ -36,6 +36,24 @@ struct ProductPriceTests {
             == block("Extensions/Safari/Resources/content.js", "laterwiseShownName"))
         #expect(try block("Extensions/Share/Shared/PageCapture.js", "laterwiseShownImage")
             == block("Extensions/Safari/Resources/content.js", "laterwiseShownImage"))
+        #expect(try block("Extensions/Share/Shared/PageCapture.js", "laterwiseShownVariant")
+            == block("Extensions/Safari/Resources/content.js", "laterwiseShownVariant"))
+    }
+
+    /// Highlights are found and drawn alike in Safari and in the Reader (§5.13, O4).
+    @Test func theHighlightScriptIsTheSameInSafariAndTheReader() throws {
+        let repository = URL(filePath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        func block(_ path: String) throws -> String {
+            let text = try String(contentsOf: repository.appending(path: path), encoding: .utf8)
+            let start = try #require(text.range(of: "// BEGIN laterwiseHighlights"))
+            let end = try #require(text.range(of: "// END laterwiseHighlights"))
+            return String(text[start.lowerBound..<end.upperBound])
+        }
+        let canonical = try block("Extensions/Shared/Highlights.js")
+        #expect(canonical.contains("function drawHighlights"))
+        #expect(try block("Extensions/Safari/Resources/content.js") == canonical)
     }
 
     /// JD draws its price as a picture: a picture of the page, read on the device, shows it.

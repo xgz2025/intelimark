@@ -51,6 +51,7 @@ public enum ShareItemLoader {
                         content.files.append(file)
                         fileIndex += 1
                     }
+                    if content.url == nil, content.files.isEmpty { content.safariGaveNoLink = true }
                 } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
                           !provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
                     let url = await withCheckedContinuation { continuation in
@@ -58,8 +59,13 @@ public enum ShareItemLoader {
                     }
                     if content.url == nil { content.url = url }
                 } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier), !isFile(provider) {
-                    let text = await withCheckedContinuation { continuation in
+                    var text = await withCheckedContinuation { continuation in
                         loadText(from: provider) { continuation.resume(returning: $0) }
+                    }
+                    if text?.isEmpty ?? true {
+                        text = await withCheckedContinuation { continuation in
+                            loadPlainTextItem(from: provider) { continuation.resume(returning: $0) }
+                        }
                     }
                     if let text { content.appendText(String(text.prefix(maxInlineTextCharacters))) }
                 } else if let file = await copyAnyFile(from: provider, to: payloadDirectory, index: fileIndex) {
@@ -81,6 +87,19 @@ public enum ShareItemLoader {
                 } else {
                     content.appendText(String(text.prefix(maxInlineTextCharacters)))
                 }
+                break
+            }
+        }
+        // A link from a shopping app with the words it shares beside it (Sephora's "Check out
+        // this product at Sephora.com - … - Berry", Amazon's), given as the item's words when
+        // its text attachment gave none: they name the variant chosen, which the link,
+        // the same for every one, doesn't. Not Safari's: its page script says more.
+        if content.url != nil, content.page == nil, content.text?.isEmpty ?? true {
+            for case let item as NSExtensionItem in inputItems {
+                guard let text = item.attributedContentText?.string.trimmingCharacters(in: .whitespacesAndNewlines),
+                      !text.isEmpty, text != content.url?.absoluteString, SharedText.firstLink(in: text)?.absoluteString != text
+                else { continue }
+                content.appendText(String(text.prefix(maxInlineTextCharacters)))
                 break
             }
         }
@@ -114,14 +133,21 @@ public enum ShareItemLoader {
     }
 
     static func loadPage(from provider: NSItemProvider, completion: @escaping @Sendable (PageCapture?) -> Void) {
-        provider.loadItem(forTypeIdentifier: UTType.propertyList.identifier, options: nil) { loaded, _ in
+        let asked = Date()
+        provider.loadItem(forTypeIdentifier: UTType.propertyList.identifier, options: nil) { loaded, error in
             // The results may come as the property list's data rather than its dictionary.
             let item: Any? = (loaded as? Data).flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) } ?? (loaded as Any?)
             #if DEBUG
             let keys = ((item as? NSDictionary)?.allKeys as? [String])?.joined(separator: ",") ?? item.map { String(describing: type(of: $0)) } ?? "nothing"
             let scriptResults = (item as? NSDictionary)?[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any]
             let scriptLink = (scriptResults?["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "none"
-            ShareDiagnostics.note("page script item: [\(keys)], results \(scriptResults.map { "\($0.count) keys" } ?? "none"), link \(scriptLink)")
+            let took = String(format: "%.1f", Date().timeIntervalSince(asked))
+            // Why Safari gave nothing, as it says: its error's domain, code and description.
+            let why = (error as NSError?).map { " error \($0.domain) \($0.code): \($0.localizedDescription)" } ?? ""
+            let script = scriptResults?["laterwise:ms"].map { " script \($0) ms" } ?? ""
+            ShareDiagnostics.note(
+                "page script item: [\(keys)], results \(scriptResults.map { "\($0.count) keys" } ?? "none"), link \(scriptLink), in \(took)s\(script)\(why)"
+            )
             #endif
             guard
                 let dictionary = item as? NSDictionary,
@@ -207,8 +233,27 @@ public enum ShareItemLoader {
         _ = provider.loadObject(ofClass: URL.self) { url, _ in completion(url) }
     }
 
+    /// The provider's text, where it reads as a string.
     static func loadText(from provider: NSItemProvider, completion: @escaping @Sendable (String?) -> Void) {
+        guard provider.canLoadObject(ofClass: NSString.self) else {
+            completion(nil)
+            return
+        }
         _ = provider.loadObject(ofClass: String.self) { text, _ in completion(text) }
+    }
+
+    /// The provider's text as the app gave it, where it doesn't read as a string: its
+    /// plain-text item as a string, attributed text, UTF-8 data or a link.
+    static func loadPlainTextItem(from provider: NSItemProvider, completion: @escaping @Sendable (String?) -> Void) {
+        provider.loadItem(forTypeIdentifier: UTType.plainText.identifier, options: nil) { item, _ in
+            switch item {
+            case let text as String: completion(text)
+            case let text as NSAttributedString: completion(text.string)
+            case let data as Data: completion(String(data: data, encoding: .utf8))
+            case let url as URL: completion(url.absoluteString)
+            default: completion(nil)
+            }
+        }
     }
 
     /// The type a provider's file comes in: not a link, nor Safari's page-script results.

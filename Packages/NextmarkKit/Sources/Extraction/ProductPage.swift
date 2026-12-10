@@ -112,7 +112,7 @@ public enum ProductPage {
             currency: currency?.uppercased(),
             availability: lowered["product:availability"],
             description: (lowered["og:description"] ?? description).map { String($0.prefix(500)) },
-            imageURL: lowered["og:image"].map(SchemaOrg.withScheme) ?? imageURL,
+            imageURL: (lowered["og:image:secure_url"] ?? lowered["og:image"]).map(SchemaOrg.withScheme) ?? imageURL.map(SchemaOrg.withScheme),
             store: lowered["og:site_name"] ?? siteName,
             origin: origin
         )
@@ -436,17 +436,24 @@ public struct RenderedPage: Sendable, Equatable {
     public var imageURL: String?
     /// The seller's shop on a marketplace's page ("光明京东自营旗舰店").
     public var store: String?
+    /// The variant chosen on the page, as it shows it ("Acai Mango · 0.7 Ounce").
+    public var variant: String?
     /// The page was the shop's sign-in: it shows the product only to signed-in people.
     public var signInRequired = false
     /// Where the page ended up (a short link's shop: amzn.asia's amazon.co.jp), whose
     /// currency its "¥" is in.
     public var finalURL: URL?
+    /// Whether it can be bought, as the page says (`ProductFields.availability`).
+    public var availability: String?
 
     public init(
         price: ShownPrice?, text: String?, description: String? = nil, linkPrice: ShownPrice? = nil,
         name: String? = nil, deal: ProductFields.Deal? = nil, fullPrice: Double? = nil, imageURL: String? = nil,
-        store: String? = nil, signInRequired: Bool = false, finalURL: URL? = nil
+        store: String? = nil, signInRequired: Bool = false, finalURL: URL? = nil, variant: String? = nil,
+        availability: String? = nil
     ) {
+        self.availability = availability
+        self.variant = variant
         self.finalURL = finalURL
         self.signInRequired = signInRequired
         self.store = store

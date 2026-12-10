@@ -123,7 +123,10 @@ struct NextActionsView: View {
     /// Leads to what the action is for: its group, or the item it was added to.
     @ViewBuilder
     private func actionRow(_ context: ActionContext) -> some View {
-        let row = ActionRow(action: context.action, context: contextLabel(context)) {
+        let row = ActionRow(
+            action: context.action, context: context.subject, headline: context.namesItsItem ? context.headline : nil,
+            itemStyle: context.itemStyle, figure: context.itemFigure
+        ) {
             complete(context.action)
         }
         if let groupID = context.action.groupID {
@@ -138,13 +141,6 @@ struct NextActionsView: View {
     private func delete(_ context: ActionContext) {
         let (repository, id) = (services.actions, context.action.id)
         performEdit { try await repository.delete(id) }
-    }
-
-    private func contextLabel(_ context: ActionContext) -> String? {
-        if let group = context.groupTitle {
-            return [context.groupEmoji, group].compactMap { $0 }.joined(separator: " ")
-        }
-        return context.itemTitle
     }
 
     private func addAction() {

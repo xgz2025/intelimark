@@ -11,6 +11,7 @@
 import Foundation
 import GRDB
 import Library
+import Model
 
 /// The database side of sync, independent of CloudKit: which local changes are
 /// waiting, the records that carry them, and how records from other devices are
@@ -365,9 +366,36 @@ public struct SyncStore: Sendable {
               let destination = fileLocation(record.fields, itemsDirectory: itemsDirectory)
         else { return }
         let fileManager = FileManager.default
+        // An article's copy, packed (Docs/release_1.1.0.md §5.13, O7): a newer one in
+        // place of the old, unpacked to read where this device's copy is older.
+        if destination.lastPathComponent == ReadingCopy.packName {
+            placeReadingCopy(url, at: destination)
+            return
+        }
         guard !fileManager.fileExists(atPath: destination.path(percentEncoded: false)) else { return }
         try? fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? fileManager.copyItem(at: url, to: destination)
+    }
+
+    static func placeReadingCopy(_ url: URL, at destination: URL) {
+        let fileManager = FileManager.default
+        let itemDirectory = destination.deletingLastPathComponent()
+        // Deleted on this device in Settings › Offline Copies: another device's copy
+        // doesn't bring it back (Make Offline Copy does).
+        if ReadingCopy.wasRemoved(inItemDirectory: itemDirectory) { return }
+        try? fileManager.createDirectory(at: itemDirectory, withIntermediateDirectories: true)
+        try? fileManager.removeItem(at: destination)
+        guard (try? fileManager.copyItem(at: url, to: destination)) != nil else { return }
+        let local = ReadingCopy.load(fromItemDirectory: itemDirectory)
+        let staging = itemDirectory.appending(path: ".arrived", directoryHint: .isDirectory)
+        try? fileManager.removeItem(at: staging)
+        defer { try? fileManager.removeItem(at: staging) }
+        // Unpacked beside, then kept only if newer than the copy here.
+        guard let arrived = try? ReadingCopyPack.unpack(destination, into: staging) else { return }
+        if let local, ReadingCopy.document(inItemDirectory: itemDirectory) != nil, local.madeAt >= arrived.madeAt { return }
+        let target = ReadingCopy.directory(inItemDirectory: itemDirectory)
+        try? fileManager.removeItem(at: target)
+        try? fileManager.moveItem(at: ReadingCopy.directory(inItemDirectory: staging), to: target)
     }
 
     // MARK: Bookkeeping

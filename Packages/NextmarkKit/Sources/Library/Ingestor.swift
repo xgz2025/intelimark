@@ -151,7 +151,7 @@ public struct Ingestor: Sendable {
     /// The item the capture became, joined or refreshed, and whether it was already saved.
     @discardableResult
     func ingest(_ capture: CommittedCapture, keepsAllHighlights: Bool = false, now: Date) async throws -> Ingested {
-        let envelope = Self.droppingCompanionData(of: capture.envelope)
+        let envelope = await trustingCanonical(Self.droppingCompanionData(of: capture.envelope))
         if let refreshed = try await refreshProduct(with: envelope, now: now) {
             try store.discard(envelope.id)
             let item = try await database.writer.read { db in try ItemRecord.fetchOne(db, key: refreshed) }
@@ -163,15 +163,18 @@ public struct Ingestor: Sendable {
             return Ingested(id: refreshed, alreadySaved: again)
         }
         if let existing = try await bringBack(savedAgain: envelope, now: now) {
+            await adoptSourcePage(of: capture, itemID: existing.itemID, now: now)
             try store.discard(envelope.id)
             return Ingested(id: existing.itemID, alreadySaved: existing)
         }
         var isOverLimit = false
         switch try await addHighlight(from: envelope, keepsAll: keepsAllHighlights, now: now) {
         case .added(let added):
+            await adoptSourcePage(of: capture, itemID: added.itemID, now: now)
             try store.discard(envelope.id)
             return Ingested(id: added.itemID, addedHighlight: added)
         case .alreadyThere(let saved):
+            await adoptSourcePage(of: capture, itemID: saved.itemID, now: now)
             try store.discard(envelope.id)
             return Ingested(id: saved.itemID, alreadySaved: saved)
         case .overLimit:
@@ -183,6 +186,7 @@ public struct Ingestor: Sendable {
         for part in Self.separateFiles(of: envelope) {
             let itemID = part.id.rawValue
             let attachments = try moveAttachments(part.payloadFiles, of: capture, itemID: itemID)
+            if part.id == envelope.id { moveSourcePage(of: capture, itemID: itemID) }
             let item = ItemRecord(envelope: part, now: now)
             try await database.writer.write { db in
                 guard try ItemRecord.fetchOne(db, key: itemID) == nil else { return }
@@ -291,11 +295,85 @@ public struct Ingestor: Sendable {
         let sites = hosts.map { Column("canonicalURL").like("%\($0)%") }
         request = request.filter(sites.joined(operator: .or))
         return try request.fetchAll(db)
-            .filter { item in
-                let links = [item.canonicalURL.flatMap { URL(string: $0) }, pageURL(of: item.anchor)]
-                return links.contains { linkKey($0).map(keys.contains) == true }
-            }
+            .filter { item in links(of: item).contains { linkKey($0).map(keys.contains) == true } }
             .min { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
+    }
+
+    /// The links an item is saved for: its own, and the page of its first highlight.
+    static func links(of item: ItemRecord) -> [URL?] {
+        [item.canonicalURL.flatMap { URL(string: $0) }, pageURL(of: item.anchor)]
+    }
+
+    /// The capture, without its canonical link where that names another page saved, one
+    /// the capture isn't. A site that changes pages without loading them (dev.to's) may
+    /// leave the first article's canonical link in place on the next: the words selected
+    /// there would join the first article's item, and a save of it bring that one back.
+    /// The canonical link stands where the item it leads to holds the words selected, or
+    /// the page's own text; where nothing tells, as before.
+    func trustingCanonical(_ envelope: CaptureEnvelope) async -> CaptureEnvelope {
+        guard let url = envelope.url, let named = envelope.pageContext?.canonicalURL,
+              let canonicalKey = Self.linkKey(ItemRecord.canonicalLink(named, of: url)), let urlKey = Self.linkKey(url),
+              canonicalKey != urlKey,
+              let item = try? await database.writer.read({ db in try Self.pageItem(keys: [canonicalKey], db: db) }),
+              !Self.links(of: item).contains(where: { Self.linkKey($0) == urlKey }),
+              !isSamePage(item, as: envelope)
+        else { return envelope }
+        var trusted = envelope
+        trusted.pageContext?.canonicalURL = nil
+        return trusted
+    }
+
+    /// Whether a capture is of this item's page, by its words: the words selected, else
+    /// most of the page's text, found in what the item holds of its page (the text read
+    /// when it was saved, its reading copy). True where neither side has words to tell by.
+    func isSamePage(_ item: ItemRecord, as envelope: CaptureEnvelope) -> Bool {
+        let directory = itemsDirectory.appending(path: item.id, directoryHint: .isDirectory)
+        let texts = [item.contentText, Self.copyText(inItemDirectory: directory)].compactMap { $0 }.filter { !$0.isEmpty }
+        guard !texts.isEmpty else { return true }
+        if let quote = envelope.selection {
+            return texts.contains { HighlightRefinder.place(quote, in: $0) != .missing }
+        }
+        if let excerpt = envelope.pageContext?.excerpt {
+            return texts.contains { Self.holdsMuchOf(excerpt, in: $0) }
+        }
+        return true
+    }
+
+    /// The words of an item's reading copy, its tags taken out.
+    static func copyText(inItemDirectory directory: URL) -> String? {
+        guard let document = ReadingCopy.document(inItemDirectory: directory),
+              let html = (try? Data(contentsOf: document)).flatMap({ String(data: $0, encoding: .utf8) })
+        else { return nil }
+        let text = html
+            .replacing(/(?is)<(script|style)\b.*?<\/\1>/, with: " ")
+            .replacing(/<[^>]*>/, with: " ")
+        return decodingEntities(text)
+    }
+
+    /// `&amp;`, `&#39;`, `&#x2019;` and the like as the characters they stand for.
+    static func decodingEntities(_ text: String) -> String {
+        guard text.contains("&") else { return text }
+        let named = ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": " "]
+        return text.replacing(/&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/) { match -> String in
+            let name = String(match.output.1)
+            if name.hasPrefix("#") {
+                let digits = name.dropFirst()
+                let value = digits.first == "x" || digits.first == "X" ? UInt32(digits.dropFirst(), radix: 16) : UInt32(digits)
+                return value.flatMap { Unicode.Scalar($0) }.map { String(Character($0)) } ?? String(match.output.0)
+            }
+            return named[name] ?? String(match.output.0)
+        }
+    }
+
+    /// Whether `text` holds much of `excerpt`: stretches of its letters, whatever the
+    /// spaces. A page's excerpt starts with its menus, which an article's text doesn't hold.
+    static func holdsMuchOf(_ excerpt: String, in text: String) -> Bool {
+        let letters = Array(excerpt.lowercased().filter { !$0.isWhitespace })
+        guard letters.count >= 48 else { return true }
+        let held = text.lowercased().filter { !$0.isWhitespace }
+        let step = max(12, letters.count / 60)
+        let pieces = stride(from: 0, to: letters.count - 11, by: step).prefix(60).map { String(letters[$0..<($0 + 12)]) }
+        return pieces.filter { held.contains($0) }.count * 10 >= pieces.count * 3
     }
 
     /// The page a web highlight is on, without its text fragment.
@@ -310,6 +388,22 @@ public struct Ingestor: Sendable {
     static func shownName(of envelope: CaptureEnvelope) -> String? {
         let meta = envelope.pageContext?.meta
         return meta?["laterwise:name"] ?? meta?["og:title"] ?? envelope.title
+    }
+
+    /// Another variant chosen on the page than the item's (Amazon's style or size, as
+    /// Safari read it beside the page's choices): a product of its own.
+    static func showsAnotherVariant(_ envelope: CaptureEnvelope, than item: ItemRecord) -> Bool {
+        ProductVariant.differ(item.typedFields?.product?.variant, envelope.pageContext?.meta?["laterwise:variant"])
+    }
+
+    /// Another variant of the item's product, shared from the same link: a shop's app
+    /// (Sephora's) shares one link for every shade or size, with the one chosen at the end
+    /// of the name it shares ("… - Berry", "… - Strawberry Shortcake").
+    static func sharesAnotherVariant(_ envelope: CaptureEnvelope, than item: ItemRecord) -> Bool {
+        guard let shared = SharedText.productName(in: envelope.text), let saved = SharedText.productName(in: item.text) else {
+            return false
+        }
+        return ProductMatching.sharedVariantsDiffer(saved, shared)
     }
 
     /// A link or a file saved again, with nothing new (no highlight, no note): the one
@@ -338,10 +432,21 @@ public struct Ingestor: Sendable {
                 }
             }
             guard var item = found else { return nil }
-            // Another size or colour of a product, picked on the same page: a save of its own.
+            // Another size or colour of a product, picked on the same page or shared from the
+            // same link: a save of its own.
             if item.typedFields?.product != nil, let shown = Self.shownName(of: envelope),
                let saved = item.typedFields?.product?.name ?? item.sourceTitle, ProductMatching.variantsDiffer(saved, shown) {
                 return nil
+            }
+            if Self.showsAnotherVariant(envelope, than: item) { return nil }
+            if item.typedFields?.product != nil || item.extractVersion == 0, Self.sharesAnotherVariant(envelope, than: item) {
+                return nil
+            }
+            // Saved before by the title a site gives search engines: by the headline it shows,
+            // as the page now names it (`SharedContent.apply`). Never over a title typed.
+            if let shown = envelope.title, shown == envelope.pageContext?.meta?[PageHeadline.metaKey],
+               item.sourceTitle != shown, item.typedFields?.product == nil {
+                item.sourceTitle = shown
             }
             Self.resurface(&item, with: envelope, now: now)
             try item.update(db)
@@ -428,7 +533,9 @@ public struct Ingestor: Sendable {
                    ProductMatching.variantsDiffer(saved, shownName) {
                     return false
                 }
-                return true
+                if Self.showsAnotherVariant(envelope, than: product) { return false }
+                // Another shade shared from a shop's app whose link is the same for every one.
+                return !Self.sharesAnotherVariant(envelope, than: product)
             }) else { return nil }
             // Saved again: it's wanted again, so it's back in Later.
             if item.status != .inbox && item.status != .active { item.status = .inbox }
@@ -448,6 +555,44 @@ public struct Ingestor: Sendable {
         }
     }
 
+    /// The page as Safari showed it, for an article already saved (a highlight added on
+    /// it, or saved again): its reading copy is made from it where it has none, or only
+    /// one fetched by the app (Safari's is the page the person sees, past a sign-in or a
+    /// site that turns the app's fetch away).
+    func adoptSourcePage(of capture: CommittedCapture, itemID: String, now: Date) async {
+        guard FileManager.default.fileExists(atPath: capture.sourcePageURL.path(percentEncoded: false)),
+              let item = try? await database.writer.read({ db in try ItemRecord.fetchOne(db, key: itemID) }),
+              item.wantsReadingCopy, item.status != .trashed
+        else { return }
+        let directory = itemsDirectory.appending(path: itemID, directoryHint: .isDirectory)
+        if ReadingCopy.document(inItemDirectory: directory) != nil, ReadingCopy.load(fromItemDirectory: directory)?.fromSafari == true {
+            return
+        }
+        moveSourcePage(of: capture, itemID: itemID)
+        try? await database.writer.write { db in
+            // Unless its page is still to be read (Extract queues the copy) or its copy is on its way.
+            let stages = [PipelineStage.extract.rawValue, PipelineStage.readingCopy.rawValue]
+            let waiting = try JobRecord.filter(Column("itemID") == itemID && stages.contains(Column("stage"))).fetchCount(db)
+            guard waiting == 0 else { return }
+            var job = JobRecord(itemID: itemID, stage: .readingCopy, notBefore: now)
+            try job.insert(db)
+        }
+        try? await database.clearModelSkip(.readingCopy, subjectID: itemID)
+    }
+
+    /// The page as Safari showed it, kept in the item's folder until its reading copy is
+    /// made (`ReadingCopyMaker`). Not an attachment: nothing to open, sync or list.
+    private func moveSourcePage(of capture: CommittedCapture, itemID: String) {
+        let fileManager = FileManager.default
+        let source = capture.sourcePageURL
+        guard fileManager.fileExists(atPath: source.path(percentEncoded: false)) else { return }
+        let directory = itemsDirectory.appending(path: itemID, directoryHint: .isDirectory)
+        let destination = directory.appending(path: ReadingCopy.sourcePageName)
+        try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? fileManager.removeItem(at: destination)
+        try? fileManager.moveItem(at: source, to: destination)
+    }
+
     private func moveAttachments(_ files: [PayloadFile], of capture: CommittedCapture, itemID: String) throws -> [AttachmentRecord] {
         guard !files.isEmpty else { return [] }
         let directory = itemsDirectory.appending(path: itemID, directoryHint: .isDirectory)
@@ -461,10 +606,11 @@ public struct Ingestor: Sendable {
                !fileManager.fileExists(atPath: destination.path(percentEncoded: false)) {
                 try fileManager.moveItem(at: source, to: destination)
             }
+            // A book scan's reading, kept beside its PDF: the item's text, not a file to open.
             return AttachmentRecord(
                 itemID: itemID,
                 index: index,
-                role: .original,
+                role: BookTranscript.isTranscript(file, among: files) ? .transcript : .original,
                 fileName: file.fileName,
                 contentType: file.contentType,
                 byteSize: file.byteSize,

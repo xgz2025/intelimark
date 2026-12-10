@@ -75,25 +75,30 @@ struct GroupDetailView: View {
         let takesItems = (group.kind == .manual || group.kind == .plan) && group.state == .accepted
         return List {
             Section {
-                HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 8) {
                     GroupHeader(
                         group: group,
                         memberCount: group.state == .suggested ? suggested.count : confirmed.count,
                         openActionCount: detail.actions.filter { $0.status == .open }.count,
                         priceWatch: isPro && !products.isEmpty ? group.priceWatch : nil
                     )
+                    // Check Prices under the name and count, lined up with them, whatever
+                    // the name's length: beside it, it left a long name a word per line.
+                    // What the check found, right under it.
                     if compares {
-                        Spacer(minLength: 8)
-                        GroupPriceCheckButton(
-                            itemIDs: products.map(\.id), services: services, isPro: isPro, summary: $priceSummary
-                        )
-                        .padding(.top, 6)
+                        VStack(alignment: .leading, spacing: 6) {
+                            GroupPriceCheckButton(
+                                itemIDs: products.map(\.id), services: services, isPro: isPro, summary: $priceSummary
+                            )
+                            if let priceSummary {
+                                Text(priceSummary)
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.leading, GroupHeader.textInset)
+                        .padding(.bottom, 4)
                     }
-                }
-                if compares, let priceSummary {
-                    Text(priceSummary)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
                 }
             }
 
@@ -340,6 +345,8 @@ struct GroupDetailView: View {
                 let note = outcome.trimmingCharacters(in: .whitespacesAndNewlines)
                 run { try await services.groups.setStatus(.done, forGroup: groupID, outcome: note.isEmpty ? nil : note) }
                 outcome = ""
+                // Decided (a comparison's product chosen, a plan done): a good moment for a rating.
+                ReviewMoment.shared.succeeded()
             }
             Button("Not Now", role: .cancel) {}
         } message: {
@@ -390,6 +397,11 @@ struct GroupDetailView: View {
 }
 
 private struct GroupHeader: View {
+    static let tileSize: CGFloat = 56
+    static let spacing: CGFloat = 14
+    /// Where the name starts: past the emoji tile and the space after it.
+    static let textInset = tileSize + spacing
+
     let group: GroupRecord
     let memberCount: Int
     let openActionCount: Int
@@ -397,11 +409,12 @@ private struct GroupHeader: View {
     let priceWatch: PriceWatch?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            GroupEmojiTile(emoji: group.emoji, size: 56)
+        HStack(alignment: .top, spacing: Self.spacing) {
+            GroupEmojiTile(emoji: group.emoji, size: Self.tileSize)
             VStack(alignment: .leading, spacing: 4) {
                 Text(group.displayTitle)
                     .font(.title2.bold())
+                    .lineLimit(2)
                 HStack(spacing: 6) {
                     Text("^[\(memberCount) item](inflect: true)")
                     if openActionCount > 0 {

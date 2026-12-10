@@ -327,6 +327,11 @@ public struct ItemRepository: Sendable {
         try await editUserLayer(id, now: now) { $0.note = Self.cleaned(note) }
     }
 
+    /// Pinned: at the top of Later, under Pinned, until unpinned (as Mail and Notes pin).
+    public func setPinned(_ pinned: Bool, forItem id: String, now: Date = Date()) async throws {
+        try await editUserLayer(id, now: now) { $0.pinned = pinned }
+    }
+
     private func editUserLayer(_ id: String, now: Date, _ edit: @escaping @Sendable (inout ItemRecord) -> Void) async throws {
         try await database.writer.write { db in
             guard var item = try ItemRecord.fetchOne(db, key: id) else { return }
@@ -368,10 +373,13 @@ public struct ItemRepository: Sendable {
             item.barcodes = extraction.barcodes
             item.structuredKind = extraction.structured?.kind
             // A short link (a.co, e.tb.cn, 3.cn, maps.app.goo.gl) becomes the page's own
-            // address, so a later save of the same page is known as the same item.
+            // address, so a later save of the same page is known as the same item. So does
+            // a link one shop's app shares for every variant (Sephora's), given the variant's
+            // own (`?skuId=`), whose price and picture are the ones chosen.
             if let resolved = extraction.canonicalURL, resolved.scheme == "https" || resolved.scheme == "http",
                let current = item.canonicalURL.flatMap({ URL(string: $0) }), let host = current.host()?.lowercased(),
-               ItemRecord.shortLinkHosts.contains(host), resolved.host()?.lowercased() != host {
+               ItemRecord.shortLinkHosts.contains(host) && resolved.host()?.lowercased() != host
+                || ShopLink.addsVariant(to: current, resolved: resolved) {
                 item.canonicalURL = resolved.absoluteString
             }
             item.typedFields = Self.keepingCorrections(

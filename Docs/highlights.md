@@ -47,6 +47,13 @@ own highlight.
 
 **Search** finds an item by any of its highlights' words and notes.
 
+**The Reader** (1.1.0, `release_1.1.0.md` §5.13) shows an article's highlights on its
+saved copy, opens at one, and adds new ones: words selected there save as a highlight
+exactly as Safari's do (same envelope, same limits, colours Pro), so Safari shows them on
+the page too. The finding and drawing script is one block shared by `content.js` and
+the Reader (`Extensions/Shared/Highlights.js`), kept identical by a test. Where articles
+open in the Reader, **Open at Highlight** opens the copy rather than the page.
+
 ## Data
 
 - **`highlight` table.** It is in the schema since v1 and has been unused until

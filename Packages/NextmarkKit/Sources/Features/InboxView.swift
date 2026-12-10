@@ -27,7 +27,9 @@ struct InboxView: View {
 
     var body: some View {
         let shown = query.isEmpty ? items : items.filter { $0.matches(query) }
-        ItemSelectionList(items: shown, services: services, date: \.createdAt, trailingAction: AnyView(AddMenu(services: services))) {
+        ItemSelectionList(
+            items: shown, services: services, date: \.createdAt, pinsFirst: true, trailingAction: AnyView(AddMenu(services: services))
+        ) {
             #if os(iOS)
             CopiedLinkBanner(services: services)
             #else
@@ -128,6 +130,8 @@ struct ItemSelectionList<Header: View>: View {
     let date: (ItemRecord) -> Date
     /// By the day they're from (Later, Done); else as given (search results, best first).
     var byDay = true
+    /// Pinned items first, under Pinned (Later).
+    var pinsFirst = false
     /// A button after Select, at the bar's trailing end (Later's +); hidden while selecting.
     var trailingAction: AnyView?
     @ViewBuilder let header: () -> Header
@@ -139,7 +143,10 @@ struct ItemSelectionList<Header: View>: View {
     @Environment(\.screenshotRescue) private var rescue
 
     private var sections: [DaySection<ItemRecord>] {
-        byDay ? DaySection.sections(of: items, date: date) : [DaySection(id: 0, title: "", items: items)]
+        guard byDay else { return [DaySection(id: 0, title: "", items: items)] }
+        let pinned = pinsFirst ? items.filter(\.pinned) : []
+        let rest = pinned.isEmpty ? items : items.filter { !$0.pinned }
+        return (pinned.isEmpty ? [] : [DaySection(id: -1, title: "Pinned", items: pinned)]) + DaySection.sections(of: rest, date: date)
     }
 
     /// Done items are brought back; everything else is finished.

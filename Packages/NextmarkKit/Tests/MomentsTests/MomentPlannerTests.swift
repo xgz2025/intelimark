@@ -31,6 +31,18 @@ struct MomentPlannerTests {
         #expect(plan.map(\.fireDate) == [date(10, 8), date(11, 8)])
     }
 
+    @Test func quietHoursCanStartAndEndBetweenHours() {
+        // Quiet from 22:30 until 7:15.
+        let policy = MomentPolicy(quietHoursStart: 22, quietHoursEnd: 7, quietStartMinute: 30, quietEndMinute: 15)
+        let planner = MomentPlanner(policy: policy, calendar: calendar)
+        let beforeQuiet = MomentCandidate(targetID: "a", fireDate: date(10, 22, 20), reason: .deadline)
+        let inQuiet = MomentCandidate(targetID: "b", fireDate: date(11, 22, 45), reason: .deadline)
+        let earlyMorning = MomentCandidate(targetID: "c", fireDate: date(13, 7, 5), reason: .deadline)
+        let afterQuiet = MomentCandidate(targetID: "d", fireDate: date(14, 7, 20), reason: .deadline)
+        let plan = planner.plan([beforeQuiet, inQuiet, earlyMorning, afterQuiet], now: date(9, 12))
+        #expect(plan.map(\.fireDate) == [date(10, 22, 20), date(12, 7, 15), date(13, 7, 15), date(14, 7, 20)])
+    }
+
     @Test func keepsTheHighestPriorityWithinTheDailyBudget() {
         let planner = MomentPlanner(policy: MomentPolicy(maxPerDay: 2), calendar: calendar)
         let candidates = (0..<4).map { index in

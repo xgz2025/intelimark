@@ -10,6 +10,12 @@
 
 import Foundation
 import Network
+import Synchronization
+#if os(iOS)
+import UIKit
+#else
+import IOKit.ps
+#endif
 import Observation
 import Model
 import Capture
@@ -77,6 +83,10 @@ final class AppModel {
     @ObservationIgnored private var wake: Task<Void, Never>?
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
     @ObservationIgnored private var wasOnline: Bool?
+    /// Whether the network was Wi-Fi (or wired) last time, for reading copies (§5.13).
+    @ObservationIgnored private var wasUnmetered = false
+    /// The same, for the pipeline to read as each copy downloads (Download on Cellular, O7).
+    @ObservationIgnored private let copyNetwork = CopyNetwork()
     @ObservationIgnored private var powerObservers: [any NSObjectProtocol] = []
     @ObservationIgnored private var lastPowerBudget = PowerBudget.full
     /// Whether Apple Intelligence was ready last time we looked, to catch it becoming
@@ -112,15 +122,19 @@ final class AppModel {
                 await self?.syncNow()
             },
             checkPrices: { [weak self] ids in
-                let outcomes = await priceChecker.check(ids)
-                for (id, outcome) in outcomes {
-                    await self?.announcePrice(of: id, outcome)
+                let results = await priceChecker.check(ids)
+                for (id, result) in results {
+                    await self?.announce(id, result)
                 }
+                await self?.updateWatchingWidget()
                 // A page read in place of one standing in for it (a shop's home page) is
                 // understood again: not kept waiting for the check's result.
                 let model = self
                 Task { await model?.processInbox() }
-                return outcomes
+                return results.mapValues(\.outcome)
+            },
+            refreshReadingCopy: { [weak self] id in
+                await self?.refreshReadingCopy(id) ?? .failed
             }
         )
         cloudSync = CloudSync(store: SyncStore(database: database, itemsDirectory: AppGroup.itemsURL)) { [weak self] result in
@@ -160,6 +174,11 @@ final class AppModel {
         // Opened, the library shows, even when what it was about has gone since.
         if response.action == .open {
             showLibrary?()
+            // A price that dropped or reached its target, a trip about to leave: Laterwise
+            // was useful just now, a good moment for a rating.
+            if response.reason == .priceDrop || response.reason == .departure {
+                ReviewMoment.shared.succeeded()
+            }
         }
         await rescheduleMoments()
     }
@@ -275,6 +294,7 @@ final class AppModel {
                 try? await Task.sleep(for: .seconds(3 * 3600))
                 guard let self else { return }
                 await self.checkProductPrices()
+                await self.updateCopiesIfDue()
             }
         }
     }
@@ -291,8 +311,9 @@ final class AppModel {
                     let snapshot = WidgetSnapshot(generatedAt: Date(), actions: open.prefix(8).map { context in
                         WidgetSnapshot.Action(
                             id: context.id,
-                            title: context.action.title,
-                            groupTitle: context.groupTitle ?? context.itemTitle,
+                            // A bare reminder ("Read it") as its item, as the app's list shows it.
+                            title: context.headline,
+                            groupTitle: context.subject,
                             dueDate: context.action.dueAt
                         )
                     })
@@ -380,6 +401,10 @@ final class AppModel {
         // Watched products' pages are read after the new saves', not in their way.
         await shared?.value
         await checkProductPrices()
+        await updateCopiesIfDue()
+        #if os(iOS)
+        CopyUpdateTask.schedule()
+        #endif
     }
 
     /// Pro, Price Watch: watched products due for a check (daily or weekly, set on the
@@ -390,16 +415,41 @@ final class AppModel {
         guard startupError == nil else { return }
         guard pro.isPro else {
             await UserNotificationScheduler.replacePriceCheckReminders(with: [])
+            await updateWatchingWidget()
             return
         }
         if let ids = try? await repository.productIDsDueForPriceCheck(limit: 10), !ids.isEmpty {
-            for (id, outcome) in await priceChecker.check(ids) {
-                await announcePrice(of: id, outcome)
+            for (id, result) in await priceChecker.check(ids) {
+                await announce(id, result)
             }
             // Items whose pages were read again in place of others' are understood again.
             await processInbox()
         }
         await schedulePriceCheckReminders()
+        await updateWatchingWidget()
+    }
+
+    /// The Watching widget shows the watched products as the last checks found them
+    /// (Pro); it reads a snapshot, and is asked to show it again when it changed.
+    func updateWatchingWidget() async {
+        guard startupError == nil else { return }
+        let products = pro.isPro ? (try? await repository.watchingProducts()) ?? [] : []
+        if await WatchingWidgetFeed.write(products, isPro: pro.isPro, itemsDirectory: AppGroup.itemsURL) {
+            WidgetCenter.shared.reloadTimelines(ofKind: WatchingSnapshot.widgetKind)
+        }
+    }
+
+    /// A tap on a widget: the product it showed, or Pro to unlock it.
+    func open(_ url: URL) {
+        switch WidgetLink(url: url) {
+        case .item(let id):
+            showLibrary?()
+            navigator.open(.item(id))
+        case .pro:
+            navigator.offer(.priceWatch)
+        case nil:
+            break
+        }
     }
 
     /// Reminders to look at watched products whose prices Laterwise can't read: a
@@ -416,6 +466,28 @@ final class AppModel {
                     : String(localized: "\(product.title): the shop shows its price once you sign in. Open its page in Laterwise.")
             )
         })
+    }
+
+    /// What a check found: a price that reached its target, a drop, a product back in stock.
+    private func announce(_ id: String, _ result: PriceCheckResult) async {
+        await announcePrice(of: id, result.outcome)
+        if result.isBackInStock { await announceBackInStock(id) }
+    }
+
+    /// A watched product that was sold out can be bought again (Pro, with the price
+    /// watch): its variant named, so the right size or shade is the one said.
+    private func announceBackInStock(_ id: String) async {
+        guard pro.isPro, let item = try? await repository.item(id: id) else { return }
+        let card = item.card
+        let product = item.typedFields?.product
+        let variant = product?.variant.flatMap { ProductVariant.isNamed($0, in: card.title) ? nil : $0 }
+        let name = [card.title, variant].compactMap { $0 }.joined(separator: ", ")
+        await UserNotificationScheduler.notifyBackInStock(
+            itemID: id,
+            title: String(localized: "Back in stock: \(name)"),
+            body: product?.price.map { String(localized: "Available again, now \(ItemRecord.money($0, currency: product?.currency)).") }
+                ?? String(localized: "Available again.")
+        )
     }
 
     /// A price that reached its target is announced to everyone; a drop, to Pro.
@@ -466,6 +538,11 @@ final class AppModel {
     func processInbox() async {
         guard startupError == nil else { return }
         await pipeline.setComparesProductsAutomatically(pro.isPro)
+        // Reading copies (§5.13, O7): packed for iCloud with Pro and original files
+        // syncing; downloaded on cellular only if Settings says so.
+        await pipeline.setKeepsCopiesInCloud(pro.isPro && SyncSettings.isEnabled() && SyncSettings.syncsOriginals())
+        let copyNetwork = copyNetwork
+        await pipeline.setCopyDownloadsAllowed { copyNetwork.isUnmetered || ReadingCopySettings.downloadsOnCellular() }
         await pipeline.setPriceObserver { [weak self] id, outcome in
             await self?.announcePrice(of: id, outcome)
         }
@@ -526,6 +603,9 @@ final class AppModel {
                 navigator.offer(.groupPrices)
             }
             await rescheduleMoments()
+            // What search finds new and changed items by: their facets, and Chinese and
+            // Japanese in pairs (§4). Each pass does a share; the rest at the next.
+            if budget != .paused { await pipeline.refreshSearchTerms(batches: budget == .full ? 40 : 4) }
         } while needsAnotherPass
     }
 
@@ -574,6 +654,8 @@ final class AppModel {
                 // Saved again, or a highlight added to its page (or kept apart, at Free's
                 // limit): said so, at the top of the window.
                 AlreadySavedNotice.shared.announce(report.notices)
+                // The 10th save is a good moment for a rating (`ReviewMoment`).
+                ReviewMoment.shared.saved(max(0, report.ingested.count - report.notices.count))
                 // A page's highlights saved on two devices before either had the other's
                 // item: together in one, as on every device.
                 _ = try? await repository.mergeItemsOfSamePage()
@@ -640,17 +722,91 @@ final class AppModel {
         monitor.pathUpdateHandler = { [weak self] path in
             guard let self else { return }
             let online = path.status == .satisfied
-            Task { @MainActor in await self.networkChanged(online: online) }
+            let unmetered = online && !path.isExpensive && !path.isConstrained
+            Task { @MainActor in await self.networkChanged(online: online, unmetered: unmetered) }
         }
         monitor.start(queue: DispatchQueue(label: "com.veloworkspaces.nextmark.network"))
         pathMonitor = monitor
     }
 
-    private func networkChanged(online: Bool) async {
+    private func networkChanged(online: Bool, unmetered: Bool) async {
+        copyNetwork.set(unmetered)
+        // On Wi-Fi, from launch too: copies of articles saved before 1.1.0, or on another
+        // device, a few at a time (§5.13, O3); copies put off on cellular, now (O7); copies
+        // due to be brought up to date, while charging (Pro, O5).
+        if unmetered, !wasUnmetered {
+            wasUnmetered = true
+            await pipeline.retryCopiesNow()
+            await pipeline.requeueMissingReadingCopies(savedAfter: ReadingCopySettings.removedAt())
+            // The copies put off run now, not when the pipeline next wakes (up to an hour).
+            if wasOnline != false { await processInbox() }
+            await updateCopiesIfDue()
+        }
+        wasUnmetered = unmetered
         defer { wasOnline = online }
         guard online, wasOnline == false else { return }
         await pipeline.retryFetchesNow()
         await pipeline.requeueMissingPages()
         await processInbox()
+    }
+
+    // MARK: Reading copies (Docs/release_1.1.0.md §5.13)
+
+    /// Refresh Copy, by hand (O5).
+    func refreshReadingCopy(_ itemID: String) async -> ReadingCopyOutcome {
+        await pipeline.refreshReadingCopy(itemID: itemID)
+    }
+
+    /// Pro, Update Saved Copies (O5): copies last checked longer ago than Settings says,
+    /// a few at a time, on Wi-Fi while charging; asked at most every few hours (coming to
+    /// the front, Wi-Fi back, every few hours while open, and in the background on
+    /// iPhone and iPad).
+    func updateCopiesIfDue(now: Date = Date()) async {
+        guard startupError == nil, wasUnmetered, PowerSource.isCharging,
+              let interval = ReadingCopySettings.updateInterval(isPro: pro.isPro)
+        else { return }
+        let defaults = UserDefaults.standard
+        if let last = defaults.object(forKey: Self.copyUpdatesAskedKey) as? Date, now.timeIntervalSince(last) < 6 * 3600 { return }
+        defaults.set(now, forKey: Self.copyUpdatesAskedKey)
+        if await pipeline.queueCopyUpdates(every: interval, now: now) > 0 {
+            await processInbox()
+        }
+    }
+
+    static let copyUpdatesAskedKey = "copyUpdatesAskedAt"
+
+    /// The system's background task (iPhone and iPad, charging and connected): copies
+    /// brought up to date, once the network is known.
+    func updateCopiesInBackground() async {
+        for _ in 0..<20 where wasOnline == nil {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        await updateCopiesIfDue()
+    }
+}
+
+/// Whether the network is Wi-Fi or wired now, read by the pipeline as each reading copy
+/// downloads (Download on Cellular off: not on cellular).
+final class CopyNetwork: Sendable {
+    private let unmetered = Mutex(false)
+
+    var isUnmetered: Bool { unmetered.withLock { $0 } }
+
+    func set(_ value: Bool) {
+        unmetered.withLock { $0 = value }
+    }
+}
+
+/// Whether the device is on power: copies are brought up to date only then (§5.13, O5).
+enum PowerSource {
+    @MainActor
+    static var isCharging: Bool {
+        #if os(iOS)
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        return [.charging, .full].contains(UIDevice.current.batteryState)
+        #else
+        // kIOPSTimeRemainingUnlimited: on a power adapter.
+        return IOPSGetTimeRemainingEstimate() == -2
+        #endif
     }
 }

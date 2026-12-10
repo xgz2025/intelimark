@@ -96,11 +96,29 @@ public enum DocumentText {
     }
 }
 
-/// Titles that tools fill in on their own, shared by PDFs and Word documents.
+/// Titles that tools fill in on their own, shared by PDFs and Word documents: a file's
+/// name, a template's ("Layout 1", "PowerPoint Presentation"), a DOI or a manuscript number.
 enum PDFMetadataTitle {
+    static let prefixes = ["microsoft word - ", "microsoft powerpoint - ", "microsoft excel - ", "untitled"]
+    static let names: Set<String> = [
+        "layout 1", "powerpoint presentation", "presentation", "slide 1", "title", "document", "document1",
+        "doc1", "no title", "notitle", "new document", "unknown", "manuscript", "main", "paper", "article",
+        "slides", "draft", "template", "word document",
+    ]
+    static let suffixes = [
+        ".docx", ".doc", ".pdf", ".dvi", ".tex", ".ps", ".eps", ".indd", ".pptx", ".ppt", ".xlsx", ".xls",
+        ".rtf", ".txt", ".odt", ".pages", ".key", ".qxd", ".fm", ".wpd",
+    ]
+
     static func isPlaceholder(_ value: String) -> Bool {
-        let lowered = value.lowercased()
-        return lowered.hasPrefix("microsoft word - ") || lowered == "untitled" || lowered.hasSuffix(".docx")
-            || lowered.hasSuffix(".doc") || lowered.hasSuffix(".pdf")
+        let lowered = value.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        // Two letters say nothing; two Chinese or Japanese characters (日记) can be a title.
+        guard lowered.count >= 3 || (lowered.count == 2 && !lowered.allSatisfy(\.isASCII)) else { return true }
+        if prefixes.contains(where: lowered.hasPrefix) || names.contains(lowered) || suffixes.contains(where: lowered.hasSuffix) {
+            return true
+        }
+        // One ASCII word with a number in it: "10.1016/j.jhydrol.2022.128123",
+        // "JHYDROL-D-22-01234", "pone.0123456". Not "COVID-19" or "GPT-4".
+        return !lowered.contains(" ") && lowered.allSatisfy(\.isASCII) && lowered.filter(\.isNumber).count >= 4
     }
 }

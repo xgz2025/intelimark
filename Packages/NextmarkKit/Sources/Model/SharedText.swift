@@ -75,6 +75,37 @@ public enum SharedText {
         return cleaned(rest)
     }
 
+    /// The product's name in what a shop's app shares with its link, with the variant
+    /// chosen: "Check out this product at Sephora.com - LANEIGE Lip Sleeping Mask – … - Berry
+    /// https://…" is "LANEIGE Lip Sleeping Mask – … - Berry". Nil for a text of no words.
+    public static func productName(in text: String?) -> String? {
+        guard let text else { return nil }
+        let line = text.split(whereSeparator: \.isNewline)
+            .map { $0.replacing(#/https?://\S+/#, with: " ").trimmingCharacters(in: .whitespaces) }
+            .first { $0.count >= 3 }
+        // The app's own words before the name: "Check out this product at Sephora.com - ".
+        guard let named = line?.replacing(#/^(?i:check out|look at|found)\b[^-–—:]{0,60}?[-–—:]\s+/#, with: "") else {
+            return nil
+        }
+        return cleaned(named)
+    }
+
+    /// A shared name's last part, the variant chosen, when a dash sets it off: "LANEIGE
+    /// Lip Sleeping Mask – Intense Hydration - Strawberry Shortcake" is the product "LANEIGE
+    /// Lip Sleeping Mask – Intense Hydration" in "Strawberry Shortcake".
+    public static func variantPart(of name: String) -> (product: String, variant: String)? {
+        let separator = [" - ", " – ", " — "].compactMap { name.range(of: $0, options: .backwards) }
+            .max { $0.lowerBound < $1.lowerBound }
+        guard let separator else { return nil }
+        let product = name[..<separator.lowerBound].trimmingCharacters(in: .whitespaces)
+        let variant = name[separator.upperBound...].trimmingCharacters(in: .whitespaces)
+        guard product.count >= 3, !variant.isEmpty, variant.count <= 60 else { return nil }
+        // A price or a discount ("Wool Coat - $79.99", "- 20% off") is no variant: the same
+        // coat shared again after a price drop is the coat saved.
+        guard variant.firstMatch(of: #/[$€£¥￥₩₹%]|\d[.,]\d{2}(?!\d)/#) == nil else { return nil }
+        return (product, variant)
+    }
+
     static func cleaned(_ text: String) -> String? {
         let collapsed = text
             .replacing(#/\s+/#, with: " ")

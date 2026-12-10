@@ -14,6 +14,17 @@ import Model
 @testable import Extraction
 
 struct SchemaOrgTests {
+    /// Sephora's description is HTML, escaped: only its words are kept.
+    @Test func aProductsHTMLDescriptionKeepsItsWords() throws {
+        let json = """
+            {"@context":"https://schema.org","@type":"Product","name":"Lip Sleeping Mask",
+             "description":"&lt;p&gt;Shop LANEIGE&#39;s &lt;b&gt;Lip Sleeping Mask&lt;/b&gt; at Sephora.&lt;/p&gt;",
+             "offers":{"@type":"Offer","price":"18.00","priceCurrency":"USD"}}
+            """
+        let product = try #require(SchemaOrg.structuredData(fromJSONLD: [json])?.fields.product)
+        #expect(product.description == "Shop LANEIGE's Lip Sleeping Mask at Sephora.")
+    }
+
     @Test func productInAGraph() throws {
         let blocks = HTMLParser.metadata(from: Fixtures.productPage, baseURL: nil).jsonLD
         let structured = try #require(SchemaOrg.structuredData(fromJSONLD: blocks))

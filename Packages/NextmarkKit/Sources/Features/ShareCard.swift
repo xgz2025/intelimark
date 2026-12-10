@@ -142,7 +142,7 @@ struct ShareCard: View {
     /// picture on the web (a few seconds at most).
     private static func pictureData(of item: ItemRecord, itemsDirectory: URL?) async -> Data? {
         if let local = item.thumbnailURL(in: itemsDirectory), let data = try? Data(contentsOf: local) { return data }
-        guard let remote = (item.typedFields?.product?.imageURL ?? item.heroImageURL).flatMap(URL.init(string:)),
+        guard let remote = (item.typedFields?.product?.imageURL ?? item.heroImageURL).flatMap({ URL(string: PageText.secureImage($0)) }),
               remote.scheme == "https"
         else { return nil }
         let request = URLRequest(url: remote, timeoutInterval: 5)

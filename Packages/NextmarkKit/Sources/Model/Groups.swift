@@ -106,6 +106,22 @@ public struct ItemDigest: Sendable, Equatable {
     public var keywords: [String]
     public var dates: [ItemDate]
     public var places: [ItemPlace]
+    /// A product's shop and price, for a comparison's Brief.
+    public var offer: Offer?
+
+    /// Where a product is sold, and for how much.
+    public struct Offer: Sendable, Equatable {
+        /// The shop as people say it: "Sephora".
+        public var shop: String
+        public var price: Double
+        public var currency: String?
+
+        public init(shop: String, price: Double, currency: String? = nil) {
+            self.shop = shop
+            self.price = price
+            self.currency = currency
+        }
+    }
 
     public init(
         id: String,
@@ -117,7 +133,8 @@ public struct ItemDigest: Sendable, Equatable {
         facts: [String] = [],
         keywords: [String] = [],
         dates: [ItemDate] = [],
-        places: [ItemPlace] = []
+        places: [ItemPlace] = [],
+        offer: Offer? = nil
     ) {
         self.id = id
         self.title = title
@@ -129,5 +146,6 @@ public struct ItemDigest: Sendable, Equatable {
         self.keywords = keywords
         self.dates = dates
         self.places = places
+        self.offer = offer
     }
 }

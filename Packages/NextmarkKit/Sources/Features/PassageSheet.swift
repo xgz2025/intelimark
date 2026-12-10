@@ -28,23 +28,33 @@ struct PassageSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    // As tall as the sheet or window allows (an iPhone's, an iPad's, a Mac's),
-                    // the rest kept for its title and the words under it.
-                    TextEditor(text: $passage)
-                        .containerRelativeFrame(.vertical) { length, _ in max(220, length - 240) }
-                } header: {
-                    Text("Passage")
-                } footer: {
-                    Text("The page's text, as read from the picture. Delete what you don't want to keep, and fix any word read wrong.")
-                }
+            // The text fills the sheet (an iPhone's whole screen, an iPad's page, a Mac's
+            // window), with its title above and what to do under it: no form row to fit in.
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Passage")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+                TextEditor(text: $passage)
+                    .font(.body)
+                    .scrollContentBackground(.hidden)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Self.editorBackground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .accessibilityLabel(Text("Passage"))
+                Text("The page's text, as read from the picture. Delete what you don't want to keep, and fix any word read wrong.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
                 if let error {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
+                        .padding(.horizontal, 4)
                 }
             }
-            .formStyle(.grouped)
+            .padding()
+            .background(Self.pageBackground)
             .navigationTitle("Save a Passage")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -62,7 +72,29 @@ struct PassageSheet: View {
             .onAppear { if passage.isEmpty { passage = item.ocrText ?? item.contentText ?? "" } }
         }
         #if os(macOS)
-        .frame(minWidth: 460, minHeight: 420)
+        // A window to read and trim a page's text in, larger if the person makes it so.
+        .frame(minWidth: 520, idealWidth: 640, minHeight: 460, idealHeight: 640)
+        #else
+        // On iPad a page-sized sheet, not the small form sheet; on iPhone the whole screen.
+        .presentationSizing(.page)
+        #endif
+    }
+
+    /// The text's own field, as a form's row.
+    private static var editorBackground: Color {
+        #if os(iOS)
+        Color(uiColor: .secondarySystemGroupedBackground)
+        #else
+        Color(nsColor: .textBackgroundColor)
+        #endif
+    }
+
+    /// Behind the text, as behind a form's rows.
+    private static var pageBackground: Color {
+        #if os(iOS)
+        Color(uiColor: .systemGroupedBackground)
+        #else
+        Color(nsColor: .windowBackgroundColor)
         #endif
     }
 

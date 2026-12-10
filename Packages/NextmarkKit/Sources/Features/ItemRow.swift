@@ -76,17 +76,40 @@ struct ItemRow: View {
     @Environment(\.watchedItemIDs) private var watchedItemIDs
     @Environment(\.highlightSummaries) private var highlightSummaries
 
+    /// A link whose reading copy, or PDF, is on this device.
+    private var isAvailableOffline: Bool {
+        guard item.kind == .link, let itemsDirectory else { return false }
+        return ReadingCopy.isKept(inItemDirectory: itemsDirectory.appending(path: item.id))
+    }
+
     var body: some View {
         let card = item.card
         HStack(alignment: .top, spacing: 12) {
             leading(card)
             VStack(alignment: .leading, spacing: 3) {
                 if let source = card.source {
-                    Text(source)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    HStack(spacing: 4) {
+                        Text(source)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if item.pinned {
+                            Image(systemName: "pin.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.orange)
+                                .accessibilityLabel(Text("Pinned"))
+                                .help(Text("Pinned"))
+                        }
+                        // Its reading copy is on this device (§5.13).
+                        if isAvailableOffline {
+                            Image(systemName: "arrow.down.circle.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel(Text("Available Offline"))
+                                .help(Text("Available Offline"))
+                        }
+                    }
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(card.title)
@@ -112,6 +135,12 @@ struct ItemRow: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.orange)
                             .help(Text("The site gives this PDF only to people signed in. Open it to get the PDF."))
+                    } else if card.figure == nil, card.isSoldOut {
+                        Label("Sold Out", systemImage: "bag.badge.minus")
+                            .labelStyle(.titleAndIcon)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .help(Text("The shop's page says it's sold out"))
                     } else if card.figure == nil, card.lacksPrice {
                         Label("No Price", systemImage: "tag")
                             .labelStyle(.titleAndIcon)
@@ -133,7 +162,12 @@ struct ItemRow: View {
                                     .lineLimit(1)
                                     .accessibilityLabel(Text("Full price \(full)"))
                             }
-                            if card.isUnderTarget {
+                            if card.isSoldOut {
+                                Text("Sold Out")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .help(Text("The shop's page says it's sold out"))
+                            } else if card.isUnderTarget {
                                 Label("Under target", systemImage: "checkmark.circle.fill")
                                     .labelStyle(BylineLabelStyle())
                                     .font(.caption.weight(.semibold))
@@ -414,11 +448,9 @@ actor ThumbnailCache {
     }
 
     static func load(_ url: URL) async -> Thumbnail? {
-        // Saved before such addresses were completed: "//img.example.com/a.jpg" is https.
-        var url = url
-        if url.scheme == nil, url.absoluteString.hasPrefix("//"), let secure = URL(string: "https:" + url.absoluteString) {
-            url = secure
-        }
+        // Saved before such addresses were made loadable: "//img.example.com/a.jpg" and
+        // "http://…" (a Shopify shop's) are https.
+        let url = PageText.secureImage(url) ?? url
         let data: Data?
         if url.isFileURL {
             data = try? Data(contentsOf: url)

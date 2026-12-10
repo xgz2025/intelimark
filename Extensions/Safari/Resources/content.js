@@ -51,7 +51,16 @@ function laterwisePrice() {
   function priced(element) {
     if (!element) return null;
     var text = clean(element.getAttribute("content") || element.textContent);
-    return text.length <= 40 && /\d/.test(text) && money.test(text) && !masked.test(text) ? text : null;
+    return text.length <= 40 && /\d/.test(text) && money.test(text) && !masked.test(text) && !isRange(text) ? text : null;
+  }
+  // A price range ("$24.00 - $36.00", a product's variants' together) isn't one price.
+  function isRange(text) {
+    var found = text.match(/(?:US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB)\s?\d(?:[\d.,]*\d)?|\d(?:[\d.,]*\d)?\s?(?:€|元|円)/g);
+    if (!found) return false;
+    for (var r = 1; r < found.length; r++) {
+      if (found[r].replace(/\s/g, "") !== found[0].replace(/\s/g, "")) return true;
+    }
+    return false;
   }
   function currency() {
     var tag = document.querySelector("meta[property='product:price:currency'], meta[property='og:price:currency'], [itemprop='priceCurrency']");
@@ -288,6 +297,33 @@ function laterwiseShownName() {
 }
 // END laterwiseShownName
 
+// BEGIN laterwiseShownVariant
+// The variant chosen on the page, as the page shows it beside each choice: Amazon's
+// "Style: Acai Mango", "Size: 0.7 Ounce". AmazonVariant reads its HTML the same way.
+// Its values joined with " · ", or null.
+function laterwiseShownVariant() {
+  if (!/(^|\.)amazon\./.test(location.hostname)) return null;
+  var values = [];
+  var seen = {};
+  function add(dimension, node) {
+    if (!node || seen[dimension]) return;
+    var text = (node.textContent || "").replace(/\s+/g, " ").trim();
+    if (!text || text.length > 60 || /^(select|choose)/i.test(text)) return;
+    seen[dimension] = true;
+    values.push(text);
+  }
+  var inline = document.querySelectorAll("[id^='inline-twister-expanded-dimension-text-']");
+  for (var i = 0; i < inline.length && i < 12; i++) {
+    add(inline[i].id.replace("inline-twister-expanded-dimension-text-", ""), inline[i]);
+  }
+  var rows = document.querySelectorAll("[id^='variation_']");
+  for (var j = 0; j < rows.length && j < 12; j++) {
+    add(rows[j].id.replace("variation_", ""), rows[j].querySelector(".selection"));
+  }
+  return values.length ? values.join(" · ").slice(0, 120) : null;
+}
+// END laterwiseShownVariant
+
 // BEGIN laterwiseShownImage
 // The product's picture as its page shows it, for a page whose tags name none
 // (Amazon's): Amazon's main picture in its largest size (its "data-a-dynamic-image"
@@ -350,32 +386,210 @@ function laterwiseShownImage() {
 }
 // END laterwiseShownImage
 
-(() => {
-  const maxExact = 2000;
-  const contextLength = 48;
+// BEGIN laterwiseHighlights
+// Finding and drawing highlights by their words (Docs/highlights.md): the same in the
+// Safari extension (content.js) and the app's Reader (Extensions/Shared/Highlights.js).
+var maxExact = 2000;
+var contextLength = 48;
 
-  // Text just before or after the selection, in whole words, for a text-fragment link.
-  function textAround(selection, before) {
-    if (!selection.rangeCount) return null;
-    const range = selection.getRangeAt(0);
-    const node = before ? range.startContainer : range.endContainer;
-    // Offsets count characters only in text nodes; in an element they count children.
-    if (node.nodeType !== Node.TEXT_NODE) return null;
-    const text = node.data;
-    let snippet;
-    if (before) {
-      const start = Math.max(0, range.startOffset - contextLength);
-      snippet = text.slice(start, range.startOffset);
-      // Text fragments match whole words: drop one cut in half.
-      if (start > 0 && /\S/.test(text[start - 1])) snippet = snippet.replace(/^\S*/, "");
-    } else {
-      const end = range.endOffset + contextLength;
-      snippet = text.slice(range.endOffset, end);
-      if (end < text.length && /\S/.test(text[end])) snippet = snippet.replace(/\S*$/, "");
-    }
-    snippet = snippet.trim();
-    return snippet.length ? snippet : null;
+// Text just before or after the selection, in whole words, for a text-fragment link.
+function textAround(selection, before) {
+  if (!selection.rangeCount) return null;
+  const range = selection.getRangeAt(0);
+  const node = before ? range.startContainer : range.endContainer;
+  // Offsets count characters only in text nodes; in an element they count children.
+  if (node.nodeType !== Node.TEXT_NODE) return null;
+  const text = node.data;
+  let snippet;
+  if (before) {
+    const start = Math.max(0, range.startOffset - contextLength);
+    snippet = text.slice(start, range.startOffset);
+    // Text fragments match whole words: drop one cut in half.
+    if (start > 0 && /\S/.test(text[start - 1])) snippet = snippet.replace(/^\S*/, "");
+  } else {
+    const end = range.endOffset + contextLength;
+    snippet = text.slice(range.endOffset, end);
+    if (end < text.length && /\S/.test(text[end])) snippet = snippet.replace(/\S*$/, "");
   }
+  snippet = snippet.trim();
+  return snippet.length ? snippet : null;
+}
+
+var highlightColors = {
+  yellow: "rgba(255, 204, 0, 0.42)", green: "rgba(52, 199, 89, 0.34)", blue: "rgba(10, 132, 255, 0.3)",
+  pink: "rgba(255, 45, 85, 0.28)", purple: "rgba(175, 82, 222, 0.3)"
+};
+
+// The page's text without its spaces and line breaks, each letter with the text node and
+// offset it's at: a highlight's words are found whatever spaces and blocks Safari put
+// between them, in any language.
+function letterIndex() {
+  const letters = [];
+  const nodeOf = [];
+  const offsetOf = [];
+  const nodes = [];
+  const skipped = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|INPUT|SELECT|OPTION|TEMPLATE|SVG)$/i;
+  const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const parent = node.parentElement;
+      if (!parent || skipped.test(parent.tagName) || parent.closest("[data-laterwise-ui]")) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  for (let node = walker.nextNode(); node && letters.length < 2000000; node = walker.nextNode()) {
+    const data = node.data;
+    let added = false;
+    for (let i = 0; i < data.length; i++) {
+      if (/\s/.test(data[i])) continue;
+      if (!added) {
+        nodes.push(node);
+        added = true;
+      }
+      letters.push(data[i]);
+      nodeOf.push(nodes.length - 1);
+      offsetOf.push(i);
+    }
+  }
+  return { text: letters.join(""), nodeOf, offsetOf, nodes };
+}
+
+function lettersOf(text) {
+  return (text || "").replace(/\s+/g, "");
+}
+
+// Where a highlight's words are: the place whose letters before and after are most like
+// the ones saved with it, else the first.
+function findHighlight(index, highlight) {
+  const exact = lettersOf(highlight.exact);
+  if (!exact) return null;
+  const prefix = lettersOf(highlight.prefix);
+  const suffix = lettersOf(highlight.suffix);
+  let best = -1;
+  let bestScore = -1;
+  for (let at = index.text.indexOf(exact), tries = 0; at >= 0 && tries < 50; at = index.text.indexOf(exact, at + 1), tries++) {
+    let score = 0;
+    if (prefix) {
+      const before = index.text.slice(Math.max(0, at - prefix.length), at);
+      while (score < before.length && before[before.length - 1 - score] === prefix[prefix.length - 1 - score]) score++;
+    }
+    if (suffix) {
+      const after = index.text.slice(at + exact.length, at + exact.length + suffix.length);
+      let same = 0;
+      while (same < after.length && after[same] === suffix[same]) same++;
+      score += same;
+    }
+    if (score > bestScore) {
+      best = at;
+      bestScore = score;
+    }
+  }
+  return best < 0 ? null : { start: best, end: best + exact.length - 1 };
+}
+
+function markStyle(color) {
+  return "background-color:" + (highlightColors[color] || highlightColors.yellow) + " !important;color:inherit !important;" +
+    "border-radius:2px !important;padding:0 !important;margin:0 !important;box-shadow:none !important;";
+}
+
+// Wraps the letters from `start` to `end` (the index's) in marks, one per text node.
+function wrap(index, start, end, id, color) {
+  const first = index.nodeOf[start];
+  const last = index.nodeOf[end];
+  for (let n = last; n >= first; n--) {
+    const node = index.nodes[n];
+    const from = n === first ? index.offsetOf[start] : 0;
+    const to = n === last ? index.offsetOf[end] + 1 : node.data.length;
+    if (to <= from || !node.parentNode || !/\S/.test(node.data.slice(from, to))) continue;
+    if (to < node.data.length) node.splitText(to);
+    const middle = from > 0 ? node.splitText(from) : node;
+    const mark = document.createElement("mark");
+    mark.setAttribute("data-laterwise-highlight", id);
+    mark.setAttribute("data-laterwise-color", color || "");
+    mark.style.cssText = markStyle(color);
+    middle.parentNode.insertBefore(mark, middle);
+    mark.appendChild(middle);
+  }
+}
+
+function drawHighlights(highlights) {
+  const waiting = (highlights || []).filter((highlight) => highlight && highlight.id &&
+    !document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(highlight.id) + '"]'));
+  if (!waiting.length) return;
+  // The page's text read once; each highlight found in it, then drawn from the last on
+  // the page to the first: drawing one splits only text at and after it, so the places
+  // found for those before it stay right.
+  const index = letterIndex();
+  const found = [];
+  for (const highlight of waiting) {
+    const place = findHighlight(index, highlight);
+    if (place) found.push({ start: place.start, end: place.end, id: highlight.id, color: highlight.color });
+  }
+  found.sort((a, b) => b.start - a.start);
+  for (const place of found) wrap(index, place.start, place.end, place.id, place.color);
+}
+
+// The words selected, with the words just before and after them: a highlight's quote.
+function selectionQuote(selection) {
+  let exact = selection ? selection.toString().trim() : "";
+  if (!exact || !selection.rangeCount) return null;
+  const truncated = exact.length > maxExact;
+  if (truncated) exact = exact.slice(0, maxExact).replace(/\s+\S*$/, "");
+  return { exact: exact, prefix: textAround(selection, true), suffix: truncated ? null : textAround(selection, false) };
+}
+
+// Takes away the marks drawn for highlights not in `keep` (their IDs), and those whose
+// colour changed, leaving the page's text as it was.
+function eraseHighlights(keep) {
+  const kept = keep || {};
+  const parents = new Set();
+  for (const mark of document.querySelectorAll("mark[data-laterwise-highlight]")) {
+    const id = mark.getAttribute("data-laterwise-highlight");
+    if (Object.prototype.hasOwnProperty.call(kept, id) && (mark.getAttribute("data-laterwise-color") || "") === (kept[id] || "")) continue;
+    const parent = mark.parentNode;
+    if (!parent) continue;
+    while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+    parent.removeChild(mark);
+    parents.add(parent);
+  }
+  for (const parent of parents) parent.normalize();
+}
+
+// The page's highlights made what Laterwise says they are now: those deleted, or whose
+// colour changed (in the app, the Reader, another device), taken away; those missing
+// drawn. One just marked here and not in the list yet (Laterwise hasn't saved it) stays.
+function applyHighlights(highlights) {
+  const list = (highlights || []).filter((highlight) => highlight && highlight.id && highlight.exact);
+  const saved = new Set(list.map((highlight) => lettersOf(highlight.exact).toLowerCase()));
+  const keep = {};
+  for (const highlight of list) keep[highlight.id] = highlight.color || "";
+  const fresh = {};
+  for (const mark of document.querySelectorAll("mark[data-laterwise-highlight]")) {
+    const id = mark.getAttribute("data-laterwise-highlight") || "";
+    if (!id.startsWith("new-")) continue;
+    fresh[id] = fresh[id] || { text: "", color: mark.getAttribute("data-laterwise-color") || "" };
+    fresh[id].text += mark.textContent;
+  }
+  for (const id of Object.keys(fresh)) {
+    if (!saved.has(lettersOf(fresh[id].text).toLowerCase())) keep[id] = fresh[id].color;
+  }
+  eraseHighlights(keep);
+  drawHighlights(list);
+}
+
+// Scrolls a highlight drawn on the page into the middle of the window; false if it isn't.
+function revealHighlight(id) {
+  const mark = document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(id) + '"]');
+  if (!mark) return false;
+  mark.scrollIntoView({ block: "center" });
+  return true;
+}
+// END laterwiseHighlights
+
+(() => {
+  // Run once in a page: the toolbar button runs this script again in a page whose copy
+  // didn't answer in time, and a second copy would draw a second bar and save twice.
+  if (window.__laterwiseContentRunning) return;
+  window.__laterwiseContentRunning = true;
 
   // Open Graph and product tags, and a price shown with schema.org microdata: what a
   // shop page says about the product as the person saw it. Same keys as PageCapture.js.
@@ -389,30 +603,116 @@ function laterwiseShownImage() {
     "citation_publisher", "dc.title", "dc.creator", "dc.date", "prism.publicationname", "article:published_time", "og:article:author", "author"
   ];
 
-  // A site that changes pages without loading them (dev.to's articles) may leave the
-  // head as the first page had it: its link, title tags and description are that
-  // page's. Known by the address having changed while the head hasn't.
-  function headSignature() {
-    return Array.from(document.querySelectorAll(
-      'link[rel="canonical"], meta[property="og:url"], meta[property="og:title"], meta[name="description"], meta[property="og:description"]'
-    )).map((tag) => tag.getAttribute("href") || tag.getAttribute("content") || "").join("\n");
+  // A site that changes pages without loading them (dev.to's articles) may leave its
+  // head as the first page had it, in whole or in part: it may give the new page its
+  // title and description but keep the first article's canonical link, which would put
+  // this page's words on that one. So each tag is told on its own: once the address has
+  // changed, a tag still as it was when the page loaded is the first page's, and tells
+  // nothing of this one.
+  function metaValue(key) {
+    const tag = document.querySelector(`meta[property="${key}"], meta[name="${key}"]`);
+    return ((tag && tag.getAttribute("content")) || "").trim();
   }
-  const firstPage = { url: document.URL.split("#")[0], head: headSignature() };
-  function headIsStale() {
-    return firstPage.head !== "" && document.URL.split("#")[0] !== firstPage.url && headSignature() === firstPage.head;
+  function canonicalHref() {
+    const link = document.querySelector('link[rel="canonical"]');
+    return (link && link.href) || "";
   }
-
-  function pageMeta(stale) {
-    const meta = {};
-    // A head left from another page tells nothing of this one.
-    for (const key of stale ? [] : metaKeys) {
-      const tag = document.querySelector(`meta[property="${key}"], meta[name="${key}"]`);
-      const value = tag && tag.getAttribute("content");
-      if (value) meta[key] = value.trim().slice(0, key === "citation_abstract" ? 4000 : 1000);
-    }
-    const authors = stale ? [] : Array.from(document.querySelectorAll('meta[name="citation_author"]'))
+  function authorNames() {
+    return Array.from(document.querySelectorAll('meta[name="citation_author"]'))
       .map((tag) => (tag.getAttribute("content") || "").trim())
       .filter((name) => name);
+  }
+  function structuredData() {
+    return Array.from(document.querySelectorAll('script[type="application/ld+json"]'), (script) => script.textContent || "");
+  }
+  const firstPage = (() => {
+    const meta = {};
+    for (const key of metaKeys) meta[key] = metaValue(key);
+    return {
+      url: document.URL.split("#")[0],
+      title: document.title,
+      canonical: canonicalHref(),
+      meta: meta,
+      authors: authorNames().join("; "),
+      jsonLD: structuredData()
+    };
+  })();
+  function hasMoved() {
+    return document.URL.split("#")[0] !== firstPage.url;
+  }
+  // Tags every page of a site shares (its name, its kind) aren't left from another page.
+  const siteWide = new Set(["og:site_name", "og:type"]);
+  function isLeftOver(key, value) {
+    return value !== "" && !siteWide.has(key) && hasMoved() && firstPage.meta[key] === value;
+  }
+  // The page's address without its query or fragment.
+  function pathOf(address) {
+    try {
+      const url = new URL(address, document.URL);
+      return url.host.toLowerCase().replace(/^www\./, "") + url.pathname.replace(/\/+$/, "");
+    } catch (error) {
+      return "";
+    }
+  }
+  // Its canonical link, unless it's the first page's still naming another page: the same
+  // article at another address (its comments' page, a "?page=2") keeps its own.
+  function ownCanonical() {
+    const href = canonicalHref();
+    if (!href) return null;
+    if (hasMoved() && href === firstPage.canonical && pathOf(href) !== pathOf(document.URL)) return null;
+    return href;
+  }
+
+  // The headline the page shows its readers: its article's top heading. A site may title
+  // the page otherwise for search engines (a Medium story's "SEO title"); Laterwise
+  // prefers the headline where the two name the same story (`PageHeadline`).
+  function shownHeadline() {
+    const heading = document.querySelector("article h1, main h1, [role='main'] h1") || document.querySelector("h1");
+    if (!heading) return null;
+    // Its text as written: as shown would lay the whole page out first.
+    const text = (heading.textContent || "").replace(/\s+/g, " ").trim();
+    return text.length >= 4 && text.length <= 300 ? text : null;
+  }
+
+  // A paper's page (citation tags, arXiv's) isn't a product's: its name, picture and price
+  // aren't looked for, which lays the whole page out (slow on a big one, all equations).
+  function isPaperPage(meta) {
+    return Boolean(meta["citation_title"] || meta["citation_arxiv_id"]) || /(^|\.)arxiv\.org$/i.test(location.hostname);
+  }
+
+  // The page's words, its first few thousand characters: as shown on a page of ordinary
+  // size, else as written, scripts and styles left out, never more than a moment's work.
+  function pageExcerpt() {
+    if (!document.body) return null;
+    if (document.getElementsByTagName("*").length < 5000) return document.body.innerText.slice(0, 4000);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) => node.parentElement && /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(node.parentElement.tagName)
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    const parts = [];
+    let length = 0;
+    for (let node = walker.nextNode(), n = 0; node && length < 4000 && n < 20000; node = walker.nextNode(), n++) {
+      const words = node.nodeValue.replace(/\s+/g, " ").trim();
+      if (!words) continue;
+      parts.push(words);
+      length += words.length + 1;
+    }
+    return parts.join("\n").slice(0, 4000);
+  }
+
+  function pageMeta() {
+    const meta = {};
+    // A tag left from another page tells nothing of this one.
+    for (const key of metaKeys) {
+      const value = metaValue(key);
+      if (value && !isLeftOver(key, value)) meta[key] = value.slice(0, key === "citation_abstract" ? 4000 : 1000);
+    }
+    try {
+      const headline = shownHeadline();
+      if (headline) meta["laterwise:headline"] = headline;
+    } catch (error) {}
+    let authors = authorNames();
+    if (hasMoved() && authors.length && authors.join("; ") === firstPage.authors) authors = [];
     if (authors.length) meta["citation_authors"] = authors.slice(0, 60).join("; ").slice(0, 3000);
     const price = document.querySelector('[itemprop="price"]');
     const amount = price && (price.getAttribute("content") || price.textContent);
@@ -420,9 +720,14 @@ function laterwiseShownImage() {
     const currency = document.querySelector('[itemprop="priceCurrency"]');
     const code = currency && (currency.getAttribute("content") || currency.textContent);
     if (code) meta["itemprop:priceCurrency"] = code.trim().slice(0, 10);
+    if (isPaperPage(meta)) return meta;
     try {
       const name = laterwiseShownName();
       if (name) meta["laterwise:name"] = name;
+    } catch (error) {}
+    try {
+      const variant = laterwiseShownVariant();
+      if (variant) meta["laterwise:variant"] = variant;
     } catch (error) {}
     // No picture in its tags (Amazon's pages), or only the shop's own (a logo): the one it shows.
     if (meta["og:image"] && !laterwiseIsProductPicture(meta["og:image"])) delete meta["og:image"];
@@ -443,27 +748,43 @@ function laterwiseShownImage() {
     return meta;
   }
 
-  function capturePage() {
+  // The page as shown, for its reading copy: its HTML without scripts, styles, frames or
+  // forms, each picture at the address it was shown from (a lazy-loaded one's real one).
+  // Nothing past about 1 MB, nor from a page too big to copy in a moment, nor an arXiv
+  // paper's (Laterwise makes its copy from arXiv, equations kept): the app fetches the
+  // page instead.
+  function pageHTML() {
+    if (!document.body || !/^https?:/i.test(document.URL)) return null;
+    if (document.getElementsByTagName("*").length > 15000 || /(^|\.)arxiv\.org$/i.test(location.hostname)) return null;
+    const shown = Array.from(document.images, (image) => image.currentSrc || "");
+    const root = document.documentElement.cloneNode(true);
+    root.querySelectorAll("img").forEach((image, index) => {
+      if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
+    });
+    root.querySelectorAll("script,style,noscript,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog")
+      .forEach((element) => element.remove());
+    const html = "<!DOCTYPE html>" + root.outerHTML;
+    return html.length <= 1000000 ? html : null;
+  }
+
+  function capturePage(withHTML) {
     const selection = window.getSelection();
     let exact = selection ? selection.toString().trim() : "";
     // A long selection is cut at a word; the text after the cut isn't its suffix.
     const truncated = exact.length > maxExact;
     if (truncated) exact = exact.slice(0, maxExact).replace(/\s+\S*$/, "");
-    const stale = headIsStale();
-    const canonical = stale ? null : document.querySelector('link[rel="canonical"]');
-    // The page's own structured data: in its body, where the head is another page's.
-    const scripts = (stale ? document.body || document.createElement("div") : document)
-      .querySelectorAll('script[type="application/ld+json"]');
+    const moved = hasMoved();
+    // The page's own structured data: not what the first page left behind.
+    const scripts = structuredData().filter((text) => !(moved && firstPage.jsonLD.includes(text)));
     const result = {
       url: document.URL,
-      title: document.title,
+      // A title still the first page's isn't this one's: Laterwise reads the page instead.
+      title: moved && document.title === firstPage.title ? null : document.title,
       lang: document.documentElement.lang || null,
-      canonical: canonical ? canonical.href : null,
-      excerpt: document.body ? document.body.innerText.slice(0, 4000) : null,
-      jsonLD: Array.from(scripts)
-        .slice(0, 5)
-        .map((script) => script.textContent.slice(0, 20000)),
-      meta: pageMeta(stale)
+      canonical: ownCanonical(),
+      excerpt: pageExcerpt(),
+      jsonLD: scripts.slice(0, 5).map((text) => text.slice(0, 20000)),
+      meta: pageMeta()
     };
     if (exact) {
       result.selection = {
@@ -471,6 +792,11 @@ function laterwiseShownImage() {
         prefix: textAround(selection, true),
         suffix: truncated ? null : textAround(selection, false)
       };
+    }
+    if (withHTML) {
+      try {
+        result.html = pageHTML();
+      } catch (error) {}
     }
     return result;
   }
@@ -518,7 +844,8 @@ function laterwiseShownImage() {
   let noted = "";
   let settle = null;
   function noteSelection() {
-    if (!isPersonsSelection()) return;
+    // Only on the page on screen: one Safari keeps a moment as the tab moves on isn't it.
+    if (!isPersonsSelection() || document.visibilityState !== "visible") return;
     const selection = window.getSelection();
     let exact = selection ? selection.toString().trim() : "";
     if (!exact) {
@@ -541,7 +868,16 @@ function laterwiseShownImage() {
         suffix: truncated ? null : textAround(selection, false)
       }
     };
-    browser.runtime.sendMessage(message).catch(() => {});
+    // Not kept (the extension still starting): sent once more, if still selected.
+    browser.runtime.sendMessage(message).then((reply) => {
+      if (reply && reply.ok === false && !reply.wrongPage) {
+        setTimeout(() => {
+          if (noted !== message.selection.exact && !(truncated && noted.startsWith(message.selection.exact))) return;
+          if (document.URL !== message.url || document.visibilityState !== "visible") return;
+          browser.runtime.sendMessage(message).catch(() => {});
+        }, 2000);
+      }
+    }).catch(() => {});
   }
   if (!(browser.extension && browser.extension.inIncognitoContext)) {
     document.addEventListener("selectionchange", () => {
@@ -553,6 +889,10 @@ function laterwiseShownImage() {
         try {
           updateMarkBar();
         } catch (error) {}
+        // Not known yet whether the bar shows here (or the page moved on): asked now.
+        try {
+          if (!marksOnPage || marksAnsweredFor !== document.URL.split("#")[0]) askForMarks();
+        } catch (error) {}
       }, 400);
     });
   }
@@ -563,27 +903,113 @@ function laterwiseShownImage() {
   // only, as it's shown or shown again; the latest only; never in a private window.
   // `loaded`: the page has just loaded, so nothing selected on it before still is.
   let pageNotedAt = 0;
+
+  // What the page shows that only it can tell, for a share Safari sends without its page
+  // script's results (a busy page, still loading or running its own scripts): its headline,
+  // and a product's shown variant, picture and price. Looked for on a product's page alone
+  // (it lays the page out), once a minute at most for the same address; a product's whose
+  // price isn't shown yet (still loading) again when it's next noted.
+  let detailsNoted = { url: null, until: 0, details: {} };
+  function shownDetails(name) {
+    if (detailsNoted.url === document.URL && Date.now() < detailsNoted.until) return detailsNoted.details;
+    const details = {};
+    let product = false;
+    const headline = shownHeadline();
+    if (headline) details["laterwise:headline"] = headline;
+    if (name) details["laterwise:name"] = name;
+    if (looksLikeProduct()) {
+      product = true;
+      try {
+        const variant = laterwiseShownVariant();
+        if (variant) details["laterwise:variant"] = variant;
+      } catch (error) {}
+      const tagged = metaValue("og:image");
+      if (!tagged || !laterwiseIsProductPicture(tagged)) {
+        try {
+          const picture = laterwiseShownImage();
+          if (picture) details["laterwise:image"] = picture.slice(0, 1000);
+        } catch (error) {}
+      }
+      try {
+        const shown = laterwisePrice();
+        if (shown) {
+          details["laterwise:price"] = shown.price.slice(0, 40);
+          if (shown.currency) details["laterwise:currency"] = shown.currency.slice(0, 10);
+          details["laterwise:priceSource"] = shown.source;
+        }
+      } catch (error) {}
+    }
+    const settled = !product || details["laterwise:price"];
+    detailsNoted = { url: document.URL, until: Date.now() + (settled ? 60000 : 2000), details: details };
+    return details;
+  }
+
+  // A product's page, by what's quick to read: its tags, its structured data, or a shop
+  // whose pages say neither. Never a paper's.
+  function looksLikeProduct() {
+    if (/(^|\.)arxiv\.org$/i.test(location.hostname) || metaValue("citation_title")) return false;
+    if ((metaValue("og:type") || "").toLowerCase().includes("product")) return true;
+    if (metaValue("product:price:amount") || metaValue("og:price:amount")) return true;
+    if (document.querySelector('[itemprop="price"], [itemtype*="schema.org/Product"]')) return true;
+    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+      if (/"@type"\s*:\s*\[?\s*"Product(Group)?"/.test(script.textContent.slice(0, 50000))) return true;
+    }
+    return /(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$|(^|\.)amazon\./.test(location.hostname);
+  }
+
   function notePage(loaded) {
     if (window.top !== window || !/^https?:/i.test(document.URL)) return true;
+    // A PDF Safari shows: the background script notes its tab, as for every tab.
+    if (document.contentType === "application/pdf") return true;
     if (document.visibilityState !== "visible") {
       if (loaded) browser.runtime.sendMessage({ type: "selection", url: document.URL, cleared: true }).catch(() => {});
       return true;
     }
-    const tag = document.querySelector('meta[property="og:description"], meta[name="description"]');
+    const description = ["og:description", "description"].map((key) => [key, metaValue(key)])
+      .filter(([key, value]) => value && !isLeftOver(key, value)).map(([, value]) => value)[0] || "";
     let name = null;
     try {
       name = laterwiseShownName();
     } catch (error) {}
     pageNotedAt = Date.now();
-    browser.runtime.sendMessage({
+    let details = {};
+    try {
+      details = shownDetails(name);
+    } catch (error) {}
+    const message = {
       type: "page",
       url: document.URL,
       title: document.title,
-      description: tag ? (tag.getAttribute("content") || "").trim().slice(0, 500) : "",
+      description: description.slice(0, 500),
       name: name || "",
+      details: details,
       loaded: Boolean(loaded)
-    }).catch(() => {});
+    };
+    sendPageNote(message, 0);
     return Boolean(name);
+  }
+
+  // The share sheet finds the page by this note when Safari shares it without its link,
+  // so a note Laterwise didn't keep (the extension still starting, on a new tab or the
+  // first page after it's installed) is sent again, a few times, while the page is shown.
+  function sendPageNote(message, attempt) {
+    browser.runtime.sendMessage(message).then((reply) => {
+      if (reply && reply.ok === true) return;
+      retryPageNote(message, attempt, reply && reply.wrongPage);
+    }).catch(() => retryPageNote(message, attempt, false));
+  }
+
+  function retryPageNote(message, attempt, wrongPage) {
+    // Not the page Safari shows (a script left from the page before): never again.
+    if (wrongPage || attempt >= 3) {
+      pageNotedAt = 0;
+      return;
+    }
+    setTimeout(() => {
+      if (document.URL !== message.url || document.visibilityState !== "visible") return;
+      // Its title as it is now (a page may set it a moment after it loads).
+      sendPageNote(Object.assign({}, message, { title: document.title }), attempt + 1);
+    }, 1500 * (attempt + 1));
   }
   if (!(browser.extension && browser.extension.inIncognitoContext)) {
     // Run on a page open before (the extension was updated or allowed since, and its
@@ -652,6 +1078,12 @@ function laterwiseShownImage() {
         try {
           notePage(moved);
         } catch (error) {}
+        // Another page's highlights, and the bar, for the page now on screen.
+        if (moved) {
+          try {
+            askForMarks();
+          } catch (error) {}
+        }
       }, 1000);
     }
   }
@@ -659,10 +1091,6 @@ function laterwiseShownImage() {
   // On the page (Pro; Docs/highlights.md): the highlights saved on it drawn again, each
   // in its colour, and a bar of colours under a selection that saves it as a highlight
   // in the one chosen. Never in a private window; never on Free.
-  const highlightColors = {
-    yellow: "rgba(255, 204, 0, 0.42)", green: "rgba(52, 199, 89, 0.34)", blue: "rgba(10, 132, 255, 0.3)",
-    pink: "rgba(255, 45, 85, 0.28)", purple: "rgba(175, 82, 222, 0.3)"
-  };
   const colorNames = {
     en: { yellow: "Highlight in yellow", green: "Highlight in green", blue: "Highlight in blue", pink: "Highlight in pink", purple: "Highlight in purple" },
     zh: { yellow: "黄色高亮", green: "绿色高亮", blue: "蓝色高亮", pink: "粉色高亮", purple: "紫色高亮" },
@@ -675,95 +1103,7 @@ function laterwiseShownImage() {
   // The bar of colours under a selection: a setting in Laterwise, on by default.
   let colorBar = false;
 
-  // The page's text without its spaces and line breaks, each letter with the text node and
-  // offset it's at: a highlight's words are found whatever spaces and blocks Safari put
-  // between them, in any language.
-  function letterIndex() {
-    const letters = [];
-    const nodeOf = [];
-    const offsetOf = [];
-    const nodes = [];
-    const skipped = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|INPUT|SELECT|OPTION|TEMPLATE|SVG)$/i;
-    const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, {
-      acceptNode(node) {
-        const parent = node.parentElement;
-        if (!parent || skipped.test(parent.tagName) || parent.closest("[data-laterwise-ui]")) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-    for (let node = walker.nextNode(); node && letters.length < 2000000; node = walker.nextNode()) {
-      const data = node.data;
-      let added = false;
-      for (let i = 0; i < data.length; i++) {
-        if (/\s/.test(data[i])) continue;
-        if (!added) {
-          nodes.push(node);
-          added = true;
-        }
-        letters.push(data[i]);
-        nodeOf.push(nodes.length - 1);
-        offsetOf.push(i);
-      }
-    }
-    return { text: letters.join(""), nodeOf, offsetOf, nodes };
-  }
 
-  function lettersOf(text) {
-    return (text || "").replace(/\s+/g, "");
-  }
-
-  // Where a highlight's words are: the place whose letters before and after are most like
-  // the ones saved with it, else the first.
-  function findHighlight(index, highlight) {
-    const exact = lettersOf(highlight.exact);
-    if (!exact) return null;
-    const prefix = lettersOf(highlight.prefix);
-    const suffix = lettersOf(highlight.suffix);
-    let best = -1;
-    let bestScore = -1;
-    for (let at = index.text.indexOf(exact), tries = 0; at >= 0 && tries < 50; at = index.text.indexOf(exact, at + 1), tries++) {
-      let score = 0;
-      if (prefix) {
-        const before = index.text.slice(Math.max(0, at - prefix.length), at);
-        while (score < before.length && before[before.length - 1 - score] === prefix[prefix.length - 1 - score]) score++;
-      }
-      if (suffix) {
-        const after = index.text.slice(at + exact.length, at + exact.length + suffix.length);
-        let same = 0;
-        while (same < after.length && after[same] === suffix[same]) same++;
-        score += same;
-      }
-      if (score > bestScore) {
-        best = at;
-        bestScore = score;
-      }
-    }
-    return best < 0 ? null : { start: best, end: best + exact.length - 1 };
-  }
-
-  function markStyle(color) {
-    return "background-color:" + (highlightColors[color] || highlightColors.yellow) + " !important;color:inherit !important;" +
-      "border-radius:2px !important;padding:0 !important;margin:0 !important;box-shadow:none !important;";
-  }
-
-  // Wraps the letters from `start` to `end` (the index's) in marks, one per text node.
-  function wrap(index, start, end, id, color) {
-    const first = index.nodeOf[start];
-    const last = index.nodeOf[end];
-    for (let n = last; n >= first; n--) {
-      const node = index.nodes[n];
-      const from = n === first ? index.offsetOf[start] : 0;
-      const to = n === last ? index.offsetOf[end] + 1 : node.data.length;
-      if (to <= from || !node.parentNode || !/\S/.test(node.data.slice(from, to))) continue;
-      if (to < node.data.length) node.splitText(to);
-      const middle = from > 0 ? node.splitText(from) : node;
-      const mark = document.createElement("mark");
-      mark.setAttribute("data-laterwise-highlight", id);
-      mark.style.cssText = markStyle(color);
-      middle.parentNode.insertBefore(mark, middle);
-      mark.appendChild(middle);
-    }
-  }
 
   // Safari marks the words a link's text fragment names in its own yellow: over a
   // highlight drawn in its colour, that colour would look yellow. Once Laterwise has drawn
@@ -782,22 +1122,6 @@ function laterwiseShownImage() {
     }
   }
 
-  function drawHighlights(highlights) {
-    const waiting = (highlights || []).filter((highlight) => highlight && highlight.id &&
-      !document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(highlight.id) + '"]'));
-    if (!waiting.length) return;
-    // The page's text read once; each highlight found in it, then drawn from the last on
-    // the page to the first: drawing one splits only text at and after it, so the places
-    // found for those before it stay right.
-    const index = letterIndex();
-    const found = [];
-    for (const highlight of waiting) {
-      const place = findHighlight(index, highlight);
-      if (place) found.push({ start: place.start, end: place.end, id: highlight.id, color: highlight.color });
-    }
-    found.sort((a, b) => b.start - a.start);
-    for (const place of found) wrap(index, place.start, place.end, place.id, place.color);
-  }
 
   // The bar of colours, in a shadow root so the page's styles don't reach it.
   let markBar = null;
@@ -876,21 +1200,98 @@ function laterwiseShownImage() {
     if (!markShown || !markQuote) return;
     const quote = markQuote;
     let page;
+    // The page as shown goes with the first highlight saved from it, so that an article
+    // saved without its copy gets one; not again with each highlight after it, which would
+    // send the whole page each time.
+    const url = document.URL.split("#")[0];
+    const withCopy = copySentFor !== url;
     try {
-      page = capturePage();
+      page = capturePage(withCopy);
     } catch (error) {
       page = { url: document.URL, title: document.title };
     }
     // The words the bar was shown for, even if a tap ended the selection meanwhile.
     page.selection = quote;
-    browser.runtime.sendMessage({ type: "mark", color: color, page: page }).catch(() => showResult(false));
+    // Never no word back: a message the extension doesn't answer in time says it couldn't
+    // be saved (marking again saves it), as one it refuses does.
+    let answered = false;
+    const late = setTimeout(() => {
+      if (!answered) showResult(false);
+    }, 25000);
+    if (withCopy && page.html) copyPendingFor = url;
+    browser.runtime.sendMessage({ type: "mark", color: color, page: page }).then(() => {
+      answered = true;
+      clearTimeout(late);
+    }, () => {
+      answered = true;
+      clearTimeout(late);
+      showResult(false);
+    });
     hideMarkBar();
+    const marked = { id: "new-" + Date.now(), exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: color };
+    lastMarked = marked;
     try {
-      drawHighlights([{ id: "new-" + Date.now(), exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix, color: color }]);
+      drawHighlights([marked]);
       hideFragmentHighlight();
     } catch (error) {}
     const selection = window.getSelection();
     if (selection) selection.removeAllRanges();
+  }
+
+  // When Laterwise was last asked, the page it last answered for, and when it said this
+  // isn't Pro (`askForMarks`).
+  let marksAskedAt = 0;
+  let marksAnsweredFor = null;
+  let notProAt = 0;
+  let lastMarked = null;
+  let askAgainTimer = null;
+  // The page whose copy went with a highlight Laterwise saved, and the one sent with the
+  // highlight being saved now.
+  let copySentFor = null;
+  let copyPendingFor = null;
+
+  // The page's highlights as Laterwise last gave them, kept by the extension (never the
+  // page: its scripts can't read it), so a reload draws them at once, before Laterwise
+  // answers, or if it doesn't. Only with Pro; a page without highlights keeps nothing.
+  function marksKey(url) {
+    return "marks:" + (url || document.URL).split("#")[0];
+  }
+  function canRemember() {
+    return Boolean(browser.storage && browser.storage.local) && !(browser.extension && browser.extension.inIncognitoContext);
+  }
+  function rememberMarks(change, url) {
+    if (!canRemember()) return;
+    const key = marksKey(url);
+    browser.storage.local.get(key).then((stored) => {
+      const before = stored && stored[key] && Array.isArray(stored[key].highlights) ? stored[key].highlights : [];
+      const after = change(before).filter((highlight) => highlight && highlight.exact).slice(-500);
+      if (after.length) {
+        return browser.storage.local.set({ [key]: { highlights: after, bar: colorBar !== false, at: Date.now() } });
+      }
+      return browser.storage.local.remove(key);
+    }).catch(() => {});
+  }
+  function drawRemembered() {
+    if (!canRemember()) return;
+    const key = marksKey();
+    browser.storage.local.get(key).then((stored) => {
+      const kept = stored && stored[key];
+      // Laterwise answered first: its list is the one drawn.
+      if (!kept || !Array.isArray(kept.highlights) || marksAnsweredFor || notProAt) return;
+      marksOnPage = true;
+      colorBar = kept.bar !== false;
+      // Safari's own marks (a link from Open Page) stay until Laterwise answers: this copy
+      // may lack a highlight made since in Laterwise, which only Safari's marks show.
+      try {
+        drawHighlights(kept.highlights);
+      } catch (error) {}
+      setTimeout(() => {
+        if (marksAnsweredFor) return;
+        try {
+          drawHighlights(kept.highlights);
+        } catch (error) {}
+      }, 2500);
+    }).catch(() => {});
   }
 
   if (!(browser.extension && browser.extension.inIncognitoContext) && window.top === window && /^https?:/i.test(document.URL)) {
@@ -898,16 +1299,78 @@ function laterwiseShownImage() {
       if (event.key === "Escape") hideMarkBar();
     });
     window.addEventListener("resize", hideMarkBar);
-    browser.runtime.sendMessage({ type: "highlights", url: document.URL }).then((reply) => {
-      if (!reply || !reply.pro) return;
+    drawRemembered();
+    askForMarks();
+    // Not answered as the page loaded (Safari still starting the extension, on a new tab,
+    // a page opened from another app, the first page after it's installed): asked again,
+    // less and less often, for a minute; each time a no-op once answered.
+    for (const seconds of [3, 6, 10, 15, 22, 30, 45, 60]) setTimeout(askForMarks, seconds * 1000);
+    // And when the page is shown again (Safari back in front, its tab chosen, as Open Page
+    // in Laterwise does when the page is open already), asked again even if answered: a
+    // highlight may have been added, recoloured or deleted in Laterwise meanwhile.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") askForMarks(true);
+    });
+    window.addEventListener("pageshow", () => askForMarks(true));
+  }
+
+  // Whether this page draws highlights and offers the colour bar (Pro), with the page's
+  // saved highlights: asked of Laterwise as the page loads, and again (at most every few
+  // seconds) until it answers, and when words are selected, so that the bar shows even
+  // if Safari didn't pass the first question on. Asked for the page now on screen: one
+  // that changed its address without loading has highlights of its own.
+  function askForMarks(again) {
+    if (browser.extension && browser.extension.inIncognitoContext) return;
+    if (window.top !== window || !/^https?:/i.test(document.URL)) return;
+    const url = document.URL;
+    if (!again && marksAnsweredFor === url.split("#")[0]) return;
+    const now = Date.now();
+    // Not Pro when last asked: asked again now and then, in case that changed.
+    if (notProAt && now - notProAt < 15000) return;
+    if (now - marksAskedAt < 2500) {
+      // Asked a moment ago: asked again once that moment has passed, not lost.
+      if (again && !askAgainTimer) {
+        askAgainTimer = setTimeout(() => {
+          askAgainTimer = null;
+          askForMarks(true);
+        }, 2500 - (now - marksAskedAt) + 50);
+      }
+      return;
+    }
+    marksAskedAt = now;
+    browser.runtime.sendMessage({ type: "highlights", url: url }).then((reply) => {
+      // No answer from Laterwise (the extension wasn't ready): asked again later.
+      if (!reply || reply.ok !== true) return;
+      if (!reply.pro) {
+        notProAt = Date.now();
+        marksOnPage = false;
+        // No highlights drawn without Pro: none from before, none kept.
+        try {
+          eraseHighlights({});
+        } catch (error) {}
+        rememberMarks(() => [], url);
+        return;
+      }
+      if (document.URL !== url) return;
+      notProAt = 0;
+      marksAnsweredFor = url.split("#")[0];
       marksOnPage = true;
       colorBar = reply.bar !== false;
-      const highlights = reply.highlights || [];
-      if (!highlights.length) return;
+      // Words selected while waiting: the bar for them now.
       try {
-        drawHighlights(highlights);
-        hideFragmentHighlight();
+        updateMarkBar();
       } catch (error) {}
+      const highlights = reply.highlights || [];
+      // Kept for the next reload: Laterwise's list, with any just marked it hasn't saved.
+      rememberMarks((before) => highlights.concat(before.filter((kept) =>
+        String(kept.id).startsWith("new-") &&
+        !highlights.some((highlight) => lettersOf(highlight.exact).toLowerCase() === lettersOf(kept.exact).toLowerCase()) &&
+        Date.now() - Number(String(kept.id).slice(4)) < 10 * 60 * 1000)), url);
+      try {
+        applyHighlights(highlights);
+        if (highlights.length) hideFragmentHighlight();
+      } catch (error) {}
+      if (!highlights.length) return;
       // A page may draw its article a moment after it loads: what wasn't found yet, then.
       setTimeout(() => {
         try {
@@ -922,12 +1385,20 @@ function laterwiseShownImage() {
     if (!message) return;
     if (message.type === "capture") {
       try {
-        sendResponse(capturePage());
+        sendResponse(capturePage(true));
       } catch (error) {
         sendResponse({ url: document.URL, title: document.title });
       }
     } else if (message.type === "saved") {
       showResult(Boolean(message.ok));
+      // Its copy kept: the next highlight on this page goes without it.
+      if (message.ok && copyPendingFor) copySentFor = copyPendingFor;
+      copyPendingFor = null;
+      // Saved: drawn again on a reload even if Laterwise doesn't answer then.
+      if (message.ok && lastMarked) {
+        rememberMarks((list) => list.concat([lastMarked]));
+        lastMarked = null;
+      }
     }
   });
 })();

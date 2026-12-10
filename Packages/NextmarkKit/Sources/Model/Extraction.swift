@@ -68,7 +68,7 @@ public struct TypedFields: Codable, Sendable, Hashable {
 
     /// A page description worth showing: trimmed, not page furniture, not too short.
     public static func describing(_ text: String) -> String? {
-        let cleaned = PageText.withoutFurniture(text).trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleaned = PageText.withoutFurniture(PageText.withoutTags(text)).trimmingCharacters(in: .whitespacesAndNewlines)
         return cleaned.count >= 20 ? String(cleaned.prefix(400)) : nil
     }
 
@@ -336,6 +336,12 @@ public struct ProductFields: Codable, Sendable, Hashable {
     /// Its barcode (EAN or UPC), as a shelf's price tag shows it: the same product
     /// anywhere, whatever each shop calls it.
     public var barcode: String?
+    /// The variant saved, in the shop's words: its style, size, colour or shade ("Berry",
+    /// "Black · M"), when the shop says which (`ProductVariant`).
+    public var variant: String?
+    /// When a check found it in stock again after it was sold out: the Watching widget
+    /// shows it first for a while.
+    public var restockedAt: Date?
 
     public static let maxHistory = 60
 
@@ -354,7 +360,7 @@ public struct ProductFields: Codable, Sendable, Hashable {
         name: String? = nil, brand: String? = nil, price: Double? = nil, currency: String? = nil,
         availability: String? = nil, description: String? = nil, imageURL: String? = nil, store: String? = nil,
         originalPrice: Double? = nil, priceHistory: [PricePoint]? = nil, checkedAt: Date? = nil, origin: FieldOrigin? = nil,
-        deal: Deal? = nil, fullPrice: Double? = nil, barcode: String? = nil
+        deal: Deal? = nil, fullPrice: Double? = nil, barcode: String? = nil, variant: String? = nil
     ) {
         self.name = name
         self.brand = brand
@@ -371,7 +377,31 @@ public struct ProductFields: Codable, Sendable, Hashable {
         self.deal = deal
         self.fullPrice = fullPrice
         self.barcode = barcode
+        self.variant = variant
     }
+
+    /// Whether it can be bought, as its page says (`availability`): nil where it says
+    /// nothing, or something else.
+    public enum Stock: String, Sendable {
+        case inStock, soldOut
+    }
+
+    /// The stock a page's availability means: schema.org's ("OutOfStock",
+    /// "https://schema.org/InStock"), Open Graph's ("out of stock", "oos"), Shopify's as
+    /// recorded. One that can still be ordered (pre-order, back order) is in stock.
+    public static func stock(of availability: String?) -> Stock? {
+        guard let availability else { return nil }
+        let word = (availability.split(separator: "/").last.map(String.init) ?? availability)
+            .lowercased().filter(\.isLetter)
+        switch word {
+        case "outofstock", "soldout", "discontinued", "oos", "unavailable": return .soldOut
+        case "instock", "limitedavailability", "onlineonly", "instoreonly", "preorder", "presale",
+             "backorder", "madetoorder", "availablefororder", "available": return .inStock
+        default: return nil
+        }
+    }
+
+    public var stock: Stock? { Self.stock(of: availability) }
 
     /// The price change since it was saved, when there is one.
     public var changeSinceSaved: Double? {
@@ -468,10 +498,12 @@ public struct ArticleFields: Codable, Sendable, Hashable {
     public var venue: String?
     /// A paper's DOI, bare: "10.1145/3580305.3599256".
     public var doi: String?
+    /// A paper's keywords, as its page or PDF gives them (its "Index Terms", 关键词).
+    public var keywords: [String]?
 
     public init(
         headline: String? = nil, author: String? = nil, publisher: String? = nil, publishedAt: Date? = nil,
-        abstract: String? = nil, venue: String? = nil, doi: String? = nil
+        abstract: String? = nil, venue: String? = nil, doi: String? = nil, keywords: [String]? = nil
     ) {
         self.headline = headline
         self.author = author
@@ -480,6 +512,7 @@ public struct ArticleFields: Codable, Sendable, Hashable {
         self.abstract = abstract
         self.venue = venue
         self.doi = doi
+        self.keywords = keywords
     }
 
     /// A scholarly paper, not a story: it has an abstract, a journal or a DOI.
@@ -501,7 +534,7 @@ public struct ArticleFields: Codable, Sendable, Hashable {
         return ArticleFields(
             headline: headline ?? other.headline, author: author ?? other.author, publisher: publisher ?? other.publisher,
             publishedAt: publishedAt ?? other.publishedAt, abstract: abstract ?? other.abstract,
-            venue: venue ?? other.venue, doi: doi ?? other.doi
+            venue: venue ?? other.venue, doi: doi ?? other.doi, keywords: keywords ?? other.keywords
         )
     }
 }

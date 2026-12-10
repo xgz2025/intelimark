@@ -81,6 +81,27 @@ struct HighlightTests {
         #expect(item.text == "The first passage.")
     }
 
+    /// A highlight marked on an article saved without a copy brings the page as Safari
+    /// shows it: the copy is made from it (Docs/release_1.1.0.md §5.13).
+    @Test func aHighlightOnAnArticleWithoutACopyBringsItsPage() async throws {
+        let saved = CaptureEnvelope(id: ULID(), capturedAt: start, device: "d", surface: .shareSheet, url: page, title: "An Essay")
+        try await save(saved)
+        let itemID = saved.id.rawValue
+        // Its page read (Extract done), but no copy made.
+        _ = try await database.writer.write { db in try JobRecord.deleteAll(db) }
+
+        let marked = highlight("A passage marked later.", at: 60)
+        let pageDirectory = try store.makePayloadDirectory(for: marked.id)
+        try Data("<html><body><p>The essay as shown.</p></body></html>".utf8).write(to: pageDirectory.appending(path: ReadingCopy.sourcePageName))
+        let report = try await save(marked, at: 60)
+        #expect(report.addedHighlights.map(\.itemID) == [itemID])
+
+        let kept = ingestor.itemsDirectory.appending(path: itemID).appending(path: ReadingCopy.sourcePageName)
+        #expect(FileManager.default.fileExists(atPath: kept.path(percentEncoded: false)))
+        let jobs = try await database.writer.read { db in try JobRecord.filter(Column("itemID") == itemID).fetchAll(db) }
+        #expect(jobs.filter { $0.stage == .readingCopy }.count == 1)
+    }
+
     @Test func theSameWordsAgainAreKeptOnce() async throws {
         let first = highlight("The first passage.")
         try await save(first)
@@ -301,6 +322,22 @@ struct HighlightTests {
     }
 
     /// What the Safari extension draws: each page's highlights, in a file for its site.
+    /// Made in Safari before Laterwise opens: drawn again on a reload, its colour changed by
+    /// the same words marked again; the app's index, written from its library, replaces it.
+    @Test func aHighlightJustMadeInSafariIsDrawnBeforeTheAppOpens() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "HighlightIndex-\(UUID().uuidString)")
+        defer { HighlightIndex.clear(directory) }
+        let essay = try #require(URL(string: "https://example.com/essay"))
+        try HighlightIndex.write(["example.com/essay": [PageHighlight(id: "saved", exact: "The first passage.")]], to: directory)
+        try HighlightIndex.add(PageHighlight(id: "pending-1", exact: "A second passage.", color: "blue"), for: essay, in: directory)
+        try HighlightIndex.add(PageHighlight(id: "pending-2", exact: "A second\npassage.", color: "green"), for: essay, in: directory)
+        let drawn = HighlightIndex.highlights(for: essay, in: directory)
+        #expect(drawn.map(\.id) == ["saved", "pending-1"])
+        #expect(drawn.last?.color == "green")
+        try HighlightIndex.write(["example.com/essay": [PageHighlight(id: "saved", exact: "The first passage.")]], to: directory)
+        #expect(HighlightIndex.highlights(for: essay, in: directory).map(\.id) == ["saved"])
+    }
+
     @Test func eachSitesHighlightsAreKeptForTheExtension() async throws {
         let first = highlight("The first passage.")
         try await save(first)
@@ -361,5 +398,53 @@ struct HighlightTests {
         let noted = try await item("Saved with a note.", at: 40, note: "mine")
         #expect(try await repository.mergeItemsOfSamePage(now: start.addingTimeInterval(4000)) == 0)
         #expect(try await repository.item(id: noted) != nil)
+    }
+
+    /// dev.to changes articles without loading the page, and may leave the first one's
+    /// canonical link in place: words selected on the next article never join the first,
+    /// and the next is saved as its own page. Where the words are the first article's (its
+    /// other address), they still join it.
+    @Test func aCanonicalLinkLeftFromAnotherPageIsNotTrusted() async throws {
+        let first = URL(string: "https://dev.to/someone/software-development-life-cycle-2cp2")!
+        let next = URL(string: "https://dev.to/another/what-determines-agent-runtime-2nl8")!
+        let saved = CaptureEnvelope(
+            id: ULID(), capturedAt: start, device: "d", surface: .safariExtension, url: first, title: "SDLC Explained",
+            selection: TextQuote(exact: "This is where the Software Development Life Cycle becomes important."),
+            pageContext: PageContext(canonicalURL: first)
+        )
+        try await save(saved)
+        let firstID = saved.id.rawValue
+        try await database.writer.write { db in
+            guard var item = try ItemRecord.fetchOne(db, key: firstID) else { return }
+            item.contentText = "Building software is not just about writing code. This is where the Software Development "
+                + "Life Cycle becomes important. It gives teams phases, models and practices to follow."
+            try item.update(db)
+        }
+
+        let words = "Because LLMs don't have a notion of time: they know how to read words like hour and minute."
+        let onNext = CaptureEnvelope(
+            id: ULID(), capturedAt: start.addingTimeInterval(60), device: "d", surface: .safariExtension, url: next,
+            title: nil, selection: TextQuote(exact: words), pageContext: PageContext(canonicalURL: first)
+        )
+        let report = try await save(onNext, at: 60)
+        #expect(report.addedHighlights.isEmpty)
+        #expect(try await repository.highlights(forItem: firstID).count == 1)
+        let item = try #require(try await repository.item(id: onNext.id.rawValue))
+        #expect(item.canonicalURL == next.absoluteString)
+        #expect(try await repository.highlights(forItem: onNext.id.rawValue).map(\.quote) == [words])
+
+        // The first article at another address, naming its own canonical link: joins it.
+        let elsewhere = CaptureEnvelope(
+            id: ULID(), capturedAt: start.addingTimeInterval(120), device: "d", surface: .safariExtension,
+            url: URL(string: "https://dev.to/someone/software-development-life-cycle-2cp2/amp")!, title: "SDLC Explained",
+            selection: TextQuote(exact: "It gives teams phases, models and practices to follow."), pageContext: PageContext(canonicalURL: first)
+        )
+        let joined = try await save(elsewhere, at: 120)
+        #expect(joined.addedHighlights.map(\.itemID) == [firstID])
+    }
+
+    @Test func entitiesAreReadAsTheirCharacters() {
+        #expect(Ingestor.decodingEntities("don&#39;t &amp; won&#x2019;t &quot;x&quot;&nbsp;") == "don't & won\u{2019}t \"x\" ")
+        #expect(Ingestor.decodingEntities("&bogus; &#xZZ;") == "&bogus; &#xZZ;")
     }
 }

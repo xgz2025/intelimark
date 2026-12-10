@@ -15,13 +15,10 @@ import Model
 /// "facts from structure first"). Picks the most specific entity on the page:
 /// product > recipe > event > place > video > article.
 public enum SchemaOrg {
-    public static func structuredData(fromJSONLD blocks: [String]) -> StructuredData? {
-        let nodes = blocks.flatMap { block -> [[String: Any]] in
-            guard let data = block.data(using: .utf8),
-                  let json = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
-            else { return [] }
-            return collectNodes(json)
-        }
+    /// `page` is the address the page was read at: a shop's link that names a variant
+    /// (Shopify's `?variant=`) gets that variant's price and picture.
+    public static func structuredData(fromJSONLD blocks: [String], page: URL? = nil) -> StructuredData? {
+        let nodes = Self.nodes(fromJSONLD: blocks)
         // Bookings say exactly what was bought: they win over anything else on the page.
         if let trip = trip(from: nodes) {
             return StructuredData(kind: .travel, fields: TypedFields(trip: trip))
@@ -34,10 +31,34 @@ public enum SchemaOrg {
             return (match.0, match.1, node)
         }
         guard let best = ranked.min(by: { $0.rank < $1.rank }) else { return nil }
-        return StructuredData(kind: best.kind, fields: fields(for: best.kind, from: best.node))
+        return StructuredData(kind: best.kind, fields: fields(for: best.kind, from: best.node, page: page))
+    }
+
+    /// Whether the page's data describes a product but not the variant `page` names: no
+    /// product, `hasVariant` or offer of it has that variant's SKU or link. A page whose
+    /// address changed when another variant was picked, with its data left as it was
+    /// first opened. False where the address names no variant, or the data no product.
+    public static func missesVariant(of page: URL?, inJSONLD blocks: [String]) -> Bool {
+        guard let id = ShopLink.variantID(in: page) else { return false }
+        let products = nodes(fromJSONLD: blocks).filter { classify(types(of: $0))?.1 == .product }
+        guard !products.isEmpty else { return false }
+        return !products.contains { product in
+            ([product] + objects(product["hasVariant"])).contains { node in
+                names(id, node) || offers(of: node).contains { offer in names(id, offer) }
+            }
+        }
     }
 
     // MARK: Node discovery
+
+    static func nodes(fromJSONLD blocks: [String]) -> [[String: Any]] {
+        blocks.flatMap { block -> [[String: Any]] in
+            guard let data = block.data(using: .utf8),
+                  let json = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+            else { return [] }
+            return collectNodes(json)
+        }
+    }
 
     static func collectNodes(_ json: Any, depth: Int = 0) -> [[String: Any]] {
         guard depth < 4 else { return [] }
@@ -182,9 +203,9 @@ public enum SchemaOrg {
 
     // MARK: Fields
 
-    static func fields(for kind: SemanticKind, from node: [String: Any]) -> TypedFields {
+    static func fields(for kind: SemanticKind, from node: [String: Any], page: URL? = nil) -> TypedFields {
         switch kind {
-        case .product: TypedFields(product: product(node))
+        case .product: TypedFields(product: product(node, page: page))
         case .recipe: TypedFields(recipe: recipe(node))
         case .event: TypedFields(event: event(node))
         case .place: TypedFields(place: place(node))
@@ -193,25 +214,41 @@ public enum SchemaOrg {
         }
     }
 
-    static func product(_ node: [String: Any]) -> ProductFields {
-        let offer = first(node["offers"]).flatMap { offers -> [String: Any]? in
-            // AggregateOffer nests the real offers one level down.
-            if let nested = first(offers["offers"]) { return nested }
-            return offers
+    static func product(_ node: [String: Any], page: URL? = nil) -> ProductFields {
+        // A shop lists every variant: as a ProductGroup's `hasVariant` products, or as one
+        // offer each (Shopify's, each with its `?variant=` link). The one the link names is
+        // the one saved; else the first, the shop's default.
+        let chosen = ShopLink.variantID(in: page)
+        let variants = objects(node["hasVariant"])
+        let variant = chosen.flatMap { id in
+            variants.first { product in names(id, product) || offers(of: product).contains { offer in names(id, offer) } }
         }
+        let listed = offers(of: variant ?? node)
+        let offer = chosen.flatMap { id in listed.first { names(id, $0) } } ?? listed.first
+            ?? variants.lazy.compactMap { offers(of: $0).first }.first
         let price = number(offer?["price"]) ?? number(offer?["lowPrice"])
             ?? number(first(offer?["priceSpecification"])?["price"])
         return ProductFields(
-            name: string(node["name"]),
-            brand: name(of: node["brand"]),
+            name: string(variant?["name"]) ?? string(node["name"]),
+            brand: name(of: node["brand"]) ?? name(of: variant?["brand"]),
             price: price,
             currency: string(offer?["priceCurrency"]) ?? string(first(offer?["priceSpecification"])?["priceCurrency"]),
             availability: string(offer?["availability"]).map { $0.components(separatedBy: "/").last ?? $0 },
-            description: string(node["description"]).map { String($0.prefix(500)) },
-            imageURL: imageURL(node["image"]),
+            // Some shops' (Sephora's) is HTML: its words only.
+            description: (string(node["description"]) ?? string(variant?["description"])).map { String(PageText.withoutTags($0).prefix(500)) },
+            imageURL: imageURL(variant?["image"]) ?? imageURL(node["image"]),
             store: name(of: offer?["seller"]),
-            origin: .page
+            origin: .page,
+            // A group's own colour or size, with none of its variants chosen, may be any of theirs.
+            variant: variant.map(Self.variant(of:)) ?? (variants.isEmpty ? Self.variant(of: node) : nil)
         )
+    }
+
+    /// A product's own choices, as schema.org names them: "Berry · 0.7 oz".
+    static func variant(of node: [String: Any]) -> String? {
+        ProductVariant.joined(["color", "size", "pattern", "material"].map { key in
+            scalarString(node[key]).map { text in PageText.withoutTags(text) } ?? name(of: node[key])
+        })
     }
 
     static func place(_ node: [String: Any]) -> PlaceFields {
@@ -261,7 +298,30 @@ public enum SchemaOrg {
         )
     }
 
+    /// A product's offers in page order, an AggregateOffer's nested ones in its place.
+    static func offers(of node: [String: Any]) -> [[String: Any]] {
+        objects(node["offers"]).flatMap { offer in
+            let nested = objects(offer["offers"])
+            return nested.isEmpty ? [offer] : nested
+        }
+    }
+
+    /// Whether a variant or an offer is the one `id` names: by its SKU or product ID
+    /// (Sephora's), or by the variant its link names (Shopify's `?variant=`).
+    static func names(_ id: String, _ node: [String: Any]) -> Bool {
+        if ["sku", "productID", "productId"].contains(where: { scalarString(node[$0]) == id }) { return true }
+        return [node["url"], node["@id"]].contains { link in
+            string(link).flatMap { URL(string: $0) }.flatMap { ShopLink.variantID(in: $0) } == id
+        }
+    }
+
     // MARK: Value helpers
+
+    /// The objects of a value that may be an object or an array of them.
+    static func objects(_ value: Any?) -> [[String: Any]] {
+        if let object = value as? [String: Any] { return [object] }
+        return (value as? [Any])?.compactMap { $0 as? [String: Any] } ?? []
+    }
 
     /// `"https://…"`, `["https://…"]` or `{"url": "https://…"}`; `"//…"` (the page's own
     /// scheme, as Shein writes them) is https.
@@ -272,9 +332,10 @@ public enum SchemaOrg {
         return nil
     }
 
-    /// A picture's address with its scheme: "//img.example.com/a.jpg" is https.
+    /// A picture's address with its scheme, loadable: "//img.example.com/a.jpg" and
+    /// "http://…" are https (`PageText.secureImage`).
     static func withScheme(_ address: String) -> String {
-        address.hasPrefix("//") ? "https:" + address : address
+        PageText.secureImage(address)
     }
 
     /// The first object of a value that may be an object or an array of objects.

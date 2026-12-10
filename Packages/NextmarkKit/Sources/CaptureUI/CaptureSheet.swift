@@ -33,6 +33,9 @@ public final class CaptureDraft {
     public var showsReminderLimit = false
     /// Words shared with no page, before Laterwise's Safari extension has ever run here.
     public var suggestsSafariExtension = false
+    /// Safari shared a page without its link, and no page noted by the Safari extension
+    /// names it: saved, it would be only the words that came.
+    public var pageLinkMissing = false
 
     public init() {}
 
@@ -71,6 +74,11 @@ public struct CaptureSheet<Accessory: View>: View {
         self.onSave = onSave
         self.onCancel = onCancel
         self.accessory = accessory()
+    }
+
+    /// Nothing came: Safari shares a PDF so, unless its Laterwise extension noted it.
+    private static var nothingSharedNote: LocalizedStringKey {
+        "Nothing was shared. For a PDF open in Safari, save it with Laterwise in Safari's Extensions menu."
     }
 
     /// How to turn on Laterwise's Safari extension, where it's done on this device.
@@ -116,6 +124,22 @@ public struct CaptureSheet<Accessory: View>: View {
                     let link = draft.content?.url ?? draft.content?.page?.canonicalURL
                     savedAt = SavedLinks.savedAt(link)
                     highlightCount = max(SavedHighlights.count(for: draft.content?.url), SavedHighlights.count(for: draft.content?.page?.canonicalURL))
+                }
+                if !draft.isLoading && draft.content?.isEmpty == true {
+                    Section {
+                        Label(Self.nothingSharedNote, systemImage: "doc.richtext")
+                        .labelStyle(.note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                }
+                if draft.pageLinkMissing {
+                    Section {
+                        Label("Safari didn't pass this page's link. Saving keeps only these words; to save the page, close this and share it again.", systemImage: "link")
+                        .labelStyle(.note)
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                    }
                 }
                 if draft.suggestsSafariExtension {
                     Section {

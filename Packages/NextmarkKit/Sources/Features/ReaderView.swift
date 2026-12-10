@@ -1,0 +1,936 @@
+//
+//  Copyright © 2026 Gaoliang Luo. All rights reserved.
+//
+//  This software and associated documentation are proprietary
+//  and confidential. Unauthorized copying, modification,
+//  distribution, or use of this software is strictly prohibited.
+//
+//  Created by Gaoliang Luo.
+//
+
+import Capture
+import Library
+import Model
+import Store
+import SwiftUI
+import WebKit
+
+/// How the Reader shows text: kept for every article.
+enum ReaderFont: String, CaseIterable, Identifiable {
+    case system, serif, rounded
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .system: "System"
+        case .serif: "Serif"
+        case .rounded: "Rounded"
+        }
+    }
+
+    var css: String {
+        switch self {
+        case .system: "-apple-system, system-ui, sans-serif"
+        case .serif: "ui-serif, 'New York', 'Iowan Old Style', Georgia, 'Songti SC', 'Hiragino Mincho ProN', serif"
+        case .rounded: "ui-rounded, -apple-system, system-ui, sans-serif"
+        }
+    }
+}
+
+enum ReaderTheme: String, CaseIterable, Identifiable {
+    case automatic, light, sepia, dark
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .automatic: "Automatic"
+        case .light: "Light"
+        case .sepia: "Sepia"
+        case .dark: "Dark"
+        }
+    }
+
+    /// Behind the page while it loads, so it doesn't flash white.
+    var background: Color {
+        switch self {
+        case .automatic:
+            #if os(iOS)
+            Color(uiColor: .systemBackground)
+            #else
+            Color(nsColor: .textBackgroundColor)
+            #endif
+        case .light: .white
+        case .sepia: Color(red: 0.957, green: 0.925, blue: 0.847)
+        case .dark: Color(red: 0.11, green: 0.11, blue: 0.118)
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .automatic: nil
+        case .light, .sepia: .light
+        case .dark: .dark
+        }
+    }
+}
+
+enum ReaderWidth: String, CaseIterable, Identifiable {
+    case narrow, medium, wide
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .narrow: "Narrow"
+        case .medium: "Medium"
+        case .wide: "Wide"
+        }
+    }
+
+    var css: String {
+        switch self {
+        case .narrow: "30em"
+        case .medium: "36em"
+        case .wide: "46em"
+        }
+    }
+}
+
+/// Where each article was left, to open it there again: the fraction scrolled.
+enum ReaderPlaces {
+    static let key = "ReaderPlaces"
+    static let limit = 500
+
+    static func place(of itemID: String, in defaults: UserDefaults = .standard) -> Double {
+        let places = defaults.dictionary(forKey: key) as? [String: [Double]] ?? [:]
+        return places[itemID]?.first ?? 0
+    }
+
+    /// Kept with when, so the oldest go first past the limit.
+    static func save(_ fraction: Double, of itemID: String, in defaults: UserDefaults = .standard, now: Date = Date()) {
+        var places = defaults.dictionary(forKey: key) as? [String: [Double]] ?? [:]
+        // Finished, or barely begun: opened at the top next time.
+        places[itemID] = fraction > 0.98 || fraction < 0.01 ? nil : [fraction, now.timeIntervalSinceReferenceDate]
+        if places.count > limit {
+            let oldest = places.sorted { ($0.value.last ?? 0) < ($1.value.last ?? 0) }.prefix(places.count - limit)
+            for (id, _) in oldest { places[id] = nil }
+        }
+        defaults.set(places, forKey: key)
+    }
+}
+
+/// A saved article's reading copy, read with no connection (Docs/release_1.1.0.md §5.13,
+/// O2 and O4): only the copy is shown, every network load blocked, in the person's type,
+/// theme and width, opened where they left it or at a highlight. Its highlights are
+/// drawn on it, and words selected are saved as highlights, as in Safari.
+struct ReaderView: View {
+    let item: ItemRecord
+    /// The copy's page (`reader/index.html`).
+    let document: URL
+    let services: LibraryServices
+    /// A highlight to open at, instead of the place reached.
+    var focusedHighlight: String?
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(ProAccess.self) private var pro: ProAccess?
+    @AppStorage("readerFont") private var font = ReaderFont.system
+    @AppStorage("readerTheme") private var theme = ReaderTheme.automatic
+    @AppStorage("readerWidth") private var width = ReaderWidth.medium
+    @AppStorage("readerTextSize") private var textSize = ReaderView.defaultTextSize
+    /// The body text's size, following Dynamic Type.
+    @ScaledMetric(relativeTo: .body) private var baseSize: CGFloat = ReaderView.baseSize
+    @State private var page = ReaderCoordinator()
+    @State private var copy: ReadingCopy?
+    @State private var progress = 0.0
+    @State private var showsAppearance = false
+    @State private var highlights: [HighlightRecord] = []
+    /// The words selected now, to save as a highlight.
+    @State private var selection: TextQuote?
+    /// A highlight being saved with a note, the note first.
+    @State private var noting: HighlightRecord?
+    /// A highlight tapped on the page, for what to do with it.
+    @State private var tapped: HighlightRecord?
+    @State private var editing: HighlightRecord?
+    @State private var showsHighlights = false
+    @State private var showsPaywall = false
+    @State private var failure: String?
+
+    static let textScales: [Double] = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.85]
+    static let defaultTextSize = 2
+    #if os(macOS)
+    static let baseSize: CGFloat = 17
+    #else
+    static let baseSize: CGFloat = 19
+    #endif
+
+    private var original: URL? { item.canonicalURL.flatMap { URL(string: $0) } }
+
+    /// The page with the item's highlights marked: Safari marks them from the link itself,
+    /// whether or not the Safari extension is on or answers in time to draw them in their
+    /// colours (it then draws them, and Safari's own marks give way). Safari scrolls to the
+    /// first: the one the copy was opened at, else the first saved. No highlights, the
+    /// page as it is.
+    private func pageLink(to original: URL) -> URL {
+        let ordered = highlights.filter { $0.id == focusedHighlight } + highlights.filter { $0.id != focusedHighlight }
+        let quotes = ordered.compactMap(\.textQuote)
+        guard !quotes.isEmpty else { return original }
+        return TextFragment.url(for: original, quotes: quotes) ?? original
+    }
+    private var isPro: Bool { pro?.isPro == true }
+
+    private var settings: ReaderSettings {
+        let scale = Self.textScales[min(max(textSize, 0), Self.textScales.count - 1)]
+        return ReaderSettings(
+            theme: theme.rawValue, size: (Double(baseSize) * scale).rounded(), width: width.css, font: font.css
+        )
+    }
+
+    var body: some View {
+        NavigationStack {
+            ReaderWebView(
+                page: page,
+                document: document,
+                source: original,
+                settings: settings,
+                place: focusedHighlight == nil ? ReaderPlaces.place(of: item.id) : 0,
+                highlights: drawnHighlights,
+                focus: focusedHighlight,
+                onProgress: { fraction in
+                    progress = fraction
+                    ReaderPlaces.save(fraction, of: item.id)
+                },
+                onSelection: { selection = $0 },
+                onTap: { id in tapped = highlights.first { $0.id == id } }
+            )
+            .background(theme.background)
+            .ignoresSafeArea(edges: .bottom)
+            .overlay(alignment: .top) {
+                ProgressView(value: progress)
+                    .progressViewStyle(.linear)
+                    .tint(.accentColor)
+                    .frame(height: 2)
+                    .accessibilityLabel(Text("Reading Progress"))
+                    .accessibilityValue(Text(progress, format: .percent.precision(.fractionLength(0))))
+            }
+            .safeAreaInset(edge: .bottom) {
+                if let selection, original != nil {
+                    highlightBar(for: selection)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.snappy(duration: 0.2), value: selection != nil)
+            .navigationTitle(item.card.title)
+            .navigationSubtitle(subtitle)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(theme.background, for: .navigationBar)
+            #endif
+            .toolbar { toolbar }
+            .task(id: item.id) {
+                copy = ReadingCopy.load(fromItemDirectory: document.deletingLastPathComponent().deletingLastPathComponent())
+                for await value in services.items.observeHighlights(forItem: item.id).ignoringErrors() {
+                    highlights = value
+                }
+            }
+            .confirmationDialog(
+                Text("Highlight"), isPresented: Binding(get: { tapped != nil }, set: { if !$0 { tapped = nil } }),
+                presenting: tapped
+            ) { highlight in
+                Button(highlight.note == nil ? LocalizedStringKey("Add Note…") : "Edit Note…") { editing = highlight }
+                Button("Copy") { HighlightsSection.copy(highlight.quote) }
+                Button("Delete Highlight", role: .destructive) {
+                    Task { try? await services.items.deleteHighlight(highlight.id) }
+                }
+            } message: { highlight in
+                Text(highlight.quote)
+            }
+            .sheet(item: $editing) { highlight in
+                HighlightNoteEditor(highlight: highlight) { note in
+                    Task { try? await services.items.setNote(note, forHighlight: highlight.id) }
+                }
+            }
+            .sheet(item: $noting) { highlight in
+                HighlightNoteEditor(highlight: highlight) { note in
+                    if let quote = highlight.textQuote { save(quote, color: nil, note: note) }
+                }
+            }
+            .sheet(isPresented: $showsHighlights) {
+                ReaderHighlightsList(highlights: highlights, placements: copy?.placements ?? [:]) { highlight in
+                    page.reveal(highlight.id)
+                }
+            }
+            .sheet(isPresented: $showsPaywall) {
+                ProPaywallView(feature: .highlights)
+            }
+            .alert(Text("Couldn't Save the Highlight"), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(failure ?? "")
+            }
+            // A highlight kept apart at Free's limit says so here, with Pro offered.
+            .alreadySavedBanner(open: { _ in dismiss() }, offerPro: { _ in showsPaywall = true })
+        }
+        .preferredColorScheme(theme.colorScheme)
+        #if os(macOS)
+        .frame(minWidth: 560, idealWidth: 780, minHeight: 520, idealHeight: 900)
+        #endif
+    }
+
+    /// The item's highlights as the copy has them: one that moved where it was found, one
+    /// no longer on the page not drawn (O6).
+    private var drawnHighlights: [PageHighlight] {
+        highlights.compactMap { highlight in
+            guard var drawn = highlight.pageHighlight else { return nil }
+            switch copy?.placements?[highlight.id] {
+            case .some(let placement) where placement.state == .missing:
+                return nil
+            case .some(let placement):
+                guard let quote = placement.quote else { return drawn }
+                drawn.exact = quote.exact
+                drawn.prefix = quote.prefix
+                drawn.suffix = quote.suffix
+                return drawn
+            case .none:
+                return drawn
+            }
+        }
+    }
+
+    /// When the copy was made, and from where; once updated, when, and what that did to
+    /// its highlights (O6).
+    private var subtitle: Text {
+        let site = copy?.siteName ?? original?.host() ?? ""
+        guard let copy else { return Text(verbatim: site) }
+        let when: String
+        if let updatedAt = copy.updatedAt {
+            let date = updatedAt.formatted(.dateTime.month(.abbreviated).day().year())
+            let missing = copy.missingHighlights(among: highlights.map(\.id))
+            when = missing > 0
+                ? String(localized: "Updated \(date) · Highlights no longer on the page: \(missing)")
+                : String(localized: "Updated \(date)")
+        } else {
+            let date = copy.madeAt.formatted(.dateTime.month(.abbreviated).day().year())
+            when = String(localized: "Copy made \(date)")
+        }
+        return Text(verbatim: site.isEmpty ? when : "\(site) · \(when)")
+    }
+
+    /// Under words selected: save them as a highlight, in a colour (Pro: five; Free:
+    /// yellow), or with a note.
+    private func highlightBar(for quote: TextQuote) -> some View {
+        HStack(spacing: 12) {
+            if isPro {
+                ForEach(HighlightColor.allCases, id: \.self) { color in
+                    Button {
+                        save(quote, color: color, note: nil)
+                    } label: {
+                        Circle()
+                            .fill(color.tint)
+                            .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 2))
+                            .frame(width: 28, height: 28)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(color.title))
+                    .accessibilityHint(Text("Saves the words selected as a highlight in this color"))
+                    .help(Text(color.title))
+                }
+            } else {
+                Button {
+                    save(quote, color: nil, note: nil)
+                } label: {
+                    Label("Highlight", systemImage: "highlighter")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.yellow)
+                .foregroundStyle(.black)
+            }
+            Divider().frame(height: 24)
+            Button {
+                noting = HighlightRecord(id: ULID().rawValue, itemID: item.id, anchor: nil, quote: quote.exact, createdAt: Date())
+                    .with(quote: quote, page: original)
+            } label: {
+                Label("Add Note…", systemImage: "square.and.pencil")
+                    .labelStyle(.iconOnly)
+            }
+            .buttonStyle(.borderless)
+            .help(Text("Add Note…"))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.regularMaterial, in: Capsule())
+        .shadow(color: .black.opacity(0.15), radius: 10, y: 3)
+        .padding(.bottom, 12)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Highlight"))
+    }
+
+    /// Saves the words as a highlight of the page, as one saved in Safari: the library
+    /// adds it to this item (or, past Free's limit, keeps it as an item of its own).
+    /// Drawn at once, under the ID it will have.
+    private func save(_ quote: TextQuote, color: HighlightColor?, note: String?) {
+        guard let url = original else { return }
+        let chosen = isPro ? color : nil
+        let envelope = CaptureEnvelope(
+            id: ULID(), device: DeviceIdentity.current(), surface: .inApp, url: url, title: item.card.title,
+            selection: quote, userNote: note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 },
+            highlightColor: chosen?.rawValue
+        )
+        do {
+            try services.captureStore.commit(envelope)
+            page.draw(PageHighlight(
+                id: envelope.id.rawValue, exact: quote.exact, prefix: quote.prefix, suffix: quote.suffix,
+                color: chosen == .yellow ? nil : chosen?.rawValue
+            ))
+            page.clearSelection()
+            selection = nil
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Done") { dismiss() }
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button {
+                showsHighlights = true
+            } label: {
+                Label("Highlights", systemImage: "highlighter")
+            }
+            .help(Text("Highlights"))
+            Button {
+                showsAppearance = true
+            } label: {
+                Label("Appearance", systemImage: "textformat.size")
+            }
+            .help(Text("Appearance"))
+            .popover(isPresented: $showsAppearance) {
+                ReaderAppearancePanel(font: $font, theme: $theme, width: $width, textSize: $textSize)
+                    .presentationCompactAdaptation(.popover)
+            }
+            if let original {
+                ShareLink(item: original) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+            }
+        }
+        if let original {
+            // Named, not a bare compass: the way to the page, for what the copy can't carry.
+            ToolbarItem(placement: .primaryAction) {
+                Link(destination: pageLink(to: original)) {
+                    Text("Open Page")
+                }
+                .help(Text("Open the page in your browser"))
+            }
+        }
+    }
+}
+
+private extension HighlightRecord {
+    /// A highlight not saved yet, with its words in their place on the page.
+    func with(quote: TextQuote, page: URL?) -> HighlightRecord {
+        var copy = self
+        if let page { copy.anchor = .web(textFragmentURL: page, quote: quote) }
+        return copy
+    }
+}
+
+/// The article's highlights, each opening the copy at itself.
+struct ReaderHighlightsList: View {
+    let highlights: [HighlightRecord]
+    /// Highlights not where they were in the updated copy (O6).
+    var placements: [String: HighlightPlacement] = [:]
+    let open: (HighlightRecord) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if highlights.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Highlights", systemImage: "highlighter")
+                    } description: {
+                        Text("Select words in the article to highlight them.")
+                    }
+                } else {
+                    List(highlights) { highlight in
+                        let placement = placements[highlight.id]?.state
+                        Button {
+                            dismiss()
+                            open(highlight)
+                        } label: {
+                            HighlightCard(highlight: highlight, placement: placement)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        // Not on the page to go to.
+                        .disabled(placement == .missing)
+                    }
+                }
+            }
+            .navigationTitle("Highlights")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 420)
+        #else
+        .presentationDetents([.medium, .large])
+        #endif
+    }
+}
+
+/// Type, text size, theme and line width.
+struct ReaderAppearancePanel: View {
+    @Binding var font: ReaderFont
+    @Binding var theme: ReaderTheme
+    @Binding var width: ReaderWidth
+    @Binding var textSize: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 0) {
+                Button {
+                    textSize = max(0, textSize - 1)
+                } label: {
+                    Image(systemName: "textformat.size.smaller")
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                }
+                .accessibilityLabel(Text("Smaller"))
+                .disabled(textSize <= 0)
+                Divider().frame(height: 24)
+                Button {
+                    textSize = min(ReaderView.textScales.count - 1, textSize + 1)
+                } label: {
+                    Image(systemName: "textformat.size.larger")
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                }
+                .accessibilityLabel(Text("Larger"))
+                .disabled(textSize >= ReaderView.textScales.count - 1)
+            }
+            .buttonStyle(.borderless)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Text Size"))
+
+            panelRow("Font") {
+                Picker("Font", selection: $font) {
+                    ForEach(ReaderFont.allCases) { Text($0.title).tag($0) }
+                }
+            }
+            panelRow("Theme") {
+                Picker("Theme", selection: $theme) {
+                    ForEach(ReaderTheme.allCases) { Text($0.title).tag($0) }
+                }
+            }
+            panelRow("Line Width") {
+                Picker("Line Width", selection: $width) {
+                    ForEach(ReaderWidth.allCases) { Text($0.title).tag($0) }
+                }
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding()
+        .frame(width: 320)
+    }
+
+    private func panelRow(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+            content()
+                .labelsHidden()
+        }
+    }
+}
+
+/// What the page's style is given.
+struct ReaderSettings: Equatable, Encodable {
+    var theme: String
+    var size: Double
+    var width: String
+    var font: String
+
+    var json: String {
+        (try? JSONEncoder().encode(self)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+    }
+}
+
+// MARK: - The page
+
+/// The copy in a web view that loads nothing from the network: a content rule blocks
+/// every load but the copy's own files, and the page's own scripts don't run (it has
+/// none: the copy keeps none). Links open in the browser. Owned by the Reader, which
+/// asks it to draw, show and clear.
+@MainActor
+final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    static let rulesIdentifier = "LaterwiseReaderOffline"
+    /// Blocks every load, then lets the copy's own files through.
+    static let rules = """
+        [{"trigger":{"url-filter":".*"},"action":{"type":"block"}},\
+        {"trigger":{"url-filter":"^file:"},"action":{"type":"ignore-previous-rules"}}]
+        """
+    static let messageName = "reader"
+    /// The highlight script shared with the Safari extension (Extensions/Shared/Highlights.js).
+    static let highlightScript: String = Bundle.main.url(forResource: "Highlights", withExtension: "js")
+        .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+
+    var onProgress: (Double) -> Void = { _ in }
+    var onSelection: (TextQuote?) -> Void = { _ in }
+    var onTap: (String) -> Void = { _ in }
+    var openURL: OpenURLAction?
+    private var settings: ReaderSettings?
+    private var highlights: [PageHighlight] = []
+    /// The highlight to show once the page and its highlights are drawn.
+    private var pendingFocus: String?
+    private var isLoaded = false
+    private weak var webView: WKWebView?
+
+    func makeWebView(document: URL, source: URL?, settings: ReaderSettings, place: Double, focus: String?) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = false
+        configuration.mediaTypesRequiringUserActionForPlayback = .all
+        let controller = configuration.userContentController
+        controller.addUserScript(WKUserScript(
+            source: Self.highlightScript + "\n" + Self.script(settings: settings, place: place, source: source),
+            injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient
+        ))
+        controller.add(self, contentWorld: .defaultClient, name: Self.messageName)
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = self
+        webView.allowsBackForwardNavigationGestures = false
+        #if os(iOS)
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        #else
+        webView.underPageBackgroundColor = .clear
+        #endif
+        self.settings = settings
+        self.pendingFocus = focus
+        self.webView = webView
+        // The rule first, then the page; without it (it can't be made), the copy is shown
+        // all the same, as it holds nothing to load.
+        let directory = document.deletingLastPathComponent()
+        WKContentRuleListStore.default()?.compileContentRuleList(
+            forIdentifier: Self.rulesIdentifier, encodedContentRuleList: Self.rules
+        ) { [weak webView] list, _ in
+            MainActor.assumeIsolated {
+                guard let webView else { return }
+                if let list { webView.configuration.userContentController.add(list) }
+                webView.loadFileURL(document, allowingReadAccessTo: directory)
+            }
+        }
+        return webView
+    }
+
+    func apply(_ settings: ReaderSettings) {
+        guard settings != self.settings else { return }
+        self.settings = settings
+        run("window.lwApply && window.lwApply(\(settings.json))")
+    }
+
+    /// The item's highlights, drawn as they change; a highlight no longer there is erased.
+    func show(_ highlights: [PageHighlight]) {
+        guard highlights != self.highlights else { return }
+        self.highlights = highlights
+        guard isLoaded else { return }
+        run("window.lwSetHighlights && window.lwSetHighlights(\(Self.json(highlights)))")
+        revealPendingFocus()
+    }
+
+    /// One just saved, drawn at once.
+    func draw(_ highlight: PageHighlight) {
+        run("drawHighlights(\(Self.json([highlight])))")
+    }
+
+    func reveal(_ id: String) {
+        run("revealHighlight(\(Self.json(id)))")
+    }
+
+    func clearSelection() {
+        run("window.getSelection() && window.getSelection().removeAllRanges()")
+    }
+
+    private func revealPendingFocus() {
+        guard let focus = pendingFocus, highlights.contains(where: { $0.id == focus }) else { return }
+        pendingFocus = nil
+        reveal(focus)
+    }
+
+    private func run(_ script: String) {
+        webView?.evaluateJavaScript(script, in: nil, in: .defaultClient, completionHandler: nil)
+    }
+
+    static func json(_ value: some Encodable) -> String {
+        (try? JSONEncoder().encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "null"
+    }
+
+    func dismantle(_ webView: WKWebView) {
+        webView.configuration.userContentController.removeAllScriptMessageHandlers()
+        webView.navigationDelegate = nil
+    }
+
+    // MARK: WKNavigationDelegate
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = navigationAction.request.url else { return .cancel }
+        if url.isFileURL {
+            // The copy itself, or a place in it (a footnote).
+            return navigationAction.targetFrame?.isMainFrame == true ? .allow : .cancel
+        }
+        if navigationAction.navigationType == .linkActivated, let scheme = url.scheme?.lowercased(),
+           ["http", "https", "mailto"].contains(scheme) {
+            openURL?(url)
+        }
+        return .cancel
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        isLoaded = true
+        run("window.lwSetHighlights && window.lwSetHighlights(\(Self.json(highlights)))")
+        revealPendingFocus()
+    }
+
+    // MARK: WKScriptMessageHandler
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == Self.messageName, let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "progress":
+            if let fraction = body["value"] as? Double, fraction.isFinite { onProgress(min(1, max(0, fraction))) }
+        case "selection":
+            if let quote = body["quote"] as? [String: Any], let exact = quote["exact"] as? String, !exact.isEmpty {
+                onSelection(TextQuote(exact: exact, prefix: quote["prefix"] as? String, suffix: quote["suffix"] as? String))
+            } else {
+                onSelection(nil)
+            }
+        case "tap":
+            if let id = body["id"] as? String { onTap(id) }
+        default:
+            break
+        }
+    }
+
+    // MARK: The page's script and style
+
+    /// Runs in the app's own script world, apart from the page's, after the shared
+    /// highlight script: styles the copy, opens it at its place, reports how far it's
+    /// read, the words selected and a highlight tapped. Ends the article with the way to
+    /// its page, for what a copy can't carry (comments, videos, a missing part).
+    static func script(settings: ReaderSettings, place: Double, source: URL?) -> String {
+        """
+        (function () {
+          var settings = \(settings.json);
+          var place = \(place.isFinite ? place : 0);
+          var source = \(json(source?.absoluteString ?? ""));
+          var article = document.querySelector(".lw-article") || document.body;
+          if (source && article) {
+            var line = document.createElement("p");
+            line.className = "lw-missing";
+            line.setAttribute("data-laterwise-ui", "");
+            line.appendChild(document.createTextNode(\(json(String(localized: "Something missing?"))) + " "));
+            var link = document.createElement("a");
+            link.href = source;
+            link.textContent = \(json(String(localized: "Open the original page.")));
+            line.appendChild(link);
+            article.appendChild(line);
+          }
+          var style = document.createElement("style");
+          style.id = "lw-reader";
+          style.setAttribute("data-laterwise-ui", "");
+          style.textContent = \(json(style));
+          (document.head || document.documentElement).appendChild(style);
+          function post(message) { window.webkit.messageHandlers.\(messageName).postMessage(message); }
+          function room() { return Math.max(1, document.documentElement.scrollHeight - window.innerHeight); }
+          function fraction() { return Math.min(1, Math.max(0, window.scrollY / room())); }
+          function scrollToFraction(value) { window.scrollTo(0, value * room()); }
+          function apply(next) {
+            var root = document.documentElement;
+            root.setAttribute("data-lw-theme", next.theme);
+            root.style.setProperty("--lw-size", next.size + "px");
+            root.style.setProperty("--lw-width", next.width);
+            root.style.setProperty("--lw-font", next.font);
+          }
+          window.lwApply = function (next) {
+            var at = fraction();
+            apply(next);
+            requestAnimationFrame(function () { scrollToFraction(at); });
+          };
+          window.lwSetHighlights = function (list) {
+            var keep = {};
+            (list || []).forEach(function (highlight) { keep[highlight.id] = highlight.color || ""; });
+            eraseHighlights(keep);
+            drawHighlights(list || []);
+          };
+          var waiting = false;
+          function report() {
+            waiting = false;
+            post({ type: "progress", value: document.documentElement.scrollHeight <= window.innerHeight + 2 ? 1 : fraction() });
+          }
+          window.addEventListener("scroll", function () {
+            if (!waiting) { waiting = true; setTimeout(report, 250); }
+          }, { passive: true });
+          var selected = false;
+          var settle = null;
+          document.addEventListener("selectionchange", function () {
+            clearTimeout(settle);
+            settle = setTimeout(function () {
+              var quote = selectionQuote(window.getSelection());
+              var usable = quote && quote.exact.length >= 2;
+              if (usable || selected) post({ type: "selection", quote: usable ? quote : null });
+              selected = Boolean(usable);
+            }, 200);
+          });
+          document.addEventListener("click", function (event) {
+            var mark = event.target && event.target.closest ? event.target.closest("mark[data-laterwise-highlight]") : null;
+            var selection = window.getSelection();
+            if (mark && (!selection || selection.isCollapsed)) post({ type: "tap", id: mark.getAttribute("data-laterwise-highlight") });
+          });
+          apply(settings);
+          function open() { if (place > 0) scrollToFraction(place); report(); }
+          if (document.readyState === "complete") { open(); } else { window.addEventListener("load", open); }
+        })();
+        """
+    }
+
+    /// The person's type, theme and width over the copy's own style.
+    static let style = """
+        :root{--lw-size:19px;--lw-width:36em;--lw-font:-apple-system,system-ui,sans-serif;\
+        --lw-bg:#ffffff;--lw-fg:#1d1d1f;--lw-soft:#6e6e73;--lw-link:#0a64d8;--lw-rule:rgba(0,0,0,.12);color-scheme:light}
+        html[data-lw-theme=sepia]{--lw-bg:#f4ecd8;--lw-fg:#3b2f20;--lw-soft:#7a6a55;--lw-link:#8a4b0f;--lw-rule:rgba(59,47,32,.18)}
+        html[data-lw-theme=dark]{--lw-bg:#1c1c1e;--lw-fg:#e5e5ea;--lw-soft:#a1a1a6;--lw-link:#5aa5ff;--lw-rule:rgba(255,255,255,.16);color-scheme:dark}
+        @media (prefers-color-scheme:dark){html[data-lw-theme=automatic]{--lw-bg:#1c1c1e;--lw-fg:#e5e5ea;--lw-soft:#a1a1a6;\
+        --lw-link:#5aa5ff;--lw-rule:rgba(255,255,255,.16);color-scheme:dark}}
+        html,body{background:var(--lw-bg)!important;color:var(--lw-fg)!important}
+        body{font-family:var(--lw-font)!important;font-size:var(--lw-size)!important;line-height:1.6;padding:20px 20px 72px}
+        .lw-article{max-width:var(--lw-width)!important}
+        .lw-site,.lw-byline,figcaption{color:var(--lw-soft)!important;opacity:1}
+        a{color:var(--lw-link)!important}
+        blockquote{border-left-color:var(--lw-rule)!important}
+        td,th{border-color:var(--lw-rule)!important}
+        hr{border:0;border-top:1px solid var(--lw-rule)}
+        .lw-missing{margin-top:2.5em;padding-top:1em;border-top:1px solid var(--lw-rule);color:var(--lw-soft)!important;\
+        font-size:.85em;-webkit-user-select:none;user-select:none}
+        ::selection{background:rgba(255,204,0,.45)}
+        """
+}
+
+#if os(macOS)
+struct ReaderWebView: NSViewRepresentable {
+    let page: ReaderCoordinator
+    let document: URL
+    /// The page the copy was made from, offered at the article's end.
+    let source: URL?
+    let settings: ReaderSettings
+    let place: Double
+    let highlights: [PageHighlight]
+    let focus: String?
+    let onProgress: (Double) -> Void
+    let onSelection: (TextQuote?) -> Void
+    let onTap: (String) -> Void
+    @Environment(\.openURL) private var openURL
+
+    func makeCoordinator() -> ReaderCoordinator { page }
+
+    func makeNSView(context: Context) -> WKWebView {
+        connect(context.coordinator)
+        let webView = context.coordinator.makeWebView(
+            document: document, source: source, settings: settings, place: place, focus: focus
+        )
+        context.coordinator.show(highlights)
+        return webView
+    }
+
+    func updateNSView(_ webView: WKWebView, context: Context) {
+        connect(context.coordinator)
+        context.coordinator.apply(settings)
+        context.coordinator.show(highlights)
+    }
+
+    private func connect(_ coordinator: ReaderCoordinator) {
+        coordinator.onProgress = onProgress
+        coordinator.onSelection = onSelection
+        coordinator.onTap = onTap
+        coordinator.openURL = openURL
+    }
+
+    static func dismantleNSView(_ webView: WKWebView, coordinator: ReaderCoordinator) {
+        coordinator.dismantle(webView)
+    }
+}
+#else
+struct ReaderWebView: UIViewRepresentable {
+    let page: ReaderCoordinator
+    let document: URL
+    /// The page the copy was made from, offered at the article's end.
+    let source: URL?
+    let settings: ReaderSettings
+    let place: Double
+    let highlights: [PageHighlight]
+    let focus: String?
+    let onProgress: (Double) -> Void
+    let onSelection: (TextQuote?) -> Void
+    let onTap: (String) -> Void
+    @Environment(\.openURL) private var openURL
+
+    func makeCoordinator() -> ReaderCoordinator { page }
+
+    func makeUIView(context: Context) -> WKWebView {
+        connect(context.coordinator)
+        let webView = context.coordinator.makeWebView(
+            document: document, source: source, settings: settings, place: place, focus: focus
+        )
+        context.coordinator.show(highlights)
+        return webView
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        connect(context.coordinator)
+        context.coordinator.apply(settings)
+        context.coordinator.show(highlights)
+    }
+
+    private func connect(_ coordinator: ReaderCoordinator) {
+        coordinator.onProgress = onProgress
+        coordinator.onSelection = onSelection
+        coordinator.onTap = onTap
+        coordinator.openURL = openURL
+    }
+
+    static func dismantleUIView(_ webView: WKWebView, coordinator: ReaderCoordinator) {
+        coordinator.dismantle(webView)
+    }
+}
+#endif
+
+extension View {
+    /// The Reader over everything on iPhone and iPad; a sheet the size of a window on Mac.
+    func readerPresentation(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> some View) -> some View {
+        #if os(iOS)
+        fullScreenCover(isPresented: isPresented, content: content)
+        #else
+        sheet(isPresented: isPresented, content: content)
+        #endif
+    }
+
+    func readerPresentation<Request: Identifiable>(
+        item: Binding<Request?>, @ViewBuilder content: @escaping (Request) -> some View
+    ) -> some View {
+        #if os(iOS)
+        fullScreenCover(item: item, content: content)
+        #else
+        sheet(item: item, content: content)
+        #endif
+    }
+}

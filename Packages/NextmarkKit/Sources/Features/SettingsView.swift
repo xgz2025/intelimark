@@ -26,9 +26,12 @@ public struct SettingsView: View {
     @AppStorage(MomentSettings.Key.maxPerDay) private var maxPerDay = 3
     @AppStorage(MomentSettings.Key.quietStart) private var quietStart = 22
     @AppStorage(MomentSettings.Key.quietEnd) private var quietEnd = 8
+    @AppStorage(MomentSettings.Key.quietStartMinute) private var quietStartMinute = 0
+    @AppStorage(MomentSettings.Key.quietEndMinute) private var quietEndMinute = 0
     @AppStorage(MomentSettings.Key.reviewEnabled) private var reviewEnabled = true
     @AppStorage(MomentSettings.Key.reviewWeekday) private var reviewWeekday = 1
     @AppStorage(MomentSettings.Key.reviewHour) private var reviewHour = 18
+    @AppStorage(MomentSettings.Key.reviewMinute) private var reviewMinute = 0
     @AppStorage(SyncSettings.Key.enabled) private var syncEnabled = true
     @AppStorage(SyncSettings.Key.originals) private var syncOriginals = true
     @AppStorage(SyncSettings.Key.lastSyncedAt) private var lastSyncedAt: Double = 0
@@ -93,8 +96,8 @@ public struct SettingsView: View {
                 .disabled(pro?.isPro != true)
                 if momentsEnabled && pro?.isPro == true {
                     Stepper("At most \(maxPerDay) a day", value: $maxPerDay, in: 1...6)
-                    Picker("Quiet from", selection: $quietStart) { hourOptions }
-                    Picker("Quiet until", selection: $quietEnd) { hourOptions }
+                    DatePicker("Quiet from", selection: time($quietStart, $quietStartMinute), displayedComponents: .hourAndMinute)
+                    DatePicker("Quiet until", selection: time($quietEnd, $quietEndMinute), displayedComponents: .hourAndMinute)
                 }
             } header: {
                 Text("Moments")
@@ -109,7 +112,7 @@ public struct SettingsView: View {
                             Text(Calendar.current.weekdaySymbols[weekday - 1]).tag(weekday)
                         }
                     }
-                    Picker("Time", selection: $reviewHour) { hourOptions }
+                    DatePicker("Time", selection: time($reviewHour, $reviewMinute), displayedComponents: .hourAndMinute)
                 }
             }
             Section {
@@ -178,6 +181,8 @@ public struct SettingsView: View {
                 }
             }
             #endif
+            // Where articles open, their copies kept current, and the room they take (§5.13).
+            ReadingSettingsSection()
             // Pro: highlights drawn on their pages in Safari, and the bar of colours.
             if pro?.isPro == true {
                 Section {
@@ -255,21 +260,22 @@ public struct SettingsView: View {
         }
     }
 
-    private var hourOptions: some View {
-        ForEach(0..<24, id: \.self) { hour in
-            Text(Self.label(forHour: hour)).tag(hour)
+    /// A time of day, kept as its hour and minute.
+    private func time(_ hour: Binding<Int>, _ minute: Binding<Int>) -> Binding<Date> {
+        Binding {
+            Calendar.current.date(bySettingHour: hour.wrappedValue, minute: minute.wrappedValue, second: 0, of: Date()) ?? Date()
+        } set: { date in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            hour.wrappedValue = parts.hour ?? hour.wrappedValue
+            minute.wrappedValue = parts.minute ?? minute.wrappedValue
         }
     }
 
     /// Changes whenever a scheduling setting does.
     private var settingsFingerprint: [Int] {
-        [momentsEnabled ? 1 : 0, maxPerDay, quietStart, quietEnd, reviewEnabled ? 1 : 0, reviewWeekday, reviewHour,
+        [momentsEnabled ? 1 : 0, maxPerDay, quietStart, quietStartMinute, quietEnd, quietEndMinute, reviewEnabled ? 1 : 0, reviewWeekday,
+         reviewHour, reviewMinute,
          syncEnabled ? 1 : 0, syncOriginals ? 1 : 0]
-    }
-
-    static func label(forHour hour: Int) -> String {
-        let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
-        return date.formatted(date: .omitted, time: .shortened)
     }
 }
 

@@ -9,6 +9,7 @@
 //
 
 import Foundation
+import Model
 
 /// What a page says about itself in its `<head>` and JSON-LD blocks.
 public struct HTMLMetadata: Sendable, Equatable {
@@ -105,7 +106,11 @@ public enum HTMLParser {
             siteName: nonEmpty(meta["og:site_name"] ?? meta["application-name"]),
             language: nonEmpty(language),
             canonicalURL: canonical ?? meta["og:url"].flatMap { resolve($0, against: baseURL) },
-            imageURL: (meta["og:image"] ?? meta["og:image:url"] ?? meta["twitter:image"]).flatMap { resolve($0, against: baseURL) },
+            // Shopify's themes write `og:image` as plain http, its https copy as `secure_url`.
+            imageURL: PageText.secureImage(
+                (meta["og:image:secure_url"] ?? meta["og:image"] ?? meta["og:image:url"] ?? meta["twitter:image"])
+                    .flatMap { resolve($0, against: baseURL) }
+            ),
             jsonLD: jsonLDBlocks(in: html),
             productTags: productTags,
             articleTags: articleTags

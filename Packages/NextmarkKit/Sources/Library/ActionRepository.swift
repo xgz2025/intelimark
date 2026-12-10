@@ -20,8 +20,30 @@ public struct ActionContext: Sendable, Identifiable, Hashable {
     public var groupEmoji: String?
     /// Its item is marked Done: a reminder the person set for it no longer rings.
     public var itemIsDone = false
+    /// What its item is (an article, a product, a show), for the reminder's icon.
+    public var itemStyle: ItemCard.Style?
+    /// Its item's figure: a product's price.
+    public var itemFigure: String?
 
     public var id: String { action.id }
+
+    /// A reminder whose words are only "Read it" or "Come back to it": shown as its item,
+    /// the verb told by an icon, not the same words on every row.
+    public var namesItsItem: Bool {
+        guard action.itemID != nil, let itemTitle, !itemTitle.isEmpty else { return false }
+        return ReadReminder.isBareTitle(action.title)
+    }
+
+    /// The row's first line: the item, for a bare reminder; else the action's own words.
+    public var headline: String {
+        namesItsItem ? itemTitle ?? action.title : action.title
+    }
+
+    /// Under it: the group or item it's for, unless the headline already is the item.
+    public var subject: String? {
+        if let groupTitle { return [groupEmoji, groupTitle].compactMap { $0 }.joined(separator: " ") }
+        return namesItsItem ? nil : itemTitle
+    }
 }
 
 /// What completing an action finished: when it was the last open action of its
@@ -178,9 +200,11 @@ public struct ActionRepository: Sendable {
             let group = action.groupID.flatMap { groupsByID[$0] }
             // Actions of trashed items and done groups drop out of the list.
             if item?.status == .trashed || group?.status == .done { return nil }
+            let card = item?.card
             return ActionContext(
                 action: action, itemTitle: item?.displayTitle,
-                groupTitle: group?.displayTitle, groupEmoji: group?.emoji, itemIsDone: item?.status == .done
+                groupTitle: group?.displayTitle, groupEmoji: group?.emoji, itemIsDone: item?.status == .done,
+                itemStyle: card?.style, itemFigure: card?.style == .product ? card?.figure : nil
             )
         }
     }
@@ -203,4 +227,14 @@ extension ActionRecord {
 extension ReadReminder {
     /// What the reminder action says; its item names what to read.
     public static var actionTitle: String { String(localized: "Read it") }
+
+    /// What a reminder for an item that isn't one to read says.
+    public static var returnTitle: String { String(localized: "Come back to it") }
+
+    /// Words that only say to come back to the item: in this language, or in English
+    /// (a reminder set before the device's language changed).
+    public static func isBareTitle(_ title: String) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [actionTitle, returnTitle, "Read it", "Come back to it"].contains(trimmed)
+    }
 }

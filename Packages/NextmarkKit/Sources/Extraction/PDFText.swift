@@ -24,6 +24,18 @@ public enum PDFText {
         PDFDocument(data: data).flatMap { extract(from: $0, maxCharacters: maxCharacters) }
     }
 
+    /// Each page's text, line by line: a book scan saved before its reading was kept
+    /// with it is laid out from these (§3.2).
+    public static func pageLines(from url: URL) -> [[String]] {
+        guard let document = PDFDocument(url: url) else { return [] }
+        return (0..<document.pageCount).map { index in
+            (document.page(at: index)?.string ?? "")
+                .split(whereSeparator: \.isNewline)
+                .map { HTMLText.collapseWhitespace(String($0)) }
+                .filter { !$0.isEmpty }
+        }
+    }
+
     static func extract(from document: PDFDocument, maxCharacters: Int) -> String? {
         var pages: [String] = []
         var length = 0

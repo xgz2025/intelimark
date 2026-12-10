@@ -289,7 +289,53 @@ extension LibraryDatabase {
                 t.column("note")
             }
         }
+
+        // What search finds an item by beyond its own text (Docs/release_1.1.0.md §4, B1 and
+        // B2): a paper's authors, journal, DOI and keywords, and Chinese and Japanese in
+        // pairs. On this device only (no sync trigger, nothing sent), derived, filled in the
+        // background (`refreshSearchTerms`): nothing to read through here at launch.
+        migrator.registerMigration("v8-search-terms") { db in
+            try LibraryDatabase.createSearchTerms(db)
+        }
         return migrator
+    }
+
+    /// The columns of an item search reads: a change to one makes its terms out of date.
+    static let searchedItemColumns = [
+        "sourceTitle", "userTitle", "aiTitle", "summary", "note", "text", "ocrText", "imageDescription",
+        "contentText", "siteName", "places", "typedFields", "keywords",
+    ]
+
+    static func createSearchTerms(_ db: Database) throws {
+        try db.create(table: "search_terms") { t in
+            t.primaryKey("itemID", .text).references("item", onDelete: .cascade)
+            t.column("facets", .text).notNull().defaults(to: "")
+            t.column("pairs", .text).notNull().defaults(to: "")
+            t.column("version", .integer).notNull().defaults(to: 0)
+            // Raised by each change to what it's made from; made again while above 0.
+            t.column("stale", .integer).notNull().defaults(to: 0).indexed()
+        }
+        try db.create(virtualTable: "search_terms_fts", using: FTS5()) { t in
+            t.synchronize(withTable: "search_terms")
+            t.tokenizer = .unicode61()
+            t.column("facets")
+            t.column("pairs")
+        }
+        let columns = searchedItemColumns.joined(separator: ", ")
+        try db.execute(sql: """
+            CREATE TRIGGER search_terms_item_changed AFTER UPDATE OF \(columns) ON item BEGIN
+                UPDATE search_terms SET stale = stale + 1 WHERE itemID = NEW.id;
+            END;
+            CREATE TRIGGER search_terms_highlight_added AFTER INSERT ON highlight BEGIN
+                UPDATE search_terms SET stale = stale + 1 WHERE itemID = NEW.itemID;
+            END;
+            CREATE TRIGGER search_terms_highlight_changed AFTER UPDATE OF quote, note ON highlight BEGIN
+                UPDATE search_terms SET stale = stale + 1 WHERE itemID = NEW.itemID;
+            END;
+            CREATE TRIGGER search_terms_highlight_deleted AFTER DELETE ON highlight BEGIN
+                UPDATE search_terms SET stale = stale + 1 WHERE itemID = OLD.itemID;
+            END;
+            """)
     }
 
     /// The highlight each item was saved with, under the item's own ID: the same row on

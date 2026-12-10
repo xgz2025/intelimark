@@ -55,6 +55,8 @@ public enum CaptureSurface: String, Codable, Sendable {
 /// Enrichment stages, in pipeline order (Docs/architecture.md §5).
 public enum PipelineStage: Int, Codable, Sendable, CaseIterable {
     case extract, prefilter, understand, digest, embed, index, group, moments, rollup
+    /// An article's reading copy, made after Extract (Docs/release_1.1.0.md §5.13).
+    case readingCopy
 }
 
 /// The result of the Understand stage, whichever understander produced it.

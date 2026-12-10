@@ -19,7 +19,8 @@ import AppKit
 #endif
 
 /// An item's highlights (Docs/highlights.md): a card each, in the order they were saved,
-/// with its note. Each opens the page at itself, the others marked too. The note editor
+/// with its note. A tap opens the page at it, the others marked too (online in the
+/// browser, offline in the Reader, from the article's copy). The note editor
 /// and the paywall are the item screen's (`highlightSheets`): presented from a list's
 /// row, a sheet comes back each time the list redraws it as it closes.
 struct HighlightsSection: View {
@@ -28,6 +29,11 @@ struct HighlightsSection: View {
     let services: LibraryServices
     @Binding var editing: HighlightRecord?
     @Binding var showsPaywall: Bool
+    /// Opens the page at a highlight, in the browser or the Reader as the item screen
+    /// decides (§5.13); nil opens the page in the browser.
+    var open: ((HighlightRecord) -> Void)?
+    /// Highlights not where they were in the article's updated copy (O6).
+    var placements: [String: HighlightPlacement] = [:]
     @Environment(ProAccess.self) private var pro: ProAccess?
     @Environment(\.openURL) private var openURL
     @State private var showsAll = false
@@ -39,7 +45,20 @@ struct HighlightsSection: View {
         Section {
             ForEach(showsAll ? highlights : Array(highlights.prefix(Self.shownAtFirst))) { highlight in
                 HStack(alignment: .top, spacing: 8) {
-                    HighlightCard(highlight: highlight)
+                    if canOpen(highlight) {
+                        Button {
+                            openPage(at: highlight)
+                        } label: {
+                            HighlightCard(highlight: highlight, placement: placements[highlight.id]?.state, selectable: false)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .help(Text("Open the page at this highlight"))
+                        .accessibilityHint(Text("Opens the page at this highlight"))
+                    } else {
+                        HighlightCard(highlight: highlight, placement: placements[highlight.id]?.state)
+                    }
                     Spacer(minLength: 0)
                     Menu {
                         actions(for: highlight)
@@ -81,10 +100,23 @@ struct HighlightsSection: View {
         }
     }
 
+    /// A highlight on a web page: it opens there.
+    private func canOpen(_ highlight: HighlightRecord) -> Bool {
+        highlight.pageHighlight != nil && highlight.pageLink(with: highlights) != nil
+    }
+
+    private func openPage(at highlight: HighlightRecord) {
+        if let open {
+            open(highlight)
+        } else if let link = highlight.pageLink(with: highlights) {
+            openURL(link)
+        }
+    }
+
     @ViewBuilder
     private func actions(for highlight: HighlightRecord) -> some View {
-        if let link = highlight.pageLink(with: highlights) {
-            Button("Open at Highlight", systemImage: "safari") { openURL(link) }
+        if canOpen(highlight) {
+            Button("Open at Highlight", systemImage: "safari") { openPage(at: highlight) }
         }
         Button("Copy", systemImage: "doc.on.doc") { Self.copy(highlight.quote) }
         Button(highlight.note == nil ? LocalizedStringKey("Add Note…") : "Edit Note…", systemImage: "square.and.pencil") {
@@ -145,6 +177,10 @@ extension View {
 /// One highlight: a bar in its colour, its words, and the person's note under them.
 struct HighlightCard: View {
     let highlight: HighlightRecord
+    /// Where it is in the article's updated copy, when not where it was (§5.13, O6).
+    var placement: HighlightPlacement.State?
+    /// Its words can be selected; not where a tap opens the page at it.
+    var selectable = true
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -155,14 +191,24 @@ struct HighlightCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(highlight.quote)
                     .italic()
-                    .textSelection(.enabled)
+                    .selectable(selectable)
                     .fixedSize(horizontal: false, vertical: true)
                 if let note = highlight.note {
                     Text(note)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
+                        .selectable(selectable)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                // Kept with its words, whatever the page became.
+                if placement == .missing {
+                    Label("No longer on the page", systemImage: "exclamationmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if placement == .moved {
+                    Label("Moved on the page", systemImage: "arrow.up.arrow.down")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -171,7 +217,7 @@ struct HighlightCard: View {
 }
 
 /// The note on one highlight, typed or changed.
-private struct HighlightNoteEditor: View {
+struct HighlightNoteEditor: View {
     let highlight: HighlightRecord
     let save: (String) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -264,6 +310,18 @@ extension HighlightColor {
         case .blue: "Blue"
         case .pink: "Pink"
         case .purple: "Purple"
+        }
+    }
+}
+
+private extension View {
+    /// Text that can be selected, or not.
+    @ViewBuilder
+    func selectable(_ isSelectable: Bool) -> some View {
+        if isSelectable {
+            textSelection(.enabled)
+        } else {
+            textSelection(.disabled)
         }
     }
 }

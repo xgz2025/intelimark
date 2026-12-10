@@ -71,6 +71,8 @@ final class ShareViewController: NSViewController {
                 content, id: captureID, surface: .shareSheet,
                 intent: draft.intent, note: draft.trimmedNote, remindAt: draft.reminderToSave, store: store
             )
+            // Words from a Safari page: drawn there again on a reload before Laterwise opens.
+            CaptureWriter.keepHighlightForSafari(content, id: captureID)
             // A reading reminder rings even if Laterwise isn't opened before then.
             if let remindAt = draft.reminderToSave {
                 let (id, title, context) = (captureID.rawValue, content.title, extensionContext)

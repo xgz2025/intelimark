@@ -52,6 +52,9 @@ public struct BriefInput: Sendable, Equatable {
         if included < items.count {
             lines.append("(\(items.count - included) more items not shown)")
         }
+        if let comparison = ComparisonBrief.offers(in: items) {
+            lines.append(ComparisonBrief.promptLine(comparison))
+        }
         return lines.joined(separator: "\n")
     }
 
@@ -62,6 +65,7 @@ public struct BriefInput: Sendable, Equatable {
         parts += item.facts
         parts += item.dates.prefix(2).map { "\($0.role.rawValue): \($0.date.formatted(date: .abbreviated, time: $0.hasTime ? .shortened : .omitted))" }
         parts += item.places.prefix(1).map { "Place: \($0.name)" }
+        if let shop = item.offer?.shop { parts.append("Shop: \(shop)") }
         if let intent = item.intent { parts.append("Saved to: \(intent.rawValue)") }
         if let note = item.note, !note.isEmpty { parts.append("Note: \(note)") }
         return parts.joined(separator: " — ")
@@ -89,11 +93,17 @@ public struct HeuristicBriefWriter: GroupBriefWriter {
         let title = input.title?.nilIfEmpty ?? TopicNamer.topic(of: items) ?? String(localized: "Saved items")
 
         let names = items.prefix(3).map { ActionSuggester.shortTitle($0.title) }
+        // The same product from several shops: how they compare, not their pages' titles.
+        let comparison = ComparisonBrief.offers(in: items)
         let overview: String
-        switch items.count {
-        case 0: overview = String(localized: "No items yet.")
-        case 1...3: overview = String(localized: "Includes \(names.formatted(.list(type: .and))).")
-        default: overview = String(localized: "Includes \(names.formatted(.list(type: .and))) and \(items.count - names.count) more.")
+        if let comparison {
+            overview = ComparisonBrief.overview(comparison)
+        } else {
+            switch items.count {
+            case 0: overview = String(localized: "No items yet.")
+            case 1...3: overview = String(localized: "Includes \(names.formatted(.list(type: .and))).")
+            default: overview = String(localized: "Includes \(names.formatted(.list(type: .and))) and \(items.count - names.count) more.")
+            }
         }
 
         var keyPoints: [String] = []
@@ -104,7 +114,10 @@ public struct HeuristicBriefWriter: GroupBriefWriter {
             let when = date.date.formatted(date: .abbreviated, time: date.hasTime ? .shortened : .omitted)
             keyPoints.append("\(ActionSuggester.shortTitle(item.title)): \(when)")
         }
-        for item in items where keyPoints.count < 5 {
+        if let comparison {
+            keyPoints += ComparisonBrief.keyPoints(comparison)
+        }
+        for item in items where keyPoints.count < 5 && comparison == nil {
             if let price = item.facts.first(where: { $0.hasPrefix("Price:") }) {
                 keyPoints.append("\(ActionSuggester.shortTitle(item.title)): \(price.dropFirst("Price:".count).trimmingCharacters(in: .whitespaces))")
             }
