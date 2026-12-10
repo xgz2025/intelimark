@@ -1052,18 +1052,40 @@ private struct FactRow: View {
     let fact: ItemFact
     /// Where the fact leads: a photo's place in Maps, a paper's DOI.
     var link: URL?
+    /// A long list of authors shows its first few until asked for all.
+    @State private var showsAllAuthors = false
+
+    /// Authors shown before "Show All".
+    static let shortAuthorList = 3
 
     var body: some View {
-        let row = LabeledContent {
-            Text(value)
-                .multilineTextAlignment(.trailing)
-                .textSelection(.enabled)
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Self.title(for: fact.label))
-                Text(Self.source(for: fact.source))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        // Side by side while the value fits on one line (a date, a price); else the label
+        // over the value, both from the leading edge, as Contacts lays out a long address.
+        let row = ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                label(stacked: false)
+                Spacer(minLength: 12)
+                Text(shownValue)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .foregroundStyle(link == nil ? Color.primary : Color.accentColor)
+                    .textSelection(.enabled)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                label(stacked: true)
+                Text(shownValue)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(link == nil ? Color.primary : Color.accentColor)
+                    .textSelection(.enabled)
+                if hiddenAuthors > 0 {
+                    Button {
+                        withAnimation { showsAllAuthors = true }
+                    } label: {
+                        Text("Show All \(authors.count) Authors")
+                            .font(.subheadline)
+                    }
+                    .buttonStyle(.borderless)
+                }
             }
         }
         if let link {
@@ -1071,6 +1093,43 @@ private struct FactRow: View {
                 .help(fact.label == .doi ? Text("Open the paper's DOI page") : Text("Show in Maps"))
         } else {
             row
+        }
+    }
+
+    private func label(stacked: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(Self.title(for: fact.label))
+                .font(stacked ? .subheadline : .body)
+                .foregroundStyle(.secondary)
+            // Where a fact came from, only where Laterwise read or worked it out (a receipt's
+            // text, Apple Intelligence) or you corrected it: what a page, a file or a pass
+            // states of itself needs no note.
+            if Self.notesSource(fact.source) {
+                Text(Self.source(for: fact.source))
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+
+    private var authors: [String] {
+        guard fact.label == .author, case .text(let text) = fact.value else { return [] }
+        return text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    private var hiddenAuthors: Int {
+        showsAllAuthors || authors.count <= Self.shortAuthorList + 1 ? 0 : authors.count - Self.shortAuthorList
+    }
+
+    private var shownValue: String {
+        guard hiddenAuthors > 0 else { return value }
+        return authors.prefix(Self.shortAuthorList).joined(separator: ", ") + ", …"
+    }
+
+    static func notesSource(_ source: ItemFact.Source) -> Bool {
+        switch source {
+        case .page, .documentInfo, .photoMetadata, .walletPass, .calendarFile: false
+        case .receiptText, .photoLocation, .barcode, .textRules, .model, .shownOnPage, .user, .capture: true
         }
     }
 
