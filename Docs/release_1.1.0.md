@@ -107,7 +107,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G27 | Nothing a page holds can stop the Safari extension: clean text, bounded work, calls that time out | §5.20 | M | Built (Dec 10) |
 | G28 | A colour chosen on a page always gets an answer, and each step of its save is logged | §5.20 | S | Built (Dec 10) |
 | G29 | A highlight sends the page copy once per page, not every time; the page script runs once per page | §5.20 | S | Built (Dec 10) |
-| G30 | A page Safari shares without its page script keeps its headline and a product's shown price; the script sends no nulls and logs its time | §5.20 | S | Built (Dec 10) |
+| G30 | The share script sends no nulls (Safari dropped all its results for one); a page shared without them keeps its headline and a product's shown price | §5.20 | S | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1616,6 +1616,12 @@ front by the extension's note; what was lost was what only the page could tell.
 - **Diagnostics** (debug builds): how long Safari took to give the share item, the error it
   gave if any, and how long the script ran ("page script item: … in 0.4s script 85 ms").
   "results none" with no script time is Safari not running the script, or not waiting for it.
+- **Confirmed on device (Dec 10):** after this change every share came with the script's
+  results, in 0–15 ms: two arXiv HTML papers, an arXiv PDF, dev.to articles and a laneige
+  product, all of which had come without them before. The arXiv results had 6 and 7 keys,
+  the missing ones being the language and canonical link the script used to send as null.
+  So the cause was the nulls, not Safari's timing: Safari dropped all the results for one
+  null value. The shown details stay as the fallback for a share that comes without them.
 
 ## 6. Testing
 
