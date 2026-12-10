@@ -103,6 +103,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G23 | Highlights on a page in Safari follow changes made in Laterwise, and survive a reload | §5.20 | M | Built (Dec 10) |
 | G24 | A page Safari shares with no link is saved as the tab in front, never a PDF opened before it | §5.20 | M | Built (Dec 10) |
 | G25 | The toolbar button always answers on the page; every tap and refused save logged | §5.20 | S | Built (Dec 10) |
+| G26 | The Safari extension's background runs as a non-persistent page, not a service worker | §5.20 | S | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1532,6 +1533,18 @@ for that page (not allowed on that website, or a private tab) rather than a fail
   address Safari doesn't give the extension says "Couldn't save" instead of nothing.
 - **Logged** (development builds): each tap (`tapped`), and a save Laterwise refused or
   couldn't write, with why. A tap that never reaches Laterwise shows as missing.
+
+**G26. A background that wakes again.** With Laterwise allowed on every website and no
+private tab, the extension went silent mid-session and stayed so for every page opened
+after: no toolbar save, no colour bar, no notes for the share sheet. The log shows its last
+message, then nothing, not even tabs coming in front: the background had stopped, and
+Safari didn't start it again. Safari's extension service workers are known to be stopped
+and then not woken (Apple's developer forums; a fix in Safari 17.6 for background pages
+that stopped answering after about 30 seconds). The manifest now declares the background as
+a non-persistent page (`"scripts": ["background.js"], "persistent": false`), as Apple's own
+template does; Safari unloads it when idle and loads it again for the next event. The
+script uses nothing a worker has that a page doesn't. Its errors, unlike a worker's, show
+in Safari's Web Inspector.
 
 ## 6. Testing
 
