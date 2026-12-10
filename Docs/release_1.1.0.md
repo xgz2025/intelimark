@@ -102,6 +102,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G22 | Open Page from the Reader shows the item's highlights; the extension asks until answered | §5.20 | S | Built (Dec 9) |
 | G23 | Highlights on a page in Safari follow changes made in Laterwise, and survive a reload | §5.20 | M | Built (Dec 10) |
 | G24 | A page Safari shares with no link is saved as the tab in front, never a PDF opened before it | §5.20 | M | Built (Dec 10) |
+| G25 | The toolbar button always answers on the page; every tap and refused save logged | §5.20 | S | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1520,6 +1521,17 @@ loaded found the PDF before it, or nothing at all.
 - **Safari's share script made quicker**: the headline is read as written, not as shown,
   which laid the whole page out first; a paper's page (citation tags, arxiv.org) skips the
   product name, picture and price, which do the same.
+
+**G25. The toolbar button never silent.** On one site the button did nothing while the
+share sheet saved the page. The log has nothing at all from the Safari extension in that
+while, not even the tab coming in front, which points to Safari not running the extension
+for that page (not allowed on that website, or a private tab) rather than a failed save.
+- **An answer on the page**: when no content.js answers (a page open before the extension
+  could run on it, or one Safari no longer answers), the "Saved" or "Couldn't save" note is
+  shown by a script of its own (`tellPage`, `showSaveResult`). A tap on a page whose
+  address Safari doesn't give the extension says "Couldn't save" instead of nothing.
+- **Logged** (development builds): each tap (`tapped`), and a save Laterwise refused or
+  couldn't write, with why. A tap that never reaches Laterwise shows as missing.
 
 ## 6. Testing
 

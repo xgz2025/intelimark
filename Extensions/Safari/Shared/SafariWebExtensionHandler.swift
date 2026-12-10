@@ -39,6 +39,7 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         case "save": reply["ok"] = save(message)
         case "selection": reply["ok"] = note(message)
         case "tab": reply["ok"] = noteTab(message)
+        case "tapped": reply["ok"] = true  // the toolbar button, logged above
         case "page": reply["ok"] = notePage(message)
         case "highlights": reply = highlights(message)
         default: reply["ok"] = false
@@ -152,7 +153,12 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         if content.selection != nil, let color = message["color"] as? String, SavedHighlights.colors.contains(color) {
             content.highlightColor = color
         }
-        guard !content.isEmpty else { return false }
+        guard !content.isEmpty else {
+            #if DEBUG
+            ShareDiagnostics.note("safari save refused: nothing to keep")
+            #endif
+            return false
+        }
         let id = ULID()
         let store = EnvelopeStore()
         do {
@@ -165,6 +171,9 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             return true
         } catch {
             try? store.discard(id)
+            #if DEBUG
+            ShareDiagnostics.note("safari save failed: \(content.url?.host() ?? "-"), \(error.localizedDescription)")
+            #endif
             return false
         }
     }

@@ -59,11 +59,43 @@ async function save(tabID, payload) {
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1000));
     }
   }
-  try {
-    await browser.tabs.sendMessage(tabID, { type: "saved", ok });
-  } catch (error) {
-    // No content script on this page: nothing to show it on.
-  }
+  await tellPage(tabID, ok);
+}
+
+// How a save went, shown on the page: by content.js, or where none answers (a page open
+// before the extension could run on it, one Safari no longer answers) by a note of its own,
+// so the button is never tapped without a word back. Where the extension can't reach the
+// page at all, nothing can be shown on it.
+async function tellPage(tabID, ok) {
+  if (tabID === undefined) return;
+  const told = await within(1500, browser.tabs.sendMessage(tabID, { type: "saved", ok }).then(() => true), false);
+  if (told || !browser.scripting) return;
+  await within(2000, browser.scripting.executeScript({
+    target: { tabId: tabID },
+    func: showSaveResult,
+    args: [ok, navigator.language || "en"]
+  }).then(() => true), false);
+}
+
+// Run in the page by `tellPage`: content.js's note, with its words.
+function showSaveResult(ok, language) {
+  const notes = {
+    en: ["Saved to Laterwise", "Couldn't save to Laterwise"],
+    zh: ["已保存到“留一手”", "无法保存到“留一手”"],
+    ja: ["「あとで使う」に保存しました", "「あとで使う」に保存できませんでした"],
+    de: ["In Laterwise gesichert", "Konnte nicht in Laterwise sichern"],
+    fr: ["Enregistré dans Laterwise", "Impossible d’enregistrer dans Laterwise"],
+    es: ["Guardado en Laterwise", "No se pudo guardar en Laterwise"]
+  };
+  const words = notes[String(language).slice(0, 2).toLowerCase()] || notes.en;
+  const note = document.createElement("div");
+  note.textContent = ok ? words[0] : words[1];
+  note.setAttribute("role", "status");
+  note.style.cssText = "position:fixed;z-index:2147483647;right:16px;bottom:16px;padding:10px 14px;" +
+    "border-radius:10px;font:600 13px -apple-system,system-ui,sans-serif;color:#fff;" +
+    "background:" + (ok ? "rgba(30,30,30,.88)" : "rgba(190,40,40,.92)") + ";box-shadow:0 4px 16px rgba(0,0,0,.25)";
+  (document.body || document.documentElement).appendChild(note);
+  setTimeout(() => note.remove(), 2200);
 }
 
 // The menu item in the person's language; the app is named as it is there.
@@ -140,7 +172,12 @@ async function savePage(tab, selectionText) {
     payload.selection = { exact: selectionText.trim().slice(0, 2000) };
   }
   if (!isSavable(payload.url)) {
-    if (!payload.selection) return;  // a browser page with nothing selected: nothing to keep
+    // A browser page, or one whose address Safari doesn't give this extension, with nothing
+    // selected: nothing to keep, and said so where the page can be reached.
+    if (!payload.selection) {
+      await tellPage(tab.id, false);
+      return;
+    }
     delete payload.url;
   }
   await save(tab.id, payload);
@@ -260,6 +297,10 @@ if (browser.windows && browser.windows.onFocusChanged) {
 
 if (browser.action) {
   browser.action.onClicked.addListener(async (tab) => {
-    if (tab) await savePage(tab, null);
+    if (!tab) return;
+    // Told to Laterwise at once (development builds log it): a tap Safari never brings
+    // here shows as missing.
+    browser.runtime.sendNativeMessage("application.id", { type: "tapped", url: tab.url || null }).catch(() => {});
+    await savePage(tab, null);
   });
 }
