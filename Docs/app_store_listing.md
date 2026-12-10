@@ -956,7 +956,7 @@ Laterwise saves web pages, highlights, PDFs, tickets and products from the Share
 Who it's for: anyone who saves things to act on later: shoppers comparing a product's price across shops, travellers keeping tickets and itineraries, and students and professionals saving articles, papers and highlights to read.
 
 NO SERVER, NO CHINA ICP FILING NEEDED
-Everything a user saves stays on their device and syncs only through their own iCloud (CloudKit private database). The app connects only to the web pages the user saves, to read their title, price and picture, and to Apple's services (iCloud, StoreKit, Apple Maps). It runs no server and provides no internet information service of its own, so it doesn't require an ICP filing for distribution in mainland China. No data is collected (privacy label: Data Not Collected). Understanding runs on the device, with Apple Intelligence where available; the app works fully without it.
+Everything a user saves stays on their device and syncs only through their own iCloud (CloudKit private database). The app connects only to the web pages the user saves, to read their title, price and picture; for a scholarly paper, to Crossref's public metadata service, sending only the paper's DOI, to read its authors and abstract; and to Apple's services (iCloud, StoreKit, Apple Maps). It runs no server and provides no internet information service of its own, so it doesn't require an ICP filing for distribution in mainland China. No data is collected (privacy label: Data Not Collected). Understanding runs on the device, with Apple Intelligence where available; the app works fully without it.
 
 SETUP FOR HIGHLIGHTS (iPhone and iPad only)
 Safari shares selected text without its page link. To let Laterwise keep the page, turn on its Safari extension once: Settings › Apps › Safari › Extensions › Laterwise › on, and set it to Allow on all websites. The welcome screens at first launch show these steps (from iOS 26.2 with a button that opens this setting), and Laterwise's Settings › Highlights from Safari shows whether it's on.
@@ -994,7 +994,7 @@ Laterwise saves web pages, highlights, PDFs, tickets and products from the Share
 Who it's for: anyone who saves things to act on later: shoppers comparing a product's price across shops, travellers keeping tickets and itineraries, and students and professionals saving articles, papers and highlights to read.
 
 NO SERVER, NO CHINA ICP FILING NEEDED
-Everything a user saves stays on their device and syncs only through their own iCloud (CloudKit private database). The app connects only to the web pages the user saves, to read their title, price and picture, and to Apple's services (iCloud, StoreKit, Apple Maps). It runs no server and provides no internet information service of its own, so it doesn't require an ICP filing for distribution in mainland China. No data is collected (privacy label: Data Not Collected). Understanding runs on the device, with Apple Intelligence where available; the app works fully without it.
+Everything a user saves stays on their device and syncs only through their own iCloud (CloudKit private database). The app connects only to the web pages the user saves, to read their title, price and picture; for a scholarly paper, to Crossref's public metadata service, sending only the paper's DOI, to read its authors and abstract; and to Apple's services (iCloud, StoreKit, Apple Maps). It runs no server and provides no internet information service of its own, so it doesn't require an ICP filing for distribution in mainland China. No data is collected (privacy label: Data Not Collected). Understanding runs on the device, with Apple Intelligence where available; the app works fully without it.
 
 SETUP FOR HIGHLIGHTS
 Safari's Share (right-click › Share, or the Share button) shares selected text without its page, and a page without its selection. To save a highlight with its page, turn on Laterwise's Safari extension once: Safari › Settings › Extensions › Laterwise › on, and allow it on all websites (Edit Websites › When visiting other websites: Allow). The welcome screens at first launch show these steps with a button that opens Safari's Extensions settings, and Laterwise › Settings › Capture shows whether it's on. It also adds the Laterwise button to Safari's toolbar. Quick Capture: press ⌥⌘S in any app.
@@ -1053,7 +1053,9 @@ above add what a reviewer would otherwise get stuck on:
   iCloud.
 - **App Privacy:** *Data Not Collected*, on both platforms. True as built: the app
   sends nothing to a server of its own, and location (for a price tag's nearby shops)
-  stays on the device.
+  stays on the device. From 1.1.0 it also asks Crossref's public API about a saved
+  paper, sending only the paper's DOI (a public identifier, never anything about the
+  person); the privacy policy should name Crossref beside the pages a person saves.
 - **Export compliance:** both apps set `ITSAppUsesNonExemptEncryption` to NO (only
   Apple's HTTPS), so there's no question to answer.
 - **China (ICP).** App Store Connect may ask for an ICP filing number for an app sold

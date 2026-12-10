@@ -25,7 +25,14 @@ struct SearchView: View {
     /// Bumped when the library changes, so results don't show an item as it was.
     @State private var revision = ""
     @FocusState private var isSearchFocused: Bool
-    @State private var hasFocusedOnce = false
+    @State private var hasFocusedOnce: Bool
+
+    /// `text` starts a search for it (a paper's keyword), without bringing up the keyboard.
+    init(services: LibraryServices, text: String = "") {
+        self.services = services
+        _text = State(initialValue: text)
+        _hasFocusedOnce = State(initialValue: !text.isEmpty)
+    }
 
     private struct Request: Equatable {
         var text: String

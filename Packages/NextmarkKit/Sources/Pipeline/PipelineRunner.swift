@@ -383,6 +383,12 @@ public actor PipelineRunner {
         add(highlightText(highlights, limit: 1_000) ?? item.text, limit: 1_000)
         add(item.imageDescription)
         add(item.keywords.joined(separator: ", "))
+        // A paper's own: who wrote it, its terms and what it found.
+        if let article = item.typedFields?.article {
+            add(article.author, limit: 300)
+            add(article.keywords?.joined(separator: ", "), limit: 300)
+            add(article.abstract, limit: 800)
+        }
         add(item.siteName)
         add(item.ocrText, limit: 400)
         add(item.contentText, limit: 1_000)

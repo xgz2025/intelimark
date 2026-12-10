@@ -38,15 +38,15 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | ID | Job | Section | Size | Status |
 |---|---|---|---|---|
 | **A** | **PDF articles** | | | |
-| A1 | Read Subject, Keywords and XMP (`PDFXMP`); placeholder titles and authors | §2.1–2.2 | M | Not started |
-| A2 | Subject rules: a citation gives venue and DOI, prose gives the brief | §2.2 | S | Not started |
-| A3 | First-page fallbacks: title, abstract, keywords, DOI and arXiv ID | §2.3 | M | Not started |
-| A4 | Landing-page rules for about 20 paper platforms | §2.4 | M | Not started |
-| A5 | DOI lookup on Crossref, said in the privacy notes | §2.4 | S | Not started |
-| A6 | Keywords as chips on the item; authors, keywords and abstract in semantic search | §2.5 | S | Not started |
+| A1 | Read Subject, Keywords and XMP (`PDFXMP`); placeholder titles and authors | §2.1–2.2 | M | Built (Dec 10) |
+| A2 | Subject rules: a citation gives venue and DOI, prose gives the brief | §2.2 | S | Built (Dec 10) |
+| A3 | First-page fallbacks: title, abstract, keywords, DOI and arXiv ID | §2.3 | M | Deferred to 1.2 (Dec 10): a guess from the first page risks a wrong title; landing pages, Crossref and XMP cover most papers |
+| A4 | Landing-page rules for about 20 paper platforms | §2.4 | M | Built (Dec 10) |
+| A5 | DOI lookup on Crossref, said in the privacy notes | §2.4 | S | Built (Dec 10) |
+| A6 | Keywords as chips on the item; authors, keywords and abstract in semantic search | §2.5 | S | Built (Dec 10) |
 | **B** | **Search** | | | |
-| B1 | Search facets: authors, venue, DOI, publisher, PDF and AI keywords, abstract | §4 | S | Not started |
-| B2 | Chinese and Japanese words found mid-sentence (segmented index); migration `v8-search` and backfill | §4 | M | Not started |
+| B1 | Search facets: authors, venue, DOI, publisher, PDF and AI keywords, abstract | §4 | S | Built (Dec 10) |
+| B2 | Chinese and Japanese words found mid-sentence (segmented index); migration `v8-search` and backfill | §4 | M | Built (Dec 10): overlapping character pairs, not word segmentation (§2.6) |
 | **C** | **Book scans** | | | |
 | C1 | Keep the reading with the scan; the item's text from it, every page (fixes B1 and B2 of §3.1) | §3.1 | M | Built (Dec 7) |
 | C2 | Keep the reading order: two columns, spreads (B3) | §3.1 | S | Built (Dec 7) |
@@ -111,7 +111,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G31 | Pre-release review: debug notes only to debug builds; the copy task's expiration handler set first; version 1.1.0 (12); What's New to what's built | §5.20 | XS | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
-| F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref (only if A5 ships) | §2.4 | XS | Not started |
+| F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Needed: A5 ships. App Review notes updated (`app_store_listing.md`); the privacy policy page should name Crossref (DOI only) |
 | F3 | Translations of new strings (ja, zh-Hans, zh-Hant, de, fr, es), checked by a native speaker | — | S | In progress |
 | F4 | QA: paper platforms list, OCR set, migration, shopping fixes, the checks by eye for D3 and D4 | §6 | M | Not started |
 | F5 | App Store: What's New, screenshots if the Compare or Screenshots screens appear in them | §7 | S | In progress: What's New drafted to what's built (Dec 10) |
@@ -280,6 +280,60 @@ Each source fills only what the ones above it left empty (`ArticleFields.filling
 - **On the item.** In the item view, show a paper's keywords as chips under the abstract.
   Tapping a chip searches for it.
 - **Semantic search.** Add the authors, keywords and abstract to `embeddingText`.
+
+
+### 2.6 As built (Dec 10)
+
+**PDF details (A1, A2).** `PDFMetadata.details` (`FileMetadata.swift`) now reads the info
+dictionary's Title, Author, Subject and Keywords, and the catalog's XMP packet
+(`PDFXMP` in `PDFDetails.swift`; only packets up to 1 MB, parsed with external entities
+off, prefixes resolved so `dc:` and `prism:` are found whatever a tool calls them).
+`PDFDetails.combining` puts them together:
+- **XMP first**, then the info dictionary: `dc:title` (its x-default), `dc:creator`,
+  `dc:description`, `dc:subject` and `pdf:Keywords`, `prism:doi`/`pdfx:doi`/`crossmark:DOI`
+  or a DOI in `dc:identifier`, `prism:publicationName`, `prism:coverDate` or
+  `publicationDate`.
+- **Subject:** a citation (under 200 characters, with a DOI, or a year and a comma or
+  semicolon, and no sentence) gives the journal (what precedes its first comma or
+  semicolon) and the DOI. Sentences are the abstract of a paper (one with a DOI or a
+  journal), else the PDF's description.
+- **Placeholders:** titles like "main.dvi", "Layout 1", "Untitled-3", a DOI or a
+  manuscript number alone (one ASCII word with four or more digits; "COVID-19" stays);
+  authors like "Administrator", "Microsoft Office User", "Owner". Author fields are
+  split on ";", "and" and "&".
+- **Dates:** for a PDF from the web, only the date the paper says it appeared (PRISM),
+  never the file's creation date.
+- **Keywords** are split on commas and semicolons, their label dropped ("Keywords:",
+  "Index Terms—", "关键词："), each kept once, at most 20. A paper page's
+  `citation_keywords` and `dc.subject` are kept too, never a story's.
+
+**Paper pages and Crossref (A4, A5).** `PaperLink.publisherPage` maps about 20
+publishers' PDF links to their pages (ACM, IEEE, Springer, Nature, Wiley, Taylor & Francis,
+SAGE, ScienceDirect, PMC, PLOS, MDPI, Frontiers, SSRN, NeurIPS, PMLR, CVF, J-STAGE, OJS
+journals). When a page turns the app away or lacks the authors or abstract, Crossref's
+public API is asked by DOI (`Crossref.swift`), sending only the DOI. A DOI found in a
+page's scripts or on a PDF's first page is used only when Crossref's title matches the
+paper's (70% of its words), so a cited paper's DOI never names the item.
+
+**Search (B1, B2).** A device-only table, `search_terms` (migration `v8-search-terms`),
+holds per item:
+- `facets`: authors, journal, DOI, publisher, abstract and keywords;
+- `pairs`: Chinese and Japanese text as overlapping character pairs (成年人的依恋 is
+  成年 年人 人的 的依 依恋), so 依恋 is found mid-sentence whatever the context.
+
+It's outside `SyncCatalog`, so nothing new goes to iCloud and 1.0 devices are unaffected.
+Triggers mark a row stale when its item's searched columns or highlights change; the
+app refills stale rows in the background between passes (25 items a batch; a tenth as
+many in Low Power Mode or when the device is hot, none when it's critically hot). Ranked full-text results come first; matches found only through the new
+table follow. Word segmentation (NLTokenizer) was set aside: it splits by context, so a
+two-character search and the same word in a sentence could come out differently.
+
+**On the item (A6).** A paper's keywords show as chips under its abstract (or in a
+Keywords section); each opens Search for it. Meaning-based search reads a paper's
+authors, keywords and abstract too, for items embedded from now on.
+
+**Not built: A3,** guessing a title, abstract or DOI from the first page's text. The
+DOI on a first page is still used when Crossref's title matches; the rest waits for 1.2.
 
 ## 3. Book scans
 
@@ -1705,6 +1759,11 @@ aimed at early February. There's no 1.0.3: the quick fixes ship in 1.1.0.
   always saves the page you're on.
 - Book scans read more accurately, and every page is kept and searchable. New: export
   their text as a clean PDF or Markdown, or copy it.
+- Search finds Chinese and Japanese words in the middle of a sentence, and papers by
+  their authors, journal and keywords.
+- Saved papers show their authors, journal and abstract, from more publishers (ACM,
+  IEEE, Springer, Nature, ScienceDirect and others), and their keywords: tap one to find
+  everything else saved on it.
 - A redesigned Screenshots search.
 - Price comparison reads better: each shop on its own row, with how much more it costs.
 - Variants chosen in the Amazon and Sephora apps are saved with their own price, a
@@ -1715,10 +1774,8 @@ aimed at early February. There's no 1.0.3: the quick fixes ship in 1.1.0.
 - New in Pro: know when a sold-out product is back in stock.
 - New in Pro: a Watching widget for your Home and Lock Screen, with today's prices.
 
-Not in this draft, because not built: the papers work (A1–A6: PDF details from ACM, IEEE
-and others, the Crossref lookup, keyword chips) and the search work (B1, B2: authors and
-keywords, Chinese and Japanese mid-sentence), nor the Redeem Code button, dropped (§5.2).
-Add a line back only once its item is built.
+Not in this draft: first-page guessing for papers (A3, deferred to 1.2) and the Redeem
+Code button, dropped (§5.2).
 
 Pro features are labelled Pro in the listing, as always: saving more than one page per
 scan, price comparison, the price watch, back-in-stock alerts, the Watching widget, and

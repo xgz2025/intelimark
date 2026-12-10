@@ -211,10 +211,18 @@ struct ItemDetailView: View {
                 }
             }
 
-            // A paper's abstract, whole: what it found, before opening it.
-            if let abstract = item.typedFields?.article?.abstract, !abstract.isEmpty {
+            // A paper's abstract, whole: what it found, before opening it. Its keywords
+            // under it, each a search for the other things saved on it.
+            let article = item.typedFields?.article
+            let keywords = article?.keywords ?? []
+            if let abstract = article?.abstract, !abstract.isEmpty {
                 Section("Abstract") {
                     longText(MathText.unicode(abstract))
+                    if !keywords.isEmpty { KeywordChips(keywords: keywords, services: services) }
+                }
+            } else if !keywords.isEmpty {
+                Section("Keywords") {
+                    KeywordChips(keywords: keywords, services: services)
                 }
             }
 
@@ -1331,5 +1339,32 @@ private final class QuietRemakes {
     /// Whether the item's copy may be made again now; noted if so.
     func start(_ itemID: String) -> Bool {
         started.insert(itemID).inserted
+    }
+}
+
+/// A paper's keywords as chips; each opens Search for it.
+private struct KeywordChips: View {
+    let keywords: [String]
+    let services: LibraryServices
+
+    var body: some View {
+        FlowLayout(spacing: 8, lineSpacing: 8) {
+            ForEach(keywords, id: \.self) { keyword in
+                NavigationLink {
+                    SearchView(services: services, text: keyword)
+                } label: {
+                    Text(keyword)
+                        .font(.callout)
+                        .lineLimit(1)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.secondary.opacity(0.12), in: Capsule())
+                        .foregroundStyle(Color.primary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Search for \(keyword)"))
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
