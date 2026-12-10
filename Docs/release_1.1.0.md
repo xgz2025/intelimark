@@ -112,7 +112,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G32 | Second pre-release review (papers, search, details layout): keyword chips as buttons; journals from a Subject only beside a DOI or by name; short CJK titles kept; Keywords section for papers only | §5.20 | XS | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
-| F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Drafted (Dec 10): App Review notes updated; the privacy page change is on the website repo's `claude/laterwise-privacy-crossref` branch, live once merged |
+| F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Done (Dec 10): App Review notes updated; the privacy page's Crossref line is live |
 | F3 | Translations of new strings (ja, zh-Hans, zh-Hant, de, fr, es), checked by a native speaker | — | S | In progress |
 | F4 | QA: paper platforms list, OCR set, migration, shopping fixes, the checks by eye for D3 and D4 | §6 | M | Not started |
 | F5 | App Store: What's New, screenshots if the Compare or Screenshots screens appear in them | §7 | S | In progress: What's New drafted to what's built (Dec 10) |
