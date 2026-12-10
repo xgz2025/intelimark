@@ -23,10 +23,30 @@ NextmarkPageCapture.prototype = {
       // An unusual page must not leave the share sheet waiting: send what's certain.
       result = { url: document.URL, title: document.title };
     }
+    // Text Safari can pass on: a page's words cut in the middle of a character made of two
+    // halves (math letters, emoji) or holding control characters would leave nothing.
+    try {
+      result = nextmarkWellFormed(result, 0);
+    } catch (error) {
+      result = { url: document.URL, title: document.title };
+    }
     args.completionFunction(result);
   },
   finalize: function (args) {}
 };
+
+function nextmarkWellFormed(value, depth) {
+  if (typeof value === "string") {
+    var text = typeof value.toWellFormed === "function" ? value.toWellFormed()
+      : value.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, "\uFFFD").replace(/(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "$1\uFFFD");
+    return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "");
+  }
+  if (!value || typeof value !== "object" || depth > 8) return value;
+  if (Array.isArray(value)) return value.map(function (item) { return nextmarkWellFormed(item, depth + 1); });
+  var clean = {};
+  Object.keys(value).forEach(function (key) { clean[key] = nextmarkWellFormed(value[key], depth + 1); });
+  return clean;
+}
 
 var NEXTMARK_MAX_EXACT = 2000;
 var NEXTMARK_CONTEXT_LENGTH = 48;
@@ -543,11 +563,13 @@ function nextmarkMeta(stale, inTime) {
   return meta;
 }
 
-// The page's words, its first few thousand characters: as shown (innerText), or on a
-// page too big to lay out as text in time, its text as written, scripts and styles left out.
+// The page's words, its first few thousand characters: as shown (innerText) on a page of
+// ordinary size, else its text as written, scripts and styles left out. Reading a page as
+// shown lays it all out first, which on a big one (an arXiv paper's, all equations) takes
+// longer than Safari waits.
 function nextmarkExcerpt(inTime) {
   if (!document.body) return null;
-  if (inTime() && document.getElementsByTagName("*").length < 20000) return document.body.innerText.slice(0, 4000);
+  if (inTime() && document.getElementsByTagName("*").length < 5000) return document.body.innerText.slice(0, 4000);
   var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
     acceptNode: function (node) {
       var parent = node.parentElement;
@@ -577,6 +599,8 @@ var NEXTMARK_MAX_ELEMENTS = 15000;
 function nextmarkPageHTML() {
   if (!document.body || !/^https?:/i.test(document.URL)) return null;
   if (document.getElementsByTagName("*").length > NEXTMARK_MAX_ELEMENTS) return null;
+  // An arXiv paper's copy is made by Laterwise from arXiv itself (its equations kept).
+  if (/(^|\.)arxiv\.org$/i.test(location.hostname)) return null;
   var shown = Array.prototype.map.call(document.images, function (image) { return image.currentSrc || ""; });
   var root = document.documentElement.cloneNode(true);
   Array.prototype.forEach.call(root.querySelectorAll("img"), function (image, index) {

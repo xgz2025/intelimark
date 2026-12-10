@@ -43,6 +43,55 @@ function isShownPage(url, sender) {
   return true;
 }
 
+// Every message to Laterwise goes through here. Its text made well formed first: a page's
+// words cut in the middle of a character made of two halves (math letters, emoji), or
+// holding control characters, can't be passed on by Safari, and a message it can't pass
+// must never be what stops the extension. Never waits forever: Laterwise's side may not
+// answer (stopped by the system), and a question left open holds this script up.
+const NATIVE_WAIT_MS = 10000;
+
+function wellFormed(value, depth) {
+  if (typeof value === "string") {
+    let text = typeof value.toWellFormed === "function" ? value.toWellFormed()
+      : value.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, "\uFFFD").replace(/(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "$1\uFFFD");
+    return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "");
+  }
+  if (!value || typeof value !== "object" || (depth || 0) > 8) return value;
+  if (Array.isArray(value)) return value.map((item) => wellFormed(item, (depth || 0) + 1));
+  const clean = {};
+  for (const key of Object.keys(value)) clean[key] = wellFormed(value[key], (depth || 0) + 1);
+  return clean;
+}
+
+function native(message, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const late = new Error("Laterwise didn't answer");
+      late.unanswered = true;
+      reject(late);
+    }, ms || NATIVE_WAIT_MS);
+    let sent;
+    try {
+      sent = browser.runtime.sendNativeMessage("application.id", wellFormed(message));
+    } catch (error) {
+      clearTimeout(timer);
+      reject(error);
+      return;
+    }
+    Promise.resolve(sent).then((reply) => {
+      clearTimeout(timer);
+      resolve(reply);
+    }, (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
+}
+
+// Told to Laterwise each time Safari starts this script (development builds log it): a
+// stretch with no start after the extension fell silent means Safari didn't start it again.
+native({ type: "started" }).catch(() => {});
+
 // Saves through the native handler; tells the page how it went, where it can. Only what
 // the page says: Laterwise itself fetches what a link leads to (a PDF's file).
 async function save(tabID, payload) {
@@ -51,11 +100,13 @@ async function save(tabID, payload) {
   // a moment later. Not when it answered: a save it refused isn't sent twice.
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const reply = await browser.runtime.sendNativeMessage("application.id", payload);
+      const reply = await native(payload, 20000);
       ok = Boolean(reply && reply.ok);
       break;
     } catch (error) {
       ok = false;
+      // Sent but not answered in time: it may have been saved, so it isn't sent twice.
+      if (error && error.unanswered) break;
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1000));
     }
   }
@@ -206,7 +257,7 @@ async function noteForShareSheet(message, sender) {
   // A page noted after the tab: when the tab before is back in front, it's noted again.
   if (message.type === "page") lastNoted = { url: message.url, title: null };
   try {
-    const reply = await browser.runtime.sendNativeMessage("application.id", message);
+    const reply = await native(message);
     return { ok: Boolean(reply && reply.ok) };
   } catch (error) {
     return { ok: false };
@@ -219,7 +270,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
   if (!message) return;
   if (message.type === "highlights" && isSavable(message.url)) {
     // Not answered (Laterwise couldn't be reached): said so, and the page asks again.
-    return browser.runtime.sendNativeMessage("application.id", { type: "highlights", url: message.url })
+    return native({ type: "highlights", url: message.url })
       .catch(() => ({ ok: false }));
   }
   if (message.type === "mark" && message.page && message.page.selection && sender && sender.tab) {
@@ -266,7 +317,7 @@ async function noteTab(tab) {
   const title = url ? tab.title || null : null;
   if (lastNoted.url === url && lastNoted.title === title) return;
   lastNoted = { url: url, title: title };
-  browser.runtime.sendNativeMessage("application.id", { type: "tab", url: url, title: title }).catch(() => {
+  native({ type: "tab", url: url, title: title }).catch(() => {
     // Not kept (Laterwise's extension still starting): noted again at the next change.
     if (lastNoted.url === url && lastNoted.title === title) lastNoted = { url: undefined, title: undefined };
   });
@@ -300,7 +351,7 @@ if (browser.action) {
     if (!tab) return;
     // Told to Laterwise at once (development builds log it): a tap Safari never brings
     // here shows as missing.
-    browser.runtime.sendNativeMessage("application.id", { type: "tapped", url: tab.url || null }).catch(() => {});
+    native({ type: "tapped", url: tab.url || null }).catch(() => {});
     await savePage(tab, null);
   });
 }

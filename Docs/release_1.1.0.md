@@ -104,6 +104,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G24 | A page Safari shares with no link is saved as the tab in front, never a PDF opened before it | §5.20 | M | Built (Dec 10) |
 | G25 | The toolbar button always answers on the page; every tap and refused save logged | §5.20 | S | Built (Dec 10) |
 | G26 | The Safari extension's background runs as a non-persistent page, not a service worker | §5.20 | S | Built (Dec 10) |
+| G27 | Nothing a page holds can stop the Safari extension: clean text, bounded work, calls that time out | §5.20 | M | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1545,6 +1546,27 @@ a non-persistent page (`"scripts": ["background.js"], "persistent": false`), as 
 template does; Safari unloads it when idle and loads it again for the next event. The
 script uses nothing a worker has that a page doesn't. Its errors, unlike a worker's, show
 in Safari's Web Inspector.
+
+**G27. Nothing a page holds stops the extension.** After a fresh start of Safari the
+extension went silent again, and again right after an arXiv HTML paper was shared, which
+Safari's share script also returned nothing for (as on every arXiv HTML page so far). The
+last thing either script handled was that page. What it holds that others don't: a huge
+page of equations, and math letters made of two UTF-16 halves, which a cut at a fixed
+length (an excerpt's 4,000, a tag's 1,000) can split. A string Safari can't pass on leaves
+the share script's results empty, and may break the extension's messaging.
+- **Clean text**: every message to Laterwise (`native` in background.js) and the share
+  script's results (`nextmarkWellFormed`) are made well formed first: a lone half becomes
+  U+FFFD, control characters go.
+- **Calls that end**: each native message gives up after 10 seconds (a save after 20, and a
+  save not answered isn't sent again, as it may have been saved), so questions Laterwise's
+  side never answers don't pile up in the background script.
+- **Bounded work on big pages**: the page's words are read as shown only on a page under
+  5,000 elements, else as written, at most 20,000 text nodes; the headline as written; no
+  HTML copy of a page over 15,000 elements or of an arXiv paper (Laterwise makes that copy
+  from arXiv); no product name, picture or price on a paper's page. Both in the share
+  script and in content.js.
+- **Logged** (development builds): each time Safari starts the background script
+  (`started`), so a silence with no start after it shows Safari didn't start it again.
 
 ## 6. Testing
 

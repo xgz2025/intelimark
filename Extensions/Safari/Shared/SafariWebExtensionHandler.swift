@@ -39,7 +39,7 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         case "save": reply["ok"] = save(message)
         case "selection": reply["ok"] = note(message)
         case "tab": reply["ok"] = noteTab(message)
-        case "tapped": reply["ok"] = true  // the toolbar button, logged above
+        case "tapped", "started": reply["ok"] = true  // the toolbar button; the extension's script started: logged above
         case "page": reply["ok"] = notePage(message)
         case "highlights": reply = highlights(message)
         default: reply["ok"] = false

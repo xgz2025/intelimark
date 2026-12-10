@@ -665,8 +665,35 @@ function revealHighlight(id) {
   function shownHeadline() {
     const heading = document.querySelector("article h1, main h1, [role='main'] h1") || document.querySelector("h1");
     if (!heading) return null;
-    const text = (heading.innerText || heading.textContent || "").replace(/\s+/g, " ").trim();
+    // Its text as written: as shown would lay the whole page out first.
+    const text = (heading.textContent || "").replace(/\s+/g, " ").trim();
     return text.length >= 4 && text.length <= 300 ? text : null;
+  }
+
+  // A paper's page (citation tags, arXiv's) isn't a product's: its name, picture and price
+  // aren't looked for, which lays the whole page out (slow on a big one, all equations).
+  function isPaperPage(meta) {
+    return Boolean(meta["citation_title"] || meta["citation_arxiv_id"]) || /(^|\.)arxiv\.org$/i.test(location.hostname);
+  }
+
+  // The page's words, its first few thousand characters: as shown on a page of ordinary
+  // size, else as written, scripts and styles left out, never more than a moment's work.
+  function pageExcerpt() {
+    if (!document.body) return null;
+    if (document.getElementsByTagName("*").length < 5000) return document.body.innerText.slice(0, 4000);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) => node.parentElement && /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(node.parentElement.tagName)
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    const parts = [];
+    let length = 0;
+    for (let node = walker.nextNode(), n = 0; node && length < 4000 && n < 20000; node = walker.nextNode(), n++) {
+      const words = node.nodeValue.replace(/\s+/g, " ").trim();
+      if (!words) continue;
+      parts.push(words);
+      length += words.length + 1;
+    }
+    return parts.join("\n").slice(0, 4000);
   }
 
   function pageMeta() {
@@ -689,6 +716,7 @@ function revealHighlight(id) {
     const currency = document.querySelector('[itemprop="priceCurrency"]');
     const code = currency && (currency.getAttribute("content") || currency.textContent);
     if (code) meta["itemprop:priceCurrency"] = code.trim().slice(0, 10);
+    if (isPaperPage(meta)) return meta;
     try {
       const name = laterwiseShownName();
       if (name) meta["laterwise:name"] = name;
@@ -718,9 +746,12 @@ function revealHighlight(id) {
 
   // The page as shown, for its reading copy: its HTML without scripts, styles, frames or
   // forms, each picture at the address it was shown from (a lazy-loaded one's real one).
-  // Nothing past about 2 MB: the app fetches the page instead.
+  // Nothing past about 2 MB, nor from a page too big to copy in a moment, nor an arXiv
+  // paper's (Laterwise makes its copy from arXiv, equations kept): the app fetches the
+  // page instead.
   function pageHTML() {
     if (!document.body || !/^https?:/i.test(document.URL)) return null;
+    if (document.getElementsByTagName("*").length > 15000 || /(^|\.)arxiv\.org$/i.test(location.hostname)) return null;
     const shown = Array.from(document.images, (image) => image.currentSrc || "");
     const root = document.documentElement.cloneNode(true);
     root.querySelectorAll("img").forEach((image, index) => {
@@ -747,7 +778,7 @@ function revealHighlight(id) {
       title: moved && document.title === firstPage.title ? null : document.title,
       lang: document.documentElement.lang || null,
       canonical: ownCanonical(),
-      excerpt: document.body ? document.body.innerText.slice(0, 4000) : null,
+      excerpt: pageExcerpt(),
       jsonLD: scripts.slice(0, 5).map((text) => text.slice(0, 20000)),
       meta: pageMeta()
     };
