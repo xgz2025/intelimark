@@ -133,14 +133,21 @@ public enum ShareItemLoader {
     }
 
     static func loadPage(from provider: NSItemProvider, completion: @escaping @Sendable (PageCapture?) -> Void) {
-        provider.loadItem(forTypeIdentifier: UTType.propertyList.identifier, options: nil) { loaded, _ in
+        let asked = Date()
+        provider.loadItem(forTypeIdentifier: UTType.propertyList.identifier, options: nil) { loaded, error in
             // The results may come as the property list's data rather than its dictionary.
             let item: Any? = (loaded as? Data).flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) } ?? (loaded as Any?)
             #if DEBUG
             let keys = ((item as? NSDictionary)?.allKeys as? [String])?.joined(separator: ",") ?? item.map { String(describing: type(of: $0)) } ?? "nothing"
             let scriptResults = (item as? NSDictionary)?[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any]
             let scriptLink = (scriptResults?["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "none"
-            ShareDiagnostics.note("page script item: [\(keys)], results \(scriptResults.map { "\($0.count) keys" } ?? "none"), link \(scriptLink)")
+            let took = String(format: "%.1f", Date().timeIntervalSince(asked))
+            // Why Safari gave nothing, as it says: its error's domain, code and description.
+            let why = (error as NSError?).map { " error \($0.domain) \($0.code): \($0.localizedDescription)" } ?? ""
+            let script = scriptResults?["laterwise:ms"].map { " script \($0) ms" } ?? ""
+            ShareDiagnostics.note(
+                "page script item: [\(keys)], results \(scriptResults.map { "\($0.count) keys" } ?? "none"), link \(scriptLink), in \(took)s\(script)\(why)"
+            )
             #endif
             guard
                 let dictionary = item as? NSDictionary,

@@ -107,6 +107,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G27 | Nothing a page holds can stop the Safari extension: clean text, bounded work, calls that time out | §5.20 | M | Built (Dec 10) |
 | G28 | A colour chosen on a page always gets an answer, and each step of its save is logged | §5.20 | S | Built (Dec 10) |
 | G29 | A highlight sends the page copy once per page, not every time; the page script runs once per page | §5.20 | S | Built (Dec 10) |
+| G30 | A page Safari shares without its page script keeps its headline and a product's shown price; the script sends no nulls and logs its time | §5.20 | S | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1594,6 +1595,27 @@ could leave two copies running (two bars, a highlight saved twice).
   elements (G27).
 - **content.js runs once in a page** (`__laterwiseContentRunning`): a second run returns at
   once; the copy already there answers.
+
+**G30. Shares without the page script's results.** Every share in the device logs, by site:
+the share script's results never came from an arXiv HTML paper (4 of 4), sometimes not from
+dev.to (4 of 6) or a shop (laneige, once), and always came from light pages (Medium, blogs,
+veloworkspaces.com). The same dev.to article failed and then worked later. The script does
+next to nothing on an arXiv paper (no product lookups, no copy, a bounded walk of its words),
+so the likely cause is Safari's: it shares a busy page (still loading, or running its own
+scripts) without waiting for the script. Since G24 the share sheet then saves the tab in
+front by the extension's note; what was lost was what only the page could tell.
+- **The extension's page note carries what the page shows** (`RecentPage.details`): its
+  headline, and on a product's page (by its tags, structured data or shop) its shown name,
+  variant, picture and price, looked for once a minute at most per address, again while a
+  product's price isn't shown yet. The share sheet uses them when Safari sent no results and
+  the note is of the very same address (`useShownDetails`), so a variant's price isn't
+  another variant's.
+- **The share script sends no nulls** (no lang or canonical link is left out, not null):
+  Safari passes the results as a property list, which has none. Its budget is 0.8 s (was
+  1.2 s); the page copy is made only within its first 0.32 s.
+- **Diagnostics** (debug builds): how long Safari took to give the share item, the error it
+  gave if any, and how long the script ran ("page script item: … in 0.4s script 85 ms").
+  "results none" with no script time is Safari not running the script, or not waiting for it.
 
 ## 6. Testing
 

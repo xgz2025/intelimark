@@ -71,6 +71,7 @@ final class ShareViewController: UIViewController {
             // in time, on a big page or a tab just opened): the tab in front, as the Safari
             // extension noted it.
             content.useTab(RecentTab.take())
+            content.useShownDetails(RecentPage.take())
             // Safari shared the page without its link: Laterwise's Safari extension notes the
             // tab in front and the page on screen, and sends a note again if it wasn't kept
             // (the extension still starting), so a moment for it to arrive.
@@ -81,6 +82,7 @@ final class ShareViewController: UIViewController {
                     content.usePage(RecentPage.take())
                     content.useDocument(RecentDocument.inFront())
                     content.useTab(RecentTab.take())
+                    content.useShownDetails(RecentPage.take())
                 }
                 draft.pageLinkMissing = content.url == nil
                 if content.url != nil { draft.suggestsSafariExtension = false }

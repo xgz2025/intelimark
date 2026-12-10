@@ -88,4 +88,61 @@ struct RecentPageTests {
         few.usePage(page)
         #expect(few.url == nil)
     }
+
+    /// Safari shares a busy page without its page script's results: what the extension
+    /// noted the page showing (its headline, a product's price) still comes with it.
+    @Test func aPageSharedWithoutItsScriptKeepsWhatItShowed() throws {
+        let file = folder.appending(path: "recent-page.json")
+        let shown = URL(string: "https://shop.example.com/products/mask?variant=42")!
+        try RecentPage(
+            url: shown, title: "Water Sleeping Mask", summary: nil,
+            details: ["laterwise:price": " 34.00 ", "laterwise:currency": "USD", "laterwise:priceSource": "shown",
+                      "laterwise:variant": "Original · 70 ml", "html": "<p>never kept</p>"],
+            shownAt: now
+        ).write(to: file)
+        let noted = RecentPage.take(from: file, now: now.addingTimeInterval(30))
+        #expect(noted?.details?["html"] == nil)
+        #expect(noted?.details?["laterwise:price"] == "34.00")
+
+        var content = SharedContent(url: shown, title: "Water Sleeping Mask")
+        content.safariGaveNoLink = true
+        content.useShownDetails(noted)
+        #expect(content.page?.meta?["laterwise:price"] == "34.00")
+        #expect(content.page?.meta?["laterwise:variant"] == "Original · 70 ml")
+
+        // Another variant (its own address), or a page whose script did run: not these.
+        var other = SharedContent(url: URL(string: "https://shop.example.com/products/mask?variant=43")!)
+        other.safariGaveNoLink = true
+        other.useShownDetails(noted)
+        #expect(other.page == nil)
+        var scripted = SharedContent(url: shown)
+        scripted.useShownDetails(noted)
+        #expect(scripted.page == nil)
+    }
+
+    /// An article titled for search engines: its headline, as the extension noted it.
+    @Test func anArticleSharedWithoutItsScriptGetsItsHeadline() {
+        let story = URL(string: "https://srinivasa-yadav.medium.com/2011-mac-mini-93bbc6382a3b")!
+        let noted = RecentPage(
+            url: story, title: "2011 Mac mini Home Cloud & Offline AI Server (₹770/Yr) | Medium", summary: nil,
+            details: ["laterwise:headline": "I Turned a 15-Year-Old Mac mini Into an 11W Private Cloud & Offline AI Brain (And Fired iCloud)"],
+            shownAt: now
+        )
+        var content = SharedContent(url: story, title: noted.title)
+        content.safariGaveNoLink = true
+        content.useShownDetails(noted)
+        #expect(content.page?.meta?["laterwise:headline"] != nil)
+        #expect(content.title == PageHeadline.title(pageTitle: noted.title, meta: noted.details))
+    }
+
+    /// A note written before details were noted still reads.
+    @Test func aNoteWithoutDetailsStillReads() throws {
+        let file = folder.appending(path: "recent-page.json")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let json = #"{"url":"https://dev.to/a/x","title":"X","shownAt":1800000000}"#
+        try Data(json.utf8).write(to: file)
+        let noted = RecentPage.take(from: file, now: now.addingTimeInterval(10))
+        #expect(noted?.url.absoluteString == "https://dev.to/a/x")
+        #expect(noted?.details == nil)
+    }
 }

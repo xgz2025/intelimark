@@ -17,6 +17,7 @@ var NextmarkPageCapture = function () {};
 NextmarkPageCapture.prototype = {
   run: function (args) {
     var result;
+    var started = Date.now();
     try {
       result = nextmarkCapturePage();
     } catch (error) {
@@ -30,6 +31,9 @@ NextmarkPageCapture.prototype = {
     } catch (error) {
       result = { url: document.URL, title: document.title };
     }
+    // How long it took, for the share sheet's diagnostics: a page Safari shares without
+    // these results is told from one this script was slow on.
+    result["laterwise:ms"] = String(Date.now() - started);
     args.completionFunction(result);
   },
   finalize: function (args) {}
@@ -42,9 +46,18 @@ function nextmarkWellFormed(value, depth) {
     return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "");
   }
   if (!value || typeof value !== "object" || depth > 8) return value;
-  if (Array.isArray(value)) return value.map(function (item) { return nextmarkWellFormed(item, depth + 1); });
+  // Nothing that isn't text, a number, a list or a dictionary: Safari passes the results
+  // on as a property list, which has no null, and may drop them all for one.
+  function kept(item) {
+    return item !== null && item !== undefined && typeof item !== "function" && !(typeof item === "number" && !isFinite(item));
+  }
+  if (Array.isArray(value)) {
+    return value.filter(kept).map(function (item) { return nextmarkWellFormed(item, depth + 1); });
+  }
   var clean = {};
-  Object.keys(value).forEach(function (key) { clean[key] = nextmarkWellFormed(value[key], depth + 1); });
+  Object.keys(value).forEach(function (key) {
+    if (kept(value[key])) clean[key] = nextmarkWellFormed(value[key], depth + 1);
+  });
   return clean;
 }
 
@@ -486,11 +499,11 @@ function nextmarkHeadIsStale() {
 }
 
 // What the share sheet waits for: the page's link and title, its tags and structured
-// data, at once; its shown name, picture and price, and its words, only while this
-// much time has gone by. A page grown huge (an endless feed, a shop's page left open)
+// data, at once; its shown name, picture and price, and its words, only while less than
+// this much time has gone by. A page grown huge (an endless feed, a shop's page left open)
 // takes seconds to search, and Safari doesn't wait for a script that long: the page
 // would come without its results, and so without its link.
-var NEXTMARK_BUDGET_MS = 1200;
+var NEXTMARK_BUDGET_MS = 800;
 
 // The headline the page shows its readers: its article's top heading. A site may title
 // the page otherwise for search engines (a Medium story's "SEO title"); Laterwise
@@ -648,11 +661,11 @@ function nextmarkCapturePage() {
   } catch (error) {}
   // Its HTML last, and only with most of the time still to spare: the link, title and
   // tags above are what the share sheet can't do without.
-  if (Date.now() - started < NEXTMARK_BUDGET_MS / 2) {
+  if (Date.now() - started < NEXTMARK_BUDGET_MS * 0.4) {
     try {
       var html = nextmarkPageHTML();
       // Copying it took too long: not sent, so that the rest arrives at once.
-      if (html && Date.now() - started < NEXTMARK_BUDGET_MS * 1.5) result.html = html;
+      if (html && Date.now() - started < NEXTMARK_BUDGET_MS * 1.25) result.html = html;
     } catch (error) {}
   }
   if (exact) {

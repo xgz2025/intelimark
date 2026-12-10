@@ -903,6 +903,60 @@ function revealHighlight(id) {
   // only, as it's shown or shown again; the latest only; never in a private window.
   // `loaded`: the page has just loaded, so nothing selected on it before still is.
   let pageNotedAt = 0;
+
+  // What the page shows that only it can tell, for a share Safari sends without its page
+  // script's results (a busy page, still loading or running its own scripts): its headline,
+  // and a product's shown variant, picture and price. Looked for on a product's page alone
+  // (it lays the page out), once a minute at most for the same address; a product's whose
+  // price isn't shown yet (still loading) again when it's next noted.
+  let detailsNoted = { url: null, until: 0, details: {} };
+  function shownDetails(name) {
+    if (detailsNoted.url === document.URL && Date.now() < detailsNoted.until) return detailsNoted.details;
+    const details = {};
+    let product = false;
+    const headline = shownHeadline();
+    if (headline) details["laterwise:headline"] = headline;
+    if (name) details["laterwise:name"] = name;
+    if (looksLikeProduct()) {
+      product = true;
+      try {
+        const variant = laterwiseShownVariant();
+        if (variant) details["laterwise:variant"] = variant;
+      } catch (error) {}
+      const tagged = metaValue("og:image");
+      if (!tagged || !laterwiseIsProductPicture(tagged)) {
+        try {
+          const picture = laterwiseShownImage();
+          if (picture) details["laterwise:image"] = picture.slice(0, 1000);
+        } catch (error) {}
+      }
+      try {
+        const shown = laterwisePrice();
+        if (shown) {
+          details["laterwise:price"] = shown.price.slice(0, 40);
+          if (shown.currency) details["laterwise:currency"] = shown.currency.slice(0, 10);
+          details["laterwise:priceSource"] = shown.source;
+        }
+      } catch (error) {}
+    }
+    const settled = !product || details["laterwise:price"];
+    detailsNoted = { url: document.URL, until: Date.now() + (settled ? 60000 : 2000), details: details };
+    return details;
+  }
+
+  // A product's page, by what's quick to read: its tags, its structured data, or a shop
+  // whose pages say neither. Never a paper's.
+  function looksLikeProduct() {
+    if (/(^|\.)arxiv\.org$/i.test(location.hostname) || metaValue("citation_title")) return false;
+    if ((metaValue("og:type") || "").toLowerCase().includes("product")) return true;
+    if (metaValue("product:price:amount") || metaValue("og:price:amount")) return true;
+    if (document.querySelector('[itemprop="price"], [itemtype*="schema.org/Product"]')) return true;
+    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+      if (/"@type"\s*:\s*\[?\s*"Product(Group)?"/.test(script.textContent.slice(0, 50000))) return true;
+    }
+    return /(^|\.)(taobao|tmall|jd|yangkeduo|pinduoduo)\.com$|(^|\.)amazon\./.test(location.hostname);
+  }
+
   function notePage(loaded) {
     if (window.top !== window || !/^https?:/i.test(document.URL)) return true;
     // A PDF Safari shows: the background script notes its tab, as for every tab.
@@ -918,12 +972,17 @@ function revealHighlight(id) {
       name = laterwiseShownName();
     } catch (error) {}
     pageNotedAt = Date.now();
+    let details = {};
+    try {
+      details = shownDetails(name);
+    } catch (error) {}
     const message = {
       type: "page",
       url: document.URL,
       title: document.title,
       description: description.slice(0, 500),
       name: name || "",
+      details: details,
       loaded: Boolean(loaded)
     };
     sendPageNote(message, 0);

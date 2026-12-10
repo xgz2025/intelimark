@@ -19,7 +19,7 @@ import Capture
 /// `{type: "selection", url, title, selection}` as text is selected, and
 /// `{type: "tab", url, title}` for the tab in front, whatever it shows (`url: null` for
 /// one whose address isn't kept), and
-/// `{type: "page", url, title, description, name}` for the page on screen, and
+/// `{type: "page", url, title, description, name, details}` for the page on screen, and
 /// `{type: "highlights", url}` for the highlights saved on a page, to draw them (Pro).
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {
@@ -145,7 +145,10 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             RecentSelection.clear(onPage: url)
         }
         do {
-            try RecentPage(url: url, title: text("title"), summary: text("description"), name: text("name")).write()
+            let details = (message["details"] as? [String: Any])?.compactMapValues { $0 as? String }
+            try RecentPage(
+                url: url, title: text("title"), summary: text("description"), name: text("name"), details: details
+            ).write()
             return true
         } catch {
             return false
