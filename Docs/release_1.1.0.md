@@ -114,6 +114,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G34 | Mac Reader in a window of its own (resizable, full screen, restored), Open Page in its toolbar | §5.21 | S | Built (Dec 10) |
 | G35 | Reader for long reading and papers: equations, tables, code, figures, Increase Contrast; time left; bars hide while reading (iPhone, iPad) | §5.21 | S | Built (Dec 10) |
 | G36 | Mac dates read as on iPhone ("Jan 1, 2027") with a calendar, not "2027/ 1/ 1" | §5.21 | XS | Built (Dec 10) |
+| G37 | Reader Appearance panel fits on Mac and iPhone: equal tiles instead of segmented controls | §5.21 | XS | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Done (Dec 10): App Review notes updated; the privacy page's Crossref line is live |
@@ -1789,6 +1790,15 @@ calendar; the time keeps the Mac's own field. Used for the reminder's own time, 
 action's due date, a plan's date and corrected dates. Every other date the app shows is
 written by the system's date formats, which have no such spaces; the fixed formats in the
 code only read dates from pages and files.
+
+**G37. Reader Appearance panel.** Its Font, Theme and Line Width rows were segmented
+controls, which on the Mac size to their words and so didn't line up or fit the panel, and on
+iPhone shrink long words ("Automatisch") to fit. Each choice is now a tile of equal width: a
+preview (the font's "Aa", the page's colour, the line's width) with its name under it, which
+shrinks a little rather than overflowing, and the chosen one outlined in the accent colour.
+Text size shows the size between Smaller and Larger. The panel keeps its 320-point width, caps
+text at the first accessibility size and scrolls if it's ever taller than the screen. Same
+panel on iPhone, iPad and Mac; no new strings.
 
 ## 6. Testing
 

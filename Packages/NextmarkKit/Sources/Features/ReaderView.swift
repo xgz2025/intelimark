@@ -541,67 +541,216 @@ struct ReaderHighlightsList: View {
 }
 
 /// Type, text size, theme and line width.
+///
+/// Every choice is a tile of the same width with its name under a preview, so the rows fit in any
+/// language and at large text sizes; segmented controls didn't (on the Mac they size to their words).
 struct ReaderAppearancePanel: View {
     @Binding var font: ReaderFont
     @Binding var theme: ReaderTheme
     @Binding var width: ReaderWidth
     @Binding var textSize: Int
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 0) {
-                Button {
-                    textSize = max(0, textSize - 1)
-                } label: {
-                    Image(systemName: "textformat.size.smaller")
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                }
-                .accessibilityLabel(Text("Smaller"))
-                .disabled(textSize <= 0)
-                Divider().frame(height: 24)
-                Button {
-                    textSize = min(ReaderView.textScales.count - 1, textSize + 1)
-                } label: {
-                    Image(systemName: "textformat.size.larger")
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                }
-                .accessibilityLabel(Text("Larger"))
-                .disabled(textSize >= ReaderView.textScales.count - 1)
-            }
-            .buttonStyle(.borderless)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Text Size"))
+    private static let panelWidth: CGFloat = 320
 
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(width: Self.panelWidth)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            sizeRow
             panelRow("Font") {
-                Picker("Font", selection: $font) {
-                    ForEach(ReaderFont.allCases) { Text($0.title).tag($0) }
+                ForEach(ReaderFont.allCases) { option in
+                    AppearanceOption(option.title, isSelected: font == option) {
+                        font = option
+                    } preview: {
+                        Text(verbatim: "Aa")
+                            .font(.system(size: 22, design: option.design))
+                            .foregroundStyle(.primary)
+                    }
                 }
             }
             panelRow("Theme") {
-                Picker("Theme", selection: $theme) {
-                    ForEach(ReaderTheme.allCases) { Text($0.title).tag($0) }
+                ForEach(ReaderTheme.allCases) { option in
+                    AppearanceOption(option.title, isSelected: theme == option) {
+                        theme = option
+                    } preview: {
+                        option.swatch
+                    }
                 }
             }
             panelRow("Line Width") {
-                Picker("Line Width", selection: $width) {
-                    ForEach(ReaderWidth.allCases) { Text($0.title).tag($0) }
+                ForEach(ReaderWidth.allCases) { option in
+                    AppearanceOption(option.title, isSelected: width == option) {
+                        width = option
+                    } preview: {
+                        option.sample
+                    }
                 }
             }
         }
-        .pickerStyle(.segmented)
         .padding()
-        .frame(width: 320)
     }
 
-    private func panelRow(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
+    /// Smaller and Larger either side of the size now shown.
+    private var sizeRow: some View {
+        let last = ReaderView.textScales.count - 1
+        let index = min(max(textSize, 0), last)
+        return HStack(spacing: 0) {
+            sizeButton("textformat.size.smaller", label: "Smaller", enabled: index > 0) {
+                textSize = max(0, index - 1)
+            }
+            Divider().frame(height: 24)
+            Text(ReaderView.textScales[index], format: .percent.precision(.fractionLength(0)))
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 12)
+                .accessibilityHidden(true)
+            Divider().frame(height: 24)
+            sizeButton("textformat.size.larger", label: "Larger", enabled: index < last) {
+                textSize = min(last, index + 1)
+            }
+        }
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Text Size"))
+    }
+
+    private func sizeButton(_ symbol: String, label: LocalizedStringKey, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body)
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(enabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+        .disabled(!enabled)
+        .accessibilityLabel(Text(label))
+    }
+
+    private func panelRow(_ title: LocalizedStringKey, @ViewBuilder options: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
-            content()
-                .labelsHidden()
+                .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: 8) {
+                options()
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(title))
         }
+    }
+}
+
+/// One choice in the Appearance panel: a preview with its name under it, the chosen one outlined.
+private struct AppearanceOption<Preview: View>: View {
+    let title: LocalizedStringKey
+    let isSelected: Bool
+    let action: () -> Void
+    let preview: Preview
+
+    init(_ title: LocalizedStringKey, isSelected: Bool, action: @escaping () -> Void, @ViewBuilder preview: () -> Preview) {
+        self.title = title
+        self.isSelected = isSelected
+        self.action = action
+        self.preview = preview()
+    }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                preview
+                    .frame(maxWidth: .infinity, minHeight: 40, maxHeight: 40)
+                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(Color.accentColor, lineWidth: 2)
+                            .opacity(isSelected ? 1 : 0)
+                    }
+                Text(title)
+                    .font(.caption)
+                    .fontWeight(isSelected ? .semibold : .regular)
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .allowsTightening(true)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private extension ReaderFont {
+    var design: Font.Design {
+        switch self {
+        case .system: .default
+        case .serif: .serif
+        case .rounded: .rounded
+        }
+    }
+}
+
+private extension ReaderTheme {
+    /// A round sample of the page: Automatic is half light, half dark.
+    @ViewBuilder var swatch: some View {
+        let dark = ReaderTheme.dark.background
+        switch self {
+        case .automatic:
+            Circle()
+                .fill(LinearGradient(stops: [.init(color: .white, location: 0.5), .init(color: dark, location: 0.5)],
+                                     startPoint: .leading, endPoint: .trailing))
+                .frame(width: 26, height: 26)
+                .overlay { Circle().strokeBorder(.secondary.opacity(0.35), lineWidth: 1) }
+        case .light, .sepia, .dark:
+            Circle()
+                .fill(background)
+                .frame(width: 26, height: 26)
+                .overlay { Circle().strokeBorder(.secondary.opacity(0.35), lineWidth: 1) }
+                .overlay {
+                    Text(verbatim: "A")
+                        .font(.system(size: 12, weight: .semibold, design: .serif))
+                        .foregroundStyle(sampleText)
+                }
+        }
+    }
+
+    private var sampleText: Color {
+        switch self {
+        case .sepia: Color(red: 0.36, green: 0.27, blue: 0.17)
+        case .dark: .white
+        case .automatic, .light: .black
+        }
+    }
+}
+
+private extension ReaderWidth {
+    /// Three lines of text as wide as this setting reads.
+    var sample: some View {
+        let lineWidth: CGFloat = switch self {
+        case .narrow: 14
+        case .medium: 20
+        case .wide: 30
+        }
+        return VStack(spacing: 3) {
+            ForEach(0..<3, id: \.self) { _ in
+                Capsule().frame(width: lineWidth, height: 2.5)
+            }
+        }
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
     }
 }
 
