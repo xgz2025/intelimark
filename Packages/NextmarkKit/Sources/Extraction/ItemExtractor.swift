@@ -181,15 +181,33 @@ public struct ItemExtractor: Sendable {
         }
         guard let url = input.url, url.scheme == "http" || url.scheme == "https" else { return Extraction() }
 
-        // A paper's PDF (arXiv's): its own page says who wrote it, where it appeared and
-        // what it found. The link saved stays the PDF's.
-        if PDFLink.isPDF(url), let landing = PaperLink.landingPage(for: url),
-           let resource = try? await fetcher.fetch(landing), (200..<300).contains(resource.statusCode),
-           (resource.mimeType ?? "text/html").contains("html"), let html = resource.text {
-            var extraction = Self.extraction(fromHTML: html, baseURL: resource.finalURL)
-            if extraction.typedFields?.article != nil {
-                extraction.canonicalURL = url
-                return extraction
+        // A paper's PDF (arXiv's, a publisher's): its own page says who wrote it, where it
+        // appeared and what it found. The link saved stays the PDF's.
+        if !PaperLink.isWebPage(url), let landing = PaperLink.landingPage(for: url) {
+            if let resource = try? await fetcher.fetch(landing), (200..<300).contains(resource.statusCode),
+               (resource.mimeType ?? "text/html").contains("html"), let html = resource.text {
+                var extraction = Self.extraction(fromHTML: html, baseURL: resource.finalURL)
+                if var article = extraction.typedFields?.article {
+                    // A page that names the paper but not its authors or abstract (IEEE's,
+                    // drawn by its scripts): the rest from its DOI.
+                    if article.author == nil || article.abstract == nil,
+                       let doi = article.doi ?? ArticleTags.doi(fromPage: html),
+                       let found = await crossrefArticle(doi: doi),
+                       article.doi != nil || Crossref.sameTitle(found.headline, article.headline ?? extraction.title) {
+                        article = article.filling(from: found)
+                        extraction.structured = Self.withArticle(extraction.structured, article)
+                        extraction.title = extraction.title ?? found.headline
+                    }
+                    extraction.canonicalURL = url
+                    return extraction
+                }
+            }
+            // The publisher's page turns apps away (ACM's, Wiley's): the paper by the DOI its link spells out.
+            if let doi = PaperLink.doi(in: url), let found = await crossrefArticle(doi: doi) {
+                return Extraction(
+                    title: found.headline, siteName: Self.siteName(of: url), canonicalURL: url,
+                    structured: StructuredData(kind: .article, fields: TypedFields(article: found))
+                )
             }
         }
 
@@ -248,7 +266,15 @@ public struct ItemExtractor: Sendable {
             if let ticket = text.flatMap({ ShowText.parse($0, reference: input.capturedAt ?? Date()) }) {
                 return Extraction(contentText: text, structured: StructuredData(kind: .ticket, fields: TypedFields(ticket: ticket)))
             }
-            let article = Self.pdfArticle(data: resource.data)
+            var article = Self.pdfArticle(data: resource.data)
+            // A paper whose file doesn't say who wrote it or what it found: by its DOI, from the
+            // file or its first page, what Crossref says of it, ahead of the file's own.
+            if article?.author == nil || article?.abstract == nil,
+               let doi = article?.doi ?? text.flatMap({ ArticleTags.doi(from: String($0.prefix(4000))) }),
+               let found = await crossrefArticle(doi: doi),
+               article?.doi != nil || Self.isOwnRecord(found, title: article?.headline, text: text) {
+                article = found.filling(from: article)
+            }
             return Extraction(
                 title: article?.headline, contentText: text, ocrText: pictured?.text,
                 structured: article.map { StructuredData(kind: .article, fields: TypedFields(article: $0)) }
@@ -463,7 +489,7 @@ public struct ItemExtractor: Sendable {
     /// tags): those from the paper's own page, as its PDF gets them. The page's words and
     /// link stay its own.
     private func withPaperPage(_ extraction: Extraction, url: URL?) async -> Extraction {
-        guard let url, !PDFLink.isPDF(url), let landing = PaperLink.landingPage(for: url),
+        guard let url, PaperLink.isWebPage(url), let landing = PaperLink.landingPage(for: url),
               extraction.typedFields?.article?.abstract == nil,
               let paper = await paperArticle(at: landing)
         else { return extraction }
@@ -482,6 +508,23 @@ public struct ItemExtractor: Sendable {
               let html = String(data: data, encoding: .utf8)
         else { return nil }
         return ReaderHTML.lead(fromHTML: html)
+    }
+
+    /// Whether a record found by a DOI on a PDF's first page is the PDF's own paper, not one
+    /// it cites: its title is the file's, or opens the first page.
+    static func isOwnRecord(_ found: ArticleFields, title: String?, text: String?) -> Bool {
+        if let title { return Crossref.sameTitle(found.headline, title) }
+        guard let headline = found.headline, let text else { return false }
+        return Crossref.sameTitle(headline, String(text.prefix(headline.count * 3 + 200)))
+    }
+
+    /// What Crossref says of a paper by its DOI (Docs/release_1.1.0.md §2.4): only the DOI is
+    /// sent. Nothing when it doesn't answer, or doesn't know it.
+    private func crossrefArticle(doi: String) async -> ArticleFields? {
+        guard let url = Crossref.url(forDOI: doi), let resource = try? await fetcher.fetch(url),
+              (200..<300).contains(resource.statusCode)
+        else { return nil }
+        return Crossref.article(fromJSON: resource.data)
     }
 
     private func paperArticle(at landing: URL) async -> ArticleFields? {
