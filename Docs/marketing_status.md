@@ -1,4 +1,4 @@
-# Marketing status and handoff (Dec 3, 2026)
+# Marketing status and handoff (Dec 10, 2026)
 
 Where Laterwise's marketing stands, and what's next, for any new session. Work on **Laterwise** (Japanese あとで使う, Chinese 留一手; code name Nextmark), my
 Apple-native "save with purpose" app for iPhone, iPad and Mac. Read `CLAUDE.md` and
@@ -60,22 +60,70 @@ After I paused the ads on Nov 28 there were zero, even with TikTok posts and pai
 promotion. So the ads, through unattributed and later-search downloads, likely drove most of
 the 11, not TikTok.
 
-**Plan** (the upload set, `Laterwise_AppleAds_US_bulk.zip`, was sent to me separately):
+**Live configuration** (resumed Dec 4 from `Laterwise_AppleAds_US_bulk.zip`; Discovery broad
+groups added Dec 5 from `Laterwise_AppleAds_Discovery_broad.zip`; both sent to me separately):
 - 4 campaigns, because Apple Ads budgets are per campaign; each daily budget sits above its
-  highest bid:
-  - US Reading, ¥25/day: Read later, Bookmarks, Highlighter (test), Competitors → Read later page.
-  - US Price, ¥15/day: Price comparison → A, Price tracker → B.
-  - US Trips, ¥8/day: Trips (test) → Trips page. Kept apart so the price groups can't spend
-    its budget, and so its results read on their own.
-  - US Discovery, ¥8/day: the old `laterwise_brand` campaign renamed. Its Keywords and Prices
-    groups stay paused; only Search Match (¥5, default page) runs, with its 60 old exact
-    negatives plus 29 more: the new keywords, so it leaves them to their groups.
-- Exact match throughout, plus broad campaign negatives ("insta" only on Discovery, so it can
-  never block "instapaper"). "laterwise" stays negative: no brand bidding for now.
-- Turn the ads on now that the pages are approved. Review each ad group after 3 weeks: a tap rate
-  under 2% means the ad doesn't match; conversion under 15% means the page loses people.
+  highest bid. Total ¥56/day.
+  - US Reading, ¥15/day (was ¥25): Read later (¥12), Bookmarks (¥10), Highlighter (test, ¥7),
+    Competitors (¥7) → Read later page.
+  - US Price, ¥15/day: Price comparison (¥14) → A, Price tracker (¥8) → B.
+  - US Trips, ¥8/day: Trips (test, ¥7) → Trips page. Kept apart so the price groups can't
+    spend its budget, and so its results read on their own.
+  - US Discovery, ¥18/day (was ¥8): the old `laterwise_brand` campaign renamed. Its old
+    Keywords and Prices groups stay paused. Three groups run:
+    - Search Match (¥5, default page), with its 60 old exact negatives plus 29 more.
+    - Broad Reading → Read later page: read later and save articles (¥8), bookmark manager
+      and save links (¥7), BROAD.
+    - Broad Price → Page B: price tracker, price comparison, price alert (¥7), BROAD.
+- The exact groups use exact match only. Search Match runs only in Discovery.
+- Campaign negatives:
+  - US Reading, US Price, US Trips: the shared broad list (instagram, goodreads, kindle,
+    concert, 大麦, 秀动, keepa, camelcamelcamel, pinterest and others).
+  - Discovery: the same list plus "insta" (kept off US Reading so it can't block
+    "instapaper"), and since Dec 5 the 40 exact keywords of the other campaigns as EXACT
+    negatives, so an exact search goes to its exact group and the broad groups only get
+    the variants. Also 12 broad negatives against the broad groups' unrelated matches:
+    stock(s), crypto, bitcoin, gas, grocery, groceries, insurance, audiobook(s), manga, bible.
+  - "laterwise" stays negative: no brand bidding for now.
+- Never bid broad again on "reading list", "highlight(s)", "save tickets", "pocket" or
+  "instapaper": those produced last month's wasted impressions.
+
+**First 36 hours (Dec 4–5), before the broad groups:** 24 impressions in all (Read later:
+"read later" 6, "article saver" 2; Discovery Search Match 16), no installs; most exact keywords
+got no impressions. App Store Connect showed 1 US download on the first day with no ad tap, so
+organic or a later search. Exact-only volume is too small to judge on, which is why the broad
+groups were added.
+
+**How to run it:**
+- Every 2–3 days, read Discovery's Search Terms report. A term with taps and a fair tap rate
+  becomes EXACT in its US group and an exact negative in Discovery; junk becomes a negative
+  in Discovery.
+- Pause a broad group that spends about ¥60 with a tap rate under 2%. If the broad groups
+  still get almost no impressions, compare bids with Apple's suggested ranges.
+- Review each ad group after 3 weeks: a tap rate under 2% means the ad doesn't match;
+  conversion under 15% means the page loses people. Month-one targets: 4–7% tap rate,
+  25–40% conversion, about ¥30 per install.
+- Count real cost per install with App Store Connect's US downloads by day and source, not
+  only attributed installs.
 - **Highlight page:** not now. Real "web highlighter" search volume is tiny. Build one only if
   the Highlighter ad group has a good tap rate but clearly worse conversion than Read later.
+
+**Expanding to other countries (agreed approach):**
+1. English Tier 1 first: UK, Canada, Australia, then New Zealand and Ireland. The four English
+   pages work as they are (check Apple Ads accepts each page for those countries when
+   creating the ad). Start once US Reading and US Price show a tap rate of 3% or more,
+   with one multi-country campaign per theme (EN Reading about ¥15/day, EN Price about
+   ¥10/day), bids at 60–70% of the US, exact match, and local price negatives (UK: compare
+   the market, moneysupermarket, insurance, energy; Australia: grocery, supermarket, petrol,
+   fuel; Canada: flipp, gas). Skip Trips. First confirm price reading and Auto Price Watch
+   with amazon.co.uk, .ca and .com.au pages and their currencies.
+2. Japan next: A and B already have Japanese; add Japanese to the Read later page first, and
+   wait for the first ratings (v1.1.0's review prompt).
+3. Germany after that: add German to A, B and Read later, with German-interface screenshots.
+4. Later: France, Spain, Mexico, Taiwan and Hong Kong. Apple Ads probably doesn't run in
+   mainland China; check its country list.
+- Never make new pages for a country: add a localization to the existing pages. Ratings are
+  per country, so every new country starts with none.
 
 ## TikTok and other channels
 - The first TikTok account is restricted. A new account gets views, but retention was 33% at
@@ -96,6 +144,7 @@ the 11, not TikTok.
    - Compare view UI polish.
    - Japanese price chart date labels are truncated (「11月9…」); use short dates (11/9).
    - Re-check what else the PRD (`Docs/prd.md`) and product strategy list for the next release.
-2. **Apple Ads:** set up the bulk plan (pages approved Dec 3), then read the results with
-   me after 3 weeks.
+2. **Apple Ads:** read Discovery's Search Terms and every campaign's Keywords report every
+   2–3 days and move terms as above; full review per ad group about 3 weeks after Dec 4.
+   Then English Tier 1, as above.
 3. **Website:** decide on the PROMO80 PR and the FAQ wording.
