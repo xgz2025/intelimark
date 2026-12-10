@@ -28,30 +28,129 @@ extension ItemRepository {
         let text = query.trimmedText
         guard !text.isEmpty else { return [] }
         return try await database.writer.read { db in
-            guard let pattern = FTS5Pattern(matchingAllPrefixesIn: text) else { return [] }
             let filter = Self.filterSQL(query)
-            // The item's own text, or any of its highlights (Docs/highlights.md): its best match.
-            return try String.fetchAll(
+            var ranked: [String] = []
+            if let pattern = FTS5Pattern(matchingAllPrefixesIn: text) {
+                ranked = try Self.rankedMatches(db, pattern: pattern, filter: filter, limit: limit)
+            }
+            guard ranked.count < limit else { return ranked }
+            // Then those found only by their facets or their Chinese and Japanese in pairs, or by
+            // each word in a different place (the title, a highlight, the authors): newest first.
+            let found = Set(ranked)
+            let more = try Self.termMatches(db, text: text, filter: filter, limit: limit)
+            return ranked + more.filter { !found.contains($0) }.prefix(limit - ranked.count)
+        }
+    }
+
+    /// The item's own text, or any of its highlights (Docs/highlights.md): its best match.
+    static func rankedMatches(
+        _ db: Database, pattern: FTS5Pattern, filter: (sql: String, values: [DatabaseValue]), limit: Int
+    ) throws -> [String] {
+        try String.fetchAll(
+            db,
+            sql: """
+                SELECT id FROM (
+                    SELECT item.id AS id, bm25(item_fts) AS rank FROM item
+                    JOIN item_fts ON item_fts.rowid = item.rowid
+                    WHERE item_fts MATCH ? AND \(filter.sql)
+                    UNION ALL
+                    SELECT item.id AS id, bm25(highlight_fts) AS rank FROM highlight_fts
+                    JOIN highlight ON highlight.rowid = highlight_fts.rowid
+                    JOIN item ON item.id = highlight.itemID
+                    WHERE highlight_fts MATCH ? AND \(filter.sql)
+                )
+                GROUP BY id
+                ORDER BY MIN(rank)
+                LIMIT ?
+                """,
+            arguments: StatementArguments(
+                [pattern.databaseValue] + filter.values + [pattern.databaseValue] + filter.values + [limit.databaseValue]
+            )
+        )
+    }
+
+    /// Items with every word or run of the query somewhere search reads: their text, a
+    /// highlight, their facets, or (a run) their Chinese and Japanese in pairs.
+    static func termMatches(
+        _ db: Database, text: String, filter: (sql: String, values: [DatabaseValue]), limit: Int
+    ) throws -> [String] {
+        var conditions: [String] = []
+        var values: [DatabaseValue] = []
+        let inText = "item.rowid IN (SELECT rowid FROM item_fts WHERE item_fts MATCH ?)"
+        let inHighlight = """
+            item.id IN (SELECT highlight.itemID FROM highlight_fts
+                JOIN highlight ON highlight.rowid = highlight_fts.rowid WHERE highlight_fts MATCH ?)
+            """
+        let inTerms = """
+            item.id IN (SELECT search_terms.itemID FROM search_terms_fts
+                JOIN search_terms ON search_terms.rowid = search_terms_fts.rowid WHERE search_terms_fts MATCH ?)
+            """
+        for term in SearchTerms.terms(in: text) {
+            switch term {
+            case .word(let word):
+                guard let pattern = FTS5Pattern(matchingAllPrefixesIn: word) else { continue }
+                conditions.append("(\(inText) OR \(inHighlight) OR \(inTerms))")
+                values += [pattern.databaseValue, pattern.databaseValue, "facets : (\(pattern.rawPattern))".databaseValue]
+            case .run(let run):
+                guard let pairs = SearchTerms.pairsPattern(for: run) else { continue }
+                // A run at a word's start is found in the text itself, too.
+                if let pattern = FTS5Pattern(matchingAllPrefixesIn: run) {
+                    conditions.append("(\(inText) OR \(inHighlight) OR \(inTerms))")
+                    values += [pattern.databaseValue, pattern.databaseValue, pairs.databaseValue]
+                } else {
+                    conditions.append("(\(inTerms))")
+                    values.append(pairs.databaseValue)
+                }
+            }
+        }
+        guard !conditions.isEmpty else { return [] }
+        return try String.fetchAll(
+            db,
+            sql: """
+                SELECT item.id FROM item
+                WHERE \(filter.sql) AND \(conditions.joined(separator: " AND "))
+                ORDER BY item.createdAt DESC
+                LIMIT ?
+                """,
+            arguments: StatementArguments(filter.values + values + [limit.databaseValue])
+        )
+    }
+
+    // MARK: Search terms
+
+    /// Makes the search terms of items that have none, or out-of-date ones (an item or its
+    /// highlights changed, or what's kept changed): a few at a time, newest first. Returns
+    /// how many were made; call again until it's 0.
+    @discardableResult
+    public func refreshSearchTerms(limit: Int = 25) async throws -> Int {
+        try await database.writer.write { db in
+            let ids = try String.fetchAll(
                 db,
                 sql: """
-                    SELECT id FROM (
-                        SELECT item.id AS id, bm25(item_fts) AS rank FROM item
-                        JOIN item_fts ON item_fts.rowid = item.rowid
-                        WHERE item_fts MATCH ? AND \(filter.sql)
-                        UNION ALL
-                        SELECT item.id AS id, bm25(highlight_fts) AS rank FROM highlight_fts
-                        JOIN highlight ON highlight.rowid = highlight_fts.rowid
-                        JOIN item ON item.id = highlight.itemID
-                        WHERE highlight_fts MATCH ? AND \(filter.sql)
-                    )
-                    GROUP BY id
-                    ORDER BY MIN(rank)
+                    SELECT item.id FROM item
+                    LEFT JOIN search_terms ON search_terms.itemID = item.id
+                    WHERE search_terms.itemID IS NULL OR search_terms.stale > 0 OR search_terms.version < ?
+                    ORDER BY item.createdAt DESC
                     LIMIT ?
                     """,
-                arguments: StatementArguments(
-                    [pattern.databaseValue] + filter.values + [pattern.databaseValue] + filter.values + [limit.databaseValue]
-                )
+                arguments: [SearchTerms.version, limit]
             )
+            for id in ids {
+                guard let item = try ItemRecord.fetchOne(db, key: id) else { continue }
+                let highlights = try Self.highlights(forItem: id, db: db)
+                try db.execute(
+                    sql: """
+                        INSERT INTO search_terms (itemID, facets, pairs, version, stale) VALUES (?, ?, ?, ?, 0)
+                        ON CONFLICT (itemID) DO UPDATE SET
+                            facets = excluded.facets, pairs = excluded.pairs, version = excluded.version, stale = 0
+                        """,
+                    arguments: [
+                        id, SearchTerms.facets(for: item), SearchTerms.pairs(for: item, highlights: highlights),
+                        SearchTerms.version,
+                    ]
+                )
+            }
+            return ids.count
         }
     }
 

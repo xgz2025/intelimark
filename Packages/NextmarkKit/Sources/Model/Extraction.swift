@@ -498,10 +498,12 @@ public struct ArticleFields: Codable, Sendable, Hashable {
     public var venue: String?
     /// A paper's DOI, bare: "10.1145/3580305.3599256".
     public var doi: String?
+    /// A paper's keywords, as its page or PDF gives them (its "Index Terms", 关键词).
+    public var keywords: [String]?
 
     public init(
         headline: String? = nil, author: String? = nil, publisher: String? = nil, publishedAt: Date? = nil,
-        abstract: String? = nil, venue: String? = nil, doi: String? = nil
+        abstract: String? = nil, venue: String? = nil, doi: String? = nil, keywords: [String]? = nil
     ) {
         self.headline = headline
         self.author = author
@@ -510,6 +512,7 @@ public struct ArticleFields: Codable, Sendable, Hashable {
         self.abstract = abstract
         self.venue = venue
         self.doi = doi
+        self.keywords = keywords
     }
 
     /// A scholarly paper, not a story: it has an abstract, a journal or a DOI.
@@ -531,7 +534,7 @@ public struct ArticleFields: Codable, Sendable, Hashable {
         return ArticleFields(
             headline: headline ?? other.headline, author: author ?? other.author, publisher: publisher ?? other.publisher,
             publishedAt: publishedAt ?? other.publishedAt, abstract: abstract ?? other.abstract,
-            venue: venue ?? other.venue, doi: doi ?? other.doi
+            venue: venue ?? other.venue, doi: doi ?? other.doi, keywords: keywords ?? other.keywords
         )
     }
 }

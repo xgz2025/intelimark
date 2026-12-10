@@ -603,6 +603,9 @@ final class AppModel {
                 navigator.offer(.groupPrices)
             }
             await rescheduleMoments()
+            // What search finds new and changed items by: their facets, and Chinese and
+            // Japanese in pairs (§4). Each pass does a share; the rest at the next.
+            if budget != .paused { await pipeline.refreshSearchTerms(batches: budget == .full ? 40 : 4) }
         } while needsAnotherPass
     }
 

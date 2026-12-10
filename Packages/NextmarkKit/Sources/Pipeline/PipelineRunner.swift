@@ -284,6 +284,21 @@ public actor PipelineRunner {
         return await enqueue(.understand, ids: ids, now: now)
     }
 
+    /// Makes the search terms of items without them, or with out-of-date ones
+    /// (Docs/release_1.1.0.md §4): a batch at a time, with a pause between, at most
+    /// `batches` of them. Returns how many items were done.
+    @discardableResult
+    public func refreshSearchTerms(batches: Int = 40) async -> Int {
+        var done = 0
+        for _ in 0..<batches {
+            guard !Task.isCancelled, let made = try? await repository.refreshSearchTerms(), made > 0 else { break }
+            done += made
+            // The database is shared with what the person is doing: a moment between batches.
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return done
+    }
+
     /// Queues Embed for items without a vector, or with one from a model the embedder
     /// has replaced (e.g. after an OS update). Call at launch. Returns how many were queued.
     @discardableResult
