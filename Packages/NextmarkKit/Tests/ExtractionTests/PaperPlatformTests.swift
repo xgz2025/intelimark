@@ -167,4 +167,56 @@ struct PaperPlatformTests {
         let extraction = try await ItemExtractor(fetcher: fetcher, imageAnalyzer: nil).extract(ExtractionInput(kind: .link, url: link))
         #expect(extraction.typedFields?.article == nil)
     }
+
+    // MARK: Readers
+
+    @Test func aPublishersReaderIsAViewerWithItsPaperBesideIt() {
+        let acm = URL(string: "https://dl.acm.org/doi/epdf/10.1145/3799885.3816014")!
+        #expect(PaperLink.isReader(acm))
+        #expect(!PaperLink.isReader(URL(string: "https://dl.acm.org/doi/10.1145/3799885.3816014")!))
+        #expect(!PaperLink.isReader(URL(string: "https://example.com/doi/epdf/10.1145/1")!))
+        let files = PaperLink.readerFiles(for: acm)
+        #expect(files.pdf?.absoluteString == "https://dl.acm.org/doi/pdf/10.1145/3799885.3816014")
+        #expect(files.fullText?.absoluteString == "https://dl.acm.org/doi/fullHtml/10.1145/3799885.3816014")
+        let wiley = PaperLink.readerFiles(for: URL(string: "https://onlinelibrary.wiley.com/doi/epdf/10.1002/anie.202612345")!)
+        #expect(wiley.pdf?.absoluteString == "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1002/anie.202612345")
+        #expect(wiley.fullText?.absoluteString == "https://onlinelibrary.wiley.com/doi/full/10.1002/anie.202612345")
+    }
+
+    /// ACM's eReader, saved from Safari: its page names no author or abstract, so the
+    /// paper's own page, or Crossref by the DOI in its link, does (the item's details).
+    @Test func aReaderSharedFromSafariGetsItsAuthorsAndAbstract() async throws {
+        let record = #"{"message":{"DOI":"10.1145/3799885.3816014","title":["Fast Builds at Scale"],"author":[{"given":"Ann","family":"Lee"},{"given":"Bo","family":"Chen"}],"container-title":["ICSE '27"],"abstract":"<jats:p>We make builds fast.</jats:p>"}}"#
+        let fetcher = FakeFetcher { url in
+            if url.host() == "api.crossref.org" {
+                return FetchedResource(data: Data(record.utf8), mimeType: "application/json", textEncodingName: nil, finalURL: url, statusCode: 200)
+            }
+            return FetchedResource(data: Data("<title>Just a moment...</title>".utf8), mimeType: "text/html", textEncodingName: "utf-8", finalURL: url, statusCode: 403)
+        }
+        let link = URL(string: "https://dl.acm.org/doi/epdf/10.1145/3799885.3816014")!
+        let page = PageContext(excerpt: "Fast Builds at Scale Ann Lee Bo Chen 1 Introduction", meta: ["og:site_name": "ACM Digital Library"])
+        let extraction = try await ItemExtractor(fetcher: fetcher, imageAnalyzer: nil)
+            .extract(ExtractionInput(kind: .link, url: link, pageContext: page))
+        #expect(extraction.title == "Fast Builds at Scale")
+        #expect(extraction.typedFields?.article?.author == "Ann Lee, Bo Chen")
+        #expect(extraction.typedFields?.article?.abstract == "We make builds fast.")
+        #expect(extraction.typedFields?.article?.venue == "ICSE '27")
+        #expect(fetcher.requests.filter { $0.host() == "api.crossref.org" }.count == 1)
+    }
+
+    /// A page Safari showed that names its authors and abstract asks no one.
+    @Test func aSafariPageThatSaysItAllIsNotLookedUp() async throws {
+        let fetcher = FakeFetcher { url in
+            Issue.record("fetched \(url)")
+            throw URLError(.badURL)
+        }
+        let page = PageContext(excerpt: "Text", meta: [
+            "citation_title": "Fast Builds", "citation_author": "Lee, Ann", "citation_abstract": "We make builds fast.",
+            "citation_doi": "10.1145/3799885.3816014",
+        ])
+        let extraction = try await ItemExtractor(fetcher: fetcher, imageAnalyzer: nil).extract(ExtractionInput(
+            kind: .link, url: URL(string: "https://dl.acm.org/doi/10.1145/3799885.3816014")!, pageContext: page
+        ))
+        #expect(extraction.typedFields?.article?.abstract == "We make builds fast.")
+    }
 }

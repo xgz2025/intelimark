@@ -119,8 +119,9 @@ public struct ItemExtractor: Sendable {
             // The variant as Safari saw it chosen (Amazon's), or as a shop's app named it.
             fromLink = Self.withVariant(input.pageContext?.meta?["laterwise:variant"].flatMap { ProductVariant.joined([$0]) }, fromLink)
             fromLink = Self.withSharedVariant(fromLink, input: input)
-            // A paper's web page that names neither its authors nor its abstract (arXiv's HTML).
-            fromLink = await withPaperPage(fromLink, url: input.url)
+            // A paper's web page that names neither its authors nor its abstract (arXiv's
+            // HTML, a publisher's reader as Safari showed it).
+            fromLink = await withPaperPage(fromLink, input: input)
             // The PDF is here already: no sign-in needed for it.
             if pdf != nil { fromLink.pdfNeedsSignIn = false }
             if let fromFile, fromLink.title == nil, fromLink.contentText == nil, fromLink.structured == nil { return fromFile }
@@ -150,8 +151,7 @@ public struct ItemExtractor: Sendable {
         // Safari already captured the page as the user saw it — including pages behind
         // a login, which a fresh fetch can't see. Use that and stay off the network.
         // Not a PDF's: Safari's PDF viewer is no page, and its words aren't the file's.
-        if let page = input.pageContext, page.excerpt != nil || !page.jsonLD.isEmpty,
-           input.url?.path().lowercased().hasSuffix(".pdf") != true {
+        if Self.readsSafariPage(input), let page = input.pageContext {
             let tags = page.meta ?? [:]
             // Named and pictured, without an "og:title" or "og:image", by the name and the
             // picture the page shows (Amazon's).
@@ -488,11 +488,29 @@ public struct ItemExtractor: Sendable {
     /// A paper's web page (arXiv's HTML, which names no authors, date or abstract in its
     /// tags): those from the paper's own page, as its PDF gets them. The page's words and
     /// link stay its own.
-    private func withPaperPage(_ extraction: Extraction, url: URL?) async -> Extraction {
-        guard let url, PaperLink.isWebPage(url), let landing = PaperLink.landingPage(for: url),
-              extraction.typedFields?.article?.abstract == nil,
-              let paper = await paperArticle(at: landing)
-        else { return extraction }
+    /// Whether the link is read from the page Safari showed (`extractLink`), not fetched:
+    /// a page with words or data, not Safari's PDF viewer.
+    static func readsSafariPage(_ input: ExtractionInput) -> Bool {
+        guard let page = input.pageContext, page.excerpt != nil || !page.jsonLD.isEmpty else { return false }
+        return input.url?.path().lowercased().hasSuffix(".pdf") != true
+    }
+
+    /// A paper's page that names neither its authors nor its abstract: arXiv's HTML, or a
+    /// publisher's reader as Safari showed it (ACM's eReader, `/doi/epdf/`). Its own page
+    /// says them, else Crossref by its DOI. A link Extract fetched has been looked up already.
+    private func withPaperPage(_ extraction: Extraction, input: ExtractionInput) async -> Extraction {
+        guard let url = input.url, PaperLink.isWebPage(url) || Self.readsSafariPage(input) else { return extraction }
+        let article = extraction.typedFields?.article
+        guard article?.abstract == nil || article?.author == nil else { return extraction }
+        var found: ArticleFields?
+        if let landing = PaperLink.landingPage(for: url) { found = await paperArticle(at: landing) }
+        if found?.author == nil || found?.abstract == nil,
+           let doi = found?.doi ?? article?.doi ?? PaperLink.doi(in: url),
+           let record = await crossrefArticle(doi: doi),
+           found?.headline == nil || Crossref.sameTitle(record.headline, found?.headline) {
+            found = found?.filling(from: record) ?? record
+        }
+        guard let paper = found else { return extraction }
         var merged = extraction
         merged.structured = Self.withArticle(merged.structured, paper)
         if merged.structured?.kind != .article, merged.structured?.fields.article == nil {

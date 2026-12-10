@@ -8,6 +8,7 @@
 //  Created by Gaoliang Luo.
 //
 
+import Extraction
 import Foundation
 import Library
 import Model
@@ -48,8 +49,10 @@ extension PipelineRunner {
         )
         // A copy made the current way, whole: only replaced if the article changed. One that
         // looked short is made again from the page.
+        // A publisher's reader (ACM's eReader) is a PDF viewer: its paper's PDF or full text
+        // is looked for again, not the viewer asked whether it changed.
         if !hasSafariPage, let previous = ReadingCopy.load(fromItemDirectory: directory), previous.isComplete,
-           ReadingCopy.document(inItemDirectory: directory) != nil {
+           ReadingCopy.document(inItemDirectory: directory) != nil, !PaperLink.isReader(url) || previous.isPDF == true {
             switch try await readingCopies.update(
                 url: url, itemDirectory: directory, previous: previous, header: header, highlights: highlights,
                 pageText: item.contentText, now: now

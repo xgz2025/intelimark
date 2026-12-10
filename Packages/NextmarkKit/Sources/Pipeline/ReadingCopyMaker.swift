@@ -84,6 +84,26 @@ public struct ReadingCopyMaker: Sendable {
             }
         }
         let sourcePage = itemDirectory.appending(path: ReadingCopy.sourcePageName)
+        // A publisher's reader (ACM's eReader): the paper's PDF, else its full text as a page.
+        // The reader's own page is a PDF viewer, which makes no article.
+        if PaperLink.isReader(url) {
+            let files = PaperLink.readerFiles(for: url)
+            if let pdf = files.pdf, let page = try? await fetcher.fetchArticle(pdf, changedSince: PageValidators()), Self.isPDF(page) {
+                try? fileManager.removeItem(at: sourcePage)
+                return try writePDF(page, url: url, header: header, itemDirectory: itemDirectory, now: now)
+            }
+            if let full = files.fullText, let page = try? await fetcher.fetchArticle(full, changedSince: PageValidators()),
+               Self.isPage(page), let text = page.text, !ReaderHTML.isPDFViewer(text),
+               let found = ReaderHTML.article(fromHTML: text, baseURL: page.finalURL), Self.isArticle(found) {
+                let copy = try await write(
+                    found, url: url, pageURL: page.finalURL, validators: PageValidators(etag: page.etag, lastModified: page.lastModified),
+                    fromSafari: false, header: header, previous: ReadingCopy.load(fromItemDirectory: itemDirectory),
+                    highlights: highlights, incomplete: false, itemDirectory: itemDirectory, now: now
+                )
+                try? fileManager.removeItem(at: sourcePage)
+                return copy
+            }
+        }
         var pageURL = url
         var validators = PageValidators()
         var fromSafari = false
@@ -93,7 +113,7 @@ public struct ReadingCopyMaker: Sendable {
         // article; not when the copy couldn't be finished now, to try it again.
         var settled = false
         defer { if settled, safariPage != nil { try? fileManager.removeItem(at: sourcePage) } }
-        var article = safariPage.flatMap { ReaderHTML.article(fromHTML: $0, baseURL: url) }
+        var article = safariPage.flatMap { ReaderHTML.isPDFViewer($0) ? nil : ReaderHTML.article(fromHTML: $0, baseURL: url) }
         // Safari's page is the item's only if it says so and keeps its highlights: one that
         // names another site, or loses words the copy holds, is another page saved with
         // this one's link; the item's own page is fetched instead.
@@ -107,7 +127,8 @@ public struct ReadingCopyMaker: Sendable {
             // Safari's page made a short copy: the page fetched may hold the whole article.
             if Self.looksIncomplete(found, comparedWith: reference),
                let page = try? await fetcher.fetchArticle(url, changedSince: PageValidators()), Self.isPage(page),
-               let fetched = page.text.flatMap({ ReaderHTML.article(fromHTML: $0, baseURL: page.finalURL) }),
+               let fetchedText = page.text, !ReaderHTML.isPDFViewer(fetchedText),
+               let fetched = ReaderHTML.article(fromHTML: fetchedText, baseURL: page.finalURL),
                Self.isArticle(fetched), ReaderHTML.weightedLength(of: fetched.text) > ReaderHTML.weightedLength(of: found.text) {
                 pageURL = page.finalURL
                 validators = PageValidators(etag: page.etag, lastModified: page.lastModified)
@@ -130,7 +151,7 @@ public struct ReadingCopyMaker: Sendable {
             pageURL = page.finalURL
             validators = PageValidators(etag: page.etag, lastModified: page.lastModified)
             fromSafari = false
-            article = page.text.flatMap { ReaderHTML.article(fromHTML: $0, baseURL: page.finalURL) }
+            article = page.text.flatMap { ReaderHTML.isPDFViewer($0) ? nil : ReaderHTML.article(fromHTML: $0, baseURL: page.finalURL) }
             reference = page.text.flatMap(Self.pageText(of:)) ?? pageText
         }
         guard let article, Self.isArticle(article) else {
@@ -161,7 +182,8 @@ public struct ReadingCopyMaker: Sendable {
             return .unchanged
         }
         if page.statusCode == 429 || page.statusCode >= 500 { throw TemporaryFailure(statusCode: page.statusCode) }
-        guard Self.isPage(page), let article = page.text.flatMap({ ReaderHTML.article(fromHTML: $0, baseURL: page.finalURL) }),
+        guard Self.isPage(page), let text = page.text, !ReaderHTML.isPDFViewer(text),
+              let article = ReaderHTML.article(fromHTML: text, baseURL: page.finalURL),
               Self.isArticle(article)
         else {
             try checked.save(inItemDirectory: itemDirectory)

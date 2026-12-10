@@ -450,4 +450,60 @@ struct ReadingCopyTests {
         #expect(!FileManager.default.fileExists(atPath: directory.appending(path: ReadingCopy.fetchedPDFName).path(percentEncoded: false)))
         #expect(fetches.withLock { $0 } == 1)
     }
+
+    // MARK: Publishers' readers
+
+    static let reader = URL(string: "https://dl.acm.org/doi/epdf/10.1145/3799885.3816014")!
+    /// What Safari shows of a reader: PDF.js's page, its words pieces of lines.
+    static let viewer = """
+    <html><head><title>ACM Digital Library eReader</title></head><body><div id="viewer" class="pdfViewer">
+    <div class="page" data-page-number="1"><div class="textLayer">
+    \((1...80).map { "<span style=\"left: \($0)%; top: \($0)%\">Piece \($0) of a line of the paper's first page</span>" }.joined())
+    </div></div></div></body></html>
+    """
+
+    /// A reader's paper is kept as its PDF, which ACM serves at /doi/pdf/, not as the viewer.
+    @Test func aPublishersReaderIsKeptAsItsPapersPDF() async throws {
+        let directory = try Self.temporaryDirectory()
+        try Data(Self.viewer.utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
+        let fetcher = StubFetcher { url in
+            if url.path() == "/doi/pdf/10.1145/3799885.3816014" {
+                return FetchedResource(data: Self.pdf, mimeType: "application/pdf", finalURL: url)
+            }
+            return FetchedResource(data: Data(Self.viewer.utf8), mimeType: "text/html", textEncodingName: "utf-8", finalURL: url)
+        }
+        let copy = try #require(try await ReadingCopyMaker(fetcher: fetcher).make(url: Self.reader, itemDirectory: directory))
+        #expect(copy.isPDF == true)
+        #expect(copy.sourceURL == Self.reader)
+        #expect(!FileManager.default.fileExists(atPath: directory.appending(path: ReadingCopy.sourcePageName).path(percentEncoded: false)))
+    }
+
+    /// No PDF for the app (ACM turns it away): the full text as a page, ACM's /doi/fullHtml/.
+    @Test func aReadersPaperIsElseItsFullTextPage() async throws {
+        let directory = try Self.temporaryDirectory()
+        let fetcher = StubFetcher { url in
+            switch url.path() {
+            case "/doi/fullHtml/10.1145/3799885.3816014":
+                return FetchedResource(data: Data(Self.page().utf8), mimeType: "text/html", textEncodingName: "utf-8", finalURL: url)
+            default:
+                return FetchedResource(data: Data("<title>Just a moment...</title>".utf8), mimeType: "text/html", textEncodingName: "utf-8", finalURL: url, statusCode: 403)
+            }
+        }
+        let copy = try #require(try await ReadingCopyMaker(fetcher: fetcher).make(url: Self.reader, itemDirectory: directory))
+        #expect(copy.isPDF != true)
+        #expect(copy.wordCount > 100)
+    }
+
+    /// Neither: the viewer Safari showed makes no copy (its pieces of lines aren't an
+    /// article), and the item opens as the page.
+    @Test func aPDFViewersPageMakesNoCopy() async throws {
+        let directory = try Self.temporaryDirectory()
+        try Data(Self.viewer.utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
+        let fetcher = StubFetcher { url in
+            FetchedResource(data: Data(Self.viewer.utf8), mimeType: "text/html", textEncodingName: "utf-8", finalURL: url)
+        }
+        #expect(ReaderHTML.isPDFViewer(Self.viewer))
+        #expect(!ReaderHTML.isPDFViewer(Self.page()))
+        #expect(try await ReadingCopyMaker(fetcher: fetcher).make(url: Self.reader, itemDirectory: directory) == nil)
+    }
 }

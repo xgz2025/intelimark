@@ -207,6 +207,32 @@ public enum PaperLink {
         return ["arxiv.org", "www.arxiv.org", "export.arxiv.org"].contains(host) && url.path().hasPrefix("/html/")
     }
 
+    /// A publisher's reader for a paper (ACM's eReader, Wiley's, Taylor & Francis's and
+    /// SAGE's `/doi/epdf/` and `/doi/reader/`): a viewer of the PDF, not an article page.
+    public static func isReader(_ url: URL) -> Bool {
+        guard let host = url.host()?.lowercased() else { return false }
+        let doiHosts = ["dl.acm.org", "onlinelibrary.wiley.com", "www.tandfonline.com", "tandfonline.com", "journals.sagepub.com"]
+        guard doiHosts.contains(host) || host.hasSuffix(".onlinelibrary.wiley.com") else { return false }
+        return ["/doi/epdf/", "/doi/reader/"].contains { url.path().hasPrefix($0) }
+    }
+
+    /// What a reader shows, to keep for reading offline: the paper's PDF, and its full text
+    /// as a web page (ACM's `/doi/fullHtml/`, the others' `/doi/full/`).
+    public static func readerFiles(for url: URL) -> (pdf: URL?, fullText: URL?) {
+        guard isReader(url), let host = url.host()?.lowercased(),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let doi = doi(in: url)
+        else { return (nil, nil) }
+        components.query = nil
+        components.fragment = nil
+        func at(_ path: String) -> URL? {
+            components.path = path + doi
+            return components.url
+        }
+        let isWiley = host.contains("wiley.com")
+        return (at(isWiley ? "/doi/pdfdirect/" : "/doi/pdf/"), at(host == "dl.acm.org" ? "/doi/fullHtml/" : "/doi/full/"))
+    }
+
     /// The DOI a publisher's link spells out (ACM's, Wiley's, Springer's, PLOS's): for the
     /// DOI lookup when the publisher's own page turns Laterwise away.
     public static func doi(in url: URL) -> String? {

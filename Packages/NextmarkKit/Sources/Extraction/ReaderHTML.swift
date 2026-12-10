@@ -43,6 +43,13 @@ public struct ReaderArticle: Sendable, Equatable {
 public enum ReaderHTML {
     /// The article in a page's HTML, or nil where none is found. `baseURL` is the page's
     /// address, for its links and pictures.
+    /// A PDF viewer's page (PDF.js, which publishers' readers are built on): its words are
+    /// scattered pieces of a page's lines, drawn only for the pages scrolled to, not an
+    /// article to read.
+    public static func isPDFViewer(_ html: String) -> Bool {
+        html.contains("textLayer") && (html.contains("data-page-number") || html.contains("pdfViewer"))
+    }
+
     public static func article(fromHTML html: String, baseURL: URL) -> ReaderArticle? {
         let root = Node.parse(html)
         let heading = (root.first { $0.name == "h1" }?.textContent).map(HTMLText.collapseWhitespace).flatMap { $0.isEmpty ? nil : $0 }
