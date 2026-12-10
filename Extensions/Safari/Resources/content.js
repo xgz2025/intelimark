@@ -586,6 +586,10 @@ function revealHighlight(id) {
 // END laterwiseHighlights
 
 (() => {
+  // Run once in a page: the toolbar button runs this script again in a page whose copy
+  // didn't answer in time, and a second copy would draw a second bar and save twice.
+  if (window.__laterwiseContentRunning) return;
+  window.__laterwiseContentRunning = true;
 
   // Open Graph and product tags, and a price shown with schema.org microdata: what a
   // shop page says about the product as the person saw it. Same keys as PageCapture.js.
@@ -746,7 +750,7 @@ function revealHighlight(id) {
 
   // The page as shown, for its reading copy: its HTML without scripts, styles, frames or
   // forms, each picture at the address it was shown from (a lazy-loaded one's real one).
-  // Nothing past about 2 MB, nor from a page too big to copy in a moment, nor an arXiv
+  // Nothing past about 1 MB, nor from a page too big to copy in a moment, nor an arXiv
   // paper's (Laterwise makes its copy from arXiv, equations kept): the app fetches the
   // page instead.
   function pageHTML() {
@@ -760,7 +764,7 @@ function revealHighlight(id) {
     root.querySelectorAll("script,style,noscript,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog")
       .forEach((element) => element.remove());
     const html = "<!DOCTYPE html>" + root.outerHTML;
-    return html.length <= 2000000 ? html : null;
+    return html.length <= 1000000 ? html : null;
   }
 
   function capturePage(withHTML) {
@@ -1137,9 +1141,13 @@ function revealHighlight(id) {
     if (!markShown || !markQuote) return;
     const quote = markQuote;
     let page;
+    // The page as shown goes with the first highlight saved from it, so that an article
+    // saved without its copy gets one; not again with each highlight after it, which would
+    // send the whole page each time.
+    const url = document.URL.split("#")[0];
+    const withCopy = copySentFor !== url;
     try {
-      // With the page as shown: an article saved without its copy gets one now.
-      page = capturePage(true);
+      page = capturePage(withCopy);
     } catch (error) {
       page = { url: document.URL, title: document.title };
     }
@@ -1151,6 +1159,7 @@ function revealHighlight(id) {
     const late = setTimeout(() => {
       if (!answered) showResult(false);
     }, 25000);
+    if (withCopy && page.html) copyPendingFor = url;
     browser.runtime.sendMessage({ type: "mark", color: color, page: page }).then(() => {
       answered = true;
       clearTimeout(late);
@@ -1177,6 +1186,10 @@ function revealHighlight(id) {
   let notProAt = 0;
   let lastMarked = null;
   let askAgainTimer = null;
+  // The page whose copy went with a highlight Laterwise saved, and the one sent with the
+  // highlight being saved now.
+  let copySentFor = null;
+  let copyPendingFor = null;
 
   // The page's highlights as Laterwise last gave them, kept by the extension (never the
   // page: its scripts can't read it), so a reload draws them at once, before Laterwise
@@ -1319,6 +1332,9 @@ function revealHighlight(id) {
       }
     } else if (message.type === "saved") {
       showResult(Boolean(message.ok));
+      // Its copy kept: the next highlight on this page goes without it.
+      if (message.ok && copyPendingFor) copySentFor = copyPendingFor;
+      copyPendingFor = null;
       // Saved: drawn again on a reload even if Laterwise doesn't answer then.
       if (message.ok && lastMarked) {
         rememberMarks((list) => list.concat([lastMarked]));

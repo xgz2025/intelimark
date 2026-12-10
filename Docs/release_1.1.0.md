@@ -106,6 +106,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G26 | The Safari extension's background runs as a non-persistent page, not a service worker | §5.20 | S | Built (Dec 10) |
 | G27 | Nothing a page holds can stop the Safari extension: clean text, bounded work, calls that time out | §5.20 | M | Built (Dec 10) |
 | G28 | A colour chosen on a page always gets an answer, and each step of its save is logged | §5.20 | S | Built (Dec 10) |
+| G29 | A highlight sends the page copy once per page, not every time; the page script runs once per page | §5.20 | S | Built (Dec 10) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Not started |
@@ -1579,6 +1580,20 @@ and the log couldn't tell where it stopped.
   (`marking`); the save arriving in Laterwise, with its site and the size of its page copy
   (`save arrived`); and a save the background script couldn't deliver, with its error
   (`save didn't arrive`).
+
+**G29. Light highlights; one page script.** A review of the extension's whole path (page
+script → background script → Laterwise's handler → App Group → app) found the colour save
+to be the only large message: each highlight sent the page as shown, up to 2 MB, through
+both of Safari's message channels, and these were the messages that went missing while the
+small notes (tabs, pages, selections, highlight questions) got through. Separately, the
+toolbar button runs content.js again in a page whose copy didn't answer within 1.5 s, which
+could leave two copies running (two bars, a highlight saved twice).
+- **A highlight carries the page copy once per page**: with the first highlight saved from
+  it (or the toolbar save), then not again until the page is loaded again; a save that
+  failed sends it again. At most 1 MB (was 2 MB), and none from a page over 15,000
+  elements (G27).
+- **content.js runs once in a page** (`__laterwiseContentRunning`): a second run returns at
+  once; the copy already there answers.
 
 ## 6. Testing
 
