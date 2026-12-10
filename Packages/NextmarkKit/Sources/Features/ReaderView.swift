@@ -153,6 +153,8 @@ struct ReaderView: View {
     @State private var showsHighlights = false
     @State private var showsPaywall = false
     @State private var failure: String?
+    /// The bars hidden while reading on (iPhone and iPad): only the article on screen.
+    @State private var chromeHidden = false
 
     static let textScales: [Double] = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.85]
     static let defaultTextSize = 2
@@ -211,6 +213,7 @@ struct ReaderView: View {
                     .accessibilityLabel(Text("Reading Progress"))
                     .accessibilityValue(Text(progress, format: .percent.precision(.fractionLength(0))))
             }
+            .overlay(alignment: .bottomTrailing) { readingStatus }
             .safeAreaInset(edge: .bottom) {
                 if let selection, original != nil {
                     highlightBar(for: selection)
@@ -223,6 +226,22 @@ struct ReaderView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(theme.background, for: .navigationBar)
+            .toolbar(chromeHidden ? .hidden : .visible, for: .navigationBar)
+            .statusBarHidden(chromeHidden)
+            .animation(.easeInOut(duration: 0.25), value: chromeHidden)
+            .onAppear {
+                page.onScroll = { down in
+                    if selection == nil { chromeHidden = down }
+                }
+                page.onChrome = { chromeHidden.toggle() }
+            }
+            .onChange(of: progress) { _, value in
+                // The end of the article: the bars back, with the way to the page.
+                if value >= 0.995 { chromeHidden = false }
+            }
+            .onChange(of: selection != nil) { _, selecting in
+                if selecting { chromeHidden = false }
+            }
             #endif
             .toolbar { toolbar }
             .task(id: item.id) {
@@ -236,12 +255,12 @@ struct ReaderView: View {
                 presenting: tapped
             ) { highlight in
                 Button(highlight.note == nil ? LocalizedStringKey("Add Note…") : "Edit Note…") { editing = highlight }
-                Button("Copy") { HighlightsSection.copy(highlight.quote) }
+                Button("Copy") { HighlightsSection.copy(highlight.shownQuote) }
                 Button("Delete Highlight", role: .destructive) {
                     Task { try? await services.items.deleteHighlight(highlight.id) }
                 }
             } message: { highlight in
-                Text(highlight.quote)
+                Text(highlight.shownQuote)
             }
             .sheet(item: $editing) { highlight in
                 HighlightNoteEditor(highlight: highlight) { note in
@@ -271,8 +290,39 @@ struct ReaderView: View {
         }
         .preferredColorScheme(theme.colorScheme)
         #if os(macOS)
-        .frame(minWidth: 560, idealWidth: 780, minHeight: 520, idealHeight: 900)
+        .frame(minWidth: 520, idealWidth: 860, maxWidth: .infinity, minHeight: 480, idealHeight: 1000, maxHeight: .infinity)
         #endif
+    }
+
+    /// How far the article is read, and the minutes left at an unhurried pace: shown with
+    /// the bars, not over words being selected.
+    @ViewBuilder private var readingStatus: some View {
+        if selection == nil, !chromeHidden {
+            HStack(spacing: 4) {
+                Text(progress, format: .percent.precision(.fractionLength(0)))
+                if let minutes = minutesLeft {
+                    Text(verbatim: "·")
+                    Text("\(minutes) min left")
+                }
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(.regularMaterial, in: Capsule())
+            .padding(12)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .transition(.opacity)
+        }
+    }
+
+    /// Words read in a minute, unhurried: a paper's formulas and figures take longer.
+    static let wordsPerMinute = 220.0
+
+    private var minutesLeft: Int? {
+        guard let words = copy?.wordCount, words >= 150, progress < 0.995 else { return nil }
+        return max(1, Int(((1 - progress) * Double(words) / Self.wordsPerMinute).rounded(.up)))
     }
 
     /// The item's highlights as the copy has them: one that moved where it was found, one
@@ -390,9 +440,11 @@ struct ReaderView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        #if os(iOS)
         ToolbarItem(placement: .cancellationAction) {
             Button("Done") { dismiss() }
         }
+        #endif
         ToolbarItemGroup(placement: .primaryAction) {
             Button {
                 showsHighlights = true
@@ -489,67 +541,216 @@ struct ReaderHighlightsList: View {
 }
 
 /// Type, text size, theme and line width.
+///
+/// Every choice is a tile of the same width with its name under a preview, so the rows fit in any
+/// language and at large text sizes; segmented controls didn't (on the Mac they size to their words).
 struct ReaderAppearancePanel: View {
     @Binding var font: ReaderFont
     @Binding var theme: ReaderTheme
     @Binding var width: ReaderWidth
     @Binding var textSize: Int
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 0) {
-                Button {
-                    textSize = max(0, textSize - 1)
-                } label: {
-                    Image(systemName: "textformat.size.smaller")
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                }
-                .accessibilityLabel(Text("Smaller"))
-                .disabled(textSize <= 0)
-                Divider().frame(height: 24)
-                Button {
-                    textSize = min(ReaderView.textScales.count - 1, textSize + 1)
-                } label: {
-                    Image(systemName: "textformat.size.larger")
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                }
-                .accessibilityLabel(Text("Larger"))
-                .disabled(textSize >= ReaderView.textScales.count - 1)
-            }
-            .buttonStyle(.borderless)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Text Size"))
+    private static let panelWidth: CGFloat = 320
 
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(width: Self.panelWidth)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            sizeRow
             panelRow("Font") {
-                Picker("Font", selection: $font) {
-                    ForEach(ReaderFont.allCases) { Text($0.title).tag($0) }
+                ForEach(ReaderFont.allCases) { option in
+                    AppearanceOption(option.title, isSelected: font == option) {
+                        font = option
+                    } preview: {
+                        Text(verbatim: "Aa")
+                            .font(.system(size: 22, design: option.design))
+                            .foregroundStyle(.primary)
+                    }
                 }
             }
             panelRow("Theme") {
-                Picker("Theme", selection: $theme) {
-                    ForEach(ReaderTheme.allCases) { Text($0.title).tag($0) }
+                ForEach(ReaderTheme.allCases) { option in
+                    AppearanceOption(option.title, isSelected: theme == option) {
+                        theme = option
+                    } preview: {
+                        option.swatch
+                    }
                 }
             }
             panelRow("Line Width") {
-                Picker("Line Width", selection: $width) {
-                    ForEach(ReaderWidth.allCases) { Text($0.title).tag($0) }
+                ForEach(ReaderWidth.allCases) { option in
+                    AppearanceOption(option.title, isSelected: width == option) {
+                        width = option
+                    } preview: {
+                        option.sample
+                    }
                 }
             }
         }
-        .pickerStyle(.segmented)
         .padding()
-        .frame(width: 320)
     }
 
-    private func panelRow(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
+    /// Smaller and Larger either side of the size now shown.
+    private var sizeRow: some View {
+        let last = ReaderView.textScales.count - 1
+        let index = min(max(textSize, 0), last)
+        return HStack(spacing: 0) {
+            sizeButton("textformat.size.smaller", label: "Smaller", enabled: index > 0) {
+                textSize = max(0, index - 1)
+            }
+            Divider().frame(height: 24)
+            Text(ReaderView.textScales[index], format: .percent.precision(.fractionLength(0)))
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 12)
+                .accessibilityHidden(true)
+            Divider().frame(height: 24)
+            sizeButton("textformat.size.larger", label: "Larger", enabled: index < last) {
+                textSize = min(last, index + 1)
+            }
+        }
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Text Size"))
+    }
+
+    private func sizeButton(_ symbol: String, label: LocalizedStringKey, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body)
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(enabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+        .disabled(!enabled)
+        .accessibilityLabel(Text(label))
+    }
+
+    private func panelRow(_ title: LocalizedStringKey, @ViewBuilder options: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
-            content()
-                .labelsHidden()
+                .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: 8) {
+                options()
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(title))
         }
+    }
+}
+
+/// One choice in the Appearance panel: a preview with its name under it, the chosen one outlined.
+private struct AppearanceOption<Preview: View>: View {
+    let title: LocalizedStringKey
+    let isSelected: Bool
+    let action: () -> Void
+    let preview: Preview
+
+    init(_ title: LocalizedStringKey, isSelected: Bool, action: @escaping () -> Void, @ViewBuilder preview: () -> Preview) {
+        self.title = title
+        self.isSelected = isSelected
+        self.action = action
+        self.preview = preview()
+    }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                preview
+                    .frame(maxWidth: .infinity, minHeight: 40, maxHeight: 40)
+                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(Color.accentColor, lineWidth: 2)
+                            .opacity(isSelected ? 1 : 0)
+                    }
+                Text(title)
+                    .font(.caption)
+                    .fontWeight(isSelected ? .semibold : .regular)
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .allowsTightening(true)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private extension ReaderFont {
+    var design: Font.Design {
+        switch self {
+        case .system: .default
+        case .serif: .serif
+        case .rounded: .rounded
+        }
+    }
+}
+
+private extension ReaderTheme {
+    /// A round sample of the page: Automatic is half light, half dark.
+    @ViewBuilder var swatch: some View {
+        let dark = ReaderTheme.dark.background
+        switch self {
+        case .automatic:
+            Circle()
+                .fill(LinearGradient(stops: [.init(color: .white, location: 0.5), .init(color: dark, location: 0.5)],
+                                     startPoint: .leading, endPoint: .trailing))
+                .frame(width: 26, height: 26)
+                .overlay { Circle().strokeBorder(.secondary.opacity(0.35), lineWidth: 1) }
+        case .light, .sepia, .dark:
+            Circle()
+                .fill(background)
+                .frame(width: 26, height: 26)
+                .overlay { Circle().strokeBorder(.secondary.opacity(0.35), lineWidth: 1) }
+                .overlay {
+                    Text(verbatim: "A")
+                        .font(.system(size: 12, weight: .semibold, design: .serif))
+                        .foregroundStyle(sampleText)
+                }
+        }
+    }
+
+    private var sampleText: Color {
+        switch self {
+        case .sepia: Color(red: 0.36, green: 0.27, blue: 0.17)
+        case .dark: .white
+        case .automatic, .light: .black
+        }
+    }
+}
+
+private extension ReaderWidth {
+    /// Three lines of text as wide as this setting reads.
+    var sample: some View {
+        let lineWidth: CGFloat = switch self {
+        case .narrow: 14
+        case .medium: 20
+        case .wide: 30
+        }
+        return VStack(spacing: 3) {
+            ForEach(0..<3, id: \.self) { _ in
+                Capsule().frame(width: lineWidth, height: 2.5)
+            }
+        }
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
     }
 }
 
@@ -587,6 +788,10 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
     var onProgress: (Double) -> Void = { _ in }
     var onSelection: (TextQuote?) -> Void = { _ in }
     var onTap: (String) -> Void = { _ in }
+    /// Scrolled on into the article (true) or back (false): the bars hide or show.
+    var onScroll: (Bool) -> Void = { _ in }
+    /// The text tapped, not a highlight or a link: the bars shown or hidden.
+    var onChrome: () -> Void = {}
     var openURL: OpenURLAction?
     private var settings: ReaderSettings?
     private var highlights: [PageHighlight] = []
@@ -717,6 +922,10 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
             }
         case "tap":
             if let id = body["id"] as? String { onTap(id) }
+        case "scroll":
+            onScroll(body["down"] as? Bool ?? false)
+        case "chrome":
+            onChrome()
         default:
             break
         }
@@ -778,8 +987,19 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
             waiting = false;
             post({ type: "progress", value: document.documentElement.scrollHeight <= window.innerHeight + 2 ? 1 : fraction() });
           }
+          // Reading on hides the bars, scrolling back shows them (iPhone and iPad).
+          var lastY = window.scrollY;
+          var goingDown = null;
           window.addEventListener("scroll", function () {
             if (!waiting) { waiting = true; setTimeout(report, 250); }
+            var y = window.scrollY;
+            if (Math.abs(y - lastY) < 24) return;
+            var down = y > lastY;
+            lastY = y;
+            if (down !== goingDown) {
+              goingDown = down;
+              post({ type: "scroll", down: down && y > 80 });
+            }
           }, { passive: true });
           var selected = false;
           var settle = null;
@@ -796,6 +1016,7 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
             var mark = event.target && event.target.closest ? event.target.closest("mark[data-laterwise-highlight]") : null;
             var selection = window.getSelection();
             if (mark && (!selection || selection.isCollapsed)) post({ type: "tap", id: mark.getAttribute("data-laterwise-highlight") });
+            else if (!(event.target && event.target.closest && event.target.closest("a")) && (!selection || selection.isCollapsed)) post({ type: "chrome" });
           });
           apply(settings);
           function open() { if (place > 0) scrollToFraction(place); report(); }
@@ -804,22 +1025,60 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
         """
     }
 
-    /// The person's type, theme and width over the copy's own style.
+    /// The person's type, theme and width over the copy's own style; set for long reading
+    /// and for papers: formulas in a math face, equations centred with their numbers to the
+    /// side, tables, code and figures that scroll or fit rather than overflow, and higher
+    /// contrast when the person asks for it (Increase Contrast).
     static let style = """
         :root{--lw-size:19px;--lw-width:36em;--lw-font:-apple-system,system-ui,sans-serif;\
-        --lw-bg:#ffffff;--lw-fg:#1d1d1f;--lw-soft:#6e6e73;--lw-link:#0a64d8;--lw-rule:rgba(0,0,0,.12);color-scheme:light}
-        html[data-lw-theme=sepia]{--lw-bg:#f4ecd8;--lw-fg:#3b2f20;--lw-soft:#7a6a55;--lw-link:#8a4b0f;--lw-rule:rgba(59,47,32,.18)}
-        html[data-lw-theme=dark]{--lw-bg:#1c1c1e;--lw-fg:#e5e5ea;--lw-soft:#a1a1a6;--lw-link:#5aa5ff;--lw-rule:rgba(255,255,255,.16);color-scheme:dark}
+        --lw-bg:#ffffff;--lw-fg:#1d1d1f;--lw-soft:#6e6e73;--lw-link:#0a64d8;--lw-rule:rgba(0,0,0,.12);\
+        --lw-tint:rgba(0,0,0,.045);color-scheme:light}
+        html[data-lw-theme=sepia]{--lw-bg:#f4ecd8;--lw-fg:#3b2f20;--lw-soft:#7a6a55;--lw-link:#8a4b0f;--lw-rule:rgba(59,47,32,.18);\
+        --lw-tint:rgba(59,47,32,.07)}
+        html[data-lw-theme=dark]{--lw-bg:#1c1c1e;--lw-fg:#e5e5ea;--lw-soft:#a1a1a6;--lw-link:#5aa5ff;--lw-rule:rgba(255,255,255,.16);\
+        --lw-tint:rgba(255,255,255,.07);color-scheme:dark}
         @media (prefers-color-scheme:dark){html[data-lw-theme=automatic]{--lw-bg:#1c1c1e;--lw-fg:#e5e5ea;--lw-soft:#a1a1a6;\
-        --lw-link:#5aa5ff;--lw-rule:rgba(255,255,255,.16);color-scheme:dark}}
+        --lw-link:#5aa5ff;--lw-rule:rgba(255,255,255,.16);--lw-tint:rgba(255,255,255,.07);color-scheme:dark}}
+        @media (prefers-contrast:more){:root{--lw-fg:#000;--lw-soft:#3a3a3c;--lw-link:#0040dd;--lw-rule:rgba(0,0,0,.3)}\
+        html[data-lw-theme=sepia]{--lw-fg:#24190c;--lw-soft:#4f412e;--lw-link:#6b3500}\
+        html[data-lw-theme=dark]{--lw-bg:#000;--lw-fg:#fff;--lw-soft:#d1d1d6;--lw-link:#8cc4ff;--lw-rule:rgba(255,255,255,.35)}}
+        @media (prefers-contrast:more) and (prefers-color-scheme:dark){html[data-lw-theme=automatic]{--lw-bg:#000;--lw-fg:#fff;\
+        --lw-soft:#d1d1d6;--lw-link:#8cc4ff;--lw-rule:rgba(255,255,255,.35)}}
         html,body{background:var(--lw-bg)!important;color:var(--lw-fg)!important}
-        body{font-family:var(--lw-font)!important;font-size:var(--lw-size)!important;line-height:1.6;padding:20px 20px 72px}
+        body{font-family:var(--lw-font)!important;font-size:var(--lw-size)!important;line-height:1.62;padding:20px 20px 88px;\
+        text-rendering:optimizeLegibility;font-kerning:normal;-webkit-font-smoothing:antialiased}
         .lw-article{max-width:var(--lw-width)!important}
-        .lw-site,.lw-byline,figcaption{color:var(--lw-soft)!important;opacity:1}
-        a{color:var(--lw-link)!important}
+        .lw-title{font-weight:700;letter-spacing:-.015em}
+        .lw-site,.lw-byline,figcaption,caption{color:var(--lw-soft)!important;opacity:1}
+        .lw-body p{margin:0 0 1.05em}
+        .lw-body p,.lw-body li,.lw-body dd{-webkit-hyphens:auto;hyphens:auto}
+        .lw-body h2,.lw-body h3,.lw-body h4,.lw-body h5,.lw-body h6{line-height:1.3;margin:1.9em 0 .6em;font-weight:650;letter-spacing:-.01em}
+        .lw-body h2{font-size:1.32em}.lw-body h3{font-size:1.16em}.lw-body h4,.lw-body h5,.lw-body h6{font-size:1.03em}
+        .lw-body li{margin:.3em 0}
+        a{color:var(--lw-link)!important;text-decoration-thickness:.06em;text-underline-offset:.16em;overflow-wrap:anywhere}
+        sup,sub{line-height:0;font-size:.72em}
         blockquote{border-left-color:var(--lw-rule)!important}
-        td,th{border-color:var(--lw-rule)!important}
         hr{border:0;border-top:1px solid var(--lw-rule)}
+        math{font-family:"STIX Two Math","Latin Modern Math","Cambria Math",math;font-size:1.08em}
+        math[display=block]{display:block;display:block math;text-align:center;overflow-x:auto;overflow-y:hidden;margin:1em 0;padding:.25em 0}
+        table.lw-equation{display:block;overflow-x:auto;margin:1em 0}
+        table.lw-equation tbody{display:block}
+        table.lw-equation tr{display:flex;align-items:center;gap:.6em}
+        table.lw-equation td{border:0!important;padding:0!important;background:none!important}
+        table.lw-equation td:has(math){flex:1;min-width:0;text-align:center}
+        table.lw-equation td:last-child:not(:has(math)){color:var(--lw-soft);font-size:.85em;white-space:nowrap}
+        table:not(.lw-equation){margin:1.2em 0;font-variant-numeric:tabular-nums;max-width:100%}
+        td,th{border-color:var(--lw-rule)!important;vertical-align:top}
+        th{background:var(--lw-tint);font-weight:600;text-align:start}
+        caption{caption-side:top;text-align:start;font-size:.85em;padding:0 0 .4em}
+        code,kbd,samp,pre{font-family:ui-monospace,"SF Mono",Menlo,monospace}
+        pre{background:var(--lw-tint);padding:.8em 1em;border-radius:8px;white-space:pre;overflow-x:auto;tab-size:4;line-height:1.45;font-size:.82em}
+        :not(pre)>code{background:var(--lw-tint);padding:.08em .32em;border-radius:4px;font-size:.86em}
+        figure{margin:1.6em 0}
+        figcaption{text-align:start;font-size:.85em;line-height:1.45;margin-top:.6em}
+        img{border-radius:6px}
+        html[data-lw-theme=dark] img{background:#fff}
+        @media (prefers-color-scheme:dark){html[data-lw-theme=automatic] img{background:#fff}}
         .lw-missing{margin-top:2.5em;padding-top:1em;border-top:1px solid var(--lw-rule);color:var(--lw-soft)!important;\
         font-size:.85em;-webkit-user-select:none;user-select:none}
         ::selection{background:rgba(255,204,0,.45)}
@@ -915,22 +1174,103 @@ struct ReaderWebView: UIViewRepresentable {
 #endif
 
 extension View {
-    /// The Reader over everything on iPhone and iPad; a sheet the size of a window on Mac.
-    func readerPresentation(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> some View) -> some View {
+    /// The Reader over everything on iPhone and iPad; on the Mac, in a window of its own,
+    /// sized as the person likes and full screen if they want (`ReaderWindow`).
+    func readerPresentation(isPresented: Binding<Bool>, reader: ReaderView?) -> some View {
         #if os(iOS)
-        fullScreenCover(isPresented: isPresented, content: content)
+        fullScreenCover(isPresented: isPresented) {
+            if let reader { reader }
+        }
         #else
-        sheet(isPresented: isPresented, content: content)
+        modifier(ReaderWindowOpener(
+            isPresented: isPresented,
+            request: reader.map { ReaderWindowRequest(itemID: $0.item.id, focusedHighlight: $0.focusedHighlight) }
+        ))
         #endif
     }
 
-    func readerPresentation<Request: Identifiable>(
-        item: Binding<Request?>, @ViewBuilder content: @escaping (Request) -> some View
-    ) -> some View {
+    func readerPresentation(request: Binding<ReaderRequest?>, services: LibraryServices) -> some View {
         #if os(iOS)
-        fullScreenCover(item: item, content: content)
+        fullScreenCover(item: request) { request in
+            ReaderView(item: request.item, document: request.document, services: services)
+        }
         #else
-        sheet(item: item, content: content)
+        modifier(ReaderWindowOpener(
+            isPresented: Binding(get: { request.wrappedValue != nil }, set: { if !$0 { request.wrappedValue = nil } }),
+            request: request.wrappedValue.map { ReaderWindowRequest(itemID: $0.item.id, focusedHighlight: nil) }
+        ))
         #endif
     }
 }
+
+#if os(macOS)
+/// Which article a Reader window shows, and a highlight to open it at.
+public struct ReaderWindowRequest: Codable, Hashable, Sendable {
+    /// The Reader's windows (`WindowGroup(id:for:)` in the app).
+    public static let windowID = "reader"
+
+    public var itemID: String
+    public var focusedHighlight: String?
+
+    public init(itemID: String, focusedHighlight: String? = nil) {
+        self.itemID = itemID
+        self.focusedHighlight = focusedHighlight
+    }
+}
+
+/// Opens the Reader's window when asked to show it; the same article's window comes to
+/// the front instead of another.
+private struct ReaderWindowOpener: ViewModifier {
+    @Binding var isPresented: Bool
+    let request: ReaderWindowRequest?
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content.onChange(of: isPresented) { _, shown in
+            guard shown else { return }
+            isPresented = false
+            if let request { openWindow(id: ReaderWindowRequest.windowID, value: request) }
+        }
+    }
+}
+
+/// The Reader in a window of its own on the Mac (§5.21): resized, zoomed or full screen
+/// like any window, the article read beside the library rather than in a fixed sheet.
+public struct ReaderWindow: View {
+    let request: ReaderWindowRequest
+    let services: LibraryServices
+    @State private var item: ItemRecord?
+    @State private var looked = false
+
+    public init(request: ReaderWindowRequest, services: LibraryServices) {
+        self.request = request
+        self.services = services
+    }
+
+    private var document: URL? {
+        guard let item, let directory = services.itemsDirectory else { return nil }
+        return ReadingCopy.document(inItemDirectory: directory.appending(path: item.id))
+    }
+
+    public var body: some View {
+        Group {
+            if let item, let document {
+                ReaderView(item: item, document: document, services: services, focusedHighlight: request.focusedHighlight)
+            } else if looked {
+                ContentUnavailableView(
+                    "No Offline Copy", systemImage: "doc.plaintext",
+                    description: Text("This article's offline copy isn't on this Mac.")
+                )
+                .frame(minWidth: 420, minHeight: 320)
+            } else {
+                ProgressView()
+                    .frame(minWidth: 420, minHeight: 320)
+            }
+        }
+        .task(id: request.itemID) {
+            item = try? await services.items.item(id: request.itemID)
+            looked = true
+        }
+    }
+}
+#endif

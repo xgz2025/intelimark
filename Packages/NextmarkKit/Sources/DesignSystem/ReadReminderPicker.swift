@@ -41,7 +41,7 @@ public struct ReadReminderPicker: View {
                 grid(of: choices, columns: 2, now: now)
             }
             if isCustom {
-                DatePicker(
+                DateField(
                     "Remind Me",
                     selection: Binding(get: { date ?? now.addingTimeInterval(3600) }, set: { date = $0 }),
                     in: now...,

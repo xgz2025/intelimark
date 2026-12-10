@@ -118,7 +118,7 @@ struct HighlightsSection: View {
         if canOpen(highlight) {
             Button("Open at Highlight", systemImage: "safari") { openPage(at: highlight) }
         }
-        Button("Copy", systemImage: "doc.on.doc") { Self.copy(highlight.quote) }
+        Button("Copy", systemImage: "doc.on.doc") { Self.copy(highlight.shownQuote) }
         Button(highlight.note == nil ? LocalizedStringKey("Add Note…") : "Edit Note…", systemImage: "square.and.pencil") {
             editing = highlight
         }
@@ -189,7 +189,7 @@ struct HighlightCard: View {
                 .frame(width: 3)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text(highlight.quote)
+                Text(highlight.shownQuote)
                     .italic()
                     .selectable(selectable)
                     .fixedSize(horizontal: false, vertical: true)
@@ -234,7 +234,7 @@ struct HighlightNoteEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(highlight.quote)
+                    Text(highlight.shownQuote)
                         .italic()
                         .lineLimit(4)
                         .foregroundStyle(.secondary)

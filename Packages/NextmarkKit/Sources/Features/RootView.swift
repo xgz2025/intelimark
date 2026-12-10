@@ -509,8 +509,6 @@ private struct RowSheetPresenter: ViewModifier {
             .sheet(item: Binding(get: { rowSheets.paywall }, set: { rowSheets.paywall = $0 })) { request in
                 ProPaywallView(feature: request.feature)
             }
-            .readerPresentation(item: Binding(get: { rowSheets.reader }, set: { rowSheets.reader = $0 })) { request in
-                ReaderView(item: request.item, document: request.document, services: services)
-            }
+            .readerPresentation(request: Binding(get: { rowSheets.reader }, set: { rowSheets.reader = $0 }), services: services)
     }
 }

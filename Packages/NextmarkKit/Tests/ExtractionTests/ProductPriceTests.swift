@@ -45,15 +45,20 @@ struct ProductPriceTests {
         let repository = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        func block(_ path: String) throws -> String {
+        func block(_ path: String, _ name: String = "laterwiseHighlights") throws -> String {
             let text = try String(contentsOf: repository.appending(path: path), encoding: .utf8)
-            let start = try #require(text.range(of: "// BEGIN laterwiseHighlights"))
-            let end = try #require(text.range(of: "// END laterwiseHighlights"))
+            let start = try #require(text.range(of: "// BEGIN \(name)"))
+            let end = try #require(text.range(of: "// END \(name)"))
             return String(text[start.lowerBound..<end.upperBound])
         }
         let canonical = try block("Extensions/Shared/Highlights.js")
         #expect(canonical.contains("function drawHighlights"))
         #expect(try block("Extensions/Safari/Resources/content.js") == canonical)
+        // Formulas read on one line alike in Safari, the share sheet and the Reader.
+        let math = try block("Extensions/Shared/Highlights.js", "laterwiseMathText")
+        #expect(math.contains("function laterwiseMathLine"))
+        #expect(try block("Extensions/Safari/Resources/content.js", "laterwiseMathText") == math)
+        #expect(try block("Extensions/Share/Shared/PageCapture.js", "laterwiseMathText") == math)
     }
 
     /// JD draws its price as a picture: a picture of the page, read on the device, shows it.

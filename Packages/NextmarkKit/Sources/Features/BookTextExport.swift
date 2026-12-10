@@ -86,7 +86,7 @@ enum BookTextExport {
         for (index, page) in transcript.pages.enumerated() {
             if let number = page.number { labels[index] = String(localized: "p. \(number)") }
         }
-        let highlights = ((try? await services.items.highlights(forItem: item.id)) ?? []).map(\.quote)
+        let highlights = ((try? await services.items.highlights(forItem: item.id)) ?? []).map(\.shownQuote)
         let note = item.note?.trimmingCharacters(in: .whitespacesAndNewlines)
         return ReadingDocument(
             title: title.replacingOccurrences(of: " · ", with: " — "),

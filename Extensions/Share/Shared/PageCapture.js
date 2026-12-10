@@ -100,6 +100,265 @@ var NEXTMARK_META_KEYS = [
 ];
 
 // The price the page shows: kept the same as Extensions/Shared/ProductPrice.js.
+// BEGIN laterwiseMathText
+// A formula (MathML) written on one line, as it reads: "n = O(H²/ϵ² (Δ + log 1/δ))", not
+// one symbol per line as Safari copies it. The same in the Safari extension, the share
+// sheet and the Reader; the Reader's copy writes its text alike (MathLine.swift), so a
+// highlight's words are found again in it.
+var laterwiseSuperscripts = {
+  "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
+  "+": "⁺", "−": "⁻", "-": "⁻", "=": "⁼", "(": "⁽", ")": "⁾", "*": "*", "∗": "*", "′": "′", "⊤": "ᵀ",
+  "a": "ᵃ", "b": "ᵇ", "c": "ᶜ", "d": "ᵈ", "e": "ᵉ", "f": "ᶠ", "g": "ᵍ", "h": "ʰ", "i": "ⁱ", "j": "ʲ", "k": "ᵏ",
+  "l": "ˡ", "m": "ᵐ", "n": "ⁿ", "o": "ᵒ", "p": "ᵖ", "r": "ʳ", "s": "ˢ", "t": "ᵗ", "u": "ᵘ", "v": "ᵛ", "w": "ʷ",
+  "x": "ˣ", "y": "ʸ", "z": "ᶻ", "A": "ᴬ", "B": "ᴮ", "D": "ᴰ", "E": "ᴱ", "G": "ᴳ", "H": "ᴴ", "I": "ᴵ", "J": "ᴶ",
+  "K": "ᴷ", "L": "ᴸ", "M": "ᴹ", "N": "ᴺ", "O": "ᴼ", "P": "ᴾ", "R": "ᴿ", "T": "ᵀ", "U": "ᵁ", "V": "ⱽ", "W": "ᵂ"
+};
+var laterwiseSubscripts = {
+  "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉",
+  "+": "₊", "−": "₋", "-": "₋", "=": "₌", "(": "₍", ")": "₎",
+  "a": "ₐ", "e": "ₑ", "h": "ₕ", "i": "ᵢ", "j": "ⱼ", "k": "ₖ", "l": "ₗ", "m": "ₘ", "n": "ₙ", "o": "ₒ", "p": "ₚ",
+  "r": "ᵣ", "s": "ₛ", "t": "ₜ", "u": "ᵤ", "v": "ᵥ", "x": "ₓ"
+};
+var laterwiseAccents = {
+  "^": "̂", "ˆ": "̂", "~": "̃", "˜": "̃", "¯": "̄", "‾": "̄", "˙": "̇",
+  "¨": "̈", "→": "⃗", "⃗": "⃗"
+};
+var laterwiseRelations = "=≠<>≤≥≈∼≃≅≡∝≪≫∈∉∋⊂⊆⊃⊇→←⇒⇐⇔↔↦⟶≺≻⪯⪰∣";
+var laterwiseBinaries = "+−-±∓×·÷∗⋆∘⊕⊗⊙∪∩∧∨∖";
+
+function laterwiseChars(text) {
+  return text.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S]/g) || [];
+}
+
+function laterwiseMathName(node) {
+  return String(node.localName || node.nodeName || "").toLowerCase();
+}
+
+function laterwiseMathChildren(node) {
+  var children = [];
+  for (var i = 0; i < node.childNodes.length; i++) {
+    if (node.childNodes[i].nodeType === 1) children.push(node.childNodes[i]);
+  }
+  return children;
+}
+
+function laterwiseMathRaw(node) {
+  if (node.nodeType === 3) return node.data;
+  var text = "";
+  for (var i = 0; i < node.childNodes.length; i++) text += laterwiseMathRaw(node.childNodes[i]);
+  return text;
+}
+
+// A symbol's text: without the invisible operators MathML puts between symbols.
+function laterwiseMathToken(node) {
+  return laterwiseMathRaw(node).replace(/[⁡-⁤​]/g, "").replace(/\s+/g, " ");
+}
+
+function laterwiseTrim(text) {
+  return text.replace(/^\s+|\s+$/g, "");
+}
+
+function laterwiseGrouped(text) {
+  return laterwiseChars(text).length > 1 && /[ +−\-·×\/=]/.test(text) ? "(" + text + ")" : text;
+}
+
+// Raised or lowered where Unicode has every character of it, else "^(…)" or "_(…)".
+function laterwiseScript(text, up) {
+  text = text.replace(/\s+/g, "");
+  if (!text) return "";
+  var table = up ? laterwiseSuperscripts : laterwiseSubscripts;
+  var chars = laterwiseChars(text);
+  var mapped = "";
+  for (var i = 0; i < chars.length; i++) {
+    if (!Object.prototype.hasOwnProperty.call(table, chars[i])) {
+      mapped = null;
+      break;
+    }
+    mapped += table[chars[i]];
+  }
+  if (mapped !== null) return mapped;
+  if (up && /^[′″]+$/.test(text)) return text;
+  return (up ? "^" : "_") + (chars.length === 1 ? text : "(" + text + ")");
+}
+
+function laterwiseMathAttribute(node, name) {
+  return node.getAttribute ? String(node.getAttribute(name) || "").toLowerCase() : "";
+}
+
+// A sum, an integral or a limit, with its limits: what follows it is spaced from it.
+function laterwiseLimitsKind(base) {
+  if (base.kind === "fn") return "fn";
+  return /^[∑∏∐∫∬∭∮⋃⋂⨁⨂⋁⋀]$/.test(base.text) ? "spaced" : "";
+}
+
+// A part of a formula: its text, and what it is to the parts beside it.
+function laterwiseMathPart(node) {
+  var none = { text: "", kind: "" };
+  if (!node || node.nodeType !== 1) return none;
+  var name = laterwiseMathName(node);
+  var kids = laterwiseMathChildren(node);
+  var part = function (index) { return kids[index] ? laterwiseMathPart(kids[index]) : none; };
+  var token;
+  switch (name) {
+    case "annotation": case "annotation-xml": case "mphantom": case "mprescripts": case "none":
+      return none;
+    case "semantics":
+      return part(0);
+    case "mi":
+      token = laterwiseTrim(laterwiseMathToken(node));
+      return { text: token, kind: /^[A-Za-z]{2,}$/.test(token) ? "fn" : "" };
+    case "mn": case "ms":
+      return { text: laterwiseTrim(laterwiseMathToken(node)), kind: "" };
+    case "mtext":
+      return { text: laterwiseMathToken(node), kind: "" };
+    case "mspace":
+      return { text: " ", kind: "" };
+    case "mo":
+      token = laterwiseTrim(laterwiseMathToken(node));
+      if (!token) return none;
+      if (laterwiseChars(token).length === 1) {
+        if (laterwiseRelations.indexOf(token) >= 0) return { text: token, kind: "rel" };
+        if (laterwiseBinaries.indexOf(token) >= 0) return { text: token, kind: "bin" };
+        if ("([{⟨⌊⌈".indexOf(token) >= 0) return { text: token, kind: "open" };
+        if (")]}⟩⌋⌉".indexOf(token) >= 0) return { text: token, kind: "close" };
+      }
+      if (token === "," || token === ";") return { text: token, kind: "sep" };
+      return { text: token, kind: "" };
+    case "msup":
+      return { text: part(0).text + laterwiseScript(part(1).text, true), kind: part(0).kind === "fn" ? "fn" : "" };
+    case "msub":
+      return { text: part(0).text + laterwiseScript(part(1).text, false), kind: part(0).kind === "fn" ? "fn" : "" };
+    case "msubsup": case "munderover":
+      return { text: part(0).text + laterwiseScript(part(1).text, false) + laterwiseScript(part(2).text, true), kind: laterwiseLimitsKind(part(0)) };
+    case "munder":
+      if (laterwiseMathAttribute(node, "accentunder") === "true") return { text: part(0).text, kind: "" };
+      return { text: part(0).text + laterwiseScript(part(1).text, false), kind: laterwiseLimitsKind(part(0)) };
+    case "mover":
+      token = kids[1] ? laterwiseTrim(laterwiseMathToken(kids[1])) : "";
+      if (laterwiseMathAttribute(node, "accent") === "true" || (kids[1] && laterwiseMathAttribute(kids[1], "accent") === "true") ||
+          laterwiseChars(token).length === 1 && "ˆ˜¯‾˙¨^~".indexOf(token) >= 0) {
+        var base = part(0).text;
+        var mark = Object.prototype.hasOwnProperty.call(laterwiseAccents, token) ? laterwiseAccents[token] : "";
+        return { text: mark && laterwiseChars(base).length === 1 ? base + mark : base, kind: "" };
+      }
+      return { text: part(0).text + laterwiseScript(part(1).text, true), kind: laterwiseLimitsKind(part(0)) };
+    case "mfrac":
+      return { text: laterwiseGrouped(laterwiseTrim(part(0).text)) + "/" + laterwiseGrouped(laterwiseTrim(part(1).text)), kind: "spaced" };
+    case "msqrt":
+      return { text: "√" + laterwiseGrouped(laterwiseTrim(laterwiseMathRow(kids).text)), kind: "" };
+    case "mroot":
+      return { text: "√" + laterwiseGrouped(laterwiseTrim(part(0).text)), kind: "" };
+    case "mfenced":
+      var open = node.getAttribute && node.getAttribute("open") !== null ? String(node.getAttribute("open")) : "(";
+      var close = node.getAttribute && node.getAttribute("close") !== null ? String(node.getAttribute("close")) : ")";
+      var pieces = [];
+      for (var f = 0; f < kids.length; f++) pieces.push(laterwiseTrim(laterwiseMathPart(kids[f]).text));
+      return { text: open + pieces.join(", ") + close, kind: "" };
+    case "mtable": case "mtr": case "mlabeledtr":
+      var cells = [];
+      for (var c = name === "mlabeledtr" ? 1 : 0; c < kids.length; c++) {
+        var cell = laterwiseTrim(laterwiseMathPart(kids[c]).text);
+        if (cell) cells.push(cell);
+      }
+      return { text: cells.join(name === "mtable" ? "; " : " "), kind: "" };
+    default:
+      return laterwiseMathRow(kids);
+  }
+}
+
+// Parts side by side, spaced as a formula is read: "a + b", "−b", "log n", "f(x)".
+function laterwiseMathRow(kids) {
+  var out = "";
+  var previous = null;
+  var shown = 0;
+  var only = "";
+  for (var i = 0; i < kids.length; i++) {
+    var part = laterwiseMathPart(kids[i]);
+    var text = part.text;
+    if (!laterwiseTrim(text)) {
+      if (text) out += " ";
+      continue;
+    }
+    if (part.kind === "rel") {
+      text = " " + text + " ";
+    } else if (part.kind === "bin") {
+      if (previous !== null && previous !== "rel" && previous !== "bin" && previous !== "open" && previous !== "sep") text = " " + text + " ";
+    } else if (part.kind === "sep") {
+      text = text + " ";
+    }
+    if ((previous === "fn" || previous === "spaced") && part.kind !== "rel" && part.kind !== "bin" && part.kind !== "sep" &&
+        part.kind !== "close" && !(previous === "fn" && /^[(\[{⟨]/.test(text))) {
+      out += " ";
+    }
+    out += text;
+    previous = part.kind;
+    shown++;
+    only = part.kind;
+  }
+  return { text: out, kind: shown === 1 ? only : "" };
+}
+
+// The formula on one line.
+function laterwiseMathLine(node) {
+  return laterwiseTrim(laterwiseMathPart(node).text.replace(/\s+/g, " ")
+    .replace(/([(\[{⟨⌊⌈]) /g, "$1").replace(/ ([)\]}⟩⌋⌉,;])/g, "$1"));
+}
+
+// The selected words as they read, each formula in them on one line (the whole formula,
+// if only part of it is selected); else as Safari gives them.
+function laterwiseSelectionText(selection) {
+  if (!selection || !selection.rangeCount) return "";
+  var plain = selection.toString();
+  if (typeof document === "undefined" || !document.querySelector("math")) return laterwiseTrim(plain);
+  var range = selection.getRangeAt(0);
+  var root = range.commonAncestorContainer;
+  var element = root.nodeType === 1 ? root : root.parentElement;
+  if (!element) return laterwiseTrim(plain);
+  var inside = element.closest("math");
+  if (inside) return laterwiseMathLine(inside);
+  var formulas = element.querySelectorAll("math");
+  var touched = false;
+  for (var m = 0; m < formulas.length && !touched; m++) touched = range.intersectsNode(formulas[m]);
+  if (!touched) return laterwiseTrim(plain);
+  var out = "";
+  var walk = function (node) {
+    if (!range.intersectsNode(node)) return;
+    if (node.nodeType === 3) {
+      var data = node.data;
+      var end = node === range.endContainer ? range.endOffset : data.length;
+      var start = node === range.startContainer ? range.startOffset : 0;
+      out += data.slice(start, end).replace(/\s+/g, " ");
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    var name = laterwiseMathName(node);
+    if (/^(script|style|noscript|template|svg|textarea)$/.test(name) || node.hasAttribute("data-laterwise-ui")) return;
+    if (name === "math") {
+      out += " " + laterwiseMathLine(node) + " ";
+      return;
+    }
+    if (name === "br") {
+      out += "\n";
+      return;
+    }
+    var display = window.getComputedStyle(node).display || "";
+    if (display === "none") return;
+    var block = display.indexOf("inline") !== 0 && display !== "contents";
+    if (block) out += "\n";
+    for (var i = 0; i < node.childNodes.length; i++) walk(node.childNodes[i]);
+    if (block) out += "\n";
+  };
+  walk(element);
+  var lines = out.split("\n");
+  var kept = [];
+  for (var l = 0; l < lines.length; l++) {
+    var line = laterwiseTrim(lines[l].replace(/ +/g, " ").replace(/ ([,.;:!?)\]])/g, "$1").replace(/([(\[]) /g, "$1"));
+    if (line) kept.push(line);
+  }
+  return kept.join("\n");
+}
+// END laterwiseMathText
+
 // BEGIN laterwisePrice
 function laterwisePrice() {
   var money = /(US\$|C\$|A\$|HK\$|S\$|NT\$|R\$|\$|€|£|¥|￥|₩|₹|RMB|CNY|USD|EUR|GBP|JPY)\s?\d[\d.,\s]*\d|\d[\d.,]*\s?(€|元|円|USD|EUR|kr|zł)|\d[\d.,]*\d/;
@@ -633,7 +892,7 @@ function nextmarkCapturePage() {
     return Date.now() - started < NEXTMARK_BUDGET_MS;
   }
   var selection = window.getSelection();
-  var exact = selection ? selection.toString().trim() : "";
+  var exact = laterwiseSelectionText(selection);
   // A long selection is cut at a word; the text after the cut isn't its suffix.
   var truncated = exact.length > NEXTMARK_MAX_EXACT;
   if (truncated) exact = exact.slice(0, NEXTMARK_MAX_EXACT).replace(/\s+\S*$/, "");
