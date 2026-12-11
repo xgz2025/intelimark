@@ -115,6 +115,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G35 | Reader for long reading and papers: equations, tables, code, figures, Increase Contrast; time left; bars hide while reading (iPhone, iPad) | §5.21 | S | Built (Dec 10) |
 | G36 | Mac dates read as on iPhone ("Jan 1, 2027") with a calendar, not "2027/ 1/ 1" | §5.21 | XS | Built (Dec 10) |
 | G37 | Reader Appearance panel fits on Mac and iPhone: equal tiles instead of segmented controls | §5.21 | XS | Built (Dec 10) |
+| G38 | Reader: display formulas scroll sideways at large text instead of overlapping; MathML text keeps its spaces | §5.21 | XS | Built (Dec 11) |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Done (Dec 10): App Review notes updated; the privacy page's Crossref line is live |
@@ -1799,6 +1800,15 @@ shrinks a little rather than overflowing, and the chosen one outlined in the acc
 Text size shows the size between Smaller and Larger. The panel keeps its 320-point width, caps
 text at the first accessibility size and scrolls if it's ever taller than the screen. Same
 panel on iPhone, iPad and Mac; no new strings.
+
+**G38. Formulas at large text.** At a large Reader text size a display formula wider than the
+column ran over the text and its equation number: WebKit doesn't scroll a `<math>` element
+itself. The Reader now puts each display formula in its own scroller (an equation's formula
+cell scrolls, its number stays put), and a formula grows to its own width inside it, so short
+ones stay centred and long ones scroll sideways with their highlight. MathML also drops the
+spaces at the ends of a text run ("f(x)for allx"); the Reader keeps them as fixed spaces. Both
+happen when the Reader opens, so existing copies benefit; highlights are unaffected, since
+the words don't change.
 
 ## 6. Testing
 
