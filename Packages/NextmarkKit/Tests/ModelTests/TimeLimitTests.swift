@@ -23,6 +23,11 @@ struct TimeLimitTests {
         #expect(try await withTimeLimit(Self.roomy) { 42 } == 42)
     }
 
+    /// How long the slow work takes: far longer than the limit, and far longer than a busy
+    /// CI machine can delay this test's resumption (15.6 s seen with every suite running at
+    /// once), so "well before the work would end" can't be confused with a slow machine.
+    static let slowWork: TimeInterval = 180
+
     @Test func slowWorkGivesUpOnTime() async {
         let start = Date()
         await #expect(throws: TimeLimitExceeded.self) {
@@ -31,15 +36,14 @@ struct TimeLimitTests {
             // shares, and the limit's timer woke late behind it.
             try await withTimeLimit(0.2) {
                 await withCheckedContinuation { (finished: CheckedContinuation<Void, Never>) in
-                    DispatchQueue.global().asyncAfter(deadline: .now() + 20) { finished.resume() }
+                    DispatchQueue.global().asyncAfter(deadline: .now() + Self.slowWork) { finished.resume() }
                 }
                 return 1
             }
         }
-        // Well before the work would end (the throw says the limit won). Loose: on a CI
-        // machine running every suite at once, image analysis can hold the shared
-        // threads for seconds, and this test resumes only when one is free.
-        #expect(Date().timeIntervalSince(start) < 15)
+        // The throw says the limit won; the time says it won well before the work would
+        // have ended (under a third of it), however long the machine held this test back.
+        #expect(Date().timeIntervalSince(start) < Self.slowWork / 3)
     }
 
     @Test func errorsArePassedOn() async {
