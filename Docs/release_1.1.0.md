@@ -118,6 +118,7 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G38 | Reader: display formulas scroll sideways at large text instead of overlapping; MathML text keeps its spaces | §5.21 | XS | Built (Dec 11) |
 | G39 | Pre-release review of G33–G38: old symbol-per-line highlights are joined only when their short lines carry a formula's marks (a list of short words, numbers or CJK words stays as saved); the Reader's bars don't hide while VoiceOver or Switch Control is on; the Mac Reader window comment matches its behaviour | Done |
 | G40 | Debug builds on the Mac: Settings › General › Debug › App Language (System, English, 简体中文, 繁體中文, 日本語, Deutsch, Français, Español) sets the app's own `AppleLanguages` and offers Relaunch Laterwise; extensions keep the Mac's language. Not in release builds | Done |
+| G41 | Mac Reader toolbar: Open Page is a toolbar button in its own group (was a link sharing the icons' group, its words touching the group's edge). iPhone and iPad unchanged | Done |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Done (Dec 10): App Review notes updated; the privacy page's Crossref line is live |

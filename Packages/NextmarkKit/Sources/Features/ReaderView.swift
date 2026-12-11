@@ -155,6 +155,7 @@ struct ReaderView: View {
     @State private var failure: String?
     /// The bars hidden while reading on (iPhone and iPad): only the article on screen.
     @State private var chromeHidden = false
+    @Environment(\.openURL) private var openPage
     #if os(iOS)
     // The bars stay for VoiceOver and Switch Control: Done and the toolbar would be out of
     // their reach while hidden.
@@ -479,12 +480,26 @@ struct ReaderView: View {
         }
         if let original {
             // Named, not a bare compass: the way to the page, for what the copy can't carry.
+            #if os(macOS)
+            // A toolbar button of its own on the Mac: a link there has no padding of its own,
+            // so its words met the edge of the group it shared with the icons.
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    openPage(pageLink(to: original))
+                } label: {
+                    Text("Open Page")
+                }
+                .help(Text("Open the page in your browser"))
+            }
+            #else
             ToolbarItem(placement: .primaryAction) {
                 Link(destination: pageLink(to: original)) {
                     Text("Open Page")
                 }
                 .help(Text("Open the page in your browser"))
             }
+            #endif
         }
     }
 }
