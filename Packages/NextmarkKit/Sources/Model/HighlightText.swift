@@ -28,7 +28,9 @@ public enum HighlightText {
                 .trimmingCharacters(in: .whitespaces)
         }.filter { !$0.isEmpty }
         let symbols = pieces.filter(isSymbol)
-        guard symbols.count >= symbolLines else { return quote }
+        // A list of short words ("Yes / No / Maybe", "苹果 / 香蕉 / 橘子") is left as it is:
+        // only lines with a formula's marks in them are a formula's.
+        guard symbols.count >= symbolLines, symbols.contains(where: isMath) else { return quote }
         var out = ""
         var previous: String?
         for piece in pieces {
@@ -46,7 +48,29 @@ public enum HighlightText {
         return out
     }
 
+    /// A short line with no Chinese, Japanese or Korean in it: those are words, however short.
     static func isSymbol(_ piece: String) -> Bool {
-        piece.unicodeScalars.count <= symbolLength
+        piece.unicodeScalars.count <= symbolLength && !piece.unicodeScalars.contains(where: isCJK)
+    }
+
+    /// An operator, bracket, Greek letter or math symbol: what a formula's lines have and a
+    /// list's words don't.
+    static func isMath(_ piece: String) -> Bool {
+        piece.unicodeScalars.contains { scalar in
+            "=+−-×÷/^_()[]{}<>|·′".unicodeScalars.contains(scalar)
+                || (0x0370...0x03FF).contains(scalar.value) // Greek
+                || (0x2070...0x209F).contains(scalar.value) // superscripts and subscripts
+                || (0x2100...0x214F).contains(scalar.value) // letterlike (ℝ, ℋ)
+                || (0x2190...0x22FF).contains(scalar.value) // arrows, operators (∑, ≤, ∈)
+                || (0x27C0...0x2AFF).contains(scalar.value) // more operators
+                || (0x1D400...0x1D7FF).contains(scalar.value) // math letters (𝑥)
+        }
+    }
+
+    static func isCJK(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x3040...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xAC00...0xD7AF, 0xF900...0xFAFF, 0x20000...0x2FFFF: true
+        default: false
+        }
     }
 }

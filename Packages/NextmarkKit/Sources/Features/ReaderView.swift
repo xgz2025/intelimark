@@ -155,6 +155,12 @@ struct ReaderView: View {
     @State private var failure: String?
     /// The bars hidden while reading on (iPhone and iPad): only the article on screen.
     @State private var chromeHidden = false
+    #if os(iOS)
+    // The bars stay for VoiceOver and Switch Control: Done and the toolbar would be out of
+    // their reach while hidden.
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
+    #endif
 
     static let textScales: [Double] = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.85]
     static let defaultTextSize = 2
@@ -231,9 +237,9 @@ struct ReaderView: View {
             .animation(.easeInOut(duration: 0.25), value: chromeHidden)
             .onAppear {
                 page.onScroll = { down in
-                    if selection == nil { chromeHidden = down }
+                    if selection == nil, !voiceOver, !switchControl { chromeHidden = down }
                 }
-                page.onChrome = { chromeHidden.toggle() }
+                page.onChrome = { if !voiceOver, !switchControl { chromeHidden.toggle() } }
             }
             .onChange(of: progress) { _, value in
                 // The end of the article: the bars back, with the way to the page.
@@ -241,6 +247,9 @@ struct ReaderView: View {
             }
             .onChange(of: selection != nil) { _, selecting in
                 if selecting { chromeHidden = false }
+            }
+            .onChange(of: voiceOver || switchControl) { _, on in
+                if on { chromeHidden = false }
             }
             #endif
             .toolbar { toolbar }
@@ -1243,8 +1252,9 @@ public struct ReaderWindowRequest: Codable, Hashable, Sendable {
     }
 }
 
-/// Opens the Reader's window when asked to show it; the same article's window comes to
-/// the front instead of another.
+/// Opens the Reader's window when asked to show it. The same request (the same article,
+/// at the same highlight or none) brings its open window to the front instead of another;
+/// opening an article at a different highlight opens a window scrolled to that one.
 private struct ReaderWindowOpener: ViewModifier {
     @Binding var isPresented: Bool
     let request: ReaderWindowRequest?

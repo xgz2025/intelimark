@@ -119,5 +119,9 @@ struct MathLineTests {
         // Other words as saved, line breaks too.
         #expect(HighlightText.readable("First line\nSecond line\nThird") == "First line\nSecond line\nThird")
         #expect(HighlightText.readable("n = O(H²/ϵ²)") == "n = O(H²/ϵ²)")
+        // A list of short words isn't a formula, in any language.
+        #expect(HighlightText.readable("Pick one:\nYes\nNo\nMay\nOK") == "Pick one:\nYes\nNo\nMay\nOK")
+        #expect(HighlightText.readable("水果\n苹果\n香蕉\n橘子\n梨") == "水果\n苹果\n香蕉\n橘子\n梨")
+        #expect(HighlightText.readable("Steps\n1\n2\n3\n4") == "Steps\n1\n2\n3\n4")
     }
 }
