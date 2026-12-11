@@ -116,6 +116,10 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G36 | Mac dates read as on iPhone ("Jan 1, 2027") with a calendar, not "2027/ 1/ 1" | §5.21 | XS | Built (Dec 10) |
 | G37 | Reader Appearance panel fits on Mac and iPhone: equal tiles instead of segmented controls | §5.21 | XS | Built (Dec 10) |
 | G38 | Reader: display formulas scroll sideways at large text instead of overlapping; MathML text keeps its spaces | §5.21 | XS | Built (Dec 11) |
+| G39 | Pre-release review of G33–G38: old symbol-per-line highlights are joined only when their short lines carry a formula's marks (a list of short words, numbers or CJK words stays as saved); the Reader's bars don't hide while VoiceOver or Switch Control is on; the Mac Reader window comment matches its behaviour | Done |
+| G40 | Debug builds on the Mac: Settings › General › Debug › App Language (System, English, 简体中文, 繁體中文, 日本語, Deutsch, Français, Español) sets the app's own `AppleLanguages` and offers Relaunch Laterwise; extensions keep the Mac's language. Not in release builds | Done |
+| G41 | Mac Reader toolbar: Open Page is a toolbar button in its own group (was a link sharing the icons' group, its words touching the group's edge). iPhone and iPad unchanged | Done |
+| G42 | Reader: a display formula wider than the column is set smaller to fit (down to 70% of the text), measured again when the text size, window or math font changes; one still wider scrolls sideways with its right edge fading while there's more to see (G38 scrolled with no sign there was more) | Done |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Done (Dec 10): App Review notes updated; the privacy page's Crossref line is live |

@@ -155,6 +155,13 @@ struct ReaderView: View {
     @State private var failure: String?
     /// The bars hidden while reading on (iPhone and iPad): only the article on screen.
     @State private var chromeHidden = false
+    @Environment(\.openURL) private var openPage
+    #if os(iOS)
+    // The bars stay for VoiceOver and Switch Control: Done and the toolbar would be out of
+    // their reach while hidden.
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
+    #endif
 
     static let textScales: [Double] = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.85]
     static let defaultTextSize = 2
@@ -231,9 +238,9 @@ struct ReaderView: View {
             .animation(.easeInOut(duration: 0.25), value: chromeHidden)
             .onAppear {
                 page.onScroll = { down in
-                    if selection == nil { chromeHidden = down }
+                    if selection == nil, !voiceOver, !switchControl { chromeHidden = down }
                 }
-                page.onChrome = { chromeHidden.toggle() }
+                page.onChrome = { if !voiceOver, !switchControl { chromeHidden.toggle() } }
             }
             .onChange(of: progress) { _, value in
                 // The end of the article: the bars back, with the way to the page.
@@ -241,6 +248,9 @@ struct ReaderView: View {
             }
             .onChange(of: selection != nil) { _, selecting in
                 if selecting { chromeHidden = false }
+            }
+            .onChange(of: voiceOver || switchControl) { _, on in
+                if on { chromeHidden = false }
             }
             #endif
             .toolbar { toolbar }
@@ -470,12 +480,26 @@ struct ReaderView: View {
         }
         if let original {
             // Named, not a bare compass: the way to the page, for what the copy can't carry.
+            #if os(macOS)
+            // A toolbar button of its own on the Mac: a link there has no padding of its own,
+            // so its words met the edge of the group it shared with the icons.
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    openPage(pageLink(to: original))
+                } label: {
+                    Text("Open Page")
+                }
+                .help(Text("Open the page in your browser"))
+            }
+            #else
             ToolbarItem(placement: .primaryAction) {
                 Link(destination: pageLink(to: original)) {
                     Text("Open Page")
                 }
                 .help(Text("Open the page in your browser"))
             }
+            #endif
         }
     }
 }
@@ -992,10 +1016,46 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
             root.style.setProperty("--lw-width", next.width);
             root.style.setProperty("--lw-font", next.font);
           }
+          // A display formula wider than the column is set smaller to fit, down to 70% of the
+          // text; one still wider scrolls sideways, its right edge fading while there's more.
+          function formulaScrollers() {
+            var list = Array.prototype.slice.call(document.querySelectorAll(".lw-math"));
+            Array.prototype.forEach.call(document.querySelectorAll("table.lw-equation td"), function (cell) {
+              if (cell.querySelector("math")) list.push(cell);
+            });
+            return list;
+          }
+          function showMore(scroller) {
+            var more = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2;
+            scroller.classList.toggle("lw-more", more);
+          }
+          function fitFormulas() {
+            formulaScrollers().forEach(function (scroller) {
+              var formula = scroller.querySelector('math[display="block"]') || scroller.querySelector("math");
+              if (!formula) return;
+              formula.style.fontSize = "";
+              var room = scroller.clientWidth;
+              var need = scroller.scrollWidth;
+              if (room > 0 && need > room + 1) {
+                var scale = Math.max(0.7, Math.floor(room / need * 100) / 100);
+                formula.style.fontSize = Math.round(scale * 100) + "%";
+              }
+              if (!scroller.lwWatched) {
+                scroller.lwWatched = true;
+                scroller.addEventListener("scroll", function () { showMore(scroller); }, { passive: true });
+              }
+              showMore(scroller);
+            });
+          }
+          var refit = null;
+          window.addEventListener("resize", function () {
+            clearTimeout(refit);
+            refit = setTimeout(fitFormulas, 150);
+          });
           window.lwApply = function (next) {
             var at = fraction();
             apply(next);
-            requestAnimationFrame(function () { scrollToFraction(at); });
+            requestAnimationFrame(function () { fitFormulas(); scrollToFraction(at); });
           };
           window.lwSetHighlights = function (list) {
             var keep = {};
@@ -1040,7 +1100,9 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
             else if (!(event.target && event.target.closest && event.target.closest("a")) && (!selection || selection.isCollapsed)) post({ type: "chrome" });
           });
           apply(settings);
-          function open() { if (place > 0) scrollToFraction(place); report(); }
+          function open() { fitFormulas(); if (place > 0) scrollToFraction(place); report(); }
+          // The math face can arrive after the page: formulas are measured again in it.
+          if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFormulas);
           if (document.readyState === "complete") { open(); } else { window.addEventListener("load", open); }
         })();
         """
@@ -1091,6 +1153,7 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
         table.lw-equation td:has(math){flex:1 1 auto;min-width:0;text-align:center;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
         table.lw-equation td:has(math) math[display=block]{margin:0}
         .lw-math math[display=block],.lw-math>mark,table.lw-equation td:has(math) math[display=block],table.lw-equation td>mark{width:max-content;min-width:100%;box-sizing:border-box}
+        .lw-math.lw-more,table.lw-equation td.lw-more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 2.5em),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 2.5em),transparent)}
         table.lw-equation td:last-child:not(:has(math)){flex:none;color:var(--lw-soft);font-size:.85em;white-space:nowrap}
         table:not(.lw-equation){margin:1.2em 0;font-variant-numeric:tabular-nums;max-width:100%}
         td,th{border-color:var(--lw-rule)!important;vertical-align:top}
@@ -1243,8 +1306,9 @@ public struct ReaderWindowRequest: Codable, Hashable, Sendable {
     }
 }
 
-/// Opens the Reader's window when asked to show it; the same article's window comes to
-/// the front instead of another.
+/// Opens the Reader's window when asked to show it. The same request (the same article,
+/// at the same highlight or none) brings its open window to the front instead of another;
+/// opening an article at a different highlight opens a window scrolled to that one.
 private struct ReaderWindowOpener: ViewModifier {
     @Binding var isPresented: Bool
     let request: ReaderWindowRequest?
