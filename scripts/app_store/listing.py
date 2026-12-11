@@ -48,11 +48,12 @@ version, so each has its own below (What's New for the version being submitted).
 ## How the listing is built
 
 - **One promise, everywhere:** save it now, it comes back when it matters. The name
-  carries the most-searched words ("read later"); the subtitle, in English (U.S.) the
-  next most-searched in Apple Search Ads (bookmarks, articles, prices), elsewhere the
-  three concrete moments (a price drop, a trip, a highlight); and the keywords the
-  rest. A word in the name or subtitle is never repeated in the keywords, which would
-  waste them.
+  carries the most-searched words ("read later"); the subtitle, since 1.1.0, the two
+  strongest reasons to install in every language: offline reading and price alerts
+  (English (U.S.): "Offline reader & price tracker", the terms of the Read later and
+  price campaigns in Apple Ads; Chinese also keeps 稍后阅读); and the keywords the rest.
+  A word in the name or subtitle is never repeated in the keywords, which would waste
+  them.
 - **No other company's names in the keywords** (Amazon, Taobao, JD, Pocket…): App
   Review rejects it (Guideline 2.3.7). The description names what the app does, not
   whose sites it reads.
