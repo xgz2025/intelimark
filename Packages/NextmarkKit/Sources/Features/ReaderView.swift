@@ -1029,26 +1029,56 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
             var more = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2;
             scroller.classList.toggle("lw-more", more);
           }
+          // All measured in one pass, then only the formulas whose size changes are set, so a
+          // paper with hundreds of formulas lays out once or twice, not once per formula. A
+          // formula's own width is that of what's inside it (the <math> box is at least the
+          // column's width), taken back to full size by the scale it's set at now.
+          var fittedWidth = 0;
+          function contentWidth(formula) {
+            var left = Infinity, right = -Infinity;
+            Array.prototype.forEach.call(formula.children, function (child) {
+              var box = child.getBoundingClientRect();
+              if (box.width === 0) return;
+              left = Math.min(left, box.left);
+              right = Math.max(right, box.right);
+            });
+            return right > left ? right - left : formula.scrollWidth;
+          }
           function fitFormulas() {
+            fittedWidth = window.innerWidth;
+            var items = [];
             formulaScrollers().forEach(function (scroller) {
               var formula = scroller.querySelector('math[display="block"]') || scroller.querySelector("math");
-              if (!formula) return;
-              formula.style.fontSize = "";
-              var room = scroller.clientWidth;
-              var need = scroller.scrollWidth;
-              if (room > 0 && need > room + 1) {
-                var scale = Math.max(0.7, Math.floor(room / need * 100) / 100);
-                formula.style.fontSize = Math.round(scale * 100) + "%";
+              if (formula) items.push({ scroller: scroller, formula: formula });
+            });
+            items.forEach(function (item) {
+              var now = parseFloat(item.formula.style.fontSize) / 100 || 1;
+              var room = item.scroller.clientWidth;
+              var natural = contentWidth(item.formula) / now;
+              item.now = now;
+              item.scale = room > 0 && natural > room + 1 ? Math.max(0.7, Math.floor(room / natural * 100) / 100) : 1;
+            });
+            items.forEach(function (item) {
+              if (Math.abs(item.scale - item.now) > 0.005) {
+                item.formula.style.fontSize = item.scale === 1 ? "" : Math.round(item.scale * 100) + "%";
               }
-              if (!scroller.lwWatched) {
-                scroller.lwWatched = true;
-                scroller.addEventListener("scroll", function () { showMore(scroller); }, { passive: true });
+              if (!item.scroller.lwWatched) {
+                item.scroller.lwWatched = true;
+                item.scroller.addEventListener("scroll", function () { showMore(item.scroller); }, { passive: true });
               }
-              showMore(scroller);
+            });
+            var more = items.map(function (item) {
+              var scroller = item.scroller;
+              return scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2;
+            });
+            items.forEach(function (item, index) {
+              if (item.scroller.classList.contains("lw-more") !== more[index]) item.scroller.classList.toggle("lw-more", more[index]);
             });
           }
           var refit = null;
+          // Only a change of width: the bars hiding change the height, not the column.
           window.addEventListener("resize", function () {
+            if (window.innerWidth === fittedWidth) return;
             clearTimeout(refit);
             refit = setTimeout(fitFormulas, 150);
           });
