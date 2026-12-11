@@ -121,12 +121,13 @@ The branch is `claude/charming-meitner-rpiw05`. Update this table as jobs move.
 | G41 | Mac Reader toolbar: Open Page is a toolbar button in its own group (was a link sharing the icons' group, its words touching the group's edge). iPhone and iPad unchanged | Done |
 | G42 | Reader: a display formula wider than the column is set smaller to fit (down to 70% of the text), measured again when the text size, window or math font changes; one still wider scrolls sideways with its right edge fading while there's more to see (G38 scrolled with no sign there was more) | Done |
 | G43 | Pre-release review of G39–G42: formula fitting measured every formula in turn, each forcing a layout (about 200–300 ms per text-size change on a page of 450 formulas in a desktop browser). Now all are measured in one pass from the width of what's inside each formula, and only those whose size changes are set: about 60–80 ms, most of it the relayout itself. It refits only when the window's width changes, not when the bars hiding change its height | Done |
+| G44 | Pre-release review: no code issues found since G43. What's New (§7) now lists the Reader for papers and the Mac Reader window; §7 notes where the release stands | Done |
 | **F** | **Release** | | | |
 | F1 | Move the "Work" release to 1.2 in `prd.md`, `product_strategy.md`, `ai_sessions_spec.md` | §8 | XS | Done |
 | F2 | Privacy notes and App Privacy answers: the DOI sent to Crossref | §2.4 | XS | Done (Dec 10): App Review notes updated; the privacy page's Crossref line is live |
 | F3 | Translations of new strings (ja, zh-Hans, zh-Hant, de, fr, es), checked by a native speaker | — | S | In progress |
 | F4 | QA: paper platforms list, OCR set, migration, shopping fixes, the checks by eye for D3 and D4 | §6 | M | Not started |
-| F5 | App Store: What's New, screenshots if the Compare or Screenshots screens appear in them | §7 | S | In progress: What's New drafted to what's built (Dec 10) |
+| F5 | App Store: What's New, screenshots if the Compare or Screenshots screens appear in them | §7 | S | In progress: What's New drafted to what's built (Dec 11, with the Reader for papers and the Mac Reader window) |
 | F6 | Submit 1.1.0 | §7 | — | Not started |
 
 ## 1. Scope at a glance
@@ -1861,10 +1862,17 @@ aimed at early February. There's no 1.0.3: the quick fixes ship in 1.1.0.
 | Jan 25 – Feb 5 | QA (F4); translations checked (F3); privacy notes (F2); App Store text and screenshots (F5) |
 | Feb 8 | Submit 1.1.0 (F6) |
 
-**What's new (draft, for the App Store; revised Dec 10 to what's built):**
+**Where it stands (Dec 11):** all the work above is built and on `main`, ahead of the
+weeks planned for it. What's left is F3 (translations checked), F4 (QA on device), F5
+(screenshots and recordings) and F6 (submit).
+
+**What's new (draft, for the App Store; revised Dec 11 to what's built):**
 
 - New: read your saved articles offline, on a train or a plane, in a clean Reader. Add
   highlights there, tap one to jump to it, and see them in Safari once you're online.
+- The Reader is made for papers too: formulas, numbered equations and tables laid out
+  cleanly at any text size, and how much is left to read. On the Mac it opens in its own
+  window you can resize or make full screen.
 - Saved PDFs open offline too.
 - Settings › Offline Copies: see what each copy takes, and delete the ones you don't need.
 - Pin what matters to the top of Later.
