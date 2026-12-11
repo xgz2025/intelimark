@@ -955,6 +955,27 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
             line.appendChild(link);
             article.appendChild(line);
           }
+          // A display formula sits in its own scroller, so at large text sizes it scrolls
+          // sideways instead of running over the text or its equation number (WebKit doesn't
+          // scroll a <math> element itself). The words around it are unchanged, so highlights
+          // still find their places.
+          Array.prototype.forEach.call(document.querySelectorAll('math[display="block"]'), function (formula) {
+            if (formula.closest("table.lw-equation, .lw-math")) return;
+            var outer = formula.parentNode && formula.parentNode.nodeName === "MARK" ? formula.parentNode : formula;
+            var box = document.createElement("div");
+            box.className = "lw-math";
+            outer.parentNode.insertBefore(box, outer);
+            box.appendChild(outer);
+          });
+          // MathML drops the spaces at the ends of a text run ("f(x) for all x" reads
+          // "f(x)for allx"); fixed spaces keep them.
+          Array.prototype.forEach.call(document.querySelectorAll("mtext"), function (run) {
+            var node = run.firstChild;
+            if (!node || node.nodeType !== 3 || run.childNodes.length !== 1) return;
+            var text = node.nodeValue;
+            var kept = text.replace(/^[ \\t\\n]+/, "\\u00a0").replace(/[ \\t\\n]+$/, "\\u00a0");
+            if (kept !== text && kept.trim() !== "") node.nodeValue = kept;
+          });
           var style = document.createElement("style");
           style.id = "lw-reader";
           style.setAttribute("data-laterwise-ui", "");
@@ -1060,13 +1081,17 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
         blockquote{border-left-color:var(--lw-rule)!important}
         hr{border:0;border-top:1px solid var(--lw-rule)}
         math{font-family:"STIX Two Math","Latin Modern Math","Cambria Math",math;font-size:1.08em}
-        math[display=block]{display:block;display:block math;text-align:center;overflow-x:auto;overflow-y:hidden;margin:1em 0;padding:.25em 0}
-        table.lw-equation{display:block;overflow-x:auto;margin:1em 0}
+        math[display=block]{display:block;display:block math;text-align:center;margin:1em 0;padding:.25em 0}
+        .lw-math{overflow-x:auto;overflow-y:hidden;margin:1em 0;padding:.25em 0;-webkit-overflow-scrolling:touch}
+        .lw-math math[display=block]{margin:0;padding:0}
+        table.lw-equation{display:block;overflow:hidden;margin:1em 0}
         table.lw-equation tbody{display:block}
         table.lw-equation tr{display:flex;align-items:center;gap:.6em}
         table.lw-equation td{border:0!important;padding:0!important;background:none!important}
-        table.lw-equation td:has(math){flex:1;min-width:0;text-align:center}
-        table.lw-equation td:last-child:not(:has(math)){color:var(--lw-soft);font-size:.85em;white-space:nowrap}
+        table.lw-equation td:has(math){flex:1 1 auto;min-width:0;text-align:center;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+        table.lw-equation td:has(math) math[display=block]{margin:0}
+        .lw-math math[display=block],.lw-math>mark,table.lw-equation td:has(math) math[display=block],table.lw-equation td>mark{width:max-content;min-width:100%;box-sizing:border-box}
+        table.lw-equation td:last-child:not(:has(math)){flex:none;color:var(--lw-soft);font-size:.85em;white-space:nowrap}
         table:not(.lw-equation){margin:1.2em 0;font-variant-numeric:tabular-nums;max-width:100%}
         td,th{border-color:var(--lw-rule)!important;vertical-align:top}
         th{background:var(--lw-tint);font-weight:600;text-align:start}
