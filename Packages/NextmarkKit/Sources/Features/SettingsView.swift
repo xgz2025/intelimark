@@ -9,6 +9,9 @@
 //
 
 import SwiftUI
+#if os(macOS) && DEBUG
+import AppKit
+#endif
 import Model
 import Intelligence
 import Library
@@ -305,6 +308,9 @@ private struct DebugSection: View {
         .onChange(of: plan) {
             Task { await pro?.refresh() }
         }
+        #if os(macOS)
+        DebugLanguageSection()
+        #endif
     }
 
     static func title(_ plan: DebugPlan) -> String {
@@ -317,6 +323,77 @@ private struct DebugSection: View {
         }
     }
 }
+
+#if os(macOS)
+/// Debug builds only: the Mac app's own language, as iPhone offers in Settings › Apps ›
+/// Laterwise, to check each language's dates and layout without changing the Mac's. It sets
+/// this app's preferred language (`AppleLanguages`) and takes effect when the app relaunches;
+/// the extensions keep the Mac's language.
+private struct DebugLanguageSection: View {
+    /// The app's languages, by their own names.
+    struct Language: Hashable {
+        let code: String
+        let name: String
+    }
+
+    static let languages = [
+        Language(code: "en", name: "English"), Language(code: "zh-Hans", name: "简体中文"),
+        Language(code: "zh-Hant", name: "繁體中文"), Language(code: "ja", name: "日本語"),
+        Language(code: "de", name: "Deutsch"), Language(code: "fr", name: "Français"),
+        Language(code: "es", name: "Español"),
+    ]
+    static let key = "AppleLanguages"
+
+    /// What the app was launched in: its own choice if one was set, else the Mac's.
+    private static let launched = Self.chosen
+    @State private var language = Self.chosen
+
+    private static var chosen: String {
+        guard let codes = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?[key] as? [String],
+              let code = codes.first else { return "" }
+        return code
+    }
+
+    var body: some View {
+        Section {
+            Picker(selection: $language) {
+                Text(verbatim: "System").tag("")
+                ForEach(Self.languages, id: \.code) { choice in
+                    Text(verbatim: choice.name).tag(choice.code)
+                }
+            } label: {
+                Text(verbatim: "App Language")
+            }
+            .onChange(of: language) { _, code in
+                if code.isEmpty {
+                    UserDefaults.standard.removeObject(forKey: Self.key)
+                } else {
+                    UserDefaults.standard.set([code], forKey: Self.key)
+                }
+            }
+            if language != Self.launched {
+                Button {
+                    Self.relaunch()
+                } label: {
+                    Text(verbatim: "Relaunch Laterwise")
+                }
+            }
+        } footer: {
+            Text(verbatim: "Debug builds only. Takes effect when Laterwise relaunches. The Safari, Share and widget extensions keep the Mac's language.")
+        }
+    }
+
+    /// Opens a new copy of the app, then quits this one.
+    private static func relaunch() {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+            guard error == nil else { return }
+            Task { @MainActor in NSApplication.shared.terminate(nil) }
+        }
+    }
+}
+#endif
 #endif
 
 private extension View {
