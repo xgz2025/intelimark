@@ -47,8 +47,9 @@ pull requests.
   - Trips: `ppid=05c5045e-1db0-407a-80db-bd37aee07452`
 - Japanese localizations exist for A and B (iPhone only, with keywords 価格, 比較, 買い物 /
   値下げ, セール, ほしいもの).
-- The default product page leads with price comparison. Its subtitle is "Price drops, trips,
-  highlights".
+- The default product page leads with price comparison. Its US subtitle was "Price drops,
+  trips, highlights" until Nov 22, then "Bookmarks, articles & prices"; from 1.1.0 it's
+  "Offline reader & price tracker" (`scripts/app_store/meta.py`).
 - Never show the personal "Liar's poker" group or newspaper headlines in captures.
 
 ## Apple Ads (US only, account currency RMB)
@@ -99,6 +100,19 @@ groups added Dec 5 from `Laterwise_AppleAds_Discovery_broad.zip`; both sent to m
 got no impressions. App Store Connect showed 1 US download on the first day with no ad tap, so
 organic or a later search. Exact-only volume is too small to judge on, which is why the broad
 groups were added.
+
+**Dec 4–11 (with the broad groups from Dec 5):** ¥51 spent, 296 impressions, 6 taps, 2
+installs; App Store Connect counted 3 US downloads.
+- US Price (12 exact keywords at ¥18) and US Trips (4 at ¥7): 0 impressions. Every US Price
+  keyword shows search popularity 1 of 5 in Apple Ads, and Discovery's Search Terms report
+  puts every matched search under LOW_VOLUME. So the exact head terms are rare searches in
+  the US, and a new app with no ratings rarely qualifies on the few there are. The settings
+  (status, country, devices, pages, budgets) were all fine.
+- Discovery's broad price groups (¥10–12) did get impressions on related searches: price
+  alert 38 (1 install at ¥6.88), price tracker 37, price comparison 27.
+- US Reading: only "read later" (30) and "read later app" (8), the words in the app's name.
+- Plan: pause US Trips; keep price on broad in Discovery (bids up to about ¥12–14); ship the
+  1.1.0 subtitle; ratings from 1.1.0's review prompt are the main lever.
 
 **How to run it:**
 - Every 2–3 days, read Discovery's Search Terms report. A term with taps and a fair tap rate
