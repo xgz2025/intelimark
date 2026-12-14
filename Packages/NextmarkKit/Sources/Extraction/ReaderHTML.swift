@@ -211,6 +211,16 @@ public enum ReaderHTML {
                     holder.parent = node
                     node.children[index] = holder
                 }
+            case "object":
+                // A figure shown as an object (arXiv's SVG figures): its picture, sized as shown.
+                if let address = child.attributes["data"], isPictureObject(child.attributes) {
+                    var attributes = ["src": address]
+                    for key in ["width", "height"] { attributes[key] = child.attributes[key] }
+                    attributes["alt"] = child.attributes["aria-label"] ?? child.attributes["title"] ?? ""
+                    let image = Node(name: "img", attributes: attributes)
+                    image.parent = node
+                    node.children[index] = image
+                }
             case "noscript":
                 // Its pictures, where what's beside it shows none with an address of its own.
                 let raw = child.children.map(\.text).joined()
@@ -230,6 +240,29 @@ public enum ReaderHTML {
             recoverPictures(in: node.children[index])
             index += 1
         }
+    }
+
+    /// The most a drawn figure's address may hold.
+    static let maxDrawnFigure = 400_000
+
+    /// A chart the page drew, as the Safari extension or the share sheet keep it in the
+    /// page they send (`data-laterwise-drawing`): an SVG drawing or a PNG, in its address.
+    /// Not a page's own `data:` placeholder, which isn't marked.
+    static func drawnFigure(_ attributes: [String: String]) -> URL? {
+        guard attributes["data-laterwise-drawing"] != nil, let source = attributes["src"], source.count <= maxDrawnFigure,
+              source.hasPrefix("data:image/svg+xml") || source.hasPrefix("data:image/png")
+        else { return nil }
+        return URL(string: source)
+    }
+
+    /// An `<object>` that shows a picture: one typed as a picture, or whose file is one.
+    static func isPictureObject(_ attributes: [String: String]) -> Bool {
+        guard let address = attributes["data"]?.trimmingCharacters(in: .whitespaces), !address.isEmpty,
+              !address.lowercased().hasPrefix("data:"), !address.lowercased().hasPrefix("blob:")
+        else { return false }
+        if let type = attributes["type"]?.lowercased() { return type.hasPrefix("image/") }
+        let path = (URL(string: address)?.path() ?? address).lowercased()
+        return [".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp"].contains { path.hasSuffix($0) }
     }
 
     /// A button that shows its figure larger: one in a figure, or named for zooming, or
@@ -316,12 +349,35 @@ public enum ReaderHTML {
                 return true
             }
             let names = [attributes["class"], attributes["id"]].compactMap { $0 }.joined(separator: " ")
-            if !["body", "article", "main"].contains(child.name), matches(unlikely, names), !matches(likely, names) {
+            if !["body", "article", "main"].contains(child.name), matches(unlikely, names), !matches(likely, names),
+               !isFigureFrame(child) {
                 return true
             }
             return false
         }
         for child in node.children { prune(child) }
+    }
+
+    /// A figure, or a frame in one, that holds the figure's picture, whatever its name
+    /// says (Apple Newsroom's photos are in an `image-sharesheet`, its galleries in an
+    /// `image-shareheet-gallery`). Not a sharing bar's icons: the picture is one shown
+    /// at several sizes or sized as a figure.
+    static func isFigureFrame(_ node: Node) -> Bool {
+        var inFigure = node.name == "figure"
+        var ancestor = node.parent
+        while !inFigure, let next = ancestor {
+            inFigure = next.name == "figure"
+            ancestor = next.parent
+        }
+        guard inFigure else { return false }
+        return node.first { candidate in
+            if candidate.name == "picture" { return true }
+            guard candidate.name == "img" else { return false }
+            let attributes = candidate.attributes
+            if attributes["srcset"] != nil || attributes["data-srcset"] != nil { return true }
+            return [attributes["width"], attributes["height"]].compactMap { $0.flatMap { Int($0) } }
+                .contains { $0 >= ReaderPicture.smallestDrawing * 2 }
+        } != nil
     }
 
     // MARK: Finding the article
@@ -605,11 +661,18 @@ public enum ReaderHTML {
             let height = attributes["height"].flatMap { Int($0) }
             if let width, width <= 2 { return }
             if let height, height <= 2 { return }
-            guard let address = ReaderHTML.pictureAddress(attributes),
-                  let url = URL(string: address, relativeTo: base)?.absoluteURL,
-                  let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
-                  !ReaderHTML.matches(ReaderHTML.trackers, url.absoluteString)
-            else { return }
+            let url: URL
+            if let drawn = ReaderHTML.drawnFigure(attributes) {
+                // A chart the page drew, as Safari's page held it: a picture in itself.
+                url = drawn
+            } else {
+                guard let address = ReaderHTML.pictureAddress(attributes),
+                      let found = URL(string: address, relativeTo: base)?.absoluteURL,
+                      let scheme = found.scheme?.lowercased(), ["http", "https"].contains(scheme),
+                      !ReaderHTML.matches(ReaderHTML.trackers, found.absoluteString)
+                else { return }
+                url = found
+            }
             if url.path().lowercased().hasSuffix(".svg"), min(width ?? .max, height ?? .max) < ReaderPicture.smallestDrawing { return }
             let index: Int
             if let known = images.firstIndex(of: url) {
@@ -987,10 +1050,14 @@ public enum ReaderPicture {
               let tag = text.firstMatch(of: /(?is)<svg\b[^>]*>/)?.output
         else { return nil }
         let opening = String(tag)
-        // A size in pixels ("640", "640px"); not a share of the page ("100%").
-        let sized: (Substring?) -> Double? = { value in value.flatMap { Double($0) }.flatMap { $0 > 0 ? $0 : nil } }
-        var width = sized(opening.firstMatch(of: /(?i)\swidth\s*=\s*["']\s*([0-9.]+)\s*(?:px)?\s*["']/)?.output.1)
-        var height = sized(opening.firstMatch(of: /(?i)\sheight\s*=\s*["']\s*([0-9.]+)\s*(?:px)?\s*["']/)?.output.1)
+        // A size in pixels ("640", "640px") or points ("457.2pt", as LaTeX's drawings
+        // have it); not a share of the page ("100%").
+        let sized: ((Substring, Substring?))?) -> Double? = { match in
+            guard let match, let value = Double(match.0), value > 0 else { return nil }
+            return match.1?.lowercased() == "pt" ? value * 4 / 3 : value
+        }
+        var width = sized(opening.firstMatch(of: /(?i)\swidth\s*=\s*["']\s*([0-9.]+)\s*(px|pt)?\s*["']/).map { ($0.output.1, $0.output.2) })
+        var height = sized(opening.firstMatch(of: /(?i)\sheight\s*=\s*["']\s*([0-9.]+)\s*(px|pt)?\s*["']/).map { ($0.output.1, $0.output.2) })
         if width == nil || height == nil,
            let box = opening.firstMatch(of: /(?i)\sviewBox\s*=\s*["']\s*[-0-9.]+[\s,]+[-0-9.]+[\s,]+([0-9.]+)[\s,]+([0-9.]+)\s*["']/),
            let boxWidth = Double(box.output.1), let boxHeight = Double(box.output.2), boxWidth > 0, boxHeight > 0 {

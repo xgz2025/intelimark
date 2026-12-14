@@ -133,6 +133,26 @@ struct ReadingCopyTests {
         #expect(try Data(contentsOf: reader.appending(path: "images/2.svg")) == Data(svg.utf8))
     }
 
+    /// A chart the page drew, kept in Safari's page as a picture in its address: read from
+    /// there, nothing fetched for it.
+    @Test func aChartSafariKeptIsInTheCopy() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let svg = #"<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect style="fill:rgb(0, 113, 227)" width="600" height="300"/></svg>"#
+        let address = "data:image/svg+xml;charset=utf-8," + (svg.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+        let shown = Self.page(extra: #"<figure><img data-laterwise-drawing="" src="\#(address)" width="600" height="300" alt="Speed"></figure>"#)
+        try Data(shown.utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
+        let copy = try #require(try await ReadingCopyMaker(fetcher: Self.site(page: shown)).make(url: Self.article, itemDirectory: directory))
+        #expect(copy.fromSafari)
+        let reader = ReadingCopy.directory(inItemDirectory: directory)
+        let html = try String(contentsOf: reader.appending(path: ReadingCopy.documentName), encoding: .utf8)
+        let file = try #require(html.firstMatch(of: /src="images\/([0-9]+\.svg)" width="600" height="300" alt="Speed"/)?.output.1)
+        #expect(try Data(contentsOf: reader.appending(path: "images/\(file)")) == Data(svg.utf8))
+        let png = try #require(ReadingCopyMaker.decodeDataAddress("data:image/png;base64,iVBORw0KGgo="))
+        #expect((png.data, png.mimeType) == (Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "image/png"))
+        #expect(ReadingCopyMaker.decodeDataAddress("data:text/html,<p>") == nil)
+    }
+
     @Test func safarisPageIsUsedThenNotKept() async throws {
         let directory = try Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -874,18 +874,104 @@ function nextmarkPageHTML() {
   // An arXiv paper's copy is made by Laterwise from arXiv itself (its equations kept).
   if (/(^|\.)arxiv\.org$/i.test(location.hostname)) return null;
   var shown = Array.prototype.map.call(document.images, function (image) { return image.currentSrc || ""; });
-  var root = document.documentElement.cloneNode(true);
-  Array.prototype.forEach.call(root.querySelectorAll("img"), function (image, index) {
-    if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
-  });
-  // A <noscript> stays: it may hold the picture a script shows in place of a placeholder.
-  Array.prototype.forEach.call(
-    root.querySelectorAll("script,style,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog"),
-    function (element) { element.parentNode.removeChild(element); }
-  );
-  var html = "<!DOCTYPE html>" + root.outerHTML;
+  function copy(withDrawings) {
+    var root = document.documentElement.cloneNode(true);
+    Array.prototype.forEach.call(root.querySelectorAll("img"), function (image, index) {
+      if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
+    });
+    // A chart the page draws is kept as a picture.
+    if (withDrawings) {
+      try {
+        laterwiseDrawnFigures(root);
+      } catch (error) {}
+    }
+    // A <noscript> stays: it may hold the picture a script shows in place of a placeholder.
+    Array.prototype.forEach.call(
+      root.querySelectorAll("script,style,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog"),
+      function (element) { element.parentNode.removeChild(element); }
+    );
+    return "<!DOCTYPE html>" + root.outerHTML;
+  }
+  var html = copy(true);
+  // Without its drawings, if they'd take the page past its size.
+  if (html.length > NEXTMARK_MAX_HTML && html.indexOf("data-laterwise-drawing") >= 0) html = copy(false);
   return html.length <= NEXTMARK_MAX_HTML ? html : null;
 }
+
+// A figure the page draws itself (a chart as <svg> or <canvas>, which pageHTML drops):
+// kept in the copy as a picture, with the colours and type the page gave it. Only one
+// in a figure or a chart's frame, the size of a figure; a few, within a share of the
+// page's size, and only while there's time.
+var LATERWISE_DRAWN_MAX_BYTES = 400000;
+var LATERWISE_DRAWN_MAX = 12;
+var LATERWISE_DRAWN_MS = 250;
+var LATERWISE_DRAWN_STYLES = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray",
+  "opacity", "color", "font-family", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline",
+  "visibility", "display"];
+
+function laterwiseDrawnFigures(root) {
+  var started = Date.now();
+  var live = document.querySelectorAll("svg,canvas");
+  var copies = root.querySelectorAll("svg,canvas");
+  if (live.length !== copies.length) return;
+  var used = 0;
+  var made = 0;
+  for (var i = 0; i < live.length && made < LATERWISE_DRAWN_MAX; i++) {
+    if (Date.now() - started > LATERWISE_DRAWN_MS) return;
+    var element = live[i];
+    if (element.parentElement && element.parentElement.closest("svg")) continue;
+    if (!element.closest("figure,[class*='figure' i],[class*='chart' i],[class*='graph' i],[class*='plot' i]")) continue;
+    if (element.closest("a,button,nav,header,footer,aside,[role='button']")) continue;
+    var box = element.getBoundingClientRect();
+    if (box.width < 160 || box.height < 100) continue;
+    var address = null;
+    try {
+      address = element.tagName.toLowerCase() === "canvas" ? element.toDataURL("image/png")
+        : laterwiseDrawingAddress(element, box);
+    } catch (error) {
+      address = null;
+    }
+    if (!address || used + address.length > LATERWISE_DRAWN_MAX_BYTES) continue;
+    used += address.length;
+    made += 1;
+    var picture = root.ownerDocument.createElement("img");
+    picture.setAttribute("src", address);
+    picture.setAttribute("width", String(Math.round(box.width)));
+    picture.setAttribute("height", String(Math.round(box.height)));
+    picture.setAttribute("alt", element.getAttribute("aria-label") || "");
+    picture.setAttribute("data-laterwise-drawing", "");
+    copies[i].parentNode.replaceChild(picture, copies[i]);
+  }
+}
+
+function laterwiseDrawingAddress(svg, box) {
+  var parts = svg.querySelectorAll("*");
+  if (parts.length > 2500) return null;
+  var drawing = svg.cloneNode(true);
+  var copies = drawing.querySelectorAll("*");
+  var styled = [[svg, drawing]];
+  for (var i = 0; i < parts.length; i++) styled.push([parts[i], copies[i]]);
+  styled.forEach(function (pair) {
+    var computed = window.getComputedStyle(pair[0]);
+    var style = LATERWISE_DRAWN_STYLES.map(function (name) {
+      var value = computed.getPropertyValue(name);
+      return value ? name + ":" + value : "";
+    }).filter(Boolean).join(";");
+    if (style) pair[1].setAttribute("style", style);
+  });
+  drawing.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  drawing.setAttribute("width", String(Math.round(box.width)));
+  drawing.setAttribute("height", String(Math.round(box.height)));
+  if (!drawing.getAttribute("viewBox")) drawing.setAttribute("viewBox", "0 0 " + Math.round(box.width) + " " + Math.round(box.height));
+  drawing.removeAttribute("class");
+  Array.prototype.forEach.call(drawing.querySelectorAll("script,foreignObject,image,use"), function (part) {
+    if (part.tagName.toLowerCase() !== "use" || !/^#/.test(part.getAttribute("href") || part.getAttribute("xlink:href") || "#")) {
+      part.parentNode.removeChild(part);
+    }
+  });
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(drawing));
+}
+
 
 function nextmarkCapturePage() {
   var started = Date.now();

@@ -425,8 +425,17 @@ public struct ReadingCopyMaker: Sendable {
 
     /// One picture: a photo or chart made smaller, or a drawing (SVG) kept as it came.
     static func picture(at url: URL, shownOn page: URL, fetcher: any PageFetcher) async -> FetchedPicture {
+        // A chart the page drew, kept in Safari's page: read here, nothing fetched.
+        if url.scheme?.lowercased() == "data" {
+            guard let decoded = decodeDataAddress(url.absoluteString) else { return FetchedPicture(failure: "unreadable drawing") }
+            return made(from: FetchedResource(data: decoded.data, mimeType: decoded.mimeType, finalURL: page))
+        }
         guard let resource = try? await fetcher.fetchPicture(url, shownOn: page) else { return FetchedPicture(failure: "not fetched") }
         guard resource.statusCode < 400 else { return FetchedPicture(failure: "status \(resource.statusCode)") }
+        return made(from: resource)
+    }
+
+    static func made(from resource: FetchedResource) -> FetchedPicture {
         if ReaderPicture.isDrawing(resource.data, mimeType: resource.mimeType) {
             let drawing = ReaderPicture.drawing(from: resource.data)
             return FetchedPicture(picture: drawing, failure: drawing == nil ? "drawing without a size, or an icon" : nil)
@@ -436,5 +445,21 @@ public struct ReadingCopyMaker: Sendable {
         }
         let made = ReaderPicture.make(from: resource.data)
         return FetchedPicture(picture: made, failure: made == nil ? "unreadable" : nil)
+    }
+
+    /// A `data:` address's bytes and type: "data:image/svg+xml;charset=utf-8,%3Csvg…"
+    /// or "data:image/png;base64,iVBOR…".
+    static func decodeDataAddress(_ address: String) -> (data: Data, mimeType: String)? {
+        guard address.hasPrefix("data:"), let comma = address.firstIndex(of: ",") else { return nil }
+        let header = address[address.index(address.startIndex, offsetBy: 5)..<comma]
+        let payload = String(address[address.index(after: comma)...])
+        let parts = header.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+        guard let mimeType = parts.first, mimeType.hasPrefix("image/") else { return nil }
+        if parts.contains("base64") {
+            guard let data = Data(base64Encoded: payload.removingPercentEncoding ?? payload, options: .ignoreUnknownCharacters) else { return nil }
+            return (data, mimeType)
+        }
+        guard let text = payload.removingPercentEncoding else { return nil }
+        return (Data(text.utf8), mimeType)
     }
 }
