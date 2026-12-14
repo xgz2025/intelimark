@@ -19,41 +19,168 @@ public enum TextFragment {
     static let edgeWords = 4
     static let contextWords = 3
 
+    /// The page scrolled to the quote. A quote with a formula in it is looked for by plain
+    /// words of its own, or just before it, instead (`standIn`): nil when it has none.
     public static func url(for pageURL: URL, quote: TextQuote) -> URL? {
-        let words = normalizedWords(quote.exact)
-        guard !words.isEmpty else { return nil }
-
-        let blocks = quote.exact.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-        let parts = blocks.count > 1 ? acrossBlocks(quote, blocks: blocks)
-            : isUnspaced(quote.exact) ? unspacedParts(quote) : spacedParts(quote, words: words)
-
-        var base = pageURL.absoluteString
-        if let range = base.range(of: ":~:") {
-            base = String(base[..<range.lowerBound])          // replace an existing directive
-        }
-        let separator = base.contains("#") ? ":~:text=" : "#:~:text="
-        return URL(string: base + separator + parts.joined(separator: ","))
+        guard let parts = parts(for: quote) ?? standIn(for: quote).flatMap(parts(for:)) else { return nil }
+        return URL(string: page(pageURL) + separator(pageURL) + parts.joined(separator: ","))
     }
 
-    /// One link to several quotes on a page: Safari scrolls to the first and marks every
-    /// one. It's kept under `limit` characters, the last quotes left out first.
-    public static func url(for pageURL: URL, quotes: [TextQuote], limit: Int = 8_000) -> URL? {
-        var link: String?
-        for quote in quotes {
+    /// One link to several quotes on a page: Safari scrolls to the first and marks the
+    /// others. Safari looks for every one before it shows the page, through the whole page
+    /// for one it can't find, so the link names at most `maxQuotes`, in under `limit`
+    /// characters, the last left out first: the Safari extension draws all of them in
+    /// their colours anyway. A first quote with nothing to look for opens the page at its
+    /// top rather than at another highlight.
+    public static func url(for pageURL: URL, quotes: [TextQuote], limit: Int = 4_000) -> URL? {
+        guard let first = quotes.first else { return nil }
+        guard let opening = url(for: pageURL, quote: first)?.absoluteString else { return withoutDirective(pageURL) }
+        var link = opening
+        var count = 1
+        for quote in quotes.dropFirst() where count < maxQuotes {
             guard let single = url(for: pageURL, quote: quote)?.absoluteString, let directive = single.range(of: ":~:text=") else {
                 continue
             }
-            guard let current = link else {
-                link = single
-                continue
-            }
-            let longer = current + "&text=" + single[directive.upperBound...]
+            let longer = link + "&text=" + single[directive.upperBound...]
             if longer.count > limit { break }
             link = longer
+            count += 1
         }
-        return link.flatMap { URL(string: $0) }
+        return URL(string: link)
+    }
+
+    /// The most quotes one link names.
+    static let maxQuotes = 5
+
+    /// The address without any text directive in it: where a quote has nothing to look
+    /// for, the page as it is, never an older link's directive (a formula's, slow to search).
+    public static func withoutDirective(_ pageURL: URL) -> URL {
+        var base = page(pageURL)
+        if base.hasSuffix("#") { base.removeLast() }       // "…#:~:text=…" leaves a bare "#"
+        return URL(string: base) ?? pageURL
+    }
+
+    /// The address without any text directive already in it.
+    private static func page(_ pageURL: URL) -> String {
+        let base = pageURL.absoluteString
+        guard let range = base.range(of: ":~:") else { return base }
+        return String(base[..<range.lowerBound])
+    }
+
+    private static func separator(_ pageURL: URL) -> String {
+        page(pageURL).contains("#") ? ":~:text=" : "#:~:text="
+    }
+
+    /// The fragment's terms for a quote Safari can find quickly: plain words, each term
+    /// more than one character. Nil for a formula (a page draws it as MathML, which
+    /// find-in-page doesn't match as written) or a single letter: Safari would compare
+    /// every place on the page that might start it, which on a long paper takes minutes.
+    private static func parts(for quote: TextQuote) -> [String]? {
+        let words = normalizedWords(quote.exact)
+        guard !words.isEmpty, !HighlightText.hasFormula(quote.exact) else { return nil }
+        let cleaned = TextQuote(exact: quote.exact, prefix: plainContext(quote.prefix, atEnd: true), suffix: plainContext(quote.suffix, atEnd: false))
+
+        let blocks = cleaned.exact.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        let parts = blocks.count > 1 ? acrossBlocks(cleaned, blocks: blocks)
+            : isUnspaced(cleaned.exact) ? unspacedParts(cleaned) : spacedParts(cleaned, words: words)
+        let terms = parts.filter { !$0.hasPrefix("-") && !$0.hasSuffix("-") }
+        guard !terms.isEmpty, terms.allSatisfy({ ($0.removingPercentEncoding ?? $0).count > 1 }) else { return nil }
+        return parts
+    }
+
+    /// The words around a quote, as they are; with a formula in them, only the plain words
+    /// next to the quote (nil if those are too few to tell).
+    private static func plainContext(_ context: String?, atEnd: Bool) -> String? {
+        guard let context, HighlightText.hasFormula(context) else { return context }
+        let words = normalizedWords(context)
+        let plain = atEnd ? Array(words.reversed().prefix(while: isPlainWord).reversed()) : Array(words.prefix(while: isPlainWord))
+        let kept = (atEnd ? plain.suffix(contextWords) : plain.prefix(contextWords)).joined(separator: " ")
+        return kept.count >= 3 ? kept : nil
+    }
+
+    /// For a quote Safari can't look for (a formula in it): the longest run of plain words
+    /// in one of its lines, else the plain words just before it, so the page still opens
+    /// beside the formula. Around a run that starts or ends the quote go the quote's own
+    /// plain context words.
+    static func standIn(for quote: TextQuote) -> TextQuote? {
+        let lines = quote.exact.components(separatedBy: .newlines)
+        let firstLine = lines.firstIndex { !normalizedWords($0).isEmpty }
+        let lastLine = lines.lastIndex { !normalizedWords($0).isEmpty }
+        var best: (text: String, atStart: Bool, atEnd: Bool)?
+        func consider(_ text: String, atStart: Bool, atEnd: Bool) {
+            if text.count > (best?.text.count ?? 0) { best = (text, atStart, atEnd) }
+        }
+        for (index, line) in lines.enumerated() {
+            if isUnspaced(line) {
+                for segment in plainSegments(line) where segment.count >= 4 {
+                    consider(segment, atStart: false, atEnd: false)
+                }
+                continue
+            }
+            let words = normalizedWords(line)
+            var start = 0
+            while start < words.count {
+                guard isPlainWord(words[start]) else { start += 1; continue }
+                var end = start
+                while end < words.count, isPlainWord(words[end]) { end += 1 }
+                if end - start >= 3 {
+                    let run = words[start..<min(end, start + maxInlineWords)]
+                    let isFirst = index == firstLine && start == 0
+                    let isLast = index == lastLine && end == words.count && run.count == end - start
+                    consider(run.joined(separator: " "), atStart: isFirst, atEnd: isLast)
+                }
+                start = end
+            }
+        }
+        if let best {
+            return TextQuote(
+                exact: best.text,
+                prefix: best.atStart ? plainContext(quote.prefix, atEnd: true) : nil,
+                suffix: best.atEnd ? plainContext(quote.suffix, atEnd: false) : nil
+            )
+        }
+        // Nothing plain in it: the words just before it.
+        guard let prefix = quote.prefix else { return nil }
+        let before = prefix.components(separatedBy: .newlines).last ?? prefix
+        if isUnspaced(before) {
+            guard let segment = plainSegments(before).last, segment.count >= 4,
+                  before.trimmingCharacters(in: .whitespaces).hasSuffix(segment)
+            else { return nil }
+            return TextQuote(exact: segment)
+        }
+        let words = normalizedWords(before)
+        let plain = words.reversed().prefix(while: isPlainWord).reversed()
+        guard plain.count >= 3 else { return nil }
+        return TextQuote(exact: plain.suffix(6).joined(separator: " "))
+    }
+
+    /// A word Safari finds as written: a letter in it, no formula's characters, and not a
+    /// single letter (a variable, in a paper) other than "a", "A" or "I".
+    static func isPlainWord(_ word: String) -> Bool {
+        guard word.contains(where: \.isLetter), !HighlightText.hasFormula(word),
+              !word.contains(where: { "=+^_{}<>|\\".contains($0) })
+        else { return false }
+        return word.count > 1 || word == "a" || word == "A" || word == "I"
+    }
+
+    /// Chinese or Japanese between punctuation and formula characters.
+    private static func plainSegments(_ line: String) -> [String] {
+        var segments: [String] = []
+        var current = ""
+        for character in line {
+            let isFormula = character.unicodeScalars.contains(where: HighlightText.isFormulaScalar)
+                || "=+^_{}<>|".contains(character)
+            if isFormula || isClauseBreak(character) {
+                if !current.isEmpty { segments.append(current) }
+                current = ""
+            } else {
+                current.append(character)
+            }
+        }
+        if !current.isEmpty { segments.append(current) }
+        return segments
     }
 
     /// Words apart: the quote, or its first and last words, with the words around it.

@@ -1354,7 +1354,7 @@ extension ItemRecord {
         switch anchor {
         // Built again from the quote, so a highlight saved before the way it's found
         // improved (Chinese and Japanese) opens at its place too.
-        case .web(let url, let quote): TextFragment.url(for: url, quote: quote) ?? url
+        case .web(let url, let quote): TextFragment.url(for: url, quote: quote) ?? TextFragment.withoutDirective(url)
         case .mail(let url): url
         default: nil
         }

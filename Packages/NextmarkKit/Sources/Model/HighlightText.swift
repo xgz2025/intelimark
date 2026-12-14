@@ -67,6 +67,40 @@ public enum HighlightText {
         }
     }
 
+    /// Whether the words hold a formula's own characters (Greek, operators such as ≤ or ∈,
+    /// math letters like 𝑥, super- and subscripts, the invisible operators MathML adds), or
+    /// are a formula as Safari once copied it, a symbol per line. A page shows those
+    /// characters as MathML, which a browser's find-in-page doesn't match as written.
+    /// Greek words (a page in Greek, "λόγος") are words, not a formula's letters.
+    public static func hasFormula(_ text: String) -> Bool {
+        let scalars = text.unicodeScalars
+        let greek = scalars.filter(isGreek).count
+        let greekIsWords = greek >= 2 && greek * 2 > scalars.filter(\.properties.isAlphabetic).count
+        return scalars.contains { isFormulaScalar($0) && !(greekIsWords && isGreek($0)) } || readable(text) != text
+    }
+
+    /// A character found in formulas and rarely in running text: arrows, ™, ℃ and № are
+    /// left out, as prose uses them and a page shows them as written.
+    public static func isFormulaScalar(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x2103, 0x2109, 0x2116, 0x2122: false
+        case 0x0370...0x03FF, // Greek
+             0x2032...0x2034, // primes
+             0x2061...0x2064, // invisible operators
+             0x2070...0x209F, // superscripts and subscripts
+             0x2100...0x214F, // letterlike (ℝ, ℋ)
+             0x2200...0x22FF, // operators (∑, ≤, ∈)
+             0x27C0...0x2AFF, // more operators
+             0x1D400...0x1D7FF: // math letters (𝑥)
+            true
+        default: false
+        }
+    }
+
+    static func isGreek(_ scalar: Unicode.Scalar) -> Bool {
+        (0x0370...0x03FF).contains(scalar.value)
+    }
+
     static func isCJK(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
         case 0x3040...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xAC00...0xD7AF, 0xF900...0xFAFF, 0x20000...0x2FFFF: true
