@@ -133,7 +133,7 @@ extension ItemRecord {
         text = envelope.selection?.exact ?? envelope.text
         pageContext = envelope.pageContext
         if let quote = envelope.selection, let url = envelope.url {
-            anchor = .web(textFragmentURL: TextFragment.url(for: url, quote: quote) ?? url, quote: quote)
+            anchor = .web(textFragmentURL: TextFragment.url(for: url, quote: quote) ?? TextFragment.withoutDirective(url), quote: quote)
         } else if let url = envelope.url, url.scheme == "message" {
             anchor = .mail(messageURL: url)
         } else {

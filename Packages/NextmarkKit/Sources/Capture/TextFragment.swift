@@ -34,7 +34,7 @@ public enum TextFragment {
     /// top rather than at another highlight.
     public static func url(for pageURL: URL, quotes: [TextQuote], limit: Int = 4_000) -> URL? {
         guard let first = quotes.first else { return nil }
-        guard let opening = url(for: pageURL, quote: first)?.absoluteString else { return URL(string: page(pageURL)) }
+        guard let opening = url(for: pageURL, quote: first)?.absoluteString else { return withoutDirective(pageURL) }
         var link = opening
         var count = 1
         for quote in quotes.dropFirst() where count < maxQuotes {
@@ -51,6 +51,14 @@ public enum TextFragment {
 
     /// The most quotes one link names.
     static let maxQuotes = 5
+
+    /// The address without any text directive in it: where a quote has nothing to look
+    /// for, the page as it is, never an older link's directive (a formula's, slow to search).
+    public static func withoutDirective(_ pageURL: URL) -> URL {
+        var base = page(pageURL)
+        if base.hasSuffix("#") { base.removeLast() }       // "…#:~:text=…" leaves a bare "#"
+        return URL(string: base) ?? pageURL
+    }
 
     /// The address without any text directive already in it.
     private static func page(_ pageURL: URL) -> String {

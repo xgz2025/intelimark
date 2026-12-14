@@ -53,7 +53,7 @@ public struct HighlightRecord: Codable, Sendable, Identifiable, Hashable, Fetcha
         }
         self.init(
             id: envelope.id.rawValue, itemID: itemID,
-            anchor: .web(textFragmentURL: TextFragment.url(for: url, quote: quote) ?? url, quote: quote),
+            anchor: .web(textFragmentURL: TextFragment.url(for: url, quote: quote) ?? TextFragment.withoutDirective(url), quote: quote),
             quote: quote.exact, color: Self.storedColor(envelope.highlightColor), note: envelope.userNote,
             createdAt: envelope.capturedAt
         )

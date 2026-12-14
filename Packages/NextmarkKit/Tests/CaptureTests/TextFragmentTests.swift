@@ -128,6 +128,12 @@ struct TextFragmentTests {
 
         let formulaFirst = [TextQuote(exact: "∑ᵢ xᵢ ≤ ε")] + quotes
         #expect(TextFragment.url(for: page, quotes: formulaFirst)?.absoluteString == "https://example.com/article")
+
+        // A link saved with an older directive (a formula's) is never opened as it was.
+        let saved = URL(string: "https://example.com/article#:~:text=n,%CE%B4")!
+        #expect(TextFragment.url(for: saved, quotes: formulaFirst)?.absoluteString == "https://example.com/article")
+        #expect(TextFragment.withoutDirective(saved).absoluteString == "https://example.com/article")
+        #expect(TextFragment.withoutDirective(URL(string: "https://example.com/a#part")!).absoluteString == "https://example.com/a#part")
     }
 
     @Test func englishIsNotTreatedAsUnspaced() {
