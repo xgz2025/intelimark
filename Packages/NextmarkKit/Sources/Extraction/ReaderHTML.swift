@@ -1052,12 +1052,12 @@ public enum ReaderPicture {
         let opening = String(tag)
         // A size in pixels ("640", "640px") or points ("457.2pt", as LaTeX's drawings
         // have it); not a share of the page ("100%").
-        let sized: ((Substring, Substring?))?) -> Double? = { match in
-            guard let match, let value = Double(match.0), value > 0 else { return nil }
-            return match.1?.lowercased() == "pt" ? value * 4 / 3 : value
+        func sized(_ match: (number: Substring, unit: Substring?)?) -> Double? {
+            guard let match, let value = Double(match.number), value > 0 else { return nil }
+            return match.unit?.lowercased() == "pt" ? value * 4 / 3 : value
         }
-        var width = sized(opening.firstMatch(of: /(?i)\swidth\s*=\s*["']\s*([0-9.]+)\s*(px|pt)?\s*["']/).map { ($0.output.1, $0.output.2) })
-        var height = sized(opening.firstMatch(of: /(?i)\sheight\s*=\s*["']\s*([0-9.]+)\s*(px|pt)?\s*["']/).map { ($0.output.1, $0.output.2) })
+        var width = sized(opening.firstMatch(of: /(?i)\swidth\s*=\s*["']\s*([0-9.]+)\s*(px|pt)?\s*["']/).map { (number: $0.output.1, unit: $0.output.2) })
+        var height = sized(opening.firstMatch(of: /(?i)\sheight\s*=\s*["']\s*([0-9.]+)\s*(px|pt)?\s*["']/).map { (number: $0.output.1, unit: $0.output.2) })
         if width == nil || height == nil,
            let box = opening.firstMatch(of: /(?i)\sviewBox\s*=\s*["']\s*[-0-9.]+[\s,]+[-0-9.]+[\s,]+([0-9.]+)[\s,]+([0-9.]+)\s*["']/),
            let boxWidth = Double(box.output.1), let boxHeight = Double(box.output.2), boxWidth > 0, boxHeight > 0 {
