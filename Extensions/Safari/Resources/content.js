@@ -1093,6 +1093,8 @@ function revealHighlight(id) {
 
   // The page as shown, for its reading copy: its HTML without scripts, styles, frames or
   // forms, each picture at the address it was shown from (a lazy-loaded one's real one).
+  // A <noscript> stays: some sites keep there the picture a script shows in place of a
+  // placeholder, and Laterwise takes the picture from it when it's not yet shown.
   // Nothing past about 1 MB, nor from a page too big to copy in a moment, nor an arXiv
   // paper's (Laterwise makes its copy from arXiv, equations kept): the app fetches the
   // page instead.
@@ -1104,7 +1106,7 @@ function revealHighlight(id) {
     root.querySelectorAll("img").forEach((image, index) => {
       if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
     });
-    root.querySelectorAll("script,style,noscript,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog")
+    root.querySelectorAll("script,style,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog")
       .forEach((element) => element.remove());
     const html = "<!DOCTYPE html>" + root.outerHTML;
     return html.length <= 1000000 ? html : null;

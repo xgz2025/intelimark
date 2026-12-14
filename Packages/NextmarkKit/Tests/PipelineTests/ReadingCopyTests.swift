@@ -112,6 +112,27 @@ struct ReadingCopyTests {
         #expect(left == [ReadingCopy.directoryName])
     }
 
+    /// A figure drawn as SVG is kept as it came, sized, and shown from the copy's folder.
+    @Test func aCopyKeepsADrawnFigure() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let svg = #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450"><rect width="900" height="450"/></svg>"#
+        let page = Self.page(extra: #"<figure><img src="/diagram.svg" alt="Diagram"></figure>"#)
+        let fetcher = StubFetcher { url in
+            switch url.path() {
+            case "/diagram.svg": FetchedResource(data: Data(svg.utf8), mimeType: "image/svg+xml", finalURL: url)
+            case "/big.png", "/broken.png": FetchedResource(data: Data(), mimeType: "text/html", finalURL: url, statusCode: 404)
+            default: FetchedResource(data: Data(page.utf8), mimeType: "text/html", textEncodingName: "utf-8", finalURL: url)
+            }
+        }
+        let copy = try #require(try await ReadingCopyMaker(fetcher: fetcher).make(url: Self.article, itemDirectory: directory))
+        #expect(copy.imageCount == 1)
+        let reader = ReadingCopy.directory(inItemDirectory: directory)
+        let html = try String(contentsOf: reader.appending(path: ReadingCopy.documentName), encoding: .utf8)
+        #expect(html.contains(#"<img src="images/2.svg" width="900" height="450" alt="Diagram""#))
+        #expect(try Data(contentsOf: reader.appending(path: "images/2.svg")) == Data(svg.utf8))
+    }
+
     @Test func safarisPageIsUsedThenNotKept() async throws {
         let directory = try Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -878,8 +878,9 @@ function nextmarkPageHTML() {
   Array.prototype.forEach.call(root.querySelectorAll("img"), function (image, index) {
     if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
   });
+  // A <noscript> stays: it may hold the picture a script shows in place of a placeholder.
   Array.prototype.forEach.call(
-    root.querySelectorAll("script,style,noscript,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog"),
+    root.querySelectorAll("script,style,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog"),
     function (element) { element.parentNode.removeChild(element); }
   );
   var html = "<!DOCTYPE html>" + root.outerHTML;

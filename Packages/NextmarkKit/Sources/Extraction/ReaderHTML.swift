@@ -57,6 +57,7 @@ public enum ReaderHTML {
         let base = (root.first { $0.name == "base" }?.attributes["href"]).flatMap { URL(string: $0, relativeTo: baseURL)?.absoluteURL } ?? baseURL
         let body = root.first { $0.name == "body" } ?? root
         let document = root.first { $0.name == "html" }
+        recoverPictures(in: body)
         prune(body)
         guard let content = mainContent(in: body) else { return nil }
         var writer = Writer(base: base, title: heading)
@@ -180,6 +181,80 @@ public enum ReaderHTML {
             }
         }
         return count
+    }
+
+    // MARK: Pictures the page hides from a plain reading
+
+    /// Brings out the article's pictures that pruning would take with what holds them: a
+    /// picture whose address is only on its `<picture>`'s `<source>`, one in a button
+    /// that enlarges it (a figure you tap to zoom), and one only in a `<noscript>` (shown
+    /// by a script in place of a placeholder).
+    static func recoverPictures(in node: Node) {
+        var index = 0
+        while index < node.children.count {
+            let child = node.children[index]
+            switch child.name {
+            case "picture":
+                foldSources(of: child)
+            case "button":
+                // A button that holds pictures gives just its pictures; any other is dropped.
+                // Not a control's own icon (an arrow, a play button), which the page sizes small.
+                let pictures = child.all { $0.name == "img" || $0.name == "picture" }.filter { picture in
+                    guard picture.name == "img" else { return true }
+                    let sides = [picture.attributes["width"], picture.attributes["height"]].compactMap { $0.flatMap { Int($0) } }
+                    return picture.parent?.name != "picture" && sides.allSatisfy { $0 >= ReaderPicture.smallestDrawing }
+                }
+                if !pictures.isEmpty {
+                    pictures.forEach { if $0.name == "picture" { foldSources(of: $0) } }
+                    let holder = Node(name: "span")
+                    pictures.forEach(holder.append)
+                    holder.parent = node
+                    node.children[index] = holder
+                }
+            case "noscript":
+                // Its pictures, where what's beside it shows none with an address of its own.
+                let raw = child.children.map(\.text).joined()
+                if raw.range(of: "<img", options: .caseInsensitive) != nil,
+                   let parent = child.parent, !parent.all(where: { $0.name == "img" }).contains(where: { pictureAddress($0.attributes) != nil }) {
+                    let pictures = Node.parse(raw).all { $0.name == "img" }.filter { pictureAddress($0.attributes) != nil }
+                    if !pictures.isEmpty {
+                        let holder = Node(name: "span")
+                        pictures.forEach(holder.append)
+                        holder.parent = node
+                        node.children[index] = holder
+                    }
+                }
+            default:
+                break
+            }
+            recoverPictures(in: node.children[index])
+            index += 1
+        }
+    }
+
+    /// A `<picture>`'s picture without a set of its own takes its source's: the first one
+    /// for any screen (no `media`), not a drawing.
+    static func foldSources(of picture: Node) {
+        guard let image = picture.first(where: { $0.name == "img" }),
+              image.attributes["srcset"] == nil, image.attributes["data-srcset"] == nil
+        else { return }
+        let sources = picture.all { $0.name == "source" }
+        guard let source = sources.first(where: { $0.attributes["media"] == nil && !($0.attributes["type"] ?? "").contains("svg") }),
+              let set = source.attributes["data-srcset"] ?? source.attributes["srcset"], !set.isEmpty
+        else { return }
+        image.attributes["data-srcset"] = set
+    }
+
+    /// The best address a picture gives: a lazy-loaded one's real address, the largest of
+    /// a set up to 2,000 pixels wide, else its `src`; never one written into the page.
+    static func pictureAddress(_ attributes: [String: String]) -> String? {
+        let candidates = [
+            largest(inSet: attributes["data-srcset"]), largest(inSet: attributes["srcset"]),
+            attributes["data-src"], attributes["data-original"], attributes["data-lazy-src"], attributes["data-url"],
+            attributes["data-hi-res-src"], attributes["src"],
+        ]
+        return candidates.lazy.compactMap { $0 }.map { HTMLText.decodeEntities($0).trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty && !$0.lowercased().hasPrefix("data:") && !$0.lowercased().hasPrefix("blob:") }
     }
 
     // MARK: Pruning
@@ -500,25 +575,21 @@ public enum ReaderHTML {
             return url.absoluteString
         }
 
-        /// A picture, by the best address the page gives it (a lazy-loaded one's real
-        /// address, the largest of a set up to 2,000 pixels wide); not a tracking pixel,
-        /// a drawing (SVG) or one written into the page.
+        /// A picture, by the best address the page gives it (`pictureAddress`); not a
+        /// tracking pixel, one written into the page, or a drawing (SVG) the page shows
+        /// as small as an icon.
         mutating func writeImage(_ node: Node) {
             let attributes = node.attributes
-            if let width = attributes["width"].flatMap({ Int($0) }), width <= 2 { return }
-            if let height = attributes["height"].flatMap({ Int($0) }), height <= 2 { return }
-            let candidates = [
-                ReaderHTML.largest(inSet: attributes["data-srcset"]), ReaderHTML.largest(inSet: attributes["srcset"]),
-                attributes["data-src"], attributes["data-original"], attributes["data-lazy-src"], attributes["data-url"],
-                attributes["data-hi-res-src"], attributes["src"],
-            ]
-            guard let address = candidates.lazy.compactMap({ $0 }).map({ HTMLText.decodeEntities($0).trimmingCharacters(in: .whitespaces) })
-                .first(where: { !$0.isEmpty && !$0.lowercased().hasPrefix("data:") }),
+            let width = attributes["width"].flatMap { Int($0) }
+            let height = attributes["height"].flatMap { Int($0) }
+            if let width, width <= 2 { return }
+            if let height, height <= 2 { return }
+            guard let address = ReaderHTML.pictureAddress(attributes),
                   let url = URL(string: address, relativeTo: base)?.absoluteURL,
                   let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
-                  !url.path().lowercased().hasSuffix(".svg"),
                   !ReaderHTML.matches(ReaderHTML.trackers, url.absoluteString)
             else { return }
+            if url.path().lowercased().hasSuffix(".svg"), min(width ?? .max, height ?? .max) < ReaderPicture.smallestDrawing { return }
             let index: Int
             if let known = images.firstIndex(of: url) {
                 index = known
@@ -880,6 +951,41 @@ public enum ReaderPicture {
         public var fileExtension: String
         public var width: Int
         public var height: Int
+    }
+
+    /// A drawing smaller than this on either side is an icon, not a figure.
+    public static let smallestDrawing = 64
+    /// The most a drawing may be: a figure's, not a page's worth of data.
+    public static let maxDrawingBytes = 3_000_000
+
+    /// A drawing (SVG), kept as it came: the Reader shows it as a picture, which draws
+    /// it alone, with no scripts and nothing loaded from elsewhere. Its size from its
+    /// `width` and `height`, else its `viewBox`; nil for one without a size, or an icon.
+    public static func drawing(from data: Data) -> Made? {
+        guard data.count <= maxDrawingBytes, let text = String(data: data, encoding: .utf8),
+              let tag = text.firstMatch(of: /(?is)<svg\b[^>]*>/)?.output
+        else { return nil }
+        let opening = String(tag)
+        // A size in pixels ("640", "640px"); not a share of the page ("100%").
+        let sized: (Substring?) -> Double? = { value in value.flatMap { Double($0) }.flatMap { $0 > 0 ? $0 : nil } }
+        var width = sized(opening.firstMatch(of: /(?i)\swidth\s*=\s*["']\s*([0-9.]+)\s*(?:px)?\s*["']/)?.output.1)
+        var height = sized(opening.firstMatch(of: /(?i)\sheight\s*=\s*["']\s*([0-9.]+)\s*(?:px)?\s*["']/)?.output.1)
+        if width == nil || height == nil,
+           let box = opening.firstMatch(of: /(?i)\sviewBox\s*=\s*["']\s*[-0-9.]+[\s,]+[-0-9.]+[\s,]+([0-9.]+)[\s,]+([0-9.]+)\s*["']/),
+           let boxWidth = Double(box.output.1), let boxHeight = Double(box.output.2), boxWidth > 0, boxHeight > 0 {
+            if let known = width { height = known * boxHeight / boxWidth }
+            else if let known = height { width = known * boxWidth / boxHeight }
+            else { (width, height) = (boxWidth, boxHeight) }
+        }
+        guard let width, let height, min(width, height) >= Double(smallestDrawing) else { return nil }
+        return Made(data: data, fileExtension: "svg", width: Int(width.rounded()), height: Int(height.rounded()))
+    }
+
+    /// Whether these bytes are a drawing (SVG) rather than a picture.
+    public static func isDrawing(_ data: Data, mimeType: String?) -> Bool {
+        if mimeType?.contains("svg") == true { return true }
+        let head = String(decoding: data.prefix(512), as: UTF8.self).lowercased()
+        return head.contains("<svg") || (head.contains("<?xml") && head.contains("svg"))
     }
 
     public static func make(from data: Data, maxPixelSize: Int = maxPixelSize) -> Made? {

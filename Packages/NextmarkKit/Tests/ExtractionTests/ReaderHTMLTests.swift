@@ -89,6 +89,68 @@ struct ReaderHTMLTests {
         #expect(!article.html.contains("google-analytics"))
     }
 
+    /// An article with one figure written as `figure`, its words around it.
+    static func article(with figure: String) -> String {
+        "<html><body><article><h1>Figures</h1>" + paragraphs.prefix(3).map { "<p>\($0)</p>" }.joined()
+            + figure + paragraphs.suffix(3).map { "<p>\($0)</p>" }.joined() + "</article></body></html>"
+    }
+
+    /// Figures a page hides from a plain reading: on its <picture>'s source, in a button that
+    /// enlarges it, behind a placeholder with the real one in <noscript>, or a drawing (SVG).
+    @Test func figuresThePageHidesAreFound() throws {
+        func images(_ figure: String) throws -> [String] {
+            try #require(ReaderHTML.article(fromHTML: Self.article(with: figure), baseURL: Self.base)).images.map(\.absoluteString)
+        }
+        // A <picture> whose <img> is a placeholder: the source's largest.
+        #expect(try images("""
+            <figure><picture><source media="(max-width: 600px)" srcset="/crop-400.webp 400w">\
+            <source type="image/webp" srcset="/chart-640.webp 640w, /chart-1280.webp 1280w">\
+            <img src="data:image/gif;base64,R0lGOD" alt="Chart"></picture></figure>
+            """) == ["https://valley.example.com/chart-1280.webp"])
+        // A figure you tap to enlarge: its picture, not the button's words or its icon.
+        let zoom = try #require(ReaderHTML.article(fromHTML: Self.article(with: """
+            <figure><button class="zoom-trigger" aria-label="Enlarge"><span>Enlarge</span>\
+            <img src="/figure-1.png" alt="Figure 1" width="800" height="400"><img src="/expand.png" width="16" height="16"></button>\
+            <figcaption>Figure 1: throughput.</figcaption></figure>
+            """), baseURL: Self.base))
+        #expect(zoom.images.map(\.absoluteString) == ["https://valley.example.com/figure-1.png"])
+        #expect(!zoom.text.contains("Enlarge"))
+        #expect(zoom.text.contains("Figure 1: throughput."))
+        // A placeholder shown until a script swaps in the picture kept in <noscript>.
+        #expect(try images("""
+            <figure><span><img alt="Diagram" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP" data-nimg="responsive">\
+            <noscript><img alt="Diagram" srcset="/_next/image?url=%2Ffig.png&amp;w=640 640w, /_next/image?url=%2Ffig.png&amp;w=1080 1080w" \
+            src="/_next/image?url=%2Ffig.png&amp;w=1080" loading="lazy"></noscript></span></figure>
+            """) == ["https://valley.example.com/_next/image?url=%2Ffig.png&w=1080"])
+        // A <noscript> beside a picture already shown adds nothing.
+        #expect(try images("""
+            <figure><img src="/shown.png" alt="Shown"><noscript><img src="/shown-again.png"></noscript></figure>
+            """) == ["https://valley.example.com/shown.png"])
+        // A drawing as a figure; not one the page shows as an icon.
+        #expect(try images("""
+            <figure><img src="/architecture.svg" alt="Architecture"><img src="/icons/link.svg" width="20" height="20"></figure>
+            """) == ["https://valley.example.com/architecture.svg"])
+        // A button with no picture is dropped, words and all.
+        let control = try #require(ReaderHTML.article(fromHTML: Self.article(with: "<button>Load more</button>"), baseURL: Self.base))
+        #expect(!control.text.contains("Load more"))
+    }
+
+    @Test func aDrawingIsKeptWithItsSize() throws {
+        func drawing(_ svg: String) -> ReaderPicture.Made? { ReaderPicture.drawing(from: Data(svg.utf8)) }
+        let sized = try #require(drawing(#"<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="640px" height="320"><rect/></svg>"#))
+        #expect((sized.width, sized.height, sized.fileExtension) == (640, 320, "svg"))
+        let boxed = try #require(drawing(#"<svg viewBox="0 0 1200 600" width="100%"><path d="M0 0"/></svg>"#))
+        #expect((boxed.width, boxed.height) == (1200, 600))
+        let half = try #require(drawing(#"<svg width="300" viewBox="0 0 1200 600"></svg>"#))
+        #expect((half.width, half.height) == (300, 150))
+        #expect(drawing(#"<svg width="24" height="24" viewBox="0 0 24 24"></svg>"#) == nil)
+        #expect(drawing(#"<svg><circle r="4"/></svg>"#) == nil)
+        #expect(drawing("<html>not a drawing</html>") == nil)
+        #expect(ReaderPicture.isDrawing(Data("<svg/>".utf8), mimeType: "application/octet-stream"))
+        #expect(ReaderPicture.isDrawing(Data(), mimeType: "image/svg+xml"))
+        #expect(!ReaderPicture.isDrawing(Data("<html>".utf8), mimeType: "text/html"))
+    }
+
     @Test func theLargestPictureOfASetIsTaken() {
         #expect(ReaderHTML.largest(inSet: "a.jpg 640w, b.jpg 1280w, c.jpg 2560w") == "b.jpg")
         #expect(ReaderHTML.largest(inSet: "a.jpg 1x, b.jpg 2x") == "b.jpg")
