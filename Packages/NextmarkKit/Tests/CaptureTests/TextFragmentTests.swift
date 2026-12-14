@@ -81,6 +81,55 @@ struct TextFragmentTests {
         #expect(directive(TextFragment.url(for: page, quote: chinese)) == "儿童早期的依恋特征可能影响未来,依恋关系通常趋于稳定")
     }
 
+    /// A formula is never in the link: a page draws it as MathML, which Safari's search
+    /// doesn't match as written, and looking for it in a long paper took minutes. Plain
+    /// words of the highlight, or just before it, stand in, so the page opens beside it.
+    @Test func aFormulaIsLookedForByThePlainWordsBesideIt() {
+        let formula = TextQuote(exact: "n = O(H²/ϵ² (Δ + log 1/δ))", prefix: "Under these conditions we show that", suffix: "samples suffice.")
+        #expect(directive(TextFragment.url(for: page, quote: formula)) == "Under these conditions we show that")
+
+        // As Safari once copied one, a symbol per line: the words inside it.
+        let perLine = TextQuote(exact: "bounded by\nΔ\n, we show that\nn\n=\nO\n(\nH\n2", prefix: "When the gap is")
+        #expect(directive(TextFragment.url(for: page, quote: perLine)) == "we show that")
+
+        // Words before and after it, with the formula's context trimmed to plain words.
+        let sentence = TextQuote(exact: "the bound holds for every sample size n ≥ 1 in our setting", prefix: "where ∑ x and we see that", suffix: "as before")
+        #expect(directive(TextFragment.url(for: page, quote: sentence)) == "we see that-,the bound holds for every sample size")
+
+        // Chinese with a formula in it: the longest plain clause.
+        let chinese = TextQuote(exact: "设函数f满足∀ε>0，存在δ使得结论成立")
+        #expect(directive(TextFragment.url(for: page, quote: chinese)) == "设函数f满足")
+
+        // Nothing plain to look for: no link to it.
+        #expect(TextFragment.url(for: page, quote: TextQuote(exact: "∑ᵢ xᵢ ≤ ε")) == nil)
+        #expect(TextFragment.url(for: page, quote: TextQuote(exact: "x")) == nil)
+        for quote in [formula, perLine, sentence] {
+            let link = TextFragment.url(for: page, quote: quote)?.absoluteString ?? ""
+            #expect(!link.contains("%CE%") && !link.contains("%E2%88") && !link.contains("%C2%B2"))
+        }
+    }
+
+    /// Words that look like math but are prose stay in the link as they are.
+    @Test func greekWordsAndTrademarksAreNotFormulas() {
+        #expect(directive(TextFragment.url(for: page, quote: TextQuote(exact: "ο λόγος της ζωής"))) == "ο λόγος της ζωής")
+        #expect(directive(TextFragment.url(for: page, quote: TextQuote(exact: "the new Apple™ Watch → strap"))) == "the new Apple™ Watch → strap")
+        #expect(HighlightText.hasFormula("where α is small"))
+        #expect(!HighlightText.hasFormula("Room at 20 ℃, No. 5"))
+    }
+
+    /// Safari looks for every quote in a link before it shows the page: five at most, the
+    /// chosen one first. One with nothing to look for opens the page at its top, never at
+    /// another highlight.
+    @Test func aLinkNamesAtMostFiveQuotes() throws {
+        let quotes = (0..<9).map { TextQuote(exact: "Passage number \($0) of this page.") }
+        let link = try #require(TextFragment.url(for: page, quotes: quotes)).absoluteString
+        #expect(link.components(separatedBy: "text=").count - 1 == 5)
+        #expect(link.contains("text=Passage%20number%200%20"))
+
+        let formulaFirst = [TextQuote(exact: "∑ᵢ xᵢ ≤ ε")] + quotes
+        #expect(TextFragment.url(for: page, quotes: formulaFirst)?.absoluteString == "https://example.com/article")
+    }
+
     @Test func englishIsNotTreatedAsUnspaced() {
         #expect(!TextFragment.isUnspaced("Attachment quality (Main & Cassidy, 1988)"))
         #expect(TextFragment.isUnspaced("依恋质量为什么能预测后期发展（Bowlby, 1980）"))
