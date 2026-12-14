@@ -130,6 +130,11 @@ struct ReaderHTMLTests {
         #expect(try images("""
             <figure><img src="/architecture.svg" alt="Architecture"><img src="/icons/link.svg" width="20" height="20"></figure>
             """) == ["https://valley.example.com/architecture.svg"])
+        // A control's icon isn't a figure: a carousel's arrow, or sharing.
+        #expect(try images("""
+            <p>Before.<button class="next"><img src="/icons/arrow.png"></button>\
+            <button class="share-button"><img src="/icons/post.png"></button></p><figure><img src="/real.png"></figure>
+            """) == ["https://valley.example.com/real.png"])
         // A button with no picture is dropped, words and all.
         let control = try #require(ReaderHTML.article(fromHTML: Self.article(with: "<button>Load more</button>"), baseURL: Self.base))
         #expect(!control.text.contains("Load more"))

@@ -196,9 +196,9 @@ public enum ReaderHTML {
             switch child.name {
             case "picture":
                 foldSources(of: child)
-            case "button":
-                // A button that holds pictures gives just its pictures; any other is dropped.
-                // Not a control's own icon (an arrow, a play button), which the page sizes small.
+            case "button" where isEnlargeButton(child):
+                // A button that shows its figure larger gives just its pictures; any other
+                // button is dropped. Not its own icon (a magnifier), which the page sizes small.
                 let pictures = child.all { $0.name == "img" || $0.name == "picture" }.filter { picture in
                     guard picture.name == "img" else { return true }
                     let sides = [picture.attributes["width"], picture.attributes["height"]].compactMap { $0.flatMap { Int($0) } }
@@ -231,6 +231,27 @@ public enum ReaderHTML {
             index += 1
         }
     }
+
+    /// A button that shows its figure larger: one in a figure, or named for zooming, or
+    /// holding a picture the page sizes as a figure. Not a control with an icon (sharing,
+    /// a menu, a carousel's arrows), which pruning drops whole.
+    static func isEnlargeButton(_ button: Node) -> Bool {
+        let names = [button.attributes["class"], button.attributes["id"], button.attributes["aria-label"], button.attributes["title"]]
+            .compactMap { $0 }.joined(separator: " ")
+        if matches(unlikely, names) { return false }
+        var ancestor = button.parent
+        while let node = ancestor {
+            if node.name == "figure" { return true }
+            ancestor = node.parent
+        }
+        if matches(enlargeName, names) { return true }
+        return button.all { $0.name == "img" }.contains { image in
+            [image.attributes["width"], image.attributes["height"]].compactMap { $0.flatMap { Int($0) } }
+                .contains { $0 >= ReaderPicture.smallestDrawing * 2 }
+        }
+    }
+
+    static let enlargeName = HTMLText.regex(#"(?i)zoom|enlarge|expand|lightbox|full-?screen|gallery|figure"#)
 
     /// A `<picture>`'s picture without a set of its own takes its source's: the first one
     /// for any screen (no `media`), not a drawing.
