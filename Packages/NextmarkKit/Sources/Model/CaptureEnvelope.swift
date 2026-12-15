@@ -95,6 +95,10 @@ public struct CaptureEnvelope: Codable, Sendable, Hashable {
     public var userFields: TypedFields?
     /// The colour the person marked the selection in, on the page (Pro).
     public var highlightColor: String?
+    /// Only the page as Safari now shows it, for a saved page's reading copy: figures it
+    /// drew after it was saved (charts drawn as they're scrolled to). Never a save of its
+    /// own: nothing is added or brought back, and a page not saved is let go.
+    public var pageUpdate: Bool?
 
     public init(
         id: ULID,

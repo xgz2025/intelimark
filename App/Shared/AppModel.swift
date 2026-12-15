@@ -537,6 +537,11 @@ final class AppModel {
     /// Ingests new captures, then runs enrichment. Coalesces overlapping calls.
     func processInbox() async {
         guard startupError == nil else { return }
+        #if DEBUG && canImport(os)
+        // A share taken in without Laterwise coming to the front (the Mac's share sheet over
+        // Safari): what the share extension noted, before its capture is read.
+        if let shared = ShareDiagnostics.take() { DebugTiming.event("share extension said:\n\(shared)") }
+        #endif
         await pipeline.setComparesProductsAutomatically(pro.isPro)
         // Reading copies (§5.13, O7): packed for iCloud with Pro and original files
         // syncing; downloaded on cellular only if Settings says so.

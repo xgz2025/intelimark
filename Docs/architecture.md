@@ -383,7 +383,9 @@ enum Stage: Int, CaseIterable { case extract, prefilter, understand, digest, emb
 | **Moments** | dates, places, plan dates → `Moment` rows → OS schedulers | §8 |
 
 Extract stage rules:
-- Network: only the saved URL is fetched, with an ephemeral session (no cookies),
+- Network: only the saved URL is fetched (and, for its reading copy, its article's
+  pictures, asked for as Safari asks: `Accept` for pictures and the page's origin, not
+  its address, as `Referer`; a 429 or 503 asked once more), with an ephemeral session (no cookies),
   15 s request timeout and a 3 MB cap (25 MB for PDFs and images). Offline, timeouts
   and 429/5xx are retried with backoff (so are DNS, TLS and other failures a
   network that isn't really online yet gives); other failures extract what they

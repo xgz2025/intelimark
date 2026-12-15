@@ -330,6 +330,11 @@ public struct ReadingCopyMaker: Sendable {
         }
     }
 
+    /// The figures Safari's page drew that the copy kept: pictures it holds as data.
+    static func drawingsKept(_ kept: [Int: ReaderHTML.KeptImage], of article: ReaderArticle) -> Int {
+        kept.keys.filter { $0 < article.images.count && article.images[$0].scheme?.lowercased() == "data" }.count
+    }
+
     /// Writes the article's copy, with its pictures, beside the copy before it, then puts
     /// it in that one's place.
     private func write(
@@ -344,15 +349,21 @@ public struct ReadingCopyMaker: Sendable {
         var kept: [Int: ReaderHTML.KeptImage] = [:]
         var byteSize: Int64 = 0
         do {
-            let pictures = try await fetchPictures(Array(article.images.prefix(Self.maxImages)))
-            for (index, picture) in pictures.enumerated() {
-                guard let picture else { continue }
+            let pictures = try await fetchPictures(Array(article.images.prefix(Self.maxImages)), shownOn: pageURL)
+            for (index, result) in pictures.enumerated() {
+                guard let picture = result.picture else { continue }
                 guard byteSize + Int64(picture.data.count) <= Self.maxBytes / 10 * 9 else { break }
                 let fileName = "\(index).\(picture.fileExtension)"
                 try picture.data.write(to: imagesDirectory.appending(path: fileName))
                 byteSize += Int64(picture.data.count)
                 kept[index] = ReaderHTML.KeptImage(fileName: fileName, width: picture.width, height: picture.height)
             }
+            #if DEBUG && canImport(os)
+            // How many of the article's pictures the copy kept, and why the others weren't.
+            let reasons = Dictionary(grouping: pictures.compactMap(\.failure), by: { $0 }).map { "\($0.key) ×\($0.value.count)" }.sorted()
+            DebugTiming.event("reading copy pictures \(pageURL.host() ?? "-") found \(article.images.count) kept \(kept.count)"
+                + (reasons.isEmpty ? "" : " not kept: " + reasons.joined(separator: ", ")))
+            #endif
             let title = [header.title, article.heading, pageURL.host()].lazy.compactMap { $0 }
                 .map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }.first { !$0.isEmpty } ?? ""
             let document = Data(
@@ -372,7 +383,8 @@ public struct ReadingCopyMaker: Sendable {
                 sourceURL: url, madeAt: now, etag: validators.etag, lastModified: validators.lastModified, title: title,
                 byline: header.byline, siteName: header.siteName, wordCount: article.wordCount, imageCount: kept.count,
                 byteSize: byteSize, fromSafari: fromSafari, checkedAt: now, updatedAt: changed ? now : previous?.updatedAt,
-                textDigest: digest, placements: placements.isEmpty ? nil : placements, looksIncomplete: incomplete ? true : nil
+                textDigest: digest, placements: placements.isEmpty ? nil : placements, looksIncomplete: incomplete ? true : nil,
+                drawingCount: fromSafari ? Self.drawingsKept(kept, of: article) : nil
             )
             try copy.encoded().write(to: staging.appending(path: ReadingCopy.infoName))
             let destination = ReadingCopy.directory(inItemDirectory: itemDirectory)
@@ -387,25 +399,26 @@ public struct ReadingCopyMaker: Sendable {
         }
     }
 
-    /// The pictures at `urls`, made smaller, in their order; nil for one that couldn't
-    /// be fetched or read. Throws only when cancelled.
-    func fetchPictures(_ urls: [URL]) async throws -> [ReaderPicture.Made?] {
-        var pictures = [ReaderPicture.Made?](repeating: nil, count: urls.count)
+    /// A picture fetched for the copy: made smaller (or a drawing as it came), else why not.
+    struct FetchedPicture: Sendable {
+        var picture: ReaderPicture.Made?
+        var failure: String?
+    }
+
+    /// The pictures at `urls`, of the article at `page`, made smaller, in their order;
+    /// without a picture for one that couldn't be fetched or read. Throws only when cancelled.
+    func fetchPictures(_ urls: [URL], shownOn page: URL) async throws -> [FetchedPicture] {
+        var pictures = [FetchedPicture](repeating: FetchedPicture(), count: urls.count)
         var start = 0
         while start < urls.count {
             try Task.checkCancellation()
             let batch = start..<min(start + Self.parallelFetches, urls.count)
-            let fetched = await withTaskGroup(of: (Int, ReaderPicture.Made?).self) { group -> [(Int, ReaderPicture.Made?)] in
+            let fetched = await withTaskGroup(of: (Int, FetchedPicture).self) { group -> [(Int, FetchedPicture)] in
                 for index in batch {
                     let (url, fetcher) = (urls[index], fetcher)
-                    group.addTask {
-                        guard let resource = try? await fetcher.fetch(url), resource.statusCode < 400,
-                              resource.mimeType.map({ $0.hasPrefix("image/") && !$0.contains("svg") }) ?? true
-                        else { return (index, nil) }
-                        return (index, ReaderPicture.make(from: resource.data))
-                    }
+                    group.addTask { (index, await Self.picture(at: url, shownOn: page, fetcher: fetcher)) }
                 }
-                var results: [(Int, ReaderPicture.Made?)] = []
+                var results: [(Int, FetchedPicture)] = []
                 for await result in group { results.append(result) }
                 return results
             }
@@ -414,5 +427,45 @@ public struct ReadingCopyMaker: Sendable {
         }
         try Task.checkCancellation()
         return pictures
+    }
+
+    /// One picture: a photo or chart made smaller, or a drawing (SVG) kept as it came.
+    static func picture(at url: URL, shownOn page: URL, fetcher: any PageFetcher) async -> FetchedPicture {
+        // A chart the page drew, kept in Safari's page: read here, nothing fetched.
+        if url.scheme?.lowercased() == "data" {
+            guard let decoded = decodeDataAddress(url.absoluteString) else { return FetchedPicture(failure: "unreadable drawing") }
+            return made(from: FetchedResource(data: decoded.data, mimeType: decoded.mimeType, finalURL: page))
+        }
+        guard let resource = try? await fetcher.fetchPicture(url, shownOn: page) else { return FetchedPicture(failure: "not fetched") }
+        guard resource.statusCode < 400 else { return FetchedPicture(failure: "status \(resource.statusCode)") }
+        return made(from: resource)
+    }
+
+    static func made(from resource: FetchedResource) -> FetchedPicture {
+        if ReaderPicture.isDrawing(resource.data, mimeType: resource.mimeType) {
+            let drawing = ReaderPicture.drawing(from: resource.data)
+            return FetchedPicture(picture: drawing, failure: drawing == nil ? "drawing without a size, or an icon" : nil)
+        }
+        guard resource.mimeType.map({ $0.hasPrefix("image/") || $0.contains("octet-stream") }) ?? true else {
+            return FetchedPicture(failure: "not a picture (\(resource.mimeType ?? "-"))")
+        }
+        let made = ReaderPicture.make(from: resource.data)
+        return FetchedPicture(picture: made, failure: made == nil ? "unreadable" : nil)
+    }
+
+    /// A `data:` address's bytes and type: "data:image/svg+xml;charset=utf-8,%3Csvg…"
+    /// or "data:image/png;base64,iVBOR…".
+    static func decodeDataAddress(_ address: String) -> (data: Data, mimeType: String)? {
+        guard address.hasPrefix("data:"), let comma = address.firstIndex(of: ",") else { return nil }
+        let header = address[address.index(address.startIndex, offsetBy: 5)..<comma]
+        let payload = String(address[address.index(after: comma)...])
+        let parts = header.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+        guard let mimeType = parts.first, mimeType.hasPrefix("image/") else { return nil }
+        if parts.contains("base64") {
+            guard let data = Data(base64Encoded: payload.removingPercentEncoding ?? payload, options: .ignoreUnknownCharacters) else { return nil }
+            return (data, mimeType)
+        }
+        guard let text = payload.removingPercentEncoding else { return nil }
+        return (Data(text.utf8), mimeType)
     }
 }

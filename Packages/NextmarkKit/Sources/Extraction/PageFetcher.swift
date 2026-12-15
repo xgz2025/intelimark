@@ -54,9 +54,16 @@ public protocol PageFetcher: Sendable {
     /// A page for its reading copy: as `fetch(_:changedSince:)`, but allowed to be longer
     /// (a paper's page, with its formulas, can be several megabytes).
     func fetchArticle(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource
+    /// A picture of the article at `page`, asked for as a browser showing that page asks:
+    /// for a picture, from that site. Fetchers that can't, fetch it as any address.
+    func fetchPicture(_ url: URL, shownOn page: URL) async throws -> FetchedResource
 }
 
 extension PageFetcher {
+    public func fetchPicture(_ url: URL, shownOn page: URL) async throws -> FetchedResource {
+        try await fetch(url)
+    }
+
     public func fetch(_ url: URL, changedSince validators: PageValidators) async throws -> FetchedResource {
         try await fetch(url)
     }
@@ -132,7 +139,27 @@ public struct URLSessionPageFetcher: PageFetcher {
         try await fetch(url, changedSince: validators, htmlLimit: Self.maxArticleBytes)
     }
 
-    private func fetch(_ url: URL, changedSince validators: PageValidators, htmlLimit: Int) async throws -> FetchedResource {
+    /// The `Accept` a browser sends for a picture.
+    static let pictureAccept = "image/avif,image/webp,image/apng,image/svg+xml,image/*;q=0.8,*/*;q=0.5"
+
+    /// Asked for as Safari asks for a page's picture: for a picture, from the page's site
+    /// (its origin alone, as Safari tells another site; nothing more of the page), since
+    /// many sites refuse their pictures to requests from nowhere. A site that's busy
+    /// (429, 503) is asked once more, a moment later.
+    public func fetchPicture(_ url: URL, shownOn page: URL) async throws -> FetchedResource {
+        var headers = ["Accept": Self.pictureAccept]
+        if let scheme = page.scheme?.lowercased(), ["http", "https"].contains(scheme), let host = page.host() {
+            headers["Referer"] = "\(scheme)://\(host)\(page.port.map { ":\($0)" } ?? "")/"
+        }
+        let first = try await fetch(url, changedSince: PageValidators(), htmlLimit: Self.maxHTMLBytes, headers: headers)
+        guard first.statusCode == 429 || first.statusCode == 503 else { return first }
+        try await Task.sleep(for: .seconds(1.5))
+        return try await fetch(url, changedSince: PageValidators(), htmlLimit: Self.maxHTMLBytes, headers: headers)
+    }
+
+    private func fetch(
+        _ url: URL, changedSince validators: PageValidators, htmlLimit: Int, headers: [String: String] = [:]
+    ) async throws -> FetchedResource {
         // App Transport Security allows only https; sites shared as http:// (Xiaohongshu's
         // links) serve it too.
         var url = url
@@ -141,6 +168,7 @@ public struct URLSessionPageFetcher: PageFetcher {
             url = components.url ?? url
         }
         var request = URLRequest(url: url)
+        for (field, value) in headers { request.setValue(value, forHTTPHeaderField: field) }
         if let etag = validators.etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
         if let lastModified = validators.lastModified { request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since") }
         let (bytes, response) = try await session.bytes(for: request)

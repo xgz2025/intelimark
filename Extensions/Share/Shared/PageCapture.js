@@ -874,17 +874,187 @@ function nextmarkPageHTML() {
   // An arXiv paper's copy is made by Laterwise from arXiv itself (its equations kept).
   if (/(^|\.)arxiv\.org$/i.test(location.hostname)) return null;
   var shown = Array.prototype.map.call(document.images, function (image) { return image.currentSrc || ""; });
-  var root = document.documentElement.cloneNode(true);
-  Array.prototype.forEach.call(root.querySelectorAll("img"), function (image, index) {
-    if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
-  });
-  Array.prototype.forEach.call(
-    root.querySelectorAll("script,style,noscript,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog"),
-    function (element) { element.parentNode.removeChild(element); }
-  );
-  var html = "<!DOCTYPE html>" + root.outerHTML;
+  function copy(withDrawings) {
+    var root = document.documentElement.cloneNode(true);
+    Array.prototype.forEach.call(root.querySelectorAll("img"), function (image, index) {
+      if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
+    });
+    // A chart the page draws is kept as a picture.
+    if (withDrawings) {
+      try {
+        laterwiseDrawnFigures(root);
+      } catch (error) {
+        if (laterwiseDrawnReport) laterwiseDrawnReport.error = String((error && error.message) || error).slice(0, 80);
+      }
+    }
+    // A <noscript> stays: it may hold the picture a script shows in place of a placeholder.
+    Array.prototype.forEach.call(
+      root.querySelectorAll("script,style,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog"),
+      function (element) { element.parentNode.removeChild(element); }
+    );
+    return "<!DOCTYPE html>" + root.outerHTML;
+  }
+  var html = copy(true);
+  // Without its drawings, if they'd take the page past its size.
+  if (html.length > NEXTMARK_MAX_HTML && html.indexOf("data-laterwise-drawing") >= 0) html = copy(false);
   return html.length <= NEXTMARK_MAX_HTML ? html : null;
 }
+
+// A figure the page draws itself (a chart as <svg> or <canvas>, which pageHTML drops):
+// kept in the copy as a picture, with the colours and type the page gave it. Only one
+// in a figure or a chart's frame, the size of a figure; a few, within a share of the
+// page's size, and only while there's time.
+var LATERWISE_DRAWN_MAX_BYTES = 700000;
+var LATERWISE_DRAWN_MAX = 12;
+var LATERWISE_DRAWN_MS = 250;
+var LATERWISE_DRAWN_STYLES = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray",
+  "opacity", "color", "font-family", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline",
+  "visibility", "display"];
+
+function laterwiseDrawnFigures(root) {
+  var started = Date.now();
+  var report = { svg: 0, nested: 0, unframed: 0, control: 0, small: 0, large: 0, failed: 0, missing: 0, made: 0, error: "" };
+  laterwiseDrawnReport = report;
+  var live = document.querySelectorAll("svg,canvas");
+  report.svg = live.length;
+  var used = 0;
+  for (var i = 0; i < live.length && report.made < LATERWISE_DRAWN_MAX; i++) {
+    if (Date.now() - started > LATERWISE_DRAWN_MS) {
+      report.error = report.error || "out of time";
+      break;
+    }
+    var element = live[i];
+    var found = laterwiseDrawableWhy(element);
+    if (!found.box) {
+      report[found.why] += 1;
+      continue;
+    }
+    var box = found.box;
+    // Its place in the copy, by where it is in the page: the copy was taken a moment ago.
+    var path = laterwiseNodePath(element);
+    var copy = path ? laterwiseNodeAt(root, path) : null;
+    if (!copy || !copy.parentNode || copy.nodeName.toLowerCase() !== element.nodeName.toLowerCase()) {
+      report.missing += 1;
+      continue;
+    }
+    var address = null;
+    try {
+      address = element.tagName.toLowerCase() === "canvas" ? element.toDataURL("image/png")
+        : laterwiseDrawingAddress(element, box);
+    } catch (error) {
+      report.error = report.error || String((error && error.message) || error).slice(0, 80);
+      address = null;
+    }
+    if (!address) {
+      report.failed += 1;
+      continue;
+    }
+    if (used + address.length > LATERWISE_DRAWN_MAX_BYTES) {
+      report.large += 1;
+      continue;
+    }
+    used += address.length;
+    report.made += 1;
+    var picture = root.ownerDocument.createElement("img");
+    picture.setAttribute("src", address);
+    picture.setAttribute("width", String(Math.round(box.width)));
+    picture.setAttribute("height", String(Math.round(box.height)));
+    picture.setAttribute("alt", element.getAttribute("aria-label") || "");
+    picture.setAttribute("data-laterwise-drawing", "");
+    copy.parentNode.replaceChild(picture, copy);
+  }
+  report.ms = Date.now() - started;
+  report.bytes = used;
+}
+
+// What the last copy of the page found of its drawn figures, for a development build's log.
+var laterwiseDrawnReport = null;
+
+function laterwiseDrawnSummary() {
+  var r = laterwiseDrawnReport;
+  if (!r) return "";
+  var parts = ["svg " + r.svg];
+  ["nested", "unframed", "control", "small", "missing", "failed", "large"].forEach(function (key) {
+    if (r[key]) parts.push(key + " " + r[key]);
+  });
+  parts.push("made " + r.made + " (" + Math.round((r.bytes || 0) / 1024) + " KB, " + (r.ms || 0) + " ms)");
+  if (r.error) parts.push(r.error);
+  return "drawings: " + parts.join(", ");
+}
+
+// Where a node is under the document's root, as the index of each node on the way; null
+// for one in a shadow tree or no longer in the page.
+function laterwiseNodePath(node) {
+  var path = [];
+  var root = document.documentElement;
+  while (node && node !== root) {
+    var parent = node.parentNode;
+    if (!parent || parent.nodeType !== 1) return null;
+    path.push(Array.prototype.indexOf.call(parent.childNodes, node));
+    node = parent;
+  }
+  return node === root ? path.reverse() : null;
+}
+
+function laterwiseNodeAt(root, path) {
+  var node = root;
+  for (var i = 0; node && i < path.length; i++) node = node.childNodes[path[i]];
+  return node || null;
+}
+
+// A drawing that is a figure: in a figure or a chart's frame, not in a link or a
+// control, the size of a figure on screen. Its box, else why not.
+function laterwiseDrawableWhy(element) {
+  if (element.parentElement && element.parentElement.closest("svg")) return { why: "nested" };
+  if (!element.closest("figure,[class*='figure' i],[class*='chart' i],[class*='graph' i],[class*='plot' i]")) return { why: "unframed" };
+  if (element.closest("a,button,nav,header,footer,aside,[role='button']")) return { why: "control" };
+  var box = element.getBoundingClientRect();
+  return box.width < 160 || box.height < 100 ? { why: "small" } : { box: box };
+}
+
+function laterwiseDrawable(element) {
+  return laterwiseDrawableWhy(element).box || null;
+}
+
+// How many figures the page has drawn so far: a chart is often drawn only once it's
+// scrolled to, after the page was saved.
+function laterwiseDrawableCount() {
+  var count = 0;
+  var drawings = document.querySelectorAll("svg,canvas");
+  for (var i = 0; i < drawings.length && count < LATERWISE_DRAWN_MAX; i++) {
+    if (laterwiseDrawable(drawings[i])) count += 1;
+  }
+  return count;
+}
+
+function laterwiseDrawingAddress(svg, box) {
+  var parts = svg.querySelectorAll("*");
+  if (parts.length > 2500) return null;
+  var drawing = svg.cloneNode(true);
+  var copies = drawing.querySelectorAll("*");
+  var styled = [[svg, drawing]];
+  for (var i = 0; i < parts.length; i++) styled.push([parts[i], copies[i]]);
+  styled.forEach(function (pair) {
+    var computed = window.getComputedStyle(pair[0]);
+    var style = LATERWISE_DRAWN_STYLES.map(function (name) {
+      var value = computed.getPropertyValue(name);
+      return value ? name + ":" + value : "";
+    }).filter(Boolean).join(";");
+    if (style) pair[1].setAttribute("style", style);
+  });
+  drawing.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  drawing.setAttribute("width", String(Math.round(box.width)));
+  drawing.setAttribute("height", String(Math.round(box.height)));
+  if (!drawing.getAttribute("viewBox")) drawing.setAttribute("viewBox", "0 0 " + Math.round(box.width) + " " + Math.round(box.height));
+  drawing.removeAttribute("class");
+  Array.prototype.forEach.call(drawing.querySelectorAll("script,foreignObject,image,use"), function (part) {
+    if (part.tagName.toLowerCase() !== "use" || !/^#/.test(part.getAttribute("href") || part.getAttribute("xlink:href") || "#")) {
+      part.parentNode.removeChild(part);
+    }
+  });
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(drawing));
+}
+
 
 function nextmarkCapturePage() {
   var started = Date.now();
@@ -920,13 +1090,30 @@ function nextmarkCapturePage() {
   } catch (error) {}
   // Its HTML last, and only with most of the time still to spare: the link, title and
   // tags above are what the share sheet can't do without.
-  if (Date.now() - started < NEXTMARK_BUDGET_MS * 0.4) {
+  // What became of it, for the share sheet's diagnostics (its size, or why it wasn't sent,
+  // and what was found of the page's drawn figures).
+  var pageNote;
+  var copyFrom = Date.now() - started;
+  if (copyFrom < NEXTMARK_BUDGET_MS * 0.4) {
     try {
+      laterwiseDrawnReport = null;
       var html = nextmarkPageHTML();
+      var took = Date.now() - started - copyFrom;
       // Copying it took too long: not sent, so that the rest arrives at once.
-      if (html && Date.now() - started < NEXTMARK_BUDGET_MS * 1.25) result.html = html;
-    } catch (error) {}
+      if (html && Date.now() - started < NEXTMARK_BUDGET_MS * 1.25) {
+        result.html = html;
+        pageNote = "html " + Math.round(html.length / 1024) + " KB in " + took + " ms";
+      } else {
+        pageNote = html ? "no html: copy took " + took + " ms" : "no html: page not copied";
+      }
+    } catch (error) {
+      pageNote = "no html: " + String((error && error.message) || error).slice(0, 80);
+    }
+  } else {
+    pageNote = "no html: " + copyFrom + " ms gone before the copy";
   }
+  var drawn = laterwiseDrawnSummary();
+  result["laterwise:page"] = drawn ? pageNote + "; " + drawn : pageNote;
   if (exact) {
     result.selection = {
       exact: exact,

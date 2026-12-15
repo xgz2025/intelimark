@@ -102,6 +102,63 @@ struct HighlightTests {
         #expect(jobs.filter { $0.stage == .readingCopy }.count == 1)
     }
 
+    /// A saved page sent again with charts it drew after it was saved (G50): its copy is
+    /// made again from it, and nothing else happens to the item. A page as drawn as the
+    /// copy's is let go, and one never saved adds nothing.
+    @Test func aPageUpdateRemakesOnlyItsCopy() async throws {
+        let saved = CaptureEnvelope(id: ULID(), capturedAt: start, device: "d", surface: .shareSheet, url: page, title: "An Essay")
+        try await save(saved)
+        let itemID = saved.id.rawValue
+        _ = try await database.writer.write { db in try JobRecord.deleteAll(db) }
+        let before = try #require(try await repository.item(id: itemID))
+        // Its copy, made from Safari's page before the charts were drawn.
+        let itemDirectory = ingestor.itemsDirectory.appending(path: itemID)
+        let reader = ReadingCopy.directory(inItemDirectory: itemDirectory)
+        try FileManager.default.createDirectory(at: reader, withIntermediateDirectories: true)
+        try Data("<p>The essay.</p>".utf8).write(to: reader.appending(path: ReadingCopy.documentName))
+        let first = ReadingCopy(sourceURL: page, madeAt: start, wordCount: 2, imageCount: 0, byteSize: 16, fromSafari: true, drawingCount: 0)
+        try first.encoded().write(to: reader.appending(path: ReadingCopy.infoName))
+        let kept = itemDirectory.appending(path: ReadingCopy.sourcePageName)
+
+        func update(drawings: Int, on url: URL, at seconds: TimeInterval) async throws -> IngestReport {
+            let envelope = CaptureEnvelope(id: ULID(), capturedAt: start.addingTimeInterval(seconds), device: "d", surface: .safariExtension, url: url, title: "An Essay")
+            var flagged = envelope
+            flagged.pageUpdate = true
+            let directory = try store.makePayloadDirectory(for: flagged.id)
+            let charts = String(repeating: "<figure><img src=\"data:image/png;base64,AA==\" data-laterwise-drawing=\"\"></figure>", count: drawings)
+            try Data("<html><body><p>The essay.</p>\(charts)</body></html>".utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
+            return try await save(flagged, at: seconds)
+        }
+
+        // Two charts drawn since: the page is kept for a new copy.
+        let report = try await update(drawings: 2, on: page, at: 60)
+        #expect(report.ingested.isEmpty && report.notices.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: kept.path(percentEncoded: false)))
+        let jobs = try await database.writer.read { db in try JobRecord.filter(Column("itemID") == itemID).fetchAll(db) }
+        #expect(jobs.map(\.stage) == [.readingCopy])
+        let after = try #require(try await repository.item(id: itemID))
+        #expect(after.status == before.status && after.resurfacedAt == before.resurfacedAt)
+        #expect(try store.committedCaptures().isEmpty)
+
+        // No more drawn than the copy holds: Safari's copy stays.
+        try FileManager.default.removeItem(at: kept)
+        var second = first
+        second.drawingCount = 2
+        try second.encoded().write(to: reader.appending(path: ReadingCopy.infoName))
+        _ = try await update(drawings: 2, on: page, at: 120)
+        #expect(!FileManager.default.fileExists(atPath: kept.path(percentEncoded: false)))
+
+        // A page never saved: nothing is added.
+        let other = URL(string: "https://www.example.com/another")!
+        let none = try await update(drawings: 3, on: other, at: 180)
+        #expect(none.ingested.isEmpty)
+        #expect(try await repository.item(id: itemID) != nil)
+        let count = try await database.writer.read { db in try ItemRecord.fetchCount(db) }
+        #expect(count == 1)
+        #expect(try store.committedCaptures().isEmpty)
+        #expect(ReadingCopy.drawingCount(inPage: "<img data-laterwise-drawing=\"\"><img data-laterwise-drawing>") == 2)
+    }
+
     @Test func theSameWordsAgainAreKeptOnce() async throws {
         let first = highlight("The first passage.")
         try await save(first)

@@ -89,6 +89,122 @@ struct ReaderHTMLTests {
         #expect(!article.html.contains("google-analytics"))
     }
 
+    /// An article with one figure written as `figure`, its words around it.
+    static func article(with figure: String) -> String {
+        "<html><body><article><h1>Figures</h1>" + paragraphs.prefix(3).map { "<p>\($0)</p>" }.joined()
+            + figure + paragraphs.suffix(3).map { "<p>\($0)</p>" }.joined() + "</article></body></html>"
+    }
+
+    /// Figures a page hides from a plain reading: on its <picture>'s source, in a button that
+    /// enlarges it, behind a placeholder with the real one in <noscript>, or a drawing (SVG).
+    @Test func figuresThePageHidesAreFound() throws {
+        func images(_ figure: String) throws -> [String] {
+            try #require(ReaderHTML.article(fromHTML: Self.article(with: figure), baseURL: Self.base)).images.map(\.absoluteString)
+        }
+        // A <picture> whose <img> is a placeholder: the source's largest.
+        #expect(try images("""
+            <figure><picture><source media="(max-width: 600px)" srcset="/crop-400.webp 400w">\
+            <source type="image/webp" srcset="/chart-640.webp 640w, /chart-1280.webp 1280w">\
+            <img src="data:image/gif;base64,R0lGOD" alt="Chart"></picture></figure>
+            """) == ["https://valley.example.com/chart-1280.webp"])
+        // A figure you tap to enlarge: its picture, not the button's words or its icon.
+        let zoom = try #require(ReaderHTML.article(fromHTML: Self.article(with: """
+            <figure><button class="zoom-trigger" aria-label="Enlarge"><span>Enlarge</span>\
+            <img src="/figure-1.png" alt="Figure 1" width="800" height="400"><img src="/expand.png" width="16" height="16"></button>\
+            <figcaption>Figure 1: throughput.</figcaption></figure>
+            """), baseURL: Self.base))
+        #expect(zoom.images.map(\.absoluteString) == ["https://valley.example.com/figure-1.png"])
+        #expect(!zoom.text.contains("Enlarge"))
+        #expect(zoom.text.contains("Figure 1: throughput."))
+        // A placeholder shown until a script swaps in the picture kept in <noscript>.
+        #expect(try images("""
+            <figure><span><img alt="Diagram" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP" data-nimg="responsive">\
+            <noscript><img alt="Diagram" srcset="/_next/image?url=%2Ffig.png&amp;w=640 640w, /_next/image?url=%2Ffig.png&amp;w=1080 1080w" \
+            src="/_next/image?url=%2Ffig.png&amp;w=1080" loading="lazy"></noscript></span></figure>
+            """) == ["https://valley.example.com/_next/image?url=%2Ffig.png&w=1080"])
+        // A <noscript> beside a picture already shown adds nothing.
+        #expect(try images("""
+            <figure><img src="/shown.png" alt="Shown"><noscript><img src="/shown-again.png"></noscript></figure>
+            """) == ["https://valley.example.com/shown.png"])
+        // A drawing as a figure; not one the page shows as an icon.
+        #expect(try images("""
+            <figure><img src="/architecture.svg" alt="Architecture"><img src="/icons/link.svg" width="20" height="20"></figure>
+            """) == ["https://valley.example.com/architecture.svg"])
+        // A control's icon isn't a figure: a carousel's arrow, or sharing.
+        #expect(try images("""
+            <p>Before.<button class="next"><img src="/icons/arrow.png"></button>\
+            <button class="share-button"><img src="/icons/post.png"></button></p><figure><img src="/real.png"></figure>
+            """) == ["https://valley.example.com/real.png"])
+        // A button with no picture is dropped, words and all.
+        let control = try #require(ReaderHTML.article(fromHTML: Self.article(with: "<button>Load more</button>"), baseURL: Self.base))
+        #expect(!control.text.contains("Load more"))
+    }
+
+    /// Figures as the Dec 15 pages hold them: arXiv's as `<object>`s, Apple Newsroom's in a
+    /// frame named for sharing, and a chart the page drew, kept by Safari's page.
+    @Test func figuresOfTheReportedPagesAreKept() throws {
+        func images(_ figure: String) throws -> [String] {
+            try #require(ReaderHTML.article(fromHTML: Self.article(with: figure), baseURL: Self.base)).images.map(\.absoluteString)
+        }
+        #expect(try images("""
+            <figure id="S1.F1" class="ltx_figure"><object type="image/svg+xml" data="2612v1/fig1.svg" class="ltx_graphics" width="457" height="161"></object>\
+            <figcaption>Figure 1: Overview.</figcaption></figure><object type="application/x-shockwave-flash" data="/game.swf"></object>
+            """) == ["https://valley.example.com/2026/2612v1/fig1.svg"])
+        #expect(try images("""
+            <figure class="image component image-big"><div class="component-content"><div class="image-sharesheet">\
+            <div class="image-asset"><picture class="picture"><source media="(max-width: 734px)" srcset="/a.small.jpg">\
+            <img class="picture-image" src="/a.large.jpg" srcset="/a.large.jpg, /a.large_2x.jpg 2x" alt="Lab"></picture></div></div></div></figure>\
+            <figure role="presentation" class="image-shareheet-gallery"><div class="image-sharesheet"><picture class="picture">\
+            <img class="picture-image" src="/b.large.jpg" srcset="/b.large.jpg"></picture></div></figure>
+            """) == ["https://valley.example.com/a.large_2x.jpg", "https://valley.example.com/b.large.jpg"])
+        // A sharing bar in a figure still goes, its icons with it.
+        #expect(try images("""
+            <figure><img src="/c.png" width="800" height="400"><div class="share-tools"><a href="#"><img src="/icons/x.png"></a></div></figure>
+            """) == ["https://valley.example.com/c.png"])
+        // A chart the page drew; not a page's own placeholder in an address.
+        let chart = "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22300%22%2F%3E"
+        #expect(try images("""
+            <figure><img data-laterwise-drawing src="\(chart)" width="600" height="300" alt="Speed"></figure>\
+            <figure><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP"></figure>
+            """) == [chart])
+    }
+
+    /// arXiv's margin notes from a journal's LaTeX template aren't the paper's; its
+    /// footnotes are.
+    @Test func aTemplatesNotesAreLeftOut() throws {
+        let article = try #require(ReaderHTML.article(fromHTML: Self.article(with: """
+            <p>Results hold.<span class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">1</sup><span class="ltx_note_outer">\
+            <span class="ltx_note_content">Code is public.</span></span></span></p>\
+            <span id="id1" class="ltx_note ltx_role_shortheadings"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer">\
+            <span class="ltx_note_content"><span class="ltx_note_type">shortheadings: </span>Why Fitting / Hamaguchi</span></span></span>\
+            <span id="id2" class="ltx_note ltx_role_firstpage"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer">\
+            <span class="ltx_note_content"><span class="ltx_note_type">firstpage: </span>1</span></span></span>
+            """), baseURL: Self.base))
+        #expect(article.text.contains("Code is public."))
+        #expect(!article.text.contains("shortheadings"))
+        #expect(!article.text.contains("firstpage"))
+        #expect(!article.html.contains("†"))
+    }
+
+    @Test func aDrawingIsKeptWithItsSize() throws {
+        func drawing(_ svg: String) -> ReaderPicture.Made? { ReaderPicture.drawing(from: Data(svg.utf8)) }
+        let sized = try #require(drawing(#"<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="640px" height="320"><rect/></svg>"#))
+        #expect((sized.width, sized.height, sized.fileExtension) == (640, 320, "svg"))
+        let boxed = try #require(drawing(#"<svg viewBox="0 0 1200 600" width="100%"><path d="M0 0"/></svg>"#))
+        #expect((boxed.width, boxed.height) == (1200, 600))
+        let half = try #require(drawing(#"<svg width="300" viewBox="0 0 1200 600"></svg>"#))
+        #expect((half.width, half.height) == (300, 150))
+        // LaTeX's drawings are sized in points.
+        let points = try #require(drawing(#"<svg width="457.2pt" height="161pt" viewBox="0 0 457.2 161"></svg>"#))
+        #expect((points.width, points.height) == (610, 215))
+        #expect(drawing(#"<svg width="24" height="24" viewBox="0 0 24 24"></svg>"#) == nil)
+        #expect(drawing(#"<svg><circle r="4"/></svg>"#) == nil)
+        #expect(drawing("<html>not a drawing</html>") == nil)
+        #expect(ReaderPicture.isDrawing(Data("<svg/>".utf8), mimeType: "application/octet-stream"))
+        #expect(ReaderPicture.isDrawing(Data(), mimeType: "image/svg+xml"))
+        #expect(!ReaderPicture.isDrawing(Data("<html>".utf8), mimeType: "text/html"))
+    }
+
     @Test func theLargestPictureOfASetIsTaken() {
         #expect(ReaderHTML.largest(inSet: "a.jpg 640w, b.jpg 1280w, c.jpg 2560w") == "b.jpg")
         #expect(ReaderHTML.largest(inSet: "a.jpg 1x, b.jpg 2x") == "b.jpg")

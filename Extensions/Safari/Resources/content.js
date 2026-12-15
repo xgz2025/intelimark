@@ -1093,21 +1093,195 @@ function revealHighlight(id) {
 
   // The page as shown, for its reading copy: its HTML without scripts, styles, frames or
   // forms, each picture at the address it was shown from (a lazy-loaded one's real one).
+  // A <noscript> stays: some sites keep there the picture a script shows in place of a
+  // placeholder, and Laterwise takes the picture from it when it's not yet shown.
   // Nothing past about 1 MB, nor from a page too big to copy in a moment, nor an arXiv
   // paper's (Laterwise makes its copy from arXiv, equations kept): the app fetches the
   // page instead.
+  // A chart the page draws is kept as a picture (laterwiseDrawnFigures); without them if
+  // they'd take the page past its size.
   function pageHTML() {
     if (!document.body || !/^https?:/i.test(document.URL)) return null;
     if (document.getElementsByTagName("*").length > 15000 || /(^|\.)arxiv\.org$/i.test(location.hostname)) return null;
     const shown = Array.from(document.images, (image) => image.currentSrc || "");
-    const root = document.documentElement.cloneNode(true);
-    root.querySelectorAll("img").forEach((image, index) => {
-      if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
-    });
-    root.querySelectorAll("script,style,noscript,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog")
-      .forEach((element) => element.remove());
-    const html = "<!DOCTYPE html>" + root.outerHTML;
+    const copy = (withDrawings) => {
+      const root = document.documentElement.cloneNode(true);
+      root.querySelectorAll("img").forEach((image, index) => {
+        if (shown[index] && !/^(data|blob):/i.test(shown[index])) image.setAttribute("src", shown[index]);
+      });
+      if (withDrawings) {
+        try {
+          laterwiseDrawnFigures(root);
+        } catch (error) {
+          if (laterwiseDrawnReport) laterwiseDrawnReport.error = String((error && error.message) || error).slice(0, 80);
+        }
+      }
+      root.querySelectorAll("script,style,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog")
+        .forEach((element) => element.remove());
+      return "<!DOCTYPE html>" + root.outerHTML;
+    };
+    laterwiseDrawnReport = null;
+    let html = copy(true);
+    if (html.length > 1000000 && html.includes("data-laterwise-drawing")) {
+      html = copy(false);
+      if (laterwiseDrawnReport) laterwiseDrawnReport.error = "page over 1 MB, sent without them";
+    }
     return html.length <= 1000000 ? html : null;
+  }
+
+  // A figure the page draws itself (a chart as <svg> or <canvas>, which pageHTML drops):
+  // kept in the copy as a picture, with the colours and type the page gave it. Only one
+  // in a figure or a chart's frame, the size of a figure; a few, within a share of the
+  // page's size, and only while there's time.
+  var LATERWISE_DRAWN_MAX_BYTES = 700000;
+  var LATERWISE_DRAWN_MAX = 12;
+  var LATERWISE_DRAWN_MS = 250;
+  var LATERWISE_DRAWN_STYLES = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray",
+    "opacity", "color", "font-family", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline",
+    "visibility", "display"];
+
+  function laterwiseDrawnFigures(root) {
+    var started = Date.now();
+    var report = { svg: 0, nested: 0, unframed: 0, control: 0, small: 0, large: 0, failed: 0, missing: 0, made: 0, error: "" };
+    laterwiseDrawnReport = report;
+    var live = document.querySelectorAll("svg,canvas");
+    report.svg = live.length;
+    var used = 0;
+    for (var i = 0; i < live.length && report.made < LATERWISE_DRAWN_MAX; i++) {
+      if (Date.now() - started > LATERWISE_DRAWN_MS) {
+        report.error = report.error || "out of time";
+        break;
+      }
+      var element = live[i];
+      var found = laterwiseDrawableWhy(element);
+      if (!found.box) {
+        report[found.why] += 1;
+        continue;
+      }
+      var box = found.box;
+      // Its place in the copy, by where it is in the page: the copy was taken a moment ago.
+      var path = laterwiseNodePath(element);
+      var copy = path ? laterwiseNodeAt(root, path) : null;
+      if (!copy || !copy.parentNode || copy.nodeName.toLowerCase() !== element.nodeName.toLowerCase()) {
+        report.missing += 1;
+        continue;
+      }
+      var address = null;
+      try {
+        address = element.tagName.toLowerCase() === "canvas" ? element.toDataURL("image/png")
+          : laterwiseDrawingAddress(element, box);
+      } catch (error) {
+        report.error = report.error || String((error && error.message) || error).slice(0, 80);
+        address = null;
+      }
+      if (!address) {
+        report.failed += 1;
+        continue;
+      }
+      if (used + address.length > LATERWISE_DRAWN_MAX_BYTES) {
+        report.large += 1;
+        continue;
+      }
+      used += address.length;
+      report.made += 1;
+      var picture = root.ownerDocument.createElement("img");
+      picture.setAttribute("src", address);
+      picture.setAttribute("width", String(Math.round(box.width)));
+      picture.setAttribute("height", String(Math.round(box.height)));
+      picture.setAttribute("alt", element.getAttribute("aria-label") || "");
+      picture.setAttribute("data-laterwise-drawing", "");
+      copy.parentNode.replaceChild(picture, copy);
+    }
+    report.ms = Date.now() - started;
+    report.bytes = used;
+  }
+
+  // What the last copy of the page found of its drawn figures, for a development build's log.
+  var laterwiseDrawnReport = null;
+
+  function laterwiseDrawnSummary() {
+    var r = laterwiseDrawnReport;
+    if (!r) return "";
+    var parts = ["svg " + r.svg];
+    ["nested", "unframed", "control", "small", "missing", "failed", "large"].forEach(function (key) {
+      if (r[key]) parts.push(key + " " + r[key]);
+    });
+    parts.push("made " + r.made + " (" + Math.round((r.bytes || 0) / 1024) + " KB, " + (r.ms || 0) + " ms)");
+    if (r.error) parts.push(r.error);
+    return "drawings: " + parts.join(", ");
+  }
+
+  // Where a node is under the document's root, as the index of each node on the way; null
+  // for one in a shadow tree or no longer in the page.
+  function laterwiseNodePath(node) {
+    var path = [];
+    var root = document.documentElement;
+    while (node && node !== root) {
+      var parent = node.parentNode;
+      if (!parent || parent.nodeType !== 1) return null;
+      path.push(Array.prototype.indexOf.call(parent.childNodes, node));
+      node = parent;
+    }
+    return node === root ? path.reverse() : null;
+  }
+
+  function laterwiseNodeAt(root, path) {
+    var node = root;
+    for (var i = 0; node && i < path.length; i++) node = node.childNodes[path[i]];
+    return node || null;
+  }
+
+  // A drawing that is a figure: in a figure or a chart's frame, not in a link or a
+  // control, the size of a figure on screen. Its box, else why not.
+  function laterwiseDrawableWhy(element) {
+    if (element.parentElement && element.parentElement.closest("svg")) return { why: "nested" };
+    if (!element.closest("figure,[class*='figure' i],[class*='chart' i],[class*='graph' i],[class*='plot' i]")) return { why: "unframed" };
+    if (element.closest("a,button,nav,header,footer,aside,[role='button']")) return { why: "control" };
+    var box = element.getBoundingClientRect();
+    return box.width < 160 || box.height < 100 ? { why: "small" } : { box: box };
+  }
+
+  function laterwiseDrawable(element) {
+    return laterwiseDrawableWhy(element).box || null;
+  }
+
+  // How many figures the page has drawn so far: a chart is often drawn only once it's
+  // scrolled to, after the page was saved.
+  function laterwiseDrawableCount() {
+    var count = 0;
+    var drawings = document.querySelectorAll("svg,canvas");
+    for (var i = 0; i < drawings.length && count < LATERWISE_DRAWN_MAX; i++) {
+      if (laterwiseDrawable(drawings[i])) count += 1;
+    }
+    return count;
+  }
+
+  function laterwiseDrawingAddress(svg, box) {
+    var parts = svg.querySelectorAll("*");
+    if (parts.length > 2500) return null;
+    var drawing = svg.cloneNode(true);
+    var copies = drawing.querySelectorAll("*");
+    var styled = [[svg, drawing]];
+    for (var i = 0; i < parts.length; i++) styled.push([parts[i], copies[i]]);
+    styled.forEach(function (pair) {
+      var computed = window.getComputedStyle(pair[0]);
+      var style = LATERWISE_DRAWN_STYLES.map(function (name) {
+        var value = computed.getPropertyValue(name);
+        return value ? name + ":" + value : "";
+      }).filter(Boolean).join(";");
+      if (style) pair[1].setAttribute("style", style);
+    });
+    drawing.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    drawing.setAttribute("width", String(Math.round(box.width)));
+    drawing.setAttribute("height", String(Math.round(box.height)));
+    if (!drawing.getAttribute("viewBox")) drawing.setAttribute("viewBox", "0 0 " + Math.round(box.width) + " " + Math.round(box.height));
+    drawing.removeAttribute("class");
+    Array.prototype.forEach.call(drawing.querySelectorAll("script,foreignObject,image,use"), function (part) {
+      if (part.tagName.toLowerCase() !== "use" || !/^#/.test(part.getAttribute("href") || part.getAttribute("xlink:href") || "#")) {
+        part.parentNode.removeChild(part);
+      }
+    });
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(drawing));
   }
 
   function capturePage(withHTML) {
@@ -1139,6 +1313,9 @@ function revealHighlight(id) {
     if (withHTML) {
       try {
         result.html = pageHTML();
+        // What became of the page's drawn figures, for a development build's log.
+        const drawn = laterwiseDrawnSummary();
+        if (drawn) result.drawnReport = drawn;
       } catch (error) {}
     }
     return result;
@@ -1545,9 +1722,14 @@ function revealHighlight(id) {
     let page;
     // The page as shown goes with the first highlight saved from it, so that an article
     // saved without its copy gets one; not again with each highlight after it, which would
-    // send the whole page each time.
+    // send the whole page each time. Again once the page has drawn more figures than the
+    // copy sent held (charts drawn as they're scrolled to, after the page was saved).
     const url = document.URL.split("#")[0];
-    const withCopy = copySentFor !== url;
+    let drawings = 0;
+    try {
+      drawings = laterwiseDrawableCount();
+    } catch (error) {}
+    const withCopy = copySentFor !== url || drawings > copyDrawingsSent;
     try {
       page = capturePage(withCopy);
     } catch (error) {
@@ -1561,7 +1743,11 @@ function revealHighlight(id) {
     const late = setTimeout(() => {
       if (!answered) showResult(false);
     }, 25000);
-    if (withCopy && page.html) copyPendingFor = url;
+    if (withCopy && page.html) {
+      copyPendingFor = url;
+      copyPendingAt = Date.now();
+      copyDrawingsPending = drawings;
+    }
     browser.runtime.sendMessage({ type: "mark", color: color, page: page }).then(() => {
       answered = true;
       clearTimeout(late);
@@ -1591,7 +1777,60 @@ function revealHighlight(id) {
   // The page whose copy went with a highlight Laterwise saved, and the one sent with the
   // highlight being saved now.
   let copySentFor = null;
+  // How many drawn figures the page had when its copy was sent.
+  let copyDrawingsSent = 0;
+  let copyDrawingsPending = 0;
   let copyPendingFor = null;
+  let copyPendingAt = 0;
+
+  // How many figures the page has drawn; 0 where that can't be told.
+  function drawnCount() {
+    try {
+      return laterwiseDrawableCount();
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  // A page saved with its copy that has drawn more figures since (charts a page draws
+  // as they're scrolled to, after it was saved): its copy sent again once scrolling
+  // stops, so that the Reader has them. Only the copy: Laterwise adds nothing for it and
+  // brings nothing back, and lets it go for a page that isn't saved. A few times a page.
+  let copyUpdateTimer = null;
+  let copyUpdating = false;
+  let copyUpdatesLeft = 6;
+
+  function scheduleCopyUpdate() {
+    if (!copySentFor || copyUpdating || copyUpdatesLeft <= 0) return;
+    clearTimeout(copyUpdateTimer);
+    copyUpdateTimer = setTimeout(updateCopy, 2000);
+  }
+
+  function updateCopy() {
+    const url = document.URL.split("#")[0];
+    if (copySentFor !== url || copyUpdating || copyUpdatesLeft <= 0) return;
+    // A save on its way carries the page already.
+    if (copyPendingFor && Date.now() - copyPendingAt < 30000) return;
+    const drawings = drawnCount();
+    if (drawings <= copyDrawingsSent) return;
+    let page;
+    try {
+      page = capturePage(true);
+    } catch (error) {
+      return;
+    }
+    if (!page || !page.html) return;
+    delete page.selection;
+    copyUpdating = true;
+    copyUpdatesLeft -= 1;
+    browser.runtime.sendMessage({ type: "pageUpdate", page: page }).then((reply) => {
+      if (reply && reply.ok && copySentFor === url) copyDrawingsSent = Math.max(copyDrawingsSent, drawings);
+    }, () => {}).then(() => {
+      copyUpdating = false;
+    });
+  }
+
+  if (window.top === window) window.addEventListener("scroll", scheduleCopyUpdate, { passive: true });
 
   // The page's highlights as Laterwise last gave them, kept by the extension (never the
   // page: its scripts can't read it), so a reload draws them at once, before Laterwise
@@ -1724,24 +1963,50 @@ function revealHighlight(id) {
     }).catch(() => {});
   }
 
+  // The page and its selection, for the toolbar button and the menu: asked by a message,
+  // or, where Safari doesn't carry the message here or the answer back, directly
+  // (background.js `readDirectly`, in this script's own world, which pages can't reach).
+  // A page that can't be read gives its address and why, never nothing.
+  window.__laterwiseCapture = () => {
+    try {
+      const page = capturePage(true);
+      // Its copy goes with this save: kept as sent once Laterwise says it's saved.
+      if (page && page.html) {
+        copyPendingFor = document.URL.split("#")[0];
+        copyPendingAt = Date.now();
+        copyDrawingsPending = drawnCount();
+      }
+      return page;
+    } catch (error) {
+      return { url: document.URL, title: document.title, captureError: String((error && error.message) || error).slice(0, 200) };
+    }
+  };
+
+  // How a save went, told by a message or, where Safari doesn't carry one here,
+  // directly (background.js `showSaveResult`).
+  window.__laterwiseSaved = (ok) => {
+    showResult(ok);
+    // Its copy kept: the next highlight on this page goes without it.
+    if (ok && copyPendingFor) {
+      copyDrawingsSent = copySentFor === copyPendingFor ? Math.max(copyDrawingsSent, copyDrawingsPending) : copyDrawingsPending;
+      copySentFor = copyPendingFor;
+      // Drawn more while it was saved: sent again once scrolling stops.
+      scheduleCopyUpdate();
+    }
+    copyPendingFor = null;
+    // Saved: drawn again on a reload even if Laterwise doesn't answer then.
+    if (ok && lastMarked) {
+      rememberMarks((list) => list.concat([lastMarked]));
+      lastMarked = null;
+    }
+  };
+
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message) return;
     if (message.type === "capture") {
-      try {
-        sendResponse(capturePage(true));
-      } catch (error) {
-        sendResponse({ url: document.URL, title: document.title });
-      }
+      sendResponse(window.__laterwiseCapture());
     } else if (message.type === "saved") {
-      showResult(Boolean(message.ok));
-      // Its copy kept: the next highlight on this page goes without it.
-      if (message.ok && copyPendingFor) copySentFor = copyPendingFor;
-      copyPendingFor = null;
-      // Saved: drawn again on a reload even if Laterwise doesn't answer then.
-      if (message.ok && lastMarked) {
-        rememberMarks((list) => list.concat([lastMarked]));
-        lastMarked = null;
-      }
+      window.__laterwiseSaved(Boolean(message.ok));
     }
   });
 })();

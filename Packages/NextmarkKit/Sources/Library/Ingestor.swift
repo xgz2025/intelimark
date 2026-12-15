@@ -98,6 +98,12 @@ public struct Ingestor: Sendable {
     public func ingestPendingReportingFailures(now: Date = Date(), keepsAllHighlights: Bool = false) async throws -> IngestReport {
         var report = IngestReport()
         for capture in try store.committedCaptures() {
+            // A saved page's figures drawn since: its copy, never a save.
+            if capture.envelope.pageUpdate == true {
+                await applyPageUpdate(capture, now: now)
+                try? store.discard(capture.envelope.id)
+                continue
+            }
             // One capture that fails (e.g. its files can't be moved) stays in the Inbox for
             // the next pass; it doesn't hold up the others.
             do {
@@ -565,7 +571,10 @@ public struct Ingestor: Sendable {
               item.wantsReadingCopy, item.status != .trashed
         else { return }
         let directory = itemsDirectory.appending(path: itemID, directoryHint: .isDirectory)
-        if ReadingCopy.document(inItemDirectory: directory) != nil, ReadingCopy.load(fromItemDirectory: directory)?.fromSafari == true {
+        // A copy made from Safari's page stays, unless this page shows figures that page
+        // hadn't drawn yet (charts drawn as they're scrolled to, after saving).
+        if ReadingCopy.document(inItemDirectory: directory) != nil, let current = ReadingCopy.load(fromItemDirectory: directory),
+           current.fromSafari, Self.drawingCount(inSourcePageOf: capture) <= (current.drawingCount ?? 0) {
             return
         }
         moveSourcePage(of: capture, itemID: itemID)
@@ -578,6 +587,22 @@ public struct Ingestor: Sendable {
             try job.insert(db)
         }
         try? await database.clearModelSkip(.readingCopy, subjectID: itemID)
+    }
+
+    /// A saved page as Safari now shows it (`CaptureEnvelope.pageUpdate`), for its item's
+    /// reading copy. Nothing is added or brought back; a page not saved is let go.
+    func applyPageUpdate(_ capture: CommittedCapture, now: Date) async {
+        let envelope = capture.envelope
+        let canonical = ItemRecord.canonicalLink(envelope.pageContext?.canonicalURL, of: envelope.url)
+        let keys = Set([envelope.url, canonical].compactMap { Self.linkKey($0) })
+        guard !keys.isEmpty, let item = try? await database.writer.read({ db in try Self.pageItem(keys: keys, db: db) }) else { return }
+        await adoptSourcePage(of: capture, itemID: item.id, now: now)
+    }
+
+    /// How many figures the page Safari sent with a capture had drawn; 0 without one.
+    static func drawingCount(inSourcePageOf capture: CommittedCapture) -> Int {
+        guard let data = try? Data(contentsOf: capture.sourcePageURL), let html = String(data: data, encoding: .utf8) else { return 0 }
+        return ReadingCopy.drawingCount(inPage: html)
     }
 
     /// The page as Safari showed it, kept in the item's folder until its reading copy is
