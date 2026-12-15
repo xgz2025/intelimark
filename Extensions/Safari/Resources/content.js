@@ -1112,7 +1112,9 @@ function revealHighlight(id) {
       if (withDrawings) {
         try {
           laterwiseDrawnFigures(root);
-        } catch (error) {}
+        } catch (error) {
+          if (laterwiseDrawnReport) laterwiseDrawnReport.error = String((error && error.message) || error).slice(0, 80);
+        }
       }
       root.querySelectorAll("script,style,template,iframe,object,embed,svg,canvas,video,audio,link,form,dialog")
         .forEach((element) => element.remove());

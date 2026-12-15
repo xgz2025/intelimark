@@ -145,8 +145,10 @@ public enum ShareItemLoader {
             // Why Safari gave nothing, as it says: its error's domain, code and description.
             let why = (error as NSError?).map { " error \($0.domain) \($0.code): \($0.localizedDescription)" } ?? ""
             let script = scriptResults?["laterwise:ms"].map { " script \($0) ms" } ?? ""
+            // The page's copy: its size or why it wasn't sent, and its drawn figures.
+            let copied = (scriptResults?["laterwise:page"] as? String).map { "; \($0)" } ?? ""
             ShareDiagnostics.note(
-                "page script item: [\(keys)], results \(scriptResults.map { "\($0.count) keys" } ?? "none"), link \(scriptLink), in \(took)s\(script)\(why)"
+                "page script item: [\(keys)], results \(scriptResults.map { "\($0.count) keys" } ?? "none"), link \(scriptLink), in \(took)s\(script)\(why)\(copied)"
             )
             #endif
             guard

@@ -883,7 +883,9 @@ function nextmarkPageHTML() {
     if (withDrawings) {
       try {
         laterwiseDrawnFigures(root);
-      } catch (error) {}
+      } catch (error) {
+        if (laterwiseDrawnReport) laterwiseDrawnReport.error = String((error && error.message) || error).slice(0, 80);
+      }
     }
     // A <noscript> stays: it may hold the picture a script shows in place of a placeholder.
     Array.prototype.forEach.call(
@@ -1088,13 +1090,30 @@ function nextmarkCapturePage() {
   } catch (error) {}
   // Its HTML last, and only with most of the time still to spare: the link, title and
   // tags above are what the share sheet can't do without.
-  if (Date.now() - started < NEXTMARK_BUDGET_MS * 0.4) {
+  // What became of it, for the share sheet's diagnostics (its size, or why it wasn't sent,
+  // and what was found of the page's drawn figures).
+  var pageNote;
+  var copyFrom = Date.now() - started;
+  if (copyFrom < NEXTMARK_BUDGET_MS * 0.4) {
     try {
+      laterwiseDrawnReport = null;
       var html = nextmarkPageHTML();
+      var took = Date.now() - started - copyFrom;
       // Copying it took too long: not sent, so that the rest arrives at once.
-      if (html && Date.now() - started < NEXTMARK_BUDGET_MS * 1.25) result.html = html;
-    } catch (error) {}
+      if (html && Date.now() - started < NEXTMARK_BUDGET_MS * 1.25) {
+        result.html = html;
+        pageNote = "html " + Math.round(html.length / 1024) + " KB in " + took + " ms";
+      } else {
+        pageNote = html ? "no html: copy took " + took + " ms" : "no html: page not copied";
+      }
+    } catch (error) {
+      pageNote = "no html: " + String((error && error.message) || error).slice(0, 80);
+    }
+  } else {
+    pageNote = "no html: " + copyFrom + " ms gone before the copy";
   }
+  var drawn = laterwiseDrawnSummary();
+  result["laterwise:page"] = drawn ? pageNote + "; " + drawn : pageNote;
   if (exact) {
     result.selection = {
       exact: exact,
