@@ -263,8 +263,9 @@ async function savePage(tab, selectionText, via) {
   const payload = Object.assign({ url: tab.url, title: tab.title }, page, { type: "save" });
   // How the page was read, for a development build's log: a save without its page says why.
   if (diagnosing) {
-    payload.diagnosis = [via, read.how, captureError].filter(Boolean).join(", ").slice(0, 300);
+    payload.diagnosis = [via, read.how, captureError, read.page && read.page.drawnReport].filter(Boolean).join(", ").slice(0, 300);
   }
+  delete payload.drawnReport;
   // Text selected inside a frame the content script doesn't run in.
   if (!payload.selection && selectionText) {
     payload.selection = { exact: selectionText.trim().slice(0, 2000) };
@@ -288,6 +289,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
   if (!isShownPage(message.page.url, sender)) return Promise.resolve({ ok: false, wrongPage: true });
   const page = Object.assign({}, message.page, { type: "pageUpdate" });
   delete page.selection;
+  if (diagnosing) page.diagnosis = ["after scrolling", page.drawnReport].filter(Boolean).join(", ").slice(0, 300);
+  delete page.drawnReport;
   return native(page, 20000).then((reply) => ({ ok: Boolean(reply && reply.ok) }), () => ({ ok: false }));
 });
 
@@ -334,6 +337,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
     // Logged in development builds: a colour chosen that never reaches here shows as missing.
     diagnose({ type: "marking", url: message.page.url || "" });
     const payload = Object.assign({}, message.page, { type: "save", color: message.color });
+    if (diagnosing) payload.diagnosis = ["highlight", payload.drawnReport].filter(Boolean).join(", ").slice(0, 300);
+    delete payload.drawnReport;
     if (!isSavable(payload.url)) return;
     // Marked on a page that isn't the one the tab shows: not saved to the wrong page;
     // the page says it couldn't be saved, and marking again there saves it.

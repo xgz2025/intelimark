@@ -1,0 +1,36 @@
+name: Inspect example pages (temporary)
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/fetch-pages-tmp.yml"]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Capture drawn charts
+        run: |
+          npm i -s playwright@1 >/dev/null 2>&1 && npx -y playwright install --with-deps chromium webkit >/dev/null 2>&1
+          cat > t.js <<'JS'
+          const pw = require('playwright'); const fs = require('fs');
+          const content = fs.readFileSync('Extensions/Safari/Resources/content.js', 'utf8');
+          const stub = `window.browser = { runtime: { sendMessage: () => Promise.resolve({}), onMessage: { addListener: (f) => { window.__listen = f; } } }, storage: { local: { get: () => Promise.resolve({}), set: () => Promise.resolve(), remove: () => Promise.resolve() } } };`;
+          (async () => {
+            for (const name of ['webkit', 'chromium']) {
+              const b = await pw[name].launch();
+              const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+              try { await p.goto('https://machinelearning.apple.com/research/mlx-distributed-inference', { waitUntil: 'load', timeout: 60000 }); } catch (e) { console.log('GOTO', String(e).slice(0, 120)); }
+              await p.waitForTimeout(3000);
+              await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 200)); } });
+              await p.waitForTimeout(1500);
+              await p.addScriptTag({ content: stub }); await p.addScriptTag({ content });
+              const r = await p.evaluate(() => { const t = performance.now(); const a = window.__laterwiseCapture(); return { ms: Math.round(performance.now() - t), html: (a.html || '').length, drawn: ((a.html || '').match(/data-laterwise-drawing/g) || []).length, report: a.drawnReport, err: a.captureError, els: document.getElementsByTagName('*').length }; });
+              console.log('RESULT', name, JSON.stringify(r));
+              await b.close();
+            }
+          })();
+          JS
+          node t.js

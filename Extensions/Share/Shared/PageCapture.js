@@ -911,44 +911,107 @@ var LATERWISE_DRAWN_STYLES = ["fill", "fill-opacity", "stroke", "stroke-width", 
 
 function laterwiseDrawnFigures(root) {
   var started = Date.now();
+  var report = { svg: 0, nested: 0, unframed: 0, control: 0, small: 0, large: 0, failed: 0, missing: 0, made: 0, error: "" };
+  laterwiseDrawnReport = report;
   var live = document.querySelectorAll("svg,canvas");
-  var copies = root.querySelectorAll("svg,canvas");
-  if (live.length !== copies.length) return;
+  report.svg = live.length;
   var used = 0;
-  var made = 0;
-  for (var i = 0; i < live.length && made < LATERWISE_DRAWN_MAX; i++) {
-    if (Date.now() - started > LATERWISE_DRAWN_MS) return;
+  for (var i = 0; i < live.length && report.made < LATERWISE_DRAWN_MAX; i++) {
+    if (Date.now() - started > LATERWISE_DRAWN_MS) {
+      report.error = report.error || "out of time";
+      break;
+    }
     var element = live[i];
-    var box = laterwiseDrawable(element);
-    if (!box) continue;
+    var found = laterwiseDrawableWhy(element);
+    if (!found.box) {
+      report[found.why] += 1;
+      continue;
+    }
+    var box = found.box;
+    // Its place in the copy, by where it is in the page: the copy was taken a moment ago.
+    var path = laterwiseNodePath(element);
+    var copy = path ? laterwiseNodeAt(root, path) : null;
+    if (!copy || !copy.parentNode || copy.nodeName.toLowerCase() !== element.nodeName.toLowerCase()) {
+      report.missing += 1;
+      continue;
+    }
     var address = null;
     try {
       address = element.tagName.toLowerCase() === "canvas" ? element.toDataURL("image/png")
         : laterwiseDrawingAddress(element, box);
     } catch (error) {
+      report.error = report.error || String((error && error.message) || error).slice(0, 80);
       address = null;
     }
-    if (!address || used + address.length > LATERWISE_DRAWN_MAX_BYTES) continue;
+    if (!address) {
+      report.failed += 1;
+      continue;
+    }
+    if (used + address.length > LATERWISE_DRAWN_MAX_BYTES) {
+      report.large += 1;
+      continue;
+    }
     used += address.length;
-    made += 1;
+    report.made += 1;
     var picture = root.ownerDocument.createElement("img");
     picture.setAttribute("src", address);
     picture.setAttribute("width", String(Math.round(box.width)));
     picture.setAttribute("height", String(Math.round(box.height)));
     picture.setAttribute("alt", element.getAttribute("aria-label") || "");
     picture.setAttribute("data-laterwise-drawing", "");
-    copies[i].parentNode.replaceChild(picture, copies[i]);
+    copy.parentNode.replaceChild(picture, copy);
   }
+  report.ms = Date.now() - started;
+  report.bytes = used;
+}
+
+// What the last copy of the page found of its drawn figures, for a development build's log.
+var laterwiseDrawnReport = null;
+
+function laterwiseDrawnSummary() {
+  var r = laterwiseDrawnReport;
+  if (!r) return "";
+  var parts = ["svg " + r.svg];
+  ["nested", "unframed", "control", "small", "missing", "failed", "large"].forEach(function (key) {
+    if (r[key]) parts.push(key + " " + r[key]);
+  });
+  parts.push("made " + r.made + " (" + Math.round((r.bytes || 0) / 1024) + " KB, " + (r.ms || 0) + " ms)");
+  if (r.error) parts.push(r.error);
+  return "drawings: " + parts.join(", ");
+}
+
+// Where a node is under the document's root, as the index of each node on the way; null
+// for one in a shadow tree or no longer in the page.
+function laterwiseNodePath(node) {
+  var path = [];
+  var root = document.documentElement;
+  while (node && node !== root) {
+    var parent = node.parentNode;
+    if (!parent || parent.nodeType !== 1) return null;
+    path.push(Array.prototype.indexOf.call(parent.childNodes, node));
+    node = parent;
+  }
+  return node === root ? path.reverse() : null;
+}
+
+function laterwiseNodeAt(root, path) {
+  var node = root;
+  for (var i = 0; node && i < path.length; i++) node = node.childNodes[path[i]];
+  return node || null;
 }
 
 // A drawing that is a figure: in a figure or a chart's frame, not in a link or a
-// control, the size of a figure on screen. Its box, else null.
-function laterwiseDrawable(element) {
-  if (element.parentElement && element.parentElement.closest("svg")) return null;
-  if (!element.closest("figure,[class*='figure' i],[class*='chart' i],[class*='graph' i],[class*='plot' i]")) return null;
-  if (element.closest("a,button,nav,header,footer,aside,[role='button']")) return null;
+// control, the size of a figure on screen. Its box, else why not.
+function laterwiseDrawableWhy(element) {
+  if (element.parentElement && element.parentElement.closest("svg")) return { why: "nested" };
+  if (!element.closest("figure,[class*='figure' i],[class*='chart' i],[class*='graph' i],[class*='plot' i]")) return { why: "unframed" };
+  if (element.closest("a,button,nav,header,footer,aside,[role='button']")) return { why: "control" };
   var box = element.getBoundingClientRect();
-  return box.width < 160 || box.height < 100 ? null : box;
+  return box.width < 160 || box.height < 100 ? { why: "small" } : { box: box };
+}
+
+function laterwiseDrawable(element) {
+  return laterwiseDrawableWhy(element).box || null;
 }
 
 // How many figures the page has drawn so far: a chart is often drawn only once it's
