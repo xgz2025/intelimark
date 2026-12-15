@@ -960,6 +960,7 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
                 )
             }
             #endif
+            break
         default:
             break
         }

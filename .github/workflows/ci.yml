@@ -38,10 +38,22 @@ jobs:
         shell: bash
         run: scripts/check-warnings.sh test.log
 
+      # App Store builds are Release builds: code under `#if DEBUG` is left out of them, and
+      # what's left must still compile, warning-free.
+      - name: Build for release
+        shell: bash
+        run: |
+          set -o pipefail
+          swift build -c release --package-path Packages/NextmarkKit 2>&1 | tee release.log
+
+      - name: Check the release build for warnings
+        shell: bash
+        run: scripts/check-warnings.sh release.log
+
       - name: Summarize failures
         if: failure()
         shell: bash
-        run: grep -E "error:|✘|failed" test.log | head -80 || true
+        run: grep -E "error:|✘|failed" test.log release.log 2>/dev/null | head -80 || true
 
   app:
     name: Build ${{ matrix.scheme }}
