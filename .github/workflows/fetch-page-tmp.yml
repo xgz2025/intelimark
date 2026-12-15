@@ -1,0 +1,16 @@
+name: fetch-page-tmp
+on:
+  push:
+    branches: [claude/charming-meitner-rpiw05]
+    paths: [.github/workflows/fetch-page-tmp.yml]
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sL -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15" https://arxiv.org/html/2612.13660v1 -o page.html
+          wc -c page.html
+          echo "BEGIN-PAGE"
+          gzip -9 -c page.html | base64 -w0
+          echo
+          echo "END-PAGE"
