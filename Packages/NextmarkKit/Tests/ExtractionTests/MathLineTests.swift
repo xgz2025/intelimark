@@ -85,7 +85,50 @@ struct MathLineTests {
             #expect(context.exception == nil)
         }
     }
+
+    /// A highlight saved with arXiv's hidden spacing letter ("p" after a bold label), which the
+    /// Reader's copy hasn't, is still found there; a few letters off at the ends at most.
+    @Test func aHighlightWithAHiddenLetterIsFoundInTheCopy() throws {
+        let repository = URL(filePath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let script = try String(contentsOf: repository.appending(path: "Extensions/Shared/Highlights.js"), encoding: .utf8)
+        func block(_ name: String) throws -> String {
+            let start = try #require(script.range(of: "// BEGIN \(name)"))
+            let end = try #require(script.range(of: "// END \(name)"))
+            return String(script[start.lowerBound..<end.upperBound])
+        }
+        let context: JSContext = JSContext()
+        context.evaluateScript(try block("laterwiseMathText"))
+        context.evaluateScript(try block("laterwiseHighlights"))
+        context.evaluateScript("""
+            var copy = { text: lettersOf("No infinite-width limit (m → ∞): rejecting NTK, Mean-Field, and μP asymptotics [115, 57, 236], \
+            finite-width networks are analyzed directly"), hasFormulas: true };
+            function found(exact) { var place = findHighlight(copy, { exact: exact }); return place ? place.start + "-" + place.end : "none"; }
+            """)
+        func found(_ exact: String) -> String? {
+            context.objectForKeyedSubscript("found")?.call(withArguments: [exact])?.toString()
+        }
+        let start = "Noinfinite-widthlimit".count
+        // Saved with the hidden "p": found where its other words are.
+        #expect(found("p (m → ∞): rejecting NTK, Mean-Field, and μP asymptotics") == "\(start)-\(start + 45)")
+        // As saved now, without it: found as before.
+        #expect(found("(m → ∞): rejecting NTK, Mean-Field, and μP asymptotics") == "\(start)-\(start + 45)")
+        // Short words, or more than three letters off, aren't guessed at.
+        #expect(found("pq (m → ∞): rejec") == "none")
+        #expect(found("abcd (m → ∞): rejecting NTK, Mean-Field") == "none")
+        #expect(found("rejecting NTK, Mean-Field, and Kernel asymptotics") == "none")
+        #expect(context.exception == nil)
+    }
     #endif
+
+    /// Refresh Copy keeps a highlight saved with arXiv's hidden letter where it is.
+    @Test func theCopyKeepsAHighlightWithAHiddenLetter() {
+        let copy = "No infinite-width limit (m → ∞): rejecting NTK, Mean-Field, and μP asymptotics [115, 57, 236]."
+        #expect(HighlightRefinder.place(TextQuote(exact: "p (m → ∞): rejecting NTK, Mean-Field, and μP asymptotics"), in: copy) == .found)
+        #expect(HighlightRefinder.place(TextQuote(exact: "(m → ∞): rejecting NTK, Mean-Field"), in: copy) == .found)
+        #expect(HighlightRefinder.place(TextQuote(exact: "pq (m → ∞): rejec"), in: copy) == .missing)
+    }
 
     /// The Reader's copy has a formula's words as a highlight saved from the page has them.
     @Test func theCopysTextHasFormulasOnOneLine() throws {

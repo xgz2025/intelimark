@@ -324,6 +324,9 @@ function laterwiseSelectionText(selection) {
   var walk = function (node) {
     if (!range.intersectsNode(node)) return;
     if (node.nodeType === 3) {
+      // Text set invisible (arXiv's spacing letters) isn't part of what is read, as Safari's
+      // own selection text and the Reader's copy leave it out.
+      if (node.parentElement && window.getComputedStyle(node.parentElement).visibility === "hidden") return;
       var data = node.data;
       var end = node === range.endContainer ? range.endOffset : data.length;
       var start = node === range.startContainer ? range.startOffset : 0;
