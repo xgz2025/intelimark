@@ -4,7 +4,8 @@ Two Pro features for reading, planned Dec 10 after the 1.1.0 paywall review (§5
 Reader, its Appearance settings and offline reading stay free; Pro is for what keeps working
 for people or saves them time). They join what 1.2 already has: the "Work" release (the
 Friday Recap, `prd.md`, `ai_sessions_spec.md`), price protection after purchase (PRD M10) and
-the papers' first-page fallbacks deferred from 1.1.0 (A3).
+the papers' first-page fallbacks deferred from 1.1.0 (A3), and charts a page draws in
+reading copies (`release_1.2.0_drawn_figures.md`).
 
 1. **Listen.** Laterwise reads a saved article aloud, on device, and keeps going on the Lock
    Screen, with the screen off and through AirPods. Articles become something to play on a

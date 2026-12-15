@@ -1926,3 +1926,15 @@ automatic updates and iCloud copies of saved articles.
    automatic updates and iCloud copies. PRD P3 and P4 are updated.
 8. **All of it in 1.1.0** (O1–O7): the submission moves to about Feb 8.
 9. **Updates:** Weekly, Monthly (the default) or Never; no Daily.
+
+## 9. Known limitations
+
+1. **Charts a page draws itself may be missing from its reading copy** (decided Dec 15).
+   Some articles draw their charts with their own scripts, often only as each is scrolled
+   into view (Apple Machine Learning Research's posts). The Reader never runs a page's
+   scripts, so such a chart is in the copy only if Safari had drawn it: when the page was
+   saved from Safari, or scrolled through in Safari after saving (G47, G50). Otherwise the
+   Reader shows the chart's text description in its place; Open Page shows the chart. Charts
+   that are image files, as on most sites, aren't affected. Planned for 1.2:
+   `release_1.2.0_drawn_figures.md`.
+
