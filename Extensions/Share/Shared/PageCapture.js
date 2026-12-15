@@ -902,7 +902,7 @@ function nextmarkPageHTML() {
 // kept in the copy as a picture, with the colours and type the page gave it. Only one
 // in a figure or a chart's frame, the size of a figure; a few, within a share of the
 // page's size, and only while there's time.
-var LATERWISE_DRAWN_MAX_BYTES = 400000;
+var LATERWISE_DRAWN_MAX_BYTES = 700000;
 var LATERWISE_DRAWN_MAX = 12;
 var LATERWISE_DRAWN_MS = 250;
 var LATERWISE_DRAWN_STYLES = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray",

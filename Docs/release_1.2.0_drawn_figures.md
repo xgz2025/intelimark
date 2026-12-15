@@ -44,7 +44,7 @@ itself in a hidden web view, lets it draw, and keeps each chart as a picture:
    the copy's folder. Text the page fetched or the article as downloaded wins where they
    differ (`isSamePage`, `looksIncomplete`).
 5. **Limits.** About 15 seconds a page, one page at a time, only while Laterwise is open;
-   12 charts and 400 KB of them, as now. A page that doesn't draw in time keeps the copy it
+   12 charts and 700 KB of them, as now. A page that doesn't draw in time keeps the copy it
    has: never worse than today.
 6. **Again later.** Refresh Copy and Update Saved Copies use it too, so an updated copy keeps
    its charts.
