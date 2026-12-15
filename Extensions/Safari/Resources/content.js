@@ -1144,11 +1144,8 @@ function revealHighlight(id) {
     for (var i = 0; i < live.length && made < LATERWISE_DRAWN_MAX; i++) {
       if (Date.now() - started > LATERWISE_DRAWN_MS) return;
       var element = live[i];
-      if (element.parentElement && element.parentElement.closest("svg")) continue;
-      if (!element.closest("figure,[class*='figure' i],[class*='chart' i],[class*='graph' i],[class*='plot' i]")) continue;
-      if (element.closest("a,button,nav,header,footer,aside,[role='button']")) continue;
-      var box = element.getBoundingClientRect();
-      if (box.width < 160 || box.height < 100) continue;
+      var box = laterwiseDrawable(element);
+      if (!box) continue;
       var address = null;
       try {
         address = element.tagName.toLowerCase() === "canvas" ? element.toDataURL("image/png")
@@ -1167,6 +1164,27 @@ function revealHighlight(id) {
       picture.setAttribute("data-laterwise-drawing", "");
       copies[i].parentNode.replaceChild(picture, copies[i]);
     }
+  }
+
+  // A drawing that is a figure: in a figure or a chart's frame, not in a link or a
+  // control, the size of a figure on screen. Its box, else null.
+  function laterwiseDrawable(element) {
+    if (element.parentElement && element.parentElement.closest("svg")) return null;
+    if (!element.closest("figure,[class*='figure' i],[class*='chart' i],[class*='graph' i],[class*='plot' i]")) return null;
+    if (element.closest("a,button,nav,header,footer,aside,[role='button']")) return null;
+    var box = element.getBoundingClientRect();
+    return box.width < 160 || box.height < 100 ? null : box;
+  }
+
+  // How many figures the page has drawn so far: a chart is often drawn only once it's
+  // scrolled to, after the page was saved.
+  function laterwiseDrawableCount() {
+    var count = 0;
+    var drawings = document.querySelectorAll("svg,canvas");
+    for (var i = 0; i < drawings.length && count < LATERWISE_DRAWN_MAX; i++) {
+      if (laterwiseDrawable(drawings[i])) count += 1;
+    }
+    return count;
   }
 
   function laterwiseDrawingAddress(svg, box) {
@@ -1632,9 +1650,14 @@ function revealHighlight(id) {
     let page;
     // The page as shown goes with the first highlight saved from it, so that an article
     // saved without its copy gets one; not again with each highlight after it, which would
-    // send the whole page each time.
+    // send the whole page each time. Again once the page has drawn more figures than the
+    // copy sent held (charts drawn as they're scrolled to, after the page was saved).
     const url = document.URL.split("#")[0];
-    const withCopy = copySentFor !== url;
+    let drawings = 0;
+    try {
+      drawings = laterwiseDrawableCount();
+    } catch (error) {}
+    const withCopy = copySentFor !== url || drawings > copyDrawingsSent;
     try {
       page = capturePage(withCopy);
     } catch (error) {
@@ -1648,7 +1671,10 @@ function revealHighlight(id) {
     const late = setTimeout(() => {
       if (!answered) showResult(false);
     }, 25000);
-    if (withCopy && page.html) copyPendingFor = url;
+    if (withCopy && page.html) {
+      copyPendingFor = url;
+      copyDrawingsPending = drawings;
+    }
     browser.runtime.sendMessage({ type: "mark", color: color, page: page }).then(() => {
       answered = true;
       clearTimeout(late);
@@ -1678,6 +1704,9 @@ function revealHighlight(id) {
   // The page whose copy went with a highlight Laterwise saved, and the one sent with the
   // highlight being saved now.
   let copySentFor = null;
+  // How many drawn figures the page had when its copy was sent.
+  let copyDrawingsSent = 0;
+  let copyDrawingsPending = 0;
   let copyPendingFor = null;
 
   // The page's highlights as Laterwise last gave them, kept by the extension (never the
@@ -1822,7 +1851,10 @@ function revealHighlight(id) {
     } else if (message.type === "saved") {
       showResult(Boolean(message.ok));
       // Its copy kept: the next highlight on this page goes without it.
-      if (message.ok && copyPendingFor) copySentFor = copyPendingFor;
+      if (message.ok && copyPendingFor) {
+        copyDrawingsSent = copySentFor === copyPendingFor ? Math.max(copyDrawingsSent, copyDrawingsPending) : copyDrawingsPending;
+        copySentFor = copyPendingFor;
+      }
       copyPendingFor = null;
       // Saved: drawn again on a reload even if Laterwise doesn't answer then.
       if (message.ok && lastMarked) {

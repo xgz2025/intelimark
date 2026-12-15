@@ -169,6 +169,23 @@ struct ReaderHTMLTests {
             """) == [chart])
     }
 
+    /// arXiv's margin notes from a journal's LaTeX template aren't the paper's; its
+    /// footnotes are.
+    @Test func aTemplatesNotesAreLeftOut() throws {
+        let article = try #require(ReaderHTML.article(fromHTML: Self.article(with: """
+            <p>Results hold.<span class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">1</sup><span class="ltx_note_outer">\
+            <span class="ltx_note_content">Code is public.</span></span></span></p>\
+            <span id="id1" class="ltx_note ltx_role_shortheadings"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer">\
+            <span class="ltx_note_content"><span class="ltx_note_type">shortheadings: </span>Why Fitting / Hamaguchi</span></span></span>\
+            <span id="id2" class="ltx_note ltx_role_firstpage"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer">\
+            <span class="ltx_note_content"><span class="ltx_note_type">firstpage: </span>1</span></span></span>
+            """), baseURL: Self.base))
+        #expect(article.text.contains("Code is public."))
+        #expect(!article.text.contains("shortheadings"))
+        #expect(!article.text.contains("firstpage"))
+        #expect(!article.html.contains("†"))
+    }
+
     @Test func aDrawingIsKeptWithItsSize() throws {
         func drawing(_ svg: String) -> ReaderPicture.Made? { ReaderPicture.drawing(from: Data(svg.utf8)) }
         let sized = try #require(drawing(#"<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="640px" height="320"><rect/></svg>"#))

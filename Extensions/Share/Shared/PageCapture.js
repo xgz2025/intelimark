@@ -919,11 +919,8 @@ function laterwiseDrawnFigures(root) {
   for (var i = 0; i < live.length && made < LATERWISE_DRAWN_MAX; i++) {
     if (Date.now() - started > LATERWISE_DRAWN_MS) return;
     var element = live[i];
-    if (element.parentElement && element.parentElement.closest("svg")) continue;
-    if (!element.closest("figure,[class*='figure' i],[class*='chart' i],[class*='graph' i],[class*='plot' i]")) continue;
-    if (element.closest("a,button,nav,header,footer,aside,[role='button']")) continue;
-    var box = element.getBoundingClientRect();
-    if (box.width < 160 || box.height < 100) continue;
+    var box = laterwiseDrawable(element);
+    if (!box) continue;
     var address = null;
     try {
       address = element.tagName.toLowerCase() === "canvas" ? element.toDataURL("image/png")
@@ -942,6 +939,27 @@ function laterwiseDrawnFigures(root) {
     picture.setAttribute("data-laterwise-drawing", "");
     copies[i].parentNode.replaceChild(picture, copies[i]);
   }
+}
+
+// A drawing that is a figure: in a figure or a chart's frame, not in a link or a
+// control, the size of a figure on screen. Its box, else null.
+function laterwiseDrawable(element) {
+  if (element.parentElement && element.parentElement.closest("svg")) return null;
+  if (!element.closest("figure,[class*='figure' i],[class*='chart' i],[class*='graph' i],[class*='plot' i]")) return null;
+  if (element.closest("a,button,nav,header,footer,aside,[role='button']")) return null;
+  var box = element.getBoundingClientRect();
+  return box.width < 160 || box.height < 100 ? null : box;
+}
+
+// How many figures the page has drawn so far: a chart is often drawn only once it's
+// scrolled to, after the page was saved.
+function laterwiseDrawableCount() {
+  var count = 0;
+  var drawings = document.querySelectorAll("svg,canvas");
+  for (var i = 0; i < drawings.length && count < LATERWISE_DRAWN_MAX; i++) {
+    if (laterwiseDrawable(drawings[i])) count += 1;
+  }
+  return count;
 }
 
 function laterwiseDrawingAddress(svg, box) {
