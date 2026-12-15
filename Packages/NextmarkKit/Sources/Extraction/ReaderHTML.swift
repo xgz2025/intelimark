@@ -361,13 +361,20 @@ public enum ReaderHTML {
 
     /// A LaTeX template's note about the paper's printing, as arXiv shows it in the margin
     /// (`ltx_note ltx_role_shortheadings`: "shortheadings: Title / Author", `firstpage: 1`):
-    /// not the paper's. Its footnotes, endnotes and thanks stay.
+    /// not the paper's. Only those known to be a print layout's: any other note (a
+    /// footnote, its mark or text, an affiliation, thanks) is the paper's words, and a
+    /// highlight across one must find it in the copy.
     static func isTemplateNote(_ classes: String?) -> Bool {
         guard let classes, classes.contains("ltx_note") else { return false }
         let names = classes.split(whereSeparator: \.isWhitespace)
-        guard names.contains("ltx_note"), let role = names.first(where: { $0.hasPrefix("ltx_role_") }) else { return false }
-        return !["ltx_role_footnote", "ltx_role_endnote", "ltx_role_thanks"].contains(String(role))
+        guard names.contains("ltx_note") else { return false }
+        return names.contains { templateNoteRoles.contains(String($0)) }
     }
+
+    static let templateNoteRoles: Set<String> = [
+        "ltx_role_shortheadings", "ltx_role_firstpage", "ltx_role_lastpage", "ltx_role_jmlrheading",
+        "ltx_role_runningtitle", "ltx_role_runningauthor", "ltx_role_runninghead", "ltx_role_headings",
+    ]
 
     /// A figure, or a frame in one, that holds the figure's picture, whatever its name
     /// says (Apple Newsroom's photos are in an `image-sharesheet`, its galleries in an

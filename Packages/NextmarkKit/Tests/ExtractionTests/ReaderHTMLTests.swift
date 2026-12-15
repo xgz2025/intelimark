@@ -184,6 +184,15 @@ struct ReaderHTMLTests {
         #expect(!article.text.contains("shortheadings"))
         #expect(!article.text.contains("firstpage"))
         #expect(!article.html.contains("†"))
+        // Any other note is the paper's: a footnote's text given apart, an affiliation.
+        let kept = try #require(ReaderHTML.article(fromHTML: Self.article(with: """
+            <p>Results hold.<span class="ltx_note ltx_role_footnotetext"><span class="ltx_note_outer">\
+            <span class="ltx_note_content">Data from the survey.</span></span></span></p>\
+            <span class="ltx_note ltx_role_affiliationtext"><span class="ltx_note_outer">\
+            <span class="ltx_note_content">University of Tokyo</span></span></span>
+            """), baseURL: Self.base))
+        #expect(kept.text.contains("Data from the survey."))
+        #expect(kept.text.contains("University of Tokyo"))
     }
 
     @Test func aDrawingIsKeptWithItsSize() throws {

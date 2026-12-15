@@ -950,6 +950,17 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
             onScroll(body["down"] as? Bool ?? false)
         case "chrome":
             onChrome()
+        case "missing":
+            #if DEBUG && canImport(os)
+            // A highlight the copy doesn't have its words for: what it is, to see why.
+            let ids = Set(body["ids"] as? [String] ?? [])
+            for highlight in highlights where ids.contains(highlight.id) {
+                DebugTiming.event(
+                    "reader highlight not found: \(highlight.exact.prefix(160)) | before: \((highlight.prefix ?? "").suffix(40)) | after: \((highlight.suffix ?? "").prefix(40))"
+                )
+            }
+            #endif
+            break
         default:
             break
         }
@@ -1092,6 +1103,12 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
             (list || []).forEach(function (highlight) { keep[highlight.id] = highlight.color || ""; });
             eraseHighlights(keep);
             drawHighlights(list || []);
+            // Those whose words weren't found in the copy, for a development build's log.
+            var missing = (list || []).filter(function (highlight) {
+              return highlight && highlight.id &&
+                !document.querySelector('mark[data-laterwise-highlight="' + CSS.escape(highlight.id) + '"]');
+            }).map(function (highlight) { return highlight.id; });
+            if (missing.length) post({ type: "missing", ids: missing });
           };
           var waiting = false;
           function report() {

@@ -232,6 +232,9 @@ function laterwiseSelectionText(selection) {
   var walk = function (node) {
     if (!range.intersectsNode(node)) return;
     if (node.nodeType === 3) {
+      // Text set invisible (arXiv's spacing letters) isn't part of what is read, as Safari's
+      // own selection text and the Reader's copy leave it out.
+      if (node.parentElement && window.getComputedStyle(node.parentElement).visibility === "hidden") return;
       var data = node.data;
       var end = node === range.endContainer ? range.endOffset : data.length;
       var start = node === range.startContainer ? range.startOffset : 0;
@@ -315,10 +318,21 @@ function letterIndex() {
   const hasFormulas = Boolean(document.querySelector("math"));
   const formulas = new Set();
   const skipped = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|INPUT|SELECT|OPTION|TEMPLATE|SVG)$/i;
+  // Text set invisible in the page's own style (arXiv's spacing letters) isn't read: the
+  // selected words and the Reader's copy leave it out.
+  let lastParent = null;
+  let lastHidden = false;
+  const hidden = (parent) => {
+    if (parent !== lastParent) {
+      lastParent = parent;
+      lastHidden = Boolean(parent.closest('[style*="visibility" i]')) && window.getComputedStyle(parent).visibility === "hidden";
+    }
+    return lastHidden;
+  };
   const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       const parent = node.parentElement;
-      if (!parent || skipped.test(parent.tagName) || parent.closest("[data-laterwise-ui]")) return NodeFilter.FILTER_REJECT;
+      if (!parent || skipped.test(parent.tagName) || parent.closest("[data-laterwise-ui]") || hidden(parent)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     }
   });
@@ -415,6 +429,24 @@ function findHighlight(index, highlight) {
   if (!exact) return null;
   const prefix = lettersOf(highlight.prefix);
   const suffix = lettersOf(highlight.suffix);
+  const place = findLetters(index, exact, prefix, suffix);
+  if (place || exact.length < trimmedLetters + 1) return place;
+  // A few letters at either end the page hasn't: a highlight saved with a hidden spacing
+  // letter (arXiv's), which the selection now leaves out. Fewest letters left out first.
+  for (let cut = 1; cut <= 2 * maxTrim; cut++) {
+    for (let start = Math.min(cut, maxTrim); start >= cut - Math.min(cut, maxTrim); start--) {
+      const part = exact.slice(start, exact.length - (cut - start));
+      if (part.length < trimmedLetters) continue;
+      const found = findLetters(index, part, prefix, suffix);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+var maxTrim = 3;
+var trimmedLetters = 16;
+
+function findLetters(index, exact, prefix, suffix) {
   const place = bestPlace(index.text, exact, prefix, suffix);
   if (place || !index.hasFormulas) return place;
   index.folded = index.folded || folded(index.text);

@@ -50,6 +50,9 @@ public enum HighlightRefinder {
     static let contextLength = 48
     /// Words too short to tell from others like them when changed, or too long to compare.
     static let fuzzyLetters = 8...1_500
+    /// Letters at either end a highlight may have that the copy hasn't, and the fewest left.
+    static let maxTrim = 3
+    static let trimmedLetters = 16
 
     /// The placements of highlights (by ID) that aren't where they were.
     public static func placements(of quotes: [String: TextQuote], in text: String) -> [String: HighlightPlacement] {
@@ -91,6 +94,16 @@ public enum HighlightRefinder {
         if starts.isEmpty, case let folded = Letters.folded(exact), !folded.isEmpty,
            !Letters(scalars: Letters.folded(text.letters)).occurrences(of: folded, limit: 1).isEmpty {
             return .found
+        }
+        // A few letters at either end the copy hasn't, as the page script allows
+        // (`findHighlight`): a hidden spacing letter saved with it (arXiv's), now left out.
+        if starts.isEmpty, exact.count > trimmedLetters {
+            for cut in 1...(2 * maxTrim) {
+                for start in stride(from: min(cut, maxTrim), through: max(0, cut - maxTrim), by: -1) {
+                    let part = Array(exact[start..<(exact.count - (cut - start))])
+                    if part.count >= trimmedLetters, !text.occurrences(of: part, limit: 1).isEmpty { return .found }
+                }
+            }
         }
         // 3. Close words.
         guard fuzzyLetters.contains(exact.count), let match = closest(exact, in: text) else { return .missing }
