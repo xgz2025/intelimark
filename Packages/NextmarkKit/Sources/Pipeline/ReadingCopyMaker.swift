@@ -158,10 +158,14 @@ public struct ReadingCopyMaker: Sendable {
             settled = true
             return nil
         }
+        // A copy from Safari's page notes how many figures that page had drawn, so that a
+        // later page from Safari replaces it only when it has drawn more (`Ingestor`).
+        let pageDrawings = fromSafari ? safariPage.map(ReadingCopy.drawingCount(inPage:)) : nil
         let copy = try await write(
             article, url: url, pageURL: pageURL, validators: validators, fromSafari: fromSafari, header: header,
             previous: ReadingCopy.load(fromItemDirectory: itemDirectory), highlights: highlights,
-            incomplete: Self.looksIncomplete(article, comparedWith: reference), itemDirectory: itemDirectory, now: now
+            incomplete: Self.looksIncomplete(article, comparedWith: reference), pageDrawings: pageDrawings,
+            itemDirectory: itemDirectory, now: now
         )
         settled = true
         return copy
@@ -330,16 +334,12 @@ public struct ReadingCopyMaker: Sendable {
         }
     }
 
-    /// The figures Safari's page drew that the copy kept: pictures it holds as data.
-    static func drawingsKept(_ kept: [Int: ReaderHTML.KeptImage], of article: ReaderArticle) -> Int {
-        kept.keys.filter { $0 < article.images.count && article.images[$0].scheme?.lowercased() == "data" }.count
-    }
-
     /// Writes the article's copy, with its pictures, beside the copy before it, then puts
     /// it in that one's place.
     private func write(
         _ article: ReaderArticle, url: URL, pageURL: URL, validators: PageValidators, fromSafari: Bool, header: Header,
-        previous: ReadingCopy?, highlights: [String: TextQuote], incomplete: Bool, itemDirectory: URL, now: Date
+        previous: ReadingCopy?, highlights: [String: TextQuote], incomplete: Bool, pageDrawings: Int? = nil,
+        itemDirectory: URL, now: Date
     ) async throws -> ReadingCopy {
         let fileManager = FileManager.default
         let staging = itemDirectory.appending(path: ".\(ReadingCopy.directoryName)-new", directoryHint: .isDirectory)
@@ -384,7 +384,7 @@ public struct ReadingCopyMaker: Sendable {
                 byline: header.byline, siteName: header.siteName, wordCount: article.wordCount, imageCount: kept.count,
                 byteSize: byteSize, fromSafari: fromSafari, checkedAt: now, updatedAt: changed ? now : previous?.updatedAt,
                 textDigest: digest, placements: placements.isEmpty ? nil : placements, looksIncomplete: incomplete ? true : nil,
-                drawingCount: fromSafari ? Self.drawingsKept(kept, of: article) : nil
+                drawingCount: fromSafari ? pageDrawings : nil
             )
             try copy.encoded().write(to: staging.appending(path: ReadingCopy.infoName))
             let destination = ReadingCopy.directory(inItemDirectory: itemDirectory)

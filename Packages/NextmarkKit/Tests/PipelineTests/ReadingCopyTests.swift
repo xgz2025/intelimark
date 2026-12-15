@@ -144,6 +144,8 @@ struct ReadingCopyTests {
         try Data(shown.utf8).write(to: directory.appending(path: ReadingCopy.sourcePageName))
         let copy = try #require(try await ReadingCopyMaker(fetcher: Self.site(page: shown)).make(url: Self.article, itemDirectory: directory))
         #expect(copy.fromSafari)
+        // The figures the page had drawn, as a later page from Safari is compared with.
+        #expect(copy.drawingCount == 1)
         let reader = ReadingCopy.directory(inItemDirectory: directory)
         let html = try String(contentsOf: reader.appending(path: ReadingCopy.documentName), encoding: .utf8)
         let file = try #require(html.firstMatch(of: /src="images\/([0-9]+\.svg)" width="600" height="300" alt="Speed"/)?.output.1)
