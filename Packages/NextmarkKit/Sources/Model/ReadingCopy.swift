@@ -71,13 +71,24 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
     public var looksIncomplete: Bool?
     /// The PDF a link leads to, kept as it is (`pdfName`), not an article made into HTML.
     public var isPDF: Bool?
+    /// Figures Safari's page had drawn (charts as pictures, `drawnMarker`) when the copy was
+    /// made from it: a page sent later with more of them drawn takes its place.
+    public var drawingCount: Int?
+
+    /// How the Safari extension and the share sheet mark a figure the page drew itself.
+    public static let drawnMarker = "data-laterwise-drawing"
+
+    /// How many figures a page Safari sent had drawn.
+    public static func drawingCount(inPage html: String) -> Int {
+        html.components(separatedBy: drawnMarker).count - 1
+    }
 
     public init(
         version: Int = ReadingCopy.currentVersion, sourceURL: URL, madeAt: Date, etag: String? = nil,
         lastModified: String? = nil, title: String? = nil, byline: String? = nil, siteName: String? = nil,
         wordCount: Int, imageCount: Int, byteSize: Int64, fromSafari: Bool = false, checkedAt: Date? = nil,
         updatedAt: Date? = nil, textDigest: String? = nil, placements: [String: HighlightPlacement]? = nil,
-        looksIncomplete: Bool? = nil, isPDF: Bool? = nil
+        looksIncomplete: Bool? = nil, isPDF: Bool? = nil, drawingCount: Int? = nil
     ) {
         self.version = version
         self.sourceURL = sourceURL
@@ -97,6 +108,7 @@ public struct ReadingCopy: Codable, Sendable, Equatable {
         self.placements = placements
         self.looksIncomplete = looksIncomplete
         self.isPDF = isPDF
+        self.drawingCount = drawingCount
     }
 
     /// Whether the copy is one to read in place of the page: made the current way, and not

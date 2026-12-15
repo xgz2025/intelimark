@@ -141,8 +141,13 @@ async function tellPage(tabID, ok) {
   }).then(() => true), false);
 }
 
-// Run in the page by `tellPage`: content.js's note, with its words.
+// Run in the page by `tellPage`: content.js told, as its message would have (in its own
+// world, where this runs), else a note of its own, with its words.
 function showSaveResult(ok, language) {
+  if (typeof window.__laterwiseSaved === "function") {
+    window.__laterwiseSaved(Boolean(ok));
+    return;
+  }
   const notes = {
     en: ["Saved to Laterwise", "Couldn't save to Laterwise"],
     zh: ["已保存到“留一手”", "无法保存到“留一手”"],
@@ -275,6 +280,16 @@ async function savePage(tab, selectionText, via) {
   }
   await save(tab.id, payload);
 }
+
+// A saved page with figures drawn since its copy was sent (content.js `updateCopy`): the
+// page again, for that copy only. Never for another site than the tab shows.
+browser.runtime.onMessage.addListener((message, sender) => {
+  if (!message || message.type !== "pageUpdate" || !message.page || !isSavable(message.page.url)) return;
+  if (!isShownPage(message.page.url, sender)) return Promise.resolve({ ok: false, wrongPage: true });
+  const page = Object.assign({}, message.page, { type: "pageUpdate" });
+  delete page.selection;
+  return native(page, 20000).then((reply) => ({ ok: Boolean(reply && reply.ok) }), () => ({ ok: false }));
+});
 
 // Text just selected on a page (content.js): noted on this device, so that the words,
 // shared from Safari's own menu with no link, are saved as a highlight on their page.

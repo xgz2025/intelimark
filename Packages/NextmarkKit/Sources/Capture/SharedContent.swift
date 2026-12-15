@@ -200,12 +200,14 @@ public enum CaptureWriter {
         intent: Intent? = nil,
         note: String? = nil,
         remindAt: Date? = nil,
+        pageUpdate: Bool = false,
         store: EnvelopeStore = EnvelopeStore(),
         device: String = DeviceIdentity.current()
     ) throws {
-        let envelope = CaptureEnvelope(
+        var envelope = CaptureEnvelope(
             id: id, content: content, surface: surface, intent: intent, note: note, device: device, remindAt: remindAt
         )
+        if pageUpdate { envelope.pageUpdate = true }
         // The page as shown, for its reading copy: written before the envelope, which
         // marks the capture complete. Without it, the page is fetched.
         if let html = content.pageHTML, content.url != nil {

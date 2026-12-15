@@ -330,6 +330,11 @@ public struct ReadingCopyMaker: Sendable {
         }
     }
 
+    /// The figures Safari's page drew that the copy kept: pictures it holds as data.
+    static func drawingsKept(_ kept: [Int: ReaderHTML.KeptImage], of article: ReaderArticle) -> Int {
+        kept.keys.filter { $0 < article.images.count && article.images[$0].scheme?.lowercased() == "data" }.count
+    }
+
     /// Writes the article's copy, with its pictures, beside the copy before it, then puts
     /// it in that one's place.
     private func write(
@@ -378,7 +383,8 @@ public struct ReadingCopyMaker: Sendable {
                 sourceURL: url, madeAt: now, etag: validators.etag, lastModified: validators.lastModified, title: title,
                 byline: header.byline, siteName: header.siteName, wordCount: article.wordCount, imageCount: kept.count,
                 byteSize: byteSize, fromSafari: fromSafari, checkedAt: now, updatedAt: changed ? now : previous?.updatedAt,
-                textDigest: digest, placements: placements.isEmpty ? nil : placements, looksIncomplete: incomplete ? true : nil
+                textDigest: digest, placements: placements.isEmpty ? nil : placements, looksIncomplete: incomplete ? true : nil,
+                drawingCount: fromSafari ? Self.drawingsKept(kept, of: article) : nil
             )
             try copy.encoded().write(to: staging.appending(path: ReadingCopy.infoName))
             let destination = ReadingCopy.directory(inItemDirectory: itemDirectory)

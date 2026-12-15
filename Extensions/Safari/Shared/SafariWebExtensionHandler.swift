@@ -29,13 +29,13 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         #if DEBUG
         // Every message, by its kind and site: a question that never arrives shows as missing.
         let kind = message["type"] as? String ?? "-"
-        if kind == "save" {
+        if kind == "save" || kind == "pageUpdate" {
             // Each save as it arrives, by its site and size: one that arrives and is lost shows.
             let size = (message["html"] as? String)?.utf8.count ?? 0
             let site = (message["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "-"
             // How the page was read (toolbar or menu, by message or asked directly, why not).
             let how = (message["diagnosis"] as? String).map { ", \($0)" } ?? ""
-            ShareDiagnostics.note("safari save arrived: \(site), \(size / 1024) KB of page\(how)")
+            ShareDiagnostics.note("safari \(kind == "save" ? "save" : "page update") arrived: \(site), \(size / 1024) KB of page\(how)")
         } else if kind != "highlights" {
             let site = (message["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "-"
             ShareDiagnostics.note("safari \(kind): \(site)")
@@ -44,6 +44,7 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         var reply: [String: Any] = [:]
         switch message["type"] as? String {
         case "save": reply["ok"] = save(message)
+        case "pageUpdate": reply["ok"] = updatePage(message)
         case "selection": reply["ok"] = note(message)
         case "tab": reply["ok"] = noteTab(message)
         case "tapped", "marking": reply["ok"] = true  // logged above
@@ -161,6 +162,27 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             ).write()
             return true
         } catch {
+            return false
+        }
+    }
+
+    /// A saved page as Safari now shows it, with figures drawn since it was saved: for its
+    /// reading copy only (`CaptureEnvelope.pageUpdate`), never a save of its own.
+    private func updatePage(_ message: [String: Any]) -> Bool {
+        var content = SharedContent()
+        content.apply(PageCapture(dictionary: message))
+        guard let url = content.url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""), content.pageHTML != nil else {
+            return false
+        }
+        content.selection = nil
+        content.sourceApp = "com.apple.Safari"
+        let id = ULID()
+        let store = EnvelopeStore()
+        do {
+            try CaptureWriter.commit(content, id: id, surface: .safariExtension, pageUpdate: true, store: store)
+            return true
+        } catch {
+            try? store.discard(id)
             return false
         }
     }

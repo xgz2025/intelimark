@@ -1673,6 +1673,7 @@ function revealHighlight(id) {
     }, 25000);
     if (withCopy && page.html) {
       copyPendingFor = url;
+      copyPendingAt = Date.now();
       copyDrawingsPending = drawings;
     }
     browser.runtime.sendMessage({ type: "mark", color: color, page: page }).then(() => {
@@ -1708,6 +1709,56 @@ function revealHighlight(id) {
   let copyDrawingsSent = 0;
   let copyDrawingsPending = 0;
   let copyPendingFor = null;
+  let copyPendingAt = 0;
+
+  // How many figures the page has drawn; 0 where that can't be told.
+  function drawnCount() {
+    try {
+      return laterwiseDrawableCount();
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  // A page saved with its copy that has drawn more figures since (charts a page draws
+  // as they're scrolled to, after it was saved): its copy sent again once scrolling
+  // stops, so that the Reader has them. Only the copy: Laterwise adds nothing for it and
+  // brings nothing back, and lets it go for a page that isn't saved. A few times a page.
+  let copyUpdateTimer = null;
+  let copyUpdating = false;
+  let copyUpdatesLeft = 6;
+
+  function scheduleCopyUpdate() {
+    if (!copySentFor || copyUpdating || copyUpdatesLeft <= 0) return;
+    clearTimeout(copyUpdateTimer);
+    copyUpdateTimer = setTimeout(updateCopy, 2000);
+  }
+
+  function updateCopy() {
+    const url = document.URL.split("#")[0];
+    if (copySentFor !== url || copyUpdating || copyUpdatesLeft <= 0) return;
+    // A save on its way carries the page already.
+    if (copyPendingFor && Date.now() - copyPendingAt < 30000) return;
+    const drawings = drawnCount();
+    if (drawings <= copyDrawingsSent) return;
+    let page;
+    try {
+      page = capturePage(true);
+    } catch (error) {
+      return;
+    }
+    if (!page || !page.html) return;
+    delete page.selection;
+    copyUpdating = true;
+    copyUpdatesLeft -= 1;
+    browser.runtime.sendMessage({ type: "pageUpdate", page: page }).then((reply) => {
+      if (reply && reply.ok && copySentFor === url) copyDrawingsSent = Math.max(copyDrawingsSent, drawings);
+    }, () => {}).then(() => {
+      copyUpdating = false;
+    });
+  }
+
+  if (window.top === window) window.addEventListener("scroll", scheduleCopyUpdate, { passive: true });
 
   // The page's highlights as Laterwise last gave them, kept by the extension (never the
   // page: its scripts can't read it), so a reload draws them at once, before Laterwise
@@ -1846,9 +1897,35 @@ function revealHighlight(id) {
   // A page that can't be read gives its address and why, never nothing.
   window.__laterwiseCapture = () => {
     try {
-      return capturePage(true);
+      const page = capturePage(true);
+      // Its copy goes with this save: kept as sent once Laterwise says it's saved.
+      if (page && page.html) {
+        copyPendingFor = document.URL.split("#")[0];
+        copyPendingAt = Date.now();
+        copyDrawingsPending = drawnCount();
+      }
+      return page;
     } catch (error) {
       return { url: document.URL, title: document.title, captureError: String((error && error.message) || error).slice(0, 200) };
+    }
+  };
+
+  // How a save went, told by a message or, where Safari doesn't carry one here,
+  // directly (background.js `showSaveResult`).
+  window.__laterwiseSaved = (ok) => {
+    showResult(ok);
+    // Its copy kept: the next highlight on this page goes without it.
+    if (ok && copyPendingFor) {
+      copyDrawingsSent = copySentFor === copyPendingFor ? Math.max(copyDrawingsSent, copyDrawingsPending) : copyDrawingsPending;
+      copySentFor = copyPendingFor;
+      // Drawn more while it was saved: sent again once scrolling stops.
+      scheduleCopyUpdate();
+    }
+    copyPendingFor = null;
+    // Saved: drawn again on a reload even if Laterwise doesn't answer then.
+    if (ok && lastMarked) {
+      rememberMarks((list) => list.concat([lastMarked]));
+      lastMarked = null;
     }
   };
 
@@ -1857,18 +1934,7 @@ function revealHighlight(id) {
     if (message.type === "capture") {
       sendResponse(window.__laterwiseCapture());
     } else if (message.type === "saved") {
-      showResult(Boolean(message.ok));
-      // Its copy kept: the next highlight on this page goes without it.
-      if (message.ok && copyPendingFor) {
-        copyDrawingsSent = copySentFor === copyPendingFor ? Math.max(copyDrawingsSent, copyDrawingsPending) : copyDrawingsPending;
-        copySentFor = copyPendingFor;
-      }
-      copyPendingFor = null;
-      // Saved: drawn again on a reload even if Laterwise doesn't answer then.
-      if (message.ok && lastMarked) {
-        rememberMarks((list) => list.concat([lastMarked]));
-        lastMarked = null;
-      }
+      window.__laterwiseSaved(Boolean(message.ok));
     }
   });
 })();
