@@ -33,7 +33,9 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             // Each save as it arrives, by its site and size: one that arrives and is lost shows.
             let size = (message["html"] as? String)?.utf8.count ?? 0
             let site = (message["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "-"
-            ShareDiagnostics.note("safari save arrived: \(site), \(size / 1024) KB of page")
+            // How the page was read (toolbar or menu, by message or asked directly, why not).
+            let how = (message["diagnosis"] as? String).map { ", \($0)" } ?? ""
+            ShareDiagnostics.note("safari save arrived: \(site), \(size / 1024) KB of page\(how)")
         } else if kind != "highlights" {
             let site = (message["url"] as? String).flatMap { URL(string: $0)?.host() } ?? "-"
             ShareDiagnostics.note("safari \(kind): \(site)")

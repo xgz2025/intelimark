@@ -1840,14 +1840,22 @@ function revealHighlight(id) {
     }).catch(() => {});
   }
 
+  // The page and its selection, for the toolbar button and the menu: asked by a message,
+  // or, where Safari doesn't carry the message here or the answer back, directly
+  // (background.js `readDirectly`, in this script's own world, which pages can't reach).
+  // A page that can't be read gives its address and why, never nothing.
+  window.__laterwiseCapture = () => {
+    try {
+      return capturePage(true);
+    } catch (error) {
+      return { url: document.URL, title: document.title, captureError: String((error && error.message) || error).slice(0, 200) };
+    }
+  };
+
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message) return;
     if (message.type === "capture") {
-      try {
-        sendResponse(capturePage(true));
-      } catch (error) {
-        sendResponse({ url: document.URL, title: document.title });
-      }
+      sendResponse(window.__laterwiseCapture());
     } else if (message.type === "saved") {
       showResult(Boolean(message.ok));
       // Its copy kept: the next highlight on this page goes without it.

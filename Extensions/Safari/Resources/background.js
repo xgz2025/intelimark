@@ -188,7 +188,7 @@ if (browser.contextMenus) {
       await save(tab.id, { type: "save", url: target, title: label });
       return;
     }
-    await savePage(tab, info.selectionText);
+    await savePage(tab, info.selectionText, "menu");
   });
 }
 
@@ -208,21 +208,46 @@ function within(ms, promise, fallback) {
 // without the page's details the link is saved, and Laterwise reads the page itself.
 async function capture(tab) {
   // Safari shows a PDF itself: no script runs in it, and asking only waits.
-  if (isDocument(tab.url)) return null;
-  const page = await within(1500, browser.tabs.sendMessage(tab.id, { type: "capture" }), null);
-  if (page) return page;
-  if (!browser.scripting) return null;
+  if (isDocument(tab.url)) return { page: null, how: "document" };
+  let page = await within(1500, browser.tabs.sendMessage(tab.id, { type: "capture" }), null);
+  if (isRead(page)) return { page: page, how: "message" };
+  let failed = page;
+  if (!browser.scripting) return { page: failed, how: "no answer" };
+  // Asked directly where the message or its answer didn't get through.
+  page = await readDirectly(tab);
+  if (isRead(page)) return { page: page, how: "asked directly" };
+  failed = page || failed;
   const ran = await within(2000, browser.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] }).then(() => true), false);
-  if (!ran) return null;
-  return within(1500, browser.tabs.sendMessage(tab.id, { type: "capture" }), null);
+  if (!ran) return { page: failed, how: "can't run here" };
+  page = await readDirectly(tab);
+  if (isRead(page)) return { page: page, how: "run, then asked" };
+  return { page: page || failed, how: "no answer" };
+}
+
+// What content.js read, not only the address it gives when reading failed.
+function isRead(page) {
+  return Boolean(page && typeof page === "object" && page.url && !page.captureError);
+}
+
+// content.js asked without a message, in its own world: its answer comes back with the
+// script's result. Null where it isn't running (a page open before the extension was).
+function readDirectly(tab) {
+  if (!browser.scripting) return Promise.resolve(null);
+  const asked = browser.scripting.executeScript({
+    target: { tabId: tab.id },
+    func: () => (typeof window.__laterwiseCapture === "function" ? window.__laterwiseCapture() : null)
+  }).then((results) => (results && results[0] && results[0].result) || null);
+  return within(2000, asked, null);
 }
 
 // The page, with its selection as a highlight.
-async function savePage(tab, selectionText) {
+async function savePage(tab, selectionText, via) {
   // A PDF in front: noted at once, so that sharing it finds this one, not the one before.
   if (isDocument(tab.url)) noteTab(tab);
   // Pages where content scripts can't run (a PDF): the tab's link and title.
-  let page = (await capture(tab)) || {};
+  const read = await capture(tab);
+  const captureError = read.page && read.page.captureError;
+  let page = isRead(read.page) ? read.page : {};
   // The tab as it is now: the one given may be a moment old.
   try {
     tab = (await browser.tabs.get(tab.id)) || tab;
@@ -231,6 +256,10 @@ async function savePage(tab, selectionText) {
   // before): its words and HTML aren't saved with this address; the tab's link is.
   if (/^https?:/i.test(page.url || "") && !isShownPage(page.url, { tab: tab })) page = {};
   const payload = Object.assign({ url: tab.url, title: tab.title }, page, { type: "save" });
+  // How the page was read, for a development build's log: a save without its page says why.
+  if (diagnosing) {
+    payload.diagnosis = [via, read.how, captureError].filter(Boolean).join(", ").slice(0, 300);
+  }
   // Text selected inside a frame the content script doesn't run in.
   if (!payload.selection && selectionText) {
     payload.selection = { exact: selectionText.trim().slice(0, 2000) };
@@ -367,6 +396,6 @@ if (browser.action) {
     // Told to Laterwise at once (development builds log it): a tap Safari never brings
     // here shows as missing.
     diagnose({ type: "tapped", url: tab.url || "" });
-    await savePage(tab, null);
+    await savePage(tab, null, "toolbar");
   });
 }
