@@ -1185,6 +1185,7 @@ final class ReaderCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHa
         .lw-body h2,.lw-body h3,.lw-body h4,.lw-body h5,.lw-body h6{line-height:1.3;margin:1.9em 0 .6em;font-weight:650;letter-spacing:-.01em}
         .lw-body h2{font-size:1.32em}.lw-body h3{font-size:1.16em}.lw-body h4,.lw-body h5,.lw-body h6{font-size:1.03em}
         .lw-body li{margin:.3em 0}
+        .lw-body li.lw-plain{list-style:none}
         a{color:var(--lw-link)!important;text-decoration-thickness:.06em;text-underline-offset:.16em;overflow-wrap:anywhere}
         sup,sub{line-height:0;font-size:.72em}
         blockquote{border-left-color:var(--lw-rule)!important}

@@ -29,11 +29,16 @@ EN = "iPhone/English/v1_1_0/"
 
 # (kind, source, start s, end s, speed, caption headline, caption line). A still shows
 # for (end - start) seconds.
+# In this recording, the Reader page slides sideways while the selection runs into the
+# formula (59.5-67.7 s), so the Reader highlight is the selection before that, then the
+# coloured highlight after it. The papers part is section 2, whose lists don't show the
+# doubled numbers ("1. 1.") of copies made before that was fixed.
 PARTS = [
     ("clip", EN + "reader_offline_en.MP4", 3.0, 6.1, 1.0, "Read later.", "Even offline."),
     ("clip", EN + "highlight_en.mov", 16.0, 22.0, 1.5, "Highlight in Safari", "with Pro"),
-    ("clip", EN + "highlight_en.mov", 55.0, 63.0, 2.0, "Find it in the Reader", "every highlight, in place"),
-    ("clip", EN + "highlight_en.mov", 44.0, 51.0, 2.0, "Made for papers", "formulas and figures"),
+    ("clip", EN + "highlight_en.mov", 57.0, 59.4, 1.0, "Highlight in the Reader", "even offline"),
+    ("clip", EN + "highlight_en.mov", 68.0, 69.6, 1.0, "Highlight in the Reader", "even offline"),
+    ("clip", EN + "highlight_en.mov", 50.0, 54.5, 1.6, "Made for papers", "formulas included"),
     ("still", EN + "price_drop_$300_en_clean.PNG", 0, 1.6, 1, "Price drops", "from any shop (Pro)"),
     ("still", EN + "in_stock_notification_en.png", 0, 1.6, 1, "Back in stock", "the moment it is (Pro)"),
     ("still", EN + "price_comparing_en.PNG", 0, 1.6, 1, "Compare shops", "cheapest first (Pro)"),
@@ -42,6 +47,12 @@ PARTS = [
     ("end", None, 0, 2.6, 1, "Read later. Even offline.", "Laterwise"),
 ]
 BAND = 300  # the caption band at the top, over the status bar
+# Rows cut from the top of each 2622-row recording: the status bar and recording
+# indicator, and in the Reader also its toolbar, which would otherwise peek out under
+# the caption band.
+CUT, READER_CUT = 300, 372
+# The clips that show the Reader, by part number.
+READER_PARTS = {0, 2, 3, 4}
 
 
 def band(head, line):
@@ -79,9 +90,11 @@ if __name__ == "__main__":
     pieces = []
     for n, (kind, src, start, end, speed, head, line) in enumerate(PARTS):
         piece = os.path.join(tmp, f"{n:02d}.mp4")
-        # Without the status bar and the recording indicator (the top 300 of 2622),
-        # scaled into the space under the caption band.
-        frame = (f"crop=iw:ih-ih*300/2622:0:ih*300/2622,scale=-2:{VH - BAND},"
+        # Without the status bar (and the Reader's toolbar), scaled into the space under
+        # the caption band. Safari's own toolbar is at the bottom, so its clips keep
+        # their top content.
+        cut = READER_CUT if n in READER_PARTS else CUT
+        frame = (f"crop=iw:ih-ih*{cut}/2622:0:ih*{cut}/2622,scale=-2:{VH - BAND},"
                  f"pad={VW}:{VH}:(ow-iw)/2:{BAND}:color=0xFFFAF7")
         if kind == "end":
             still = os.path.join(tmp, f"{n:02d}.png")

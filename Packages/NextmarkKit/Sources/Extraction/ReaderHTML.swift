@@ -629,7 +629,9 @@ public enum ReaderHTML {
         }
 
         /// The attributes kept: a link's web address, a cell's span, a list's start,
-        /// a time's date, and the language and direction of any element.
+        /// a time's date, and the language and direction of any element. A list item
+        /// that writes its own number or bullet (arXiv's "1.") and turns the list's off
+        /// keeps that, as `lw-plain`, so its number isn't shown twice.
         func attributes(of node: Node, as name: String) -> String {
             var kept: [(String, String)] = []
             let attributes = node.attributes
@@ -649,6 +651,11 @@ public enum ReaderHTML {
                 }
             case "ol":
                 if let value = attributes["start"], let number = Int(value) { kept.append(("start", String(number))) }
+            case "li":
+                if let style = attributes["style"]?.lowercased().filter({ !$0.isWhitespace }),
+                   style.contains("list-style-type:none") || style.contains("list-style:none") {
+                    kept.append(("class", "lw-plain"))
+                }
             case "time":
                 if let value = attributes["datetime"] { kept.append(("datetime", value)) }
             case "abbr":
