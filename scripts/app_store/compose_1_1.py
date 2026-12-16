@@ -455,52 +455,83 @@ ART = {
 }
 
 
+# Apple's creative-asset specs: the product page header is a 3840x1646 PNG and the search
+# result art 3:2 (3840x2560 here), neither with transparency. Only a centred safe area is
+# sure to show on every device, so the phrase and the screens sit inside it and the rest of
+# the canvas carries only the background. Boxes are (x, y, width, height).
+HEADER_SIZE, HEADER_SAFE = (3840, 1646), (1097, 493, 1646, 661)
+SEARCH_SIZE, SEARCH_SAFE = (3840, 2560), (836, 765, 2168, 1030)
+MARGIN = 24  # inside the safe area, so shadows and antialiasing stay in it too
+
+
+def phrase_lines(lang):
+    """The phrase in two lines, broken after its first sentence or comma."""
+    phrase = ART[lang][0]
+    for mark in (". ", "。", "，"):
+        i = phrase.find(mark)
+        if 0 < i < len(phrase) - len(mark):
+            return [phrase[:i + len(mark)].strip(), phrase[i + len(mark):].strip()]
+    return [phrase]
+
+
+def feature_lines(lang):
+    line = ART[lang][1]
+    return [part.strip() for part in line.replace("・", "·").split("·") if part.strip()]
+
+
+def backdrop(size, safe):
+    """The gradient, with a soft coral glow behind the safe area."""
+    w, h = size
+    img = gradient(w, h)
+    glow = Image.new("RGBA", size, (0, 0, 0, 0))
+    x, y, sw, sh = safe
+    ImageDraw.Draw(glow).ellipse((x - sw * 0.15, y - sh * 0.35, x + sw * 1.15, y + sh * 1.35), fill=CORAL + (34,))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(sh * 0.4)))
+    return img
+
+
+def text_block(img, lang, x, y, h, width, heads, extras=(), head_size=150, extra_size=66):
+    """Headline lines (ink, then coral) and smaller grey lines, as a block centred in
+    [y, y + h], within `width`."""
+    draw = ImageDraw.Draw(img)
+    head = fitted(lang, True, head_size, heads, width)
+    extra = fitted(lang, False, extra_size, list(extras), width) if extras else None
+    step = 1.28 if lang in CJK_FILE else 1.16
+    lines = [(t, head, INK if i == 0 and len(heads) > 1 else CORAL, int(head.size * step)) for i, t in enumerate(heads)]
+    if extras:
+        lines[-1] = lines[-1][:3] + (int(head.size * step) + int(extra.size * 0.7),)
+        lines += [(t, extra, GREY, int(extra.size * 1.45)) for t in extras]
+    total = sum(gap for *_, gap in lines) - (lines[-1][3] - lines[-1][1].size)
+    top = y + (h - total) / 2
+    for text, f, colour, gap in lines:
+        draw.text((x, top), text, font=f, fill=colour, anchor="la")
+        top += gap
+    assert top - gap + f.size <= y + h + 4, ("text runs out of the safe area", lang)
+
+
 def art(lang, kind):
+    """The header (3840x1646) and search art (3840x2560) for iPhone: the phrase beside the
+    Reader on a phone, all inside Apple's safe area."""
     sys.path.insert(0, HERE)
     import creative
-    shots = []
-    for scene in ("safari", "reader", "stock"):
-        path = source(scene, lang)
-        shots.append(Image.open(os.path.join(ROOT, path)).convert("RGB"))
-    phrase, line = ART[lang]
+    shots = {scene: Image.open(os.path.join(ROOT, source(scene, lang))).convert("RGB") for scene in ("safari", "reader", "stock")}
     if kind == "header":
-        w, h = 3840, 1646
-        img = Image.new("RGB", (w, h))
-        img.paste(Image.new("RGB", (1, h)).resize((w, h)))
-        grad = Image.new("RGB", (1, h))
-        for y in range(h):
-            t = y / (h - 1)
-            grad.putpixel((0, y), tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)))
-        img = grad.resize((w, h)).convert("RGBA")
-        f = fitted(lang, True, 132, [phrase], 2400)
-        ImageDraw.Draw(img).text((w // 2, 80), phrase, font=f, fill=CORAL, anchor="ma")
-        side_h, mid_h = 1380, 1520
-        creative.place(img, creative.phone(shots[0], side_h), w / 2 - 700, 370 - side_h // 10, angle=7)
-        creative.place(img, creative.phone(shots[2], side_h), w / 2 + 700, 370 - side_h // 10, angle=-7)
-        creative.place(img, creative.phone(shots[1], mid_h), w / 2, 310 - mid_h // 10)
+        img = backdrop(HEADER_SIZE, HEADER_SAFE)
+        x, y, w, h = HEADER_SAFE
+        ph = h - 2 * MARGIN
+        phone = creative.phone(shots["reader"], ph)
+        pw = phone.size[0] - 2 * (ph // 10)
+        creative.place(img, phone, x + w - MARGIN - pw / 2, y + MARGIN - ph // 10)
+        text_block(img, lang, x + MARGIN, y + MARGIN, ph, w - pw - 3 * MARGIN - 60, phrase_lines(lang))
         return img.convert("RGB")
-    w, h = 3840, 2560
-    grad = Image.new("RGB", (1, h))
-    for y in range(h):
-        t = y / (h - 1)
-        grad.putpixel((0, y), tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)))
-    img = grad.resize((w, h)).convert("RGBA")
-    draw = ImageDraw.Draw(img)
-    head = fitted(lang, True, 168, [phrase], 3300)
-    sub = fitted(lang, False, 96, [line], 3300)
-    draw.text((w // 2, 120), phrase, font=head, fill=INK, anchor="ma")
-    draw.text((w // 2, 120 + int(head.size * 1.3)), line, font=sub, fill=CORAL, anchor="ma")
-    ph = 1900
-    pad = ph // 10
-    phones = [creative.phone(s, ph) for s in (shots[1], shots[0], shots[2])]
-    gap = 140
-    total = sum(p.size[0] - 2 * pad for p in phones) + gap * 2
-    x = (w - total) / 2
-    top = 120 + int(head.size * 1.3) + int(sub.size * 1.6) + 60
-    for p in phones:
-        width = p.size[0] - 2 * pad
-        creative.place(img, p, x + width / 2, top - pad)
-        x += width + gap
+    img = backdrop(SEARCH_SIZE, SEARCH_SAFE)
+    x, y, w, h = SEARCH_SAFE
+    mid_h, side_h, spread, area = 960, 840, 370, 1150
+    centre = x + w - MARGIN - area / 2
+    for scene, cx, ph in (("safari", centre - spread, side_h), ("stock", centre + spread, side_h), ("reader", centre, mid_h)):
+        creative.place(img, creative.phone(shots[scene], ph), cx, y + (h - ph) / 2 - ph // 10)
+    text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - area - 2 * MARGIN - 60, phrase_lines(lang),
+               feature_lines(lang), head_size=140, extra_size=64)
     return img.convert("RGB")
 
 
@@ -513,29 +544,22 @@ def gradient(w, h):
 
 
 def duo_art(lang, kind):
-    """The header and search art with iPhone Duo screens: the opened Reader on the inner
-    display, the closed phone's outer display beside it."""
-    phrase, line = ART[lang]
+    """The header and search art with iPhone Duo: the phrase beside the opened Reader on
+    the inner display, inside Apple's safe area."""
     inner = device_source(DUO_INNER_SRC, "offline", lang)
-    outer = device_source(DUO_OUTER_SRC, "compare", lang) or device_source(DUO_OUTER_SRC, "offline", lang)
+    size, safe = (HEADER_SIZE, HEADER_SAFE) if kind == "header" else (SEARCH_SIZE, SEARCH_SAFE)
+    img = backdrop(size, safe)
+    x, y, w, h = safe
+    shot = Image.open(os.path.join(ROOT, inner if isinstance(inner, str) else inner[0]))
+    ratio = shot.size[0] / shot.size[1]
+    sh = 540 if kind == "header" else 800  # leaves the phrase room beside the wide screen
+    sw = round(sh * ratio)
+    place(img, screen(inner, sw, 40 if kind == "header" else 52), x + w - MARGIN - sw / 2, y + (h - sh) / 2)
     if kind == "header":
-        w, h = 3840, 1646
-        img = gradient(w, h)
-        f = fitted(lang, True, 132, [phrase], 2400)
-        ImageDraw.Draw(img).text((w // 2, 80), phrase, font=f, fill=CORAL, anchor="ma")
-        place(img, screen(inner, 1900, 44), w / 2 - 230, 330)
-        place(img, screen(outer, 760, 40), w / 2 + 1010, 420)
-        return img.convert("RGB")
-    w, h = 3840, 2560
-    img = gradient(w, h)
-    draw = ImageDraw.Draw(img)
-    head = fitted(lang, True, 168, [phrase], 3300)
-    sub = fitted(lang, False, 96, [line], 3300)
-    draw.text((w // 2, 120), phrase, font=head, fill=INK, anchor="ma")
-    draw.text((w // 2, 120 + int(head.size * 1.3)), line, font=sub, fill=CORAL, anchor="ma")
-    top = 120 + int(head.size * 1.3) + int(sub.size * 1.6) + 80
-    place(img, screen(inner, 2500, 52), w / 2 - 330, top)
-    place(img, screen(outer, 1000, 46), w / 2 + 1290, top + 160)
+        text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - sw - 3 * MARGIN - 40, phrase_lines(lang))
+    else:
+        text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - sw - 3 * MARGIN - 40, phrase_lines(lang),
+                   feature_lines(lang), head_size=130, extra_size=58)
     return img.convert("RGB")
 
 

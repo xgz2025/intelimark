@@ -358,7 +358,7 @@ the screenshots repo's v1_1_0 captures, and kept in that repo under
 | `search_results/iphone_duo_outer_<lang>.jpg`, `iphone_duo_inner_<lang>.jpg` | How search shows the Duo sets | Nothing: for review |
 | `product_page_art/header_duo_<lang>.png`, `search_art_duo_<lang>.png` | The header and search art with Duo screens, same sizes | Only if App Store Connect offers Duo art of its own; otherwise use the iPhone art |
 | `search_results/<page>_<lang>.jpg` | How each page looks in search (icon, name, subtitle, first three) | Nothing: for review |
-| `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646) and search image (3:2, 3840×2560) | Product page art, where App Store Connect offers it |
+| `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646 PNG) and search image (3:2, 3840×2560 PNG), focal art inside Apple's safe area | Product page art, where App Store Connect offers it |
 | `ipad/<lang>/NN_*.jpg` | iPad 13" (2064×2752): offline Reader, highlight, papers, compare, save from any shop, Later list, as captured in each language | Version › iPad 13" Display (also used by the custom pages, which take the iPad set from the default page unless you add one) |
 | `mac/<lang>/NN_*.jpg` (5 each) | Mac (2880×1800): offline Reader in its own window, highlight in Safari, papers, compare, price history | Version › macOS |
 | `preview/preview_iphone_en.mp4` (27 s, 886×1920, 30 fps, silent stereo) and its poster | The iPhone preview, English | Version › iPhone 6.9" › App Preview (first slot) |
@@ -384,8 +384,19 @@ header, which shows its author's email.
 **Spec check.** `python3 scripts/app_store/check_assets.py <folder holding v1_1_0>` checks
 every set's size per display, JPEG or PNG without transparency, 1–10 per set, and each
 preview's size, 15–30 s, H.264, at most 30 fps and a stereo track. All of 1.1.0's assets
-pass. App Store Connect publishes no size for the header and search art, so those aren't
-checked.
+pass. It also checks the creative assets: each header is a 3840×1646 PNG, each search
+art 3:2 between 1920×1280 and 3840×2560, none with transparency.
+
+**Header and search art: Apple's creative-asset specs.** Per Apple's specification, the
+product page header must be a PNG at 3840×1646 (21:9), and search result art is 3:2,
+1920×1280 to 3840×2560, JPEG or PNG; neither may have transparency. Only a centred safe
+area is sure to show on every device: 1646×661 at (1097, 493) on the header, 2168×1030 at
+(836, 765) on the search art. So the phrase and screens sit inside it, and the rest of the
+canvas is background only (a soft gradient and glow). The header carries one idea, the
+phrase beside the Reader; the search art adds the three features beside three phones. No
+prices, links or rating badges, as Apple's asset guidance asks. A single 16:9 "universal"
+asset (5244×2950 PNG) could replace both; it isn't made, since separate art fits each
+place better.
 
 **iPad and Mac sets.** Made by the same `compose_1_1.py` from `ipad/*/v1_1_0` and
 `Mac/v1_1_0`. A scene uses the language's own capture, else Simplified Chinese (for

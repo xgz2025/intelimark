@@ -33,7 +33,29 @@ SIZES = {
     "iphone_duo_inner": {(2007, 2853), (2853, 2007)},
 }
 PREVIEW = {"iphone": {(886, 1920), (1920, 886)}, "ipad": {(1200, 1600), (1600, 1200)}, "mac": {(1920, 1080)}}
-NOT_UPLOADED = {"search_results", "product_page_art"}  # mocks, and art with no published size
+NOT_UPLOADED = {"search_results"}  # mocks of the search results, not uploaded
+
+
+def check_art(folder, problems):
+    """Creative assets: the product page header is a 3840x1646 PNG; search result art is
+    3:2, from 1920x1280 to 3840x2560, JPEG or PNG. Neither may have transparency."""
+    names = sorted(n for n in os.listdir(folder) if not n.startswith("."))
+    for name in names:
+        path = os.path.join(folder, name)
+        with Image.open(path) as im:
+            fmt, size, mode = im.format, im.size, im.mode
+        if mode not in ("RGB", "L"):
+            problems.append(f"{path}: {mode}; creative assets can't have transparency")
+        if name.startswith("header"):
+            if fmt != "PNG" or size != (3840, 1646):
+                problems.append(f"{path}: {fmt} {size[0]}x{size[1]}; the header must be a 3840x1646 PNG")
+        elif name.startswith("search_art"):
+            w, h = size
+            if fmt not in ("PNG", "JPEG") or w * 2 != h * 3 or not 1920 <= w <= 3840:
+                problems.append(f"{path}: {fmt} {w}x{h}; search art is 3:2, 1920x1280 to 3840x2560, PNG or JPEG")
+        else:
+            problems.append(f"{path}: not a header or search art file")
+    return len(names)
 
 
 def landscape(size):
@@ -92,6 +114,9 @@ if __name__ == "__main__":
         base = os.path.join(root, top)
         if not os.path.isdir(base) or top in NOT_UPLOADED:
             continue
+        if top == "product_page_art":
+            report.append(f"product_page_art: {check_art(base, problems)}")
+            continue
         if top == "preview":
             for name in sorted(os.listdir(base)):
                 if name.endswith((".mp4", ".mov", ".m4v")):
@@ -106,5 +131,5 @@ if __name__ == "__main__":
             n = check_set(dirpath, SIZES[top], problems)
             report.append(f"{os.path.relpath(dirpath, root)}: {n}")
     print("\n".join(report))
-    print("\n" + ("\n".join(problems) if problems else "All screenshots and previews meet App Store Connect's specs."))
+    print("\n" + ("\n".join(problems) if problems else "All screenshots, previews and creative assets meet App Store Connect's specs."))
     sys.exit(1 if problems else 0)
