@@ -188,8 +188,8 @@ show everything else; the first shots stay focused).
 | CPP | For searches like | Shots 1–3 | Then |
 |---|---|---|---|
 | **Read later** (`ppid 9c3d4a3e…`) | read later, save articles, offline reader | 1 offline Reader · 2 highlight in two places · 3 papers and formulas | book scan, reminders, privacy, "also: prices" |
-| **Price tracker** (`227a9309…`) | price tracker, price drop alert, back in stock | 1 notification "Back in stock" + "Price drop" (Pro) · 2 price chart · 3 Watching widget | compare, any shop, "also: read later offline" |
-| **Compare prices** (`8a33e062…`) | compare prices, price comparison | 1 comparison, cheapest first (Pro) · 2 save from any shop · 3 price drop alert | widget, read later |
+| **Price tracker** (`227a9309…`) | price tracker, price drop alert, back in stock | 1 "Back in stock" and "Price drop" notifications, large, with the Watching widget (Pro) · 2 price chart · 3 save from any shop | compare, any shop, "also: read later offline" |
+| **Compare prices** (`8a33e062…`) | compare prices, price comparison | 1 comparison, cheapest first (Pro) · 2 save from any shop · 3 price drop and back-in-stock notifications with the Watching widget | widget, read later |
 | **Book scan (new)** | book scanner, scan book to pdf, book to markdown | 1 a book page → clean PDF · 2 the same page as Markdown · 3 searchable text and highlights | read later offline, papers |
 | **Trips** (`05c5045e…`) | trip planner, itinerary | unchanged; lowest priority | — |
 
@@ -197,8 +197,8 @@ show everything else; the first shots stay focused).
 (`CPP`), checked against the 170-character limit, and listed for pasting in
 `Docs/app_store_listing.md` › Custom product pages. English:
 - Read later: "Read later, even offline: save any article, paper or PDF and read it in a clean, ad-free Reader. Highlight as you read, and find every highlight again."
-- Price tracker: "Save a product from any shop. Laterwise tells you when its price drops or it's back in stock (Pro), and the Watching widget shows today's prices."
-- Compare prices: "Save the same product from several shops and see them side by side, cheapest first (Pro). Get an alert when a price drops, or when it's back in stock."
+- Price tracker: "Save a product from any shop. With Pro, Laterwise tells you when its price drops or it's back in stock, and the Watching widget shows today's prices."
+- Compare prices: "Save the same product from several shops. With Pro, see them side by side, cheapest first, and get an alert when a price drops or it's back in stock."
 - Book scan: "Scan book pages into a clean PDF or Markdown, with text you can search, highlight and copy into your notes. Several pages per scan with Pro."
 - Trips: "Save tickets and itineraries from any app. Laterwise turns them into trips with dates and destinations, and reminds you before you go."
 
@@ -276,8 +276,12 @@ Status after review with you (December 16). Edited images are on the
   (`highlight_with_math_formula_en`, `hightlight_add_nodes_en`, `article_detail_*`,
   `highlight_jp`, `highlight_de`) or `reader_fr.PNG` (the paper's author and email).
 - **The Cheirosa price:** the widget shows $39.00 (↑ $9.75) and the back-in-stock
-  notification $31.20. The generated pages never put them side by side (price tracker:
-  shot 1 and shot 3), and read as one story: back at $31.20, up since.
+  notification $31.20. Where the two share a screenshot (the alerts shots), the widget
+  is shown without its Cheirosa row, so the prices never contradict each other.
+- **Notifications are legible:** the alerts shots (default 3, price tracker 1, compare
+  prices 3) show the price-drop and back-in-stock notifications enlarged from their lock
+  screens, in each language's own capture (`price_drop_<lang>.png`, localized from the
+  English one by `scripts/app_store/localize_price_drop.py`).
 - **Pro labels** on every caption whose feature is Pro (Safari highlights, alerts, back
   in stock, widget, compare, multi-page scans).
 - **Retailer names** (Amazon, Target, Best Buy, Fnac, Darty, Sephora) may appear in the
@@ -358,7 +362,7 @@ the screenshots repo's v1_1_0 captures, and kept in that repo under
 | `search_results/iphone_duo_outer_<lang>.jpg`, `iphone_duo_inner_<lang>.jpg` | How search shows the Duo sets | Nothing: for review |
 | `product_page_art/header_duo_<lang>.png`, `search_art_duo_<lang>.png` | The header and search art with Duo screens, same sizes | Only if App Store Connect offers Duo art of its own; otherwise use the iPhone art |
 | `search_results/<page>_<lang>.jpg` | How each page looks in search (icon, name, subtitle, first three) | Nothing: for review |
-| `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646 PNG) and search image (3:2, 3840×2560 PNG), focal art inside Apple's safe area | Product page art, where App Store Connect offers it |
+| `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646 PNG) and search image (3:2, 3840×2560 PNG). The phrase and the Reader (with, in the search image, two more phones) are inside Apple's safe area; misted phones (Later list, book scan, paper, compare) fill the sides for atmosphere and may be cropped | Product page art, where App Store Connect offers it |
 | `ipad/<lang>/NN_*.jpg` | iPad 13" (2064×2752): offline Reader, highlight, papers, compare, save from any shop, Later list, as captured in each language | Version › iPad 13" Display (also used by the custom pages, which take the iPad set from the default page unless you add one) |
 | `mac/<lang>/NN_*.jpg` (5 each) | Mac (2880×1800): offline Reader in its own window, highlight in Safari, papers, compare, price history | Version › macOS |
 | `preview/preview_iphone_en.mp4` (27 s, 886×1920, 30 fps, silent stereo) and its poster | The iPhone preview, English | Version › iPhone 6.9" › App Preview (first slot) |

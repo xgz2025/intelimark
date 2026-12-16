@@ -79,14 +79,22 @@ def caption(img, lang, headline, subline):
     return y + int(sub.size * 1.6)
 
 
-def screen(path, width, radius=None):
-    """A capture scaled to `width`, with rounded corners, a hairline and a soft shadow."""
+def capture(path):
+    """A capture by its path, or by (path, crop box)."""
     box = None
     if isinstance(path, tuple):
         path, box = path
     shot = Image.open(os.path.join(ROOT, path)).convert("RGB")
-    if box:
-        shot = shot.crop(box)
+    return shot.crop(box) if box else shot
+
+
+def screen(path, width, radius=None):
+    """A capture scaled to `width`, with rounded corners, a hairline and a soft shadow."""
+    return framed(capture(path), width, radius)
+
+
+def framed(shot, width, radius=None):
+    """An image scaled to `width`, with rounded corners, a hairline and a soft shadow."""
     scale = width / shot.size[0]
     shot = shot.resize((width, round(shot.size[1] * scale)), Image.LANCZOS)
     r = radius if radius is not None else max(24, width // 17)
@@ -116,6 +124,32 @@ def paste_clipped(img, tile, x, y):
     img.alpha_composite(tile.crop((left, top, right, bottom)), (x + left, y + top))
 
 
+def watching_without_first_row(path):
+    """The Watching widget without its first product, whose price ($39.00, up since) would
+    sit beside the back-in-stock notification's $31.20 and read as a mismatch."""
+    widget = Image.open(os.path.join(ROOT, path)).convert("RGB")
+    w, h = widget.size
+    cut, keep = round(h * 0.245), round(h * 0.453)
+    out = Image.new("RGB", (w, h - (keep - cut)))
+    out.paste(widget.crop((0, 0, w, cut)), (0, 0))
+    out.paste(widget.crop((0, keep, w, h)), (0, cut))
+    return out
+
+
+def alerts_panel(drop, stock):
+    """The lower lock screen of the price-drop capture, its notification card, and the
+    back-in-stock card from its own capture stacked above it, as Notification Center does."""
+    lock = Image.open(os.path.join(ROOT, drop)).convert("RGB")
+    # The card's foot: the first row under it that's back to the black wallpaper (a two-line
+    # card is taller).
+    foot = next(y for y in range(2200, 2400) if max(lock.getpixel((600, y))) < 8)
+    top = 2040 - 225 - 18 - 70
+    lock = lock.crop((24, top, 1182, foot + 40))
+    card = Image.open(os.path.join(ROOT, stock)).convert("RGB").crop((24, 1876, 1182, 2101))
+    lock.paste(card, (0, 70))
+    return lock
+
+
 def lay_out(img, kind, sources, top):
     """The screens under the caption: one, two side by side, three fanned, a widget on
     a Home Screen-like panel, or a Mac window with an iPhone in front."""
@@ -129,6 +163,23 @@ def lay_out(img, kind, sources, top):
         place(img, screen(sources[0], 620), W / 2 - 390, top + 300, 5)
         place(img, screen(sources[2], 620), W / 2 + 390, top + 300, -5)
         place(img, screen(sources[1], 700), W / 2, top + 40)
+    elif kind == "notes":
+        # The price-drop and back-in-stock notifications, large enough to read, on the lock
+        # screen they came from; then a book scan or the Watching widget below them.
+        panel = alerts_panel(sources[0], sources[1])
+        item = framed(panel, 1180, 64)
+        if len(sources) > 2 and "widget" in os.path.basename(sources[2]):
+            # Both short: the pair is centred in the space under the caption.
+            widget = framed(watching_without_first_row(sources[2]), 1180, 64)
+            h1, h2 = (x[0].size[1] - 2 * x[1] for x in (item, widget))
+            first = top + max(40, (H - 120 - top - h1 - h2 - 110) / 2)
+            place(img, item, W / 2, first)
+            place(img, widget, W / 2, first + h1 + 110)
+            return
+        place(img, item, W / 2, top + 40)
+        below = top + 40 + item[0].size[1] - 2 * item[1] + 70
+        if len(sources) > 2:
+            place(img, screen(sources[2], 860), W / 2, below)
     elif kind == "widget":
         # A Home Screen-like panel from under the caption to past the bottom edge.
         ph = H - top
@@ -191,7 +242,11 @@ SRC = {
                  "de": DE + "bookscan_markdown_de.PNG", "fr": FR + "booscan_markdown fr.PNG"},
     "pagetext": {"en": EN + "bookscan_text_en.PNG", "zh-Hans": ZH + "bookscan_text_cn.PNG", "zh-Hant": TW + "bookscan_text_tcn.PNG",
                  "ja": JA + "bookscan_text_jp.PNG", "de": DE + "bookscan_text_de.PNG", "fr": FR + "bookscan_text_fr.PNG"},
-    "drop": {"en": EN + "price_drop_$300_en_clean.PNG"},
+    # Other languages: the English capture with the app's own localized notification text
+    # (scripts/app_store/localize_price_drop.py).
+    "drop": {"en": EN + "price_drop_$300_en_clean.PNG", "zh-Hans": ZH + "price_drop_zh-Hans.png",
+             "zh-Hant": TW + "price_drop_zh-Hant.png", "ja": JA + "price_drop_ja.png", "de": DE + "price_drop_de.png",
+             "fr": FR + "price_drop_fr.png", "es": ES + "price_drop_es.png"},
     "chart": {"en": EN + "price_chart_drop_$300_en_clean.PNG"},
     "stock": {"en": EN + "in_stock_notification_en.png", "zh-Hans": ZH + "in_stock_notification_zh-Hans.png",
               "zh-Hant": TW + "in_stock_notification_zh-Hant.png", "ja": JA + "in_stock_notification_ja.png",
@@ -242,7 +297,7 @@ IMAGES = {
         "fr": ("Surlignez une fois,\nretrouvez partout.", "Dans le lecteur et dans Safari (Pro)."),
         "es": ("Resalta una vez.\nEncuéntralo siempre.", "En el lector y en la página en Safari (Pro)."),
     }),
-    "also": ("trio", ["drop", "stock", "pdf"], {
+    "also": ("notes", ["drop", "stock", "pdf"], {
         "en": ("Also: price drops,\nrestocks, book scans.", "Price and stock alerts with Pro."),
         "zh-Hans": ("还能：降价、补货\n书页扫描", "降价与补货提醒需 Pro"),
         "zh-Hant": ("還能：降價、補貨\n書頁掃描", "降價與補貨通知需 Pro"),
@@ -324,7 +379,7 @@ IMAGES = {
         "es": ("Todo lo que guardas,\nen una sola lista.", "Comparte desde Safari o cualquier app."),
     }),
     # The custom product pages' own openers.
-    "alerts": ("pair", ["drop", "stock"], {
+    "alerts": ("notes", ["drop", "stock", "widget"], {
         "en": ("Cheaper or back in stock?\nYou'll know first.", "From any shop. Alerts with Pro."),
         "zh-Hans": ("降价还是补货？\n你第一个知道", "任意店铺都行，提醒需 Pro"),
         "zh-Hant": ("降價還是補貨？\n你第一個知道", "任何商店都行，通知需 Pro"),
@@ -351,14 +406,14 @@ IMAGES = {
         "fr": ("Enregistrez partout.\nOn surveille le prix.", "Vérifié chaque jour ou semaine (Pro)."),
         "es": ("Desde cualquier tienda.\nVigilamos el precio.", "Revisión diaria o semanal (Pro)."),
     }),
-    "dropalert": ("single", ["drop"], {
-        "en": ("Price dropped?\nYou'll know.", "Price drop alerts (Pro)."),
-        "zh-Hans": ("降价了？\n马上知道", "降价提醒（Pro）"),
-        "zh-Hant": ("降價了？\n馬上知道", "降價通知（Pro）"),
-        "ja": ("値下がりしたら\nすぐにわかる", "値下がり通知（Pro）"),
-        "de": ("Preis gefallen?\nDu erfährst es.", "Preisalarm (Pro)."),
-        "fr": ("Le prix a baissé ?\nVous le saurez.", "Alertes de baisse de prix (Pro)."),
-        "es": ("¿Bajó el precio?\nTe enterarás.", "Avisos de bajada de precio (Pro)."),
+    "dropalert": ("notes", ["drop", "stock", "widget"], {
+        "en": ("Price dropped?\nYou'll know.", "Price and back-in-stock alerts (Pro)."),
+        "zh-Hans": ("降价了？\n马上知道", "降价与补货提醒（Pro）"),
+        "zh-Hant": ("降價了？\n馬上知道", "降價與補貨通知（Pro）"),
+        "ja": ("値下がりしたら\nすぐにわかる", "値下がり・再入荷の通知（Pro）"),
+        "de": ("Preis gefallen?\nDu erfährst es.", "Preis- und Verfügbarkeitsalarm (Pro)."),
+        "fr": ("Le prix a baissé ?\nVous le saurez.", "Alertes prix et retour en stock (Pro)."),
+        "es": ("¿Bajó el precio?\nTe enterarás.", "Avisos de precio y reposición (Pro)."),
     }),
     "scanpdf": ("single", ["pdf"], {
         "en": ("Scan a book page.\nGet a clean PDF.", "Straight lines, no shadows, real text."),
@@ -394,7 +449,7 @@ IMAGES = {
 PAGES = {
     "default": ["offline", "highlight", "also", "papers", "book", "cheaper", "compare", "widget", "comeback", "yours"],
     "read_later": ["offline", "highlight", "papers", "book", "comeback", "cheaper", "yours"],
-    "price_tracker": ["alerts", "history", "widget", "compare", "offline", "yours"],
+    "price_tracker": ["alerts", "history", "anyshop", "compare", "offline", "yours"],
     "compare_prices": ["compare", "anyshop", "dropalert", "widget", "offline", "yours"],
     "book_scan": ["scanpdf", "scanmd", "scantext", "offline", "highlight", "papers", "yours"],
 }
@@ -480,14 +535,33 @@ def feature_lines(lang):
 
 
 def backdrop(size, safe):
-    """The gradient, with a soft coral glow behind the safe area."""
+    """A warm gradient with soft coral glows across the middle band."""
     w, h = size
-    img = gradient(w, h)
-    glow = Image.new("RGBA", size, (0, 0, 0, 0))
     x, y, sw, sh = safe
-    ImageDraw.Draw(glow).ellipse((x - sw * 0.15, y - sh * 0.35, x + sw * 1.15, y + sh * 1.35), fill=CORAL + (34,))
-    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(sh * 0.4)))
+    img = gradient(w, h)
+    wash = Image.new("RGBA", size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(wash)
+    d.ellipse((-w * 0.25, y - sh * 0.9, w * 0.55, y + sh * 1.9), fill=CORAL + (40,))
+    d.ellipse((w * 0.5, y - sh * 0.6, w * 1.25, y + sh * 1.6), fill=(246, 150, 110, 46))
+    img.alpha_composite(wash.filter(ImageFilter.GaussianBlur(sh * 0.45)))
     return img
+
+
+def decor(img, creative, lang, items):
+    """Phones outside the safe area, for atmosphere only: each (scene, centre x, centre y,
+    height, angle, opacity). Nothing in them is needed to understand the art."""
+    for scene, cx, cy, height, angle, alpha in items:
+        shot = capture(source(scene, lang))
+        if shot.size[0] > shot.size[1]:
+            continue
+        phone = creative.phone(shot, height)
+        if alpha < 1:  # misted towards the background, not see-through
+            a = phone.getchannel("A")
+            mist = Image.new("RGBA", phone.size, TOP + (255,))
+            phone = Image.blend(mist, phone, alpha)
+            phone.putalpha(a)
+        phone = phone.rotate(angle, resample=Image.BICUBIC, expand=True)
+        img.alpha_composite(phone, (round(cx - phone.size[0] / 2), round(cy - phone.size[1] / 2)))
 
 
 def text_block(img, lang, x, y, h, width, heads, extras=(), head_size=150, extra_size=66):
@@ -510,28 +584,37 @@ def text_block(img, lang, x, y, h, width, heads, extras=(), head_size=150, extra
 
 
 def art(lang, kind):
-    """The header (3840x1646) and search art (3840x2560) for iPhone: the phrase beside the
-    Reader on a phone, all inside Apple's safe area."""
+    """The header (3840x1646) and search art (3840x2560) for iPhone. The phrase and the
+    Reader phone (with, in the search art, two more phones) are inside Apple's safe area;
+    phones fading outwards fill the rest for atmosphere."""
     sys.path.insert(0, HERE)
     import creative
     shots = {scene: Image.open(os.path.join(ROOT, source(scene, lang))).convert("RGB") for scene in ("safari", "reader", "stock")}
     if kind == "header":
         img = backdrop(HEADER_SIZE, HEADER_SAFE)
         x, y, w, h = HEADER_SAFE
+        cy = y + h / 2
+        decor(img, creative, lang, [
+            ("later", 230, cy + 30, 540, 0, 0.55), ("pdf", 650, cy - 10, 600, 0, 0.8),
+            ("compare", 3610, cy + 30, 540, 0, 0.55), ("math", 3190, cy - 10, 600, 0, 0.8)])
         ph = h - 2 * MARGIN
         phone = creative.phone(shots["reader"], ph)
         pw = phone.size[0] - 2 * (ph // 10)
         creative.place(img, phone, x + w - MARGIN - pw / 2, y + MARGIN - ph // 10)
-        text_block(img, lang, x + MARGIN, y + MARGIN, ph, w - pw - 3 * MARGIN - 60, phrase_lines(lang))
+        text_block(img, lang, x + MARGIN, y + MARGIN, ph, w - pw - 3 * MARGIN - 50, phrase_lines(lang), head_size=200)
         return img.convert("RGB")
     img = backdrop(SEARCH_SIZE, SEARCH_SAFE)
     x, y, w, h = SEARCH_SAFE
-    mid_h, side_h, spread, area = 960, 840, 370, 1150
+    cy = y + h / 2
+    decor(img, creative, lang, [
+        ("later", 200, cy + 50, 840, 0, 0.55), ("pdf", 570, cy - 20, 920, 0, 0.8),
+        ("compare", 3640, cy + 50, 840, 0, 0.55), ("math", 3270, cy - 20, 920, 0, 0.8)])
+    mid_h, side_h, spread, area = 980, 860, 380, 1170
     centre = x + w - MARGIN - area / 2
     for scene, cx, ph in (("safari", centre - spread, side_h), ("stock", centre + spread, side_h), ("reader", centre, mid_h)):
         creative.place(img, creative.phone(shots[scene], ph), cx, y + (h - ph) / 2 - ph // 10)
-    text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - area - 2 * MARGIN - 60, phrase_lines(lang),
-               feature_lines(lang), head_size=140, extra_size=64)
+    text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - area - 2 * MARGIN - 50, phrase_lines(lang),
+               feature_lines(lang), head_size=170, extra_size=72)
     return img.convert("RGB")
 
 
@@ -550,16 +633,24 @@ def duo_art(lang, kind):
     size, safe = (HEADER_SIZE, HEADER_SAFE) if kind == "header" else (SEARCH_SIZE, SEARCH_SAFE)
     img = backdrop(size, safe)
     x, y, w, h = safe
+    sys.path.insert(0, HERE)
+    import creative
+    cy, big = y + h / 2, kind != "header"
+    decor(img, creative, lang, [
+        ("later", 200 if big else 230, cy + 30, 840 if big else 540, 0, 0.55),
+        ("pdf", 570 if big else 650, cy - 10, 920 if big else 600, 0, 0.8),
+        ("compare", 3640 if big else 3610, cy + 30, 840 if big else 540, 0, 0.55),
+        ("math", 3270 if big else 3190, cy - 10, 920 if big else 600, 0, 0.8)])
     shot = Image.open(os.path.join(ROOT, inner if isinstance(inner, str) else inner[0]))
     ratio = shot.size[0] / shot.size[1]
     sh = 540 if kind == "header" else 800  # leaves the phrase room beside the wide screen
     sw = round(sh * ratio)
     place(img, screen(inner, sw, 40 if kind == "header" else 52), x + w - MARGIN - sw / 2, y + (h - sh) / 2)
     if kind == "header":
-        text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - sw - 3 * MARGIN - 40, phrase_lines(lang))
+        text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - sw - 3 * MARGIN - 40, phrase_lines(lang), head_size=170)
     else:
         text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - sw - 3 * MARGIN - 40, phrase_lines(lang),
-                   feature_lines(lang), head_size=130, extra_size=58)
+                   feature_lines(lang), head_size=150, extra_size=64)
     return img.convert("RGB")
 
 

@@ -73,7 +73,7 @@ New: read saved articles offline in a clean, ad-free Reader, papers and formulas
 bookmark,article,save,reader,pdf,paper,scan,book,markdown,tracker,compare,deal,restock,wishlist
 ```
 
-**Description** (3924/4000)
+**Description** (3930/4000)
 
 ```text
 The read-later app that works offline and keeps your highlights.
@@ -92,7 +92,7 @@ HIGHLIGHT ONCE, FIND IT AGAIN
 • With Pro: any number of highlights per page, in five colors, marked right on the page in Safari and shown there again when you come back (Free keeps 3 per page)
 
 SHOP SMARTER
-• Save the same product from several shops and see them side by side, cheapest first
+• Save the same product from several shops and see them side by side, cheapest first (Pro)
 • Auto Price Watch checks prices for you and tells you when one drops (Pro)
 • Back in stock: know as soon as a sold-out product can be bought again (Pro)
 • The Watching widget keeps today's prices on your Home Screen and Lock Screen (Pro)
@@ -159,7 +159,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,书签,剪藏,网页,链接,划线,标注,摘录,读书笔记,论文,文章,PDF,Markdown,扫描书,比价,价格追踪,心愿单,购物清单,机票,行程,截图,阅读器,无广告
 ```
 
-**Description** (1640/4000)
+**Description** (1645/4000)
 
 ```text
 能离线读、还记得你高亮的稍后阅读 App。
@@ -180,7 +180,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 • Pro：每页高亮不限数量，五种颜色，直接在 Safari 网页上标记，再次打开时仍会显示（免费版每页 3 处）
 
 聪明购物
-• 同一件商品从几家店保存，自动并排比较，最便宜的排在最前
+• 同一件商品从几家店保存，自动并排比较，最便宜的排在最前（Pro）
 • 自动价格追踪替你盯价，降价了就通知你（Pro）
 • 补货提醒：售罄的商品重新有货时第一时间通知你（Pro）
 • “追踪中”小组件在主屏幕和锁定屏幕上显示今日价格（Pro）
@@ -247,7 +247,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,書籤,剪報,網頁,連結,螢光筆,畫重點,劃線,摘錄,讀書筆記,論文,文章,PDF,Markdown,掃描書,比價,價格追蹤,願望清單,機票,行程,截圖,閱讀器,無廣告
 ```
 
-**Description** (1641/4000)
+**Description** (1646/4000)
 
 ```text
 能離線讀、還記得你標記重點的稍後閱讀 App。
@@ -268,7 +268,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 • Pro：每頁重點標記不限數量，五種顏色，直接在 Safari 網頁上標記，再次開啟時仍會顯示（免費版每頁 3 處）
 
 聰明購物
-• 同一件商品從幾家店儲存，自動並排比較，最便宜的排在最前
+• 同一件商品從幾家店儲存，自動並排比較，最便宜的排在最前（Pro）
 • 自動價格追蹤替你盯價，降價了就通知你（Pro）
 • 補貨提醒：售完的商品重新有貨時第一時間通知你（Pro）
 • 「追蹤中」小工具在主畫面和鎖定畫面上顯示今日價格（Pro）
@@ -335,7 +335,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ブックマーク,保存,リンク,記事,論文,PDF,マーカー,クリップ,リーダー,広告なし,価格,比較,セール,ほしいもの,買い物,スキャン,本,Markdown,航空券,旅程,スクショ,メモ
 ```
 
-**Description** (2053/4000)
+**Description** (2058/4000)
 
 ```text
 オフラインで読めて、ハイライトも残る“あとで読む”アプリ。
@@ -356,7 +356,7 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 • Pro なら：1ページのハイライトは無制限、5色から選べ、Safari のページ上で直接マーク。次に開いた時もページに表示されます（無料版は1ページ3件まで）
 
 かしこく買い物
-• 同じ商品を複数のショップから保存すると、安い順に並べて比較
+• 同じ商品を複数のショップから保存すると、安い順に並べて比較（Pro）
 • 自動価格チェックが値下がりをお知らせ（Pro）
 • 再入荷：売り切れ商品がまた買えるようになったらすぐにお知らせ（Pro）
 • 「チェック中」ウィジェットで、今日の価格をホーム画面とロック画面に（Pro）
@@ -423,7 +423,7 @@ Neu: Gesicherte Artikel offline in einem klaren, werbefreien Reader lesen, auch 
 lesezeichen,merkliste,artikel,pdf,markierung,textmarker,reader,vergleich,wunschliste,scan,buch
 ```
 
-**Description** (3891/4000)
+**Description** (3897/4000)
 
 ```text
 Die Später-lesen-App, die offline funktioniert und deine Markierungen behält.
@@ -441,7 +441,7 @@ EINMAL MARKIERT, IMMER WIEDERGEFUNDEN
 • Mit Pro: unbegrenzt Markierungen pro Seite, in fünf Farben, direkt in Safari gesetzt und beim nächsten Besuch wieder angezeigt (Free: 3 pro Seite)
 
 CLEVERER EINKAUFEN
-• Sichere dasselbe Produkt aus mehreren Shops und sieh sie nebeneinander, das günstigste zuerst
+• Sichere dasselbe Produkt aus mehreren Shops und sieh sie nebeneinander, das günstigste zuerst (Pro)
 • Die automatische Preisbeobachtung prüft Preise für dich und meldet, wenn einer fällt (Pro)
 • Wieder verfügbar: erfahre sofort, wenn ein ausverkauftes Produkt wieder zu haben ist (Pro)
 • Das Widget „Beobachtet“ zeigt die Preise von heute auf dem Home-Bildschirm und dem Sperrbildschirm (Pro)
@@ -506,7 +506,7 @@ Nouveau : lisez vos articles hors ligne dans un lecteur épuré et sans pub, for
 favoris,signet,enregistrer,lien,article,pdf,surligner,lecteur,comparateur,envies,scan,livre,markdown
 ```
 
-**Description** (3979/4000)
+**Description** (3985/4000)
 
 ```text
 L’app « à lire plus tard » qui marche hors ligne et garde vos surlignages.
@@ -524,7 +524,7 @@ SURLIGNEZ UNE FOIS, RETROUVEZ TOUJOURS
 • Avec Pro : surlignages illimités par page, en cinq couleurs, posés sur la page dans Safari et affichés à votre retour (3 par page en version gratuite)
 
 ACHETEZ MALIN
-• Enregistrez un produit dans plusieurs boutiques et comparez-les, le moins cher en premier
+• Enregistrez un produit dans plusieurs boutiques et comparez-les, le moins cher en premier (Pro)
 • Le suivi auto des prix les surveille pour vous et vous prévient dès qu’un prix baisse (Pro)
 • Retour en stock : soyez prévenu dès qu’un produit épuisé revient (Pro)
 • Le widget Suivi affiche les prix du jour sur l’écran d’accueil et l’écran verrouillé (Pro)
@@ -589,7 +589,7 @@ Novedad: lee tus artículos sin conexión en un lector limpio y sin anuncios, f�
 marcadores,guardar,enlace,artículo,pdf,lector,subrayar,comparar,ofertas,escanear,libro,markdown
 ```
 
-**Description** (3944/4000)
+**Description** (3950/4000)
 
 ```text
 La app para leer más tarde que funciona sin conexión y conserva tus resaltados.
@@ -607,7 +607,7 @@ RESALTA UNA VEZ, ENCUÉNTRALO SIEMPRE
 • Con Pro: resaltados ilimitados por página, en cinco colores, marcados directamente en la página en Safari y visibles de nuevo cuando vuelves (la versión gratuita mantiene 3 por página)
 
 COMPRA CON CABEZA
-• Guarda el mismo producto de varias tiendas y compáralos lado a lado, el más barato primero
+• Guarda el mismo producto de varias tiendas y compáralos lado a lado, el más barato primero (Pro)
 • El seguimiento automático de precios los revisa por ti y te avisa cuando uno baja (Pro)
 • De nuevo disponible: entérate en cuanto un producto agotado se pueda volver a comprar (Pro)
 • El widget En seguimiento muestra los precios de hoy en tu pantalla de inicio y de bloqueo (Pro)
@@ -674,7 +674,7 @@ New: read saved articles offline in a clean Reader, full screen if you like, for
 bookmark,article,save,reader,pdf,paper,safari,markdown,tracker,compare,deal,restock,wishlist,trip
 ```
 
-**Description** (3751/4000)
+**Description** (3757/4000)
 
 ```text
 The read-later app that works offline and keeps your highlights.
@@ -694,7 +694,7 @@ HIGHLIGHT ONCE, FIND IT AGAIN
 • With Pro: any number of highlights per page, in five colors, marked right on the page in Safari and shown there again when you come back (Free keeps 3 per page)
 
 SHOP SMARTER
-• Save the same product from several shops and see them side by side, cheapest first
+• Save the same product from several shops and see them side by side, cheapest first (Pro)
 • Auto Price Watch checks prices for you and tells you when one drops (Pro)
 • Back in stock: know as soon as a sold-out product can be bought again (Pro)
 • The Watching widget keeps today's prices on your desktop (Pro)
@@ -757,7 +757,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,书签,剪藏,网页,链接,划线,标注,摘录,读书笔记,论文,文章,PDF,Markdown,比价,价格追踪,心愿单,机票,行程,阅读器,无广告,Mac,Safari
 ```
 
-**Description** (1584/4000)
+**Description** (1589/4000)
 
 ```text
 能离线读、还记得你高亮的稍后阅读 App。
@@ -779,7 +779,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 • Pro：每页高亮不限数量，五种颜色，直接在 Safari 网页上标记，再次打开时仍会显示（免费版每页 3 处）
 
 聪明购物
-• 同一件商品从几家店保存，自动并排比较，最便宜的排在最前
+• 同一件商品从几家店保存，自动并排比较，最便宜的排在最前（Pro）
 • 自动价格追踪替你盯价，降价了就通知你（Pro）
 • 补货提醒：售罄的商品重新有货时第一时间通知你（Pro）
 • “追踪中”小组件在桌面上显示今日价格（Pro）
@@ -842,7 +842,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,書籤,剪報,網頁,連結,螢光筆,畫重點,劃線,摘錄,讀書筆記,論文,文章,PDF,Markdown,比價,價格追蹤,願望清單,機票,行程,閱讀器,無廣告,Mac,Safari
 ```
 
-**Description** (1591/4000)
+**Description** (1596/4000)
 
 ```text
 能離線讀、還記得你標記重點的稍後閱讀 App。
@@ -864,7 +864,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 • Pro：每頁重點標記不限數量，五種顏色，直接在 Safari 網頁上標記，再次開啟時仍會顯示（免費版每頁 3 處）
 
 聰明購物
-• 同一件商品從幾家店儲存，自動並排比較，最便宜的排在最前
+• 同一件商品從幾家店儲存，自動並排比較，最便宜的排在最前（Pro）
 • 自動價格追蹤替你盯價，降價了就通知你（Pro）
 • 補貨提醒：售完的商品重新有貨時第一時間通知你（Pro）
 • 「追蹤中」小工具在桌面上顯示今日價格（Pro）
@@ -927,7 +927,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ブックマーク,保存,リンク,記事,論文,PDF,マーカー,クリップ,リーダー,広告なし,価格,比較,セール,ほしいもの,買い物,Markdown,航空券,旅程,Safari,Mac,メモ
 ```
 
-**Description** (1963/4000)
+**Description** (1968/4000)
 
 ```text
 オフラインで読めて、ハイライトも残る“あとで読む”アプリ。
@@ -949,7 +949,7 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 • Pro なら：1ページのハイライトは無制限、5色から選べ、Safari のページ上で直接マーク。次に開いた時もページに表示されます（無料版は1ページ3件まで）
 
 かしこく買い物
-• 同じ商品を複数のショップから保存すると、安い順に並べて比較
+• 同じ商品を複数のショップから保存すると、安い順に並べて比較（Pro）
 • 自動価格チェックが値下がりをお知らせ（Pro）
 • 再入荷：売り切れ商品がまた買えるようになったらすぐにお知らせ（Pro）
 • 「チェック中」ウィジェットで、今日の価格をデスクトップに（Pro）
@@ -1012,7 +1012,7 @@ Neu: Gesicherte Artikel offline in einem klaren Reader lesen, auch im Vollbild u
 lesezeichen,merkliste,artikel,pdf,markierung,textmarker,reader,vergleich,wunschliste,markdown,safari
 ```
 
-**Description** (3920/4000)
+**Description** (3926/4000)
 
 ```text
 Die Später-lesen-App, die offline funktioniert und deine Markierungen behält.
@@ -1031,7 +1031,7 @@ EINMAL MARKIERT, IMMER WIEDERGEFUNDEN
 • Mit Pro: unbegrenzt Markierungen pro Seite, in fünf Farben, direkt in Safari gesetzt und beim nächsten Besuch wieder angezeigt (Free: 3 pro Seite)
 
 CLEVERER EINKAUFEN
-• Sichere dasselbe Produkt aus mehreren Shops und sieh sie nebeneinander, das günstigste zuerst
+• Sichere dasselbe Produkt aus mehreren Shops und sieh sie nebeneinander, das günstigste zuerst (Pro)
 • Die automatische Preisbeobachtung prüft Preise für dich und meldet, wenn einer fällt (Pro)
 • Wieder verfügbar: erfahre sofort, wenn ein ausverkauftes Produkt wieder zu haben ist (Pro)
 • Das Widget „Beobachtet“ zeigt die Preise von heute auf deinem Schreibtisch (Pro)
@@ -1094,7 +1094,7 @@ Nouveau : lisez vos articles hors ligne dans un lecteur épuré, en plein écran
 favoris,signet,enregistrer,lien,article,pdf,surligner,lecteur,comparateur,envies,markdown,safari
 ```
 
-**Description** (3982/4000)
+**Description** (3988/4000)
 
 ```text
 L’app « à lire plus tard » qui marche hors ligne et garde vos surlignages.
@@ -1113,7 +1113,7 @@ SURLIGNEZ UNE FOIS, RETROUVEZ TOUJOURS
 • Avec Pro : surlignages illimités par page, en cinq couleurs, posés sur la page dans Safari et affichés à votre retour (3 par page en version gratuite)
 
 ACHETEZ MALIN
-• Enregistrez un produit dans plusieurs boutiques et comparez-les, le moins cher en premier
+• Enregistrez un produit dans plusieurs boutiques et comparez-les, le moins cher en premier (Pro)
 • Le suivi auto des prix les surveille pour vous et vous prévient dès qu’un prix baisse (Pro)
 • Retour en stock : soyez prévenu dès qu’un produit épuisé revient (Pro)
 • Le widget Suivi affiche les prix du jour sur votre bureau (Pro)
@@ -1176,7 +1176,7 @@ Novedad: lee tus artículos sin conexión en un lector limpio, a pantalla comple
 marcadores,guardar,enlace,artículo,pdf,lector,subrayar,comparar,ofertas,markdown,safari
 ```
 
-**Description** (3955/4000)
+**Description** (3961/4000)
 
 ```text
 La app para leer más tarde que funciona sin conexión y conserva tus resaltados.
@@ -1195,7 +1195,7 @@ RESALTA UNA VEZ, ENCUÉNTRALO SIEMPRE
 • Con Pro: resaltados ilimitados por página, en cinco colores, marcados directamente en la página en Safari y visibles de nuevo cuando vuelves (la versión gratuita mantiene 3 por página)
 
 COMPRA CON CABEZA
-• Guarda el mismo producto de varias tiendas y compáralos lado a lado, el más barato primero
+• Guarda el mismo producto de varias tiendas y compáralos lado a lado, el más barato primero (Pro)
 • El seguimiento automático de precios los revisa por ti y te avisa cuando uno baja (Pro)
 • De nuevo disponible: entérate en cuanto un producto agotado se pueda volver a comprar (Pro)
 • El widget En seguimiento muestra los precios de hoy en tu escritorio (Pro)
@@ -1297,90 +1297,90 @@ Lee después, incluso sin conexión: guarda artículos, papers y PDF y léelos e
 
 ### Price tracker (`227a9309-93bd-4f50-8ed7-baaa12017096`)
 
-**en** (145/170)
+**en** (149/170)
 
 ```text
-Save a product from any shop. Laterwise tells you when its price drops or it's back in stock (Pro), and the Watching widget shows today's prices.
+Save a product from any shop. With Pro, Laterwise tells you when its price drops or it's back in stock, and the Watching widget shows today's prices.
 ```
 
-**zh-Hans** (48/170)
+**zh-Hans** (51/170)
 
 ```text
-从任何店铺保存商品。降价或补货时，留一手会通知你（Pro），“追踪中”小组件还能显示今天的价格。
+从任何店铺保存商品。开通 Pro 后，降价或补货时留一手会通知你，“追踪中”小组件还能显示今天的价格。
 ```
 
-**zh-Hant** (48/170)
+**zh-Hant** (51/170)
 
 ```text
-從任何商店儲存商品。降價或補貨時，留一手會通知你（Pro），「追蹤中」小工具還能顯示今天的價格。
+從任何商店儲存商品。開通 Pro 後，降價或補貨時留一手會通知你，「追蹤中」小工具還能顯示今天的價格。
 ```
 
 **ja** (62/170)
 
 ```text
-どのショップの商品も保存できます。値下がりや再入荷をお知らせし（Pro）、「チェック中」ウィジェットで今日の価格をひと目で。
+どのショップの商品も保存できます。Proなら値下がりや再入荷をお知らせし、「チェック中」ウィジェットで今日の価格をひと目で。
 ```
 
-**de** (157/170)
+**de** (159/170)
 
 ```text
-Speichere Produkte aus jedem Shop. Laterwise meldet sich, wenn der Preis fällt oder es wieder verfügbar ist (Pro), und das Widget zeigt die Preise von heute.
+Speichere Produkte aus jedem Shop. Mit Pro meldet sich Laterwise, wenn der Preis fällt oder es wieder verfügbar ist, und das Widget zeigt die Preise von heute.
 ```
 
-**fr** (156/170)
+**fr** (160/170)
 
 ```text
-Enregistrez un produit de n'importe quelle boutique. Laterwise vous prévient si le prix baisse ou s'il revient en stock (Pro), et le widget montre les prix.
+Enregistrez un produit de n'importe quelle boutique. Avec Pro, Laterwise vous prévient si le prix baisse ou s'il revient en stock, et le widget montre les prix.
 ```
 
-**es** (155/170)
+**es** (158/170)
 
 ```text
-Guarda un producto de cualquier tienda. Laterwise te avisa cuando baja de precio o vuelve a estar disponible (Pro), y el widget muestra los precios de hoy.
+Guarda un producto de cualquier tienda. Con Pro, Laterwise te avisa cuando baja de precio o vuelve a estar disponible, y el widget muestra los precios de hoy.
 ```
 
 ### Compare prices (`8a33e062-deba-4401-b107-621d39eaf5f3`)
 
-**en** (150/170)
+**en** (149/170)
 
 ```text
-Save the same product from several shops and see them side by side, cheapest first (Pro). Get an alert when a price drops, or when it's back in stock.
+Save the same product from several shops. With Pro, see them side by side, cheapest first, and get an alert when a price drops or it's back in stock.
 ```
 
-**zh-Hans** (47/170)
+**zh-Hans** (51/170)
 
 ```text
-从多家店铺保存同一件商品，并排比较，最便宜的排在最前（Pro）。降价或补货时第一时间收到提醒。
+从多家店铺保存同一件商品。开通 Pro 后可并排比较，最便宜的排在最前，降价或补货时第一时间收到提醒。
 ```
 
-**zh-Hant** (46/170)
+**zh-Hant** (50/170)
 
 ```text
-從多家商店儲存同一件商品，並排比較，最便宜的排最前（Pro）。降價或補貨時第一時間收到通知。
+從多家商店儲存同一件商品。開通 Pro 後可並排比較，最便宜的排最前，降價或補貨時第一時間收到通知。
 ```
 
 **ja** (57/170)
 
 ```text
-同じ商品を複数のショップから保存して並べて比較。いちばん安い順に表示します（Pro）。値下がりや再入荷もお知らせ。
+同じ商品を複数のショップから保存。Proなら並べて比較し、いちばん安い順に表示。値下がりや再入荷もお知らせします。
 ```
 
-**de** (148/170)
+**de** (155/170)
 
 ```text
-Speichere dasselbe Produkt aus mehreren Shops und vergleiche nebeneinander, günstigstes zuerst (Pro). Mit Alarm bei Preissenkung oder Verfügbarkeit.
+Speichere dasselbe Produkt aus mehreren Shops. Mit Pro vergleichst du sie nebeneinander, günstigstes zuerst, mit Alarm bei Preissenkung oder Verfügbarkeit.
 ```
 
-**fr** (153/170)
+**fr** (166/170)
 
 ```text
-Enregistrez le même produit depuis plusieurs boutiques et comparez côte à côte, le moins cher en premier (Pro). Alerte si le prix baisse ou s'il revient.
+Enregistrez le même produit dans plusieurs boutiques. Avec Pro, comparez-les côte à côte, le moins cher en premier, avec une alerte si le prix baisse ou s'il revient.
 ```
 
-**es** (151/170)
+**es** (153/170)
 
 ```text
-Guarda el mismo producto de varias tiendas y compáralas una al lado de otra, el más barato primero (Pro). Con aviso si baja de precio o vuelve a haber.
+Guarda el mismo producto de varias tiendas. Con Pro, compáralos uno al lado de otro, el más barato primero, con aviso si baja de precio o vuelve a haber.
 ```
 
 ### Book scan (`(create in App Store Connect)`)
