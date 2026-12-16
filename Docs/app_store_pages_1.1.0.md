@@ -79,11 +79,21 @@ reading searcher sees a shopping app. 1.1.0 fixes that mismatch.
 - Full text, per language and platform, with character counts:
   `Docs/app_store_listing.md`.
 
-**Category:** Laterwise is in Utilities. Its reading competitors are in News
-(Instapaper), Productivity (GoodLinks, Readwise) and Books. I'd move the primary to
-**Productivity** and keep **Utilities** as secondary: Productivity is where people
-browse for read-later and scanning apps. It's more crowded, so the gain is relevance,
-not an easier chart. Your call; it changes with the 1.1.0 submission.
+**Category (decided December 16): Productivity, with Utilities as secondary.**
+Laterwise has been in Utilities. Its reading competitors are in News (Instapaper),
+Productivity (GoodLinks, Readwise) and Books. What moving gains, and what it doesn't:
+- **More relevant traffic:** Productivity is where people browse for read-later,
+  note-taking and scanning apps, and its "You might also like" lists put Laterwise next to
+  those apps rather than next to calculators and VPNs.
+- **Not an easier chart:** Productivity is more crowded than Utilities, so a top-200
+  place is harder. With no ratings yet, charts aren't where installs come from anyway;
+  search and Apple Ads are, and the category doesn't change search ranking.
+- **The Mac app already says Productivity** (`LSApplicationCategoryType` in
+  `App/macOS/Info.plist`), so nothing changes in the build.
+
+**To change it:** App Store Connect › the app › App Information › Category: Primary
+Productivity, Secondary Utilities. It saves for the app as a whole, and goes live with
+the next approved version (1.1.0). It can be changed back later with any update.
 
 **Seller name** "高亮 罗" shows on every store. It can only change by enrolling as an
 organization. Not urgent, but on English stores a Latin name reads more trustworthy.
@@ -252,9 +262,12 @@ Status after review with you (December 16). Edited images are on the
    language's lock-screen date, "Notification Center" and time.
 
 **Still open:**
-- **A real researcher's name** (the arXiv paper "Why Does Deep Learning Generalize?",
-  Takuo Hamaguchi) on the Mac offline shot shows their email and affiliation. Crop the
-  author block, or use a CC-BY paper.
+- **The researcher's name on the Mac:** done for the offline shot.
+  `Mac/v1_1_0/macOS_reader_offline_clean.png` has the byline as the date alone and no
+  author, email or affiliation line; the abstract moves up in its place. Two other Mac
+  shots still show the name (no email): `mac_highlight_math_formula.png` and
+  `saved_article_detail.png`, in the byline and the Author row. `saved_article_detail.png`
+  also shows the *Liar's Poker* group in the sidebar.
 - **The Cheirosa price** differs between shots: the widget shows $39.00 (↑ $9.75), and
   the back-in-stock notification shows $31.20. On the price-tracker page they'd sit side
   by side, so use one of them for both, or show them on different pages.
