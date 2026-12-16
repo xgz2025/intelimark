@@ -353,6 +353,7 @@ the screenshots repo's v1_1_0 captures, and kept in that repo under
 | `medium/<page>/<lang>/` | Each custom page's set at 1206×2622 | Custom Product Pages › the page › **medium display** |
 | `iphone_duo_outer/<lang>/NN_*.jpg` (4 each) | iPhone Duo outer display (1398×2034): offline Reader, papers, compare, Later list | Version › iPhone Duo outer display |
 | `iphone_duo_inner/<lang>/NN_*.jpg` (5 each) | iPhone Duo inner display, landscape (2853×2007): offline Reader, papers, compare, price history, Later list | Version › iPhone Duo inner display |
+| `preview/preview_iphone_ja.mp4` (22 s), `preview_iphone_zh-Hans.mp4` (23 s), `preview_iphone_zh-Hant.mp4` (22 s), 886×1920, and their posters | The iPhone preview in Japanese, Simplified and Traditional Chinese, from each language's own recordings | That language's version › iPhone › App Preview (first slot). Other languages use the English one |
 | `preview/preview_iphone_duo_en.mp4` (19 s, 1920×886, 30 fps, silent stereo) and its poster | The iPhone Duo preview, English, landscape | Version › iPhone Duo › App Preview |
 | `search_results/iphone_duo_outer_<lang>.jpg`, `iphone_duo_inner_<lang>.jpg` | How search shows the Duo sets | Nothing: for review |
 | `product_page_art/header_duo_<lang>.png`, `search_art_duo_<lang>.png` | The header and search art with Duo screens, same sizes | Only if App Store Connect offers Duo art of its own; otherwise use the iPhone art |
@@ -405,8 +406,15 @@ Traditional), else English; a scene with no capture in any of those is left out.
 (Pro) → the highlight in the Reader → a paper → price drop, back in stock, compare (Pro)
 → a *Walden* page scanned → end card. Only Laterwise's own screens and its scanner; the
 status bar and recording indicator are under the caption band. The share sheets in the
-recordings (other apps, a contact's name) are left out. Other languages' previews can be
-cut the same way once each language's Safari and Reader recordings are chosen.
+recordings (other apps, a contact's name) are left out. The Japanese and
+Chinese previews follow the same order with their own recordings and captions, and end
+on the app's name on the Home Screen (あとで使う, 留一手): offline Reader → highlight in
+Safari (Pro) → save from Safari (Chinese) → back in stock → compare (Pro; Traditional
+Chinese has no compare capture, so it goes without) → a *Walden* page scanned → end card.
+They have no highlight in the Reader and no paper: those recordings show arXiv's lists
+numbered twice, fixed in 1.1.1. Their arXiv parts start after the paper's header (its
+author's email), and their saves after the share sheet (other apps and devices). German,
+French and Spanish can be cut the same way from their recordings.
 
 Regenerate with `SCREENSHOTS_DIR` (the screenshots repo) and `CJK_DIR` (Noto Sans SC, TC
 and JP, Regular and Bold) set:
