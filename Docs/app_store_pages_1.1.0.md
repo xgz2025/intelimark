@@ -295,7 +295,8 @@ Status after review with you (December 16). Edited images are on the
   Spanish; that converts better than an all-English page. Spanish captures would be
   better still.
 - **Traditional Chinese iPhone** is in `iPhone/Traditional_Chinese/v_1_1_0` (note the
-  folder name); iPad Chinese and German fall back to Simplified Chinese and English.
+  folder name); iPad Chinese falls back to English. German iPad captures are in
+  `ipad/German` (no `v1_1_0` folder).
 
 ## 8. Accessibility
 
@@ -415,13 +416,15 @@ asset (5244×2950 PNG) could replace both; it isn't made, since separate art fit
 place better.
 
 **iPad and Mac sets.** Made by the same `compose_1_1.py` from `ipad/*/v1_1_0` and
-`Mac/v1_1_0`. A scene uses the language's own capture, else Simplified Chinese (for
+`Mac/v1_1_0` (German iPad: `ipad/German`). A scene uses the language's own capture, else Simplified Chinese (for
 Traditional), else English; a scene with no capture in any of those is left out.
 - **iPad, 4 shots** (offline, highlight, compare, save from any shop) in English, both
-  Chinese, German and Spanish; **5** in Japanese (adds papers) and French (adds the Later
-  list). Chinese, German and Spanish have no 1.1.0 iPad captures, so their iPad shots are
-  English screens under translated captions, as the Spanish iPhone set is. Recapture them
-  if you want their own language on screen.
+  Chinese and Spanish; **5** in Japanese and German (add papers) and French (adds the
+  Later list). German uses its own captures, except the highlight, which is Safari's page
+  and has no app text; its Later list and item view aren't used, since they show the
+  paper's author. Chinese and Spanish have no 1.1.0 iPad captures, so their iPad shots
+  are English screens under translated captions. Recapture them if you want their own
+  language on screen.
 - **Mac, 5 shots** in every language (offline Reader in its own window, highlight in
   Safari, papers, compare, price history). Chinese uses the English compare and price
   history; German, French and Spanish the English price history.

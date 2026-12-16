@@ -661,15 +661,19 @@ def duo_art(lang, kind):
 # Mac comparison is cut to its content pane.
 IP = "ipad/{}/v1_1_0/"
 IP_EN, IP_FR, IP_JA = IP.format("English"), IP.format("Franch"), IP.format("Japanese")
+IP_DE = "ipad/German/"  # uploaded without a v1_1_0 folder; its Later list and item view show a paper's author
 MAC = "Mac/v1_1_0/"
 IPAD_SRC = {
-    "offline": {"en": IP_EN + "Reader_Offline_En.png", "fr": IP_FR + "ipad_reader_fr.png", "ja": IP_JA + "Reader_Offline_JP.png"},
+    "offline": {"en": IP_EN + "Reader_Offline_En.png", "fr": IP_FR + "ipad_reader_fr.png", "ja": IP_JA + "Reader_Offline_JP.png",
+                "de": IP_DE + "Read_offline_de.png"},
     # Safari's own page: under the status bar there's no app text, so it serves English too.
     "highlight": {"en": (IP_JA + "Safari_Highlight_JP.png", (0, 70, 2064, 2752)), "fr": IP_FR + "highlight_reader.png",
                   "ja": (IP_JA + "Safari_Highlight_JP.png", (0, 70, 2064, 2752))},
-    "papers": {"ja": IP_JA + "Reader_New_highlight_jp.png"},
-    "compare": {"en": IP_EN + "Price_Comparing_En.png", "fr": IP_FR + "Price_Comparing_Fr.png", "ja": IP_JA + "Price_Comparing_JP.png"},
-    "anyshop": {"en": IP_EN + "Price_track_enable_en.png", "fr": IP_FR + "Price_Tracker_Fr.png", "ja": IP_JA + "Price_Tracker_JP.png"},
+    "papers": {"ja": IP_JA + "Reader_New_highlight_jp.png", "de": IP_DE + "Reader_highlight_de.png"},
+    "compare": {"en": IP_EN + "Price_Comparing_En.png", "fr": IP_FR + "Price_Comparing_Fr.png", "ja": IP_JA + "Price_Comparing_JP.png",
+                "de": IP_DE + "Price_Comparing_De.png"},
+    "anyshop": {"en": IP_EN + "Price_track_enable_en.png", "fr": IP_FR + "Price_Tracker_Fr.png", "ja": IP_JA + "Price_Tracker_JP.png",
+                "de": IP_DE + "Price_Tracker_de.png"},
     "later": {"fr": IP_FR + "LaterList_Fr.png"},
 }
 MAC_TOP = 66  # the menu bar
