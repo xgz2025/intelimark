@@ -351,11 +351,27 @@ the screenshots repo's v1_1_0 captures, and kept in that repo under
 | `read_later`, `price_tracker`, `compare_prices`, `book_scan` `/<lang>/` | Each custom page's set, its own first three then the rest of the app | Custom Product Pages › the page › iPhone 6.9" |
 | `search_results/<page>_<lang>.jpg` | How each page looks in search (icon, name, subtitle, first three) | Nothing: for review |
 | `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646) and search image (3:2, 3840×2560) | Product page art, where App Store Connect offers it |
+| `ipad/<lang>/NN_*.jpg` | iPad 13" (2064×2752): offline Reader, highlight, papers, compare, save from any shop, Later list, as captured in each language | Version › iPad 13" Display (also used by the custom pages, which take the iPad set from the default page unless you add one) |
+| `mac/<lang>/NN_*.jpg` (5 each) | Mac (2880×1800): offline Reader in its own window, highlight in Safari, papers, compare, price history | Version › macOS |
 | `preview/preview_iphone_en.mp4` (27 s, 886×1920, 30 fps, silent stereo) and its poster | The iPhone preview, English | Version › iPhone 6.9" › App Preview (first slot) |
 
 The 6.9" set is the one App Store Connect needs; it scales it for smaller iPhones. The
-Trips page keeps its current screenshots. iPad and Mac sets for 1.1.0 are still to make
-(from `ipad/*/v1_1_0` and `Mac/v1_1_0`).
+Trips page keeps its current screenshots.
+
+**iPad and Mac sets.** Made by the same `compose_1_1.py` from `ipad/*/v1_1_0` and
+`Mac/v1_1_0`. A scene uses the language's own capture, else Simplified Chinese (for
+Traditional), else English; a scene with no capture in any of those is left out.
+- **iPad, 4 shots** (offline, highlight, compare, save from any shop) in English, both
+  Chinese, German and Spanish; **5** in Japanese (adds papers) and French (adds the Later
+  list). Chinese, German and Spanish have no 1.1.0 iPad captures, so their iPad shots are
+  English screens under translated captions, as the Spanish iPhone set is. Recapture them
+  if you want their own language on screen.
+- **Mac, 5 shots** in every language (offline Reader in its own window, highlight in
+  Safari, papers, compare, price history). Chinese uses the English compare and price
+  history; German, French and Spanish the English price history.
+- The Mac compare and price-history shots are cropped at the sidebar's edge, because the
+  Mac sidebar lists personal groups. Item views with an Author row (Takuo Hamaguchi) are
+  not used on either device.
 
 **Preview, in order:** offline Reader (0–3 s, the payoff first) → highlight in Safari
 (Pro) → the highlight in the Reader → a paper → price drop, back in stock, compare (Pro)

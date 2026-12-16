@@ -8,9 +8,10 @@
 #
 #  Created by Gaoliang Luo.
 #
-# App Store screenshots for 1.1.0, iPhone 6.9" (1290x2796), in seven languages: the
-# default product page's ten and the custom product pages' first three, as planned in
-# Docs/app_store_pages_1.1.0.md. Each is a two-line headline (the second line coral),
+# App Store screenshots for 1.1.0, in seven languages, as planned in
+# Docs/app_store_pages_1.1.0.md: iPhone 6.9" (1290x2796), the default product page's ten
+# and each custom product page's set; iPad 13" (2064x2752) and Mac (2880x1800), the
+# default page's. Each is a two-line headline (the second line coral),
 # a subline, and the app's own screens from the screenshots repo's v1_1_0 folders.
 #
 #   SCREENSHOTS_DIR  a clone of xgz2025/Laterwise_screenshots
@@ -313,6 +314,15 @@ IMAGES = {
         "fr": ("Rien qu'à vous.\nSur iPhone, iPad et Mac.", "Ni compte ni serveur. Synchro iCloud."),
         "es": ("Solo tuyo.\nEn iPhone, iPad y Mac.", "Sin cuenta ni servidores. Con iCloud."),
     }),
+    "later": ("single", ["later"], {
+        "en": ("Everything you saved,\nin one calm list.", "Share from Safari or any app."),
+        "zh-Hans": ("所有保存\n都在一个清单里", "从 Safari 或任意 App 分享即可"),
+        "zh-Hant": ("所有儲存\n都在一個清單裡", "從 Safari 或任何 App 分享即可"),
+        "ja": ("保存したものを\nひとつのリストに", "Safari やどのアプリからでも共有"),
+        "de": ("Alles Gesicherte\nin einer ruhigen Liste.", "Teilen aus Safari oder jeder App."),
+        "fr": ("Tout ce que vous gardez,\ndans une seule liste.", "Partagez depuis Safari ou toute app."),
+        "es": ("Todo lo que guardas,\nen una sola lista.", "Comparte desde Safari o cualquier app."),
+    }),
     # The custom product pages' own openers.
     "alerts": ("pair", ["drop", "stock"], {
         "en": ("Cheaper or back in stock?\nYou'll know first.", "From any shop. Alerts with Pro."),
@@ -491,6 +501,105 @@ def art(lang, kind):
     return img.convert("RGB")
 
 
+# iPad 13" and Mac: the default page's set, from their own captures. A scene without a
+# capture in the language uses the English one (Traditional Chinese the Simplified
+# first); a scene with neither is left out of that language's set. Item views that show
+# a paper's Author row, and Mac sidebars that show personal groups, aren't used: the
+# Mac comparison is cut to its content pane.
+IP = "ipad/{}/v1_1_0/"
+IP_EN, IP_FR, IP_JA = IP.format("English"), IP.format("Franch"), IP.format("Japanese")
+MAC = "Mac/v1_1_0/"
+IPAD_SRC = {
+    "offline": {"en": IP_EN + "Reader_Offline_En.png", "fr": IP_FR + "ipad_reader_fr.png", "ja": IP_JA + "Reader_Offline_JP.png"},
+    # Safari's own page: under the status bar there's no app text, so it serves English too.
+    "highlight": {"en": (IP_JA + "Safari_Highlight_JP.png", (0, 70, 2064, 2752)), "fr": IP_FR + "highlight_reader.png",
+                  "ja": (IP_JA + "Safari_Highlight_JP.png", (0, 70, 2064, 2752))},
+    "papers": {"ja": IP_JA + "Reader_New_highlight_jp.png"},
+    "compare": {"en": IP_EN + "Price_Comparing_En.png", "fr": IP_FR + "Price_Comparing_Fr.png", "ja": IP_JA + "Price_Comparing_JP.png"},
+    "anyshop": {"en": IP_EN + "Price_track_enable_en.png", "fr": IP_FR + "Price_Tracker_Fr.png", "ja": IP_JA + "Price_Tracker_JP.png"},
+    "later": {"fr": IP_FR + "LaterList_Fr.png"},
+}
+MAC_TOP = 66  # the menu bar
+
+
+def mac(path, left=0):
+    return (path, (left, MAC_TOP, 3456, 2234))
+
+
+MAC_SRC = {
+    "offline": {"en": mac(MAC + "macOS_reader_offline_clean.png"), "zh-Hans": mac(MAC + "Chinese/Reader_offline_cn.png"),
+                "fr": mac(MAC + "French/reader_offline_fr.png"), "de": mac(MAC + "German/reader_offline.png"),
+                "ja": mac(MAC + "Japanese/reader_offline_jp.png")},
+    "highlight": {"en": mac(MAC + "macOS_Safari_set_highlight.png"), "zh-Hans": mac(MAC + "Chinese/Safari_highlight_cn.png"),
+                  "fr": mac(MAC + "French/Highlight_in_Safari.png"), "de": mac(MAC + "German/highlight_in_safari_de.png"),
+                  "ja": mac(MAC + "Japanese/highlight_in_safari_jp.png")},
+    "papers": {"en": mac(MAC + "mac_reader_highligh.png"), "zh-Hans": mac(MAC + "Chinese/Reader_math_formula_figure_cn.png"),
+               "fr": mac(MAC + "French/reader_math_formula_figure_fr.png"),
+               "de": mac(MAC + "German/reader_math_formula_figure_de.png"),
+               "ja": mac(MAC + "Japanese/reader_math_formular_figure_jp.png")},
+    "compare": {"en": mac(MAC + "mac_price_comparing.png", 650), "fr": mac(MAC + "French/price_comparing_fr.png", 650),
+                "de": mac(MAC + "German/price_comparing_de.png", 650), "ja": mac(MAC + "Japanese/price_comparing_jp.png", 650)},
+    "history": {"en": mac(MAC + "mac_price_tracker.png"), "ja": mac(MAC + "Japanese/mac_price_tracker_jp.png")},
+}
+DEVICES = {
+    # canvas, headline and subline sizes, caption width, screen width, corner radius
+    "ipad": ((2064, 2752), 124, 62, 1860, 1720, 48, IPAD_SRC, ["offline", "highlight", "papers", "compare", "anyshop", "later"]),
+    "mac": ((2880, 1800), 96, 50, 2640, 2520, 26, MAC_SRC, ["offline", "highlight", "papers", "compare", "history"]),
+}
+# The Mac's pitch is the Reader's own window.
+MAC_OFFLINE = {
+    "en": "The Reader in its own window, or full screen.",
+    "zh-Hans": "阅读器独立成窗，也可全屏",
+    "zh-Hant": "閱讀器獨立成窗，也可全螢幕",
+    "ja": "リーダーは専用ウインドウでもフルスクリーンでも",
+    "de": "Der Reader im eigenen Fenster oder im Vollbild.",
+    "fr": "Le lecteur dans sa fenêtre, ou en plein écran.",
+    "es": "El lector en su propia ventana o a pantalla completa.",
+}
+
+
+def device_source(table, scene, lang):
+    options = table.get(scene, {})
+    for key in ((lang, "zh-Hans", "en") if lang == "zh-Hant" else (lang, "en")):
+        if key in options:
+            return options[key]
+    return None
+
+
+def render_device(device, name, lang):
+    """One iPad or Mac screenshot, or None when the language has no capture for it."""
+    (w, h), head_size, sub_size, cap_w, shot_w, radius, table, _ = DEVICES[device]
+    path = device_source(table, name, lang)
+    if path is None:
+        return None
+    headline, subline = IMAGES[name][2][lang]
+    if device == "mac":
+        headline = headline.replace("\n", " ")
+        if name == "offline":
+            subline = MAC_OFFLINE[lang]
+    grad = Image.new("RGB", (1, h))
+    for y in range(h):
+        t = y / (h - 1)
+        grad.putpixel((0, y), tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)))
+    img = grad.resize((w, h)).convert("RGBA")
+    draw = ImageDraw.Draw(img)
+    lines = headline.split("\n")
+    head = fitted(lang, True, head_size, lines, cap_w)
+    sub = fitted(lang, False, sub_size, [subline], cap_w)
+    y = int(h * 0.045)
+    for i, line in enumerate(lines):
+        draw.text((w // 2, y), line, font=head, fill=CORAL if i == len(lines) - 1 and len(lines) > 1 else INK, anchor="ma")
+        y += int(head.size * 1.2)
+    if len(lines) == 1:
+        # One line (the Mac's): the headline ink, the subline coral, so it still reads as two.
+        draw.text((w // 2, y + int(sub.size * 0.3)), subline, font=sub, fill=CORAL, anchor="ma")
+    else:
+        draw.text((w // 2, y + int(sub.size * 0.5)), subline, font=sub, fill=GREY, anchor="ma")
+    top = y + int(sub.size * 2.1)
+    place(img, screen(path, shot_w, radius), w / 2, top)
+    return img.convert("RGB")
+
+
 def render(name, lang):
     kind, scenes, words = IMAGES[name]
     img = canvas()
@@ -517,6 +626,18 @@ if __name__ == "__main__":
             os.makedirs(os.path.dirname(path), exist_ok=True)
             search_result(lang, firsts).save(path, quality=90)
             print(path)
+        for device, spec in DEVICES.items():
+            folder = os.path.join(OUT, device, lang)
+            os.makedirs(folder, exist_ok=True)
+            n = 0
+            for name in spec[-1]:
+                img = render_device(device, name, lang)
+                if img is None:
+                    continue
+                n += 1
+                path = os.path.join(folder, f"{n:02d}_{name}.jpg")
+                img.save(path, quality=92, subsampling=0)
+                print(path)
         for kind in ("header", "search_art"):
             path = os.path.join(OUT, "product_page_art", f"{kind}_{lang}.png")
             os.makedirs(os.path.dirname(path), exist_ok=True)
