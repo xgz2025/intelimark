@@ -98,7 +98,7 @@ features that then slip hurts more than a short one.
 | Platforms | iOS (iPhone, iPad), macOS |
 | Countries or regions | All where the app is available |
 | Localizations | All seven |
-| In-App Events | Optional, recommended: an event "New: Listen to your reading list" for launch week, attached here as early as possible. Events show on the product page and in search, featured or not. |
+| In-App Events | Recommended: the "Listen Week" event (`in_app_event_1.2.md`), attached here once it exists. Events show on the product page and in search, featured or not. |
 
 **Description**
 
