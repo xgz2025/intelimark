@@ -47,13 +47,22 @@ version, so each has its own below (What's New for the version being submitted).
 
 ## How the listing is built
 
-- **One promise, everywhere:** save it now, it comes back when it matters. The name
-  carries the most-searched words ("read later"); the subtitle, since 1.1.0, the two
-  strongest reasons to install in every language: offline reading and price alerts
-  (English (U.S.): "Offline reader & price tracker", the terms of the Read later and
-  price campaigns in Apple Ads; Chinese also keeps 稍后阅读); and the keywords the rest.
-  A word in the name or subtitle is never repeated in the keywords, which would waste
-  them.
+- **Reading first, since 1.1.0:** Apple Ads showed reading searches bring most of the
+  installs ("read later" was the only exact term that converted), so the listing leads
+  with reading. The name carries the most-searched words and the strongest
+  differentiator: "read later" and "offline" (English (U.S.): "Laterwise: Read Later
+  Offline"). The subtitle carries the next two reasons to install: highlights and price
+  drop alerts ("Highlights & price drop alerts"); Chinese and Japanese put 稍后阅读 /
+  あとで読む in the name and the alerts and book scans in the subtitle. The keywords
+  carry the rest (papers, PDF, scan, Markdown, restock, compare). A word in the name or
+  subtitle is never repeated in the keywords, which would waste them.
+- **Pro is always labelled:** highlights on the page in Safari, price drop and back in
+  stock alerts, the Watching widget, comparison and multi-page scans are Pro, and every
+  line and the intro say so (Guideline 3.1.2 and 2.3.1: no feature the free app
+  doesn't have may read as free).
+- **The first lines answer "what is it, and is it for me":** the first paragraph says
+  what Laterwise is (a read-later app that works offline and keeps highlights) and the
+  next names the three jobs it does, before any list.
 - **No other company's names in the keywords** (Amazon, Taobao, JD, Pocket…): App
   Review rejects it (Guideline 2.3.7). The description names what the app does, not
   whose sites it reads.

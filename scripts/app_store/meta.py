@@ -19,38 +19,26 @@ L = {}
 
 L["en"] = dict(
     label="English (U.S.)",
-    name="Laterwise: Read Later & Remind",
-    subtitle="Offline reader & price tracker",
-    promo={"ios": "New: read your saved articles offline in a clean Reader, highlights and all. Get told when a sold-out item is back, and see today's prices on your Home Screen.",
-           "mac": "New: read your saved articles offline in a clean Reader, highlights and all. Get told when a sold-out item is back, and keep today's prices in a desktop widget."},
-    keywords={"ios": "bookmark,article,save,highlight,pdf,paper,scan,alert,comparison,drop,wishlist,flight,trip,manager",
-              "mac": "bookmark,article,save,highlight,pdf,paper,safari,alert,comparison,drop,wishlist,flight,trip,manager"},
-    intro="Save it now. Act on it later.\n\nLaterwise is the read-later app that brings your saves back when they matter. Share a page, a PDF, a ticket or a product from Safari or any app, tap why you're saving it, and Laterwise takes it from there.",
+    name="Laterwise: Read Later Offline",
+    subtitle="Highlights & price drop alerts",
+    promo={"ios": "New: read saved articles offline in a clean, ad-free Reader, papers and formulas included. Highlight as you read. Scan book pages into clean PDF or Markdown.",
+           "mac": "New: read saved articles offline in a clean Reader, full screen if you like, formulas included. Highlight as you read. Know when a sold-out item is back (Pro)."},
+    keywords={"ios": "bookmark,article,save,reader,pdf,paper,scan,book,markdown,tracker,compare,deal,restock,wishlist",
+              "mac": "bookmark,article,save,reader,pdf,paper,safari,markdown,tracker,compare,deal,restock,wishlist,trip"},
+    intro={"ios": "The read-later app that works offline and keeps your highlights.\n\nSave articles, papers and PDFs from Safari or any app, and read them anywhere in a clean, ad-free Reader, even on a plane. Highlight as you read; with Pro, your highlights also show on the page in Safari. Laterwise also turns book pages into clean PDF or Markdown, and with Pro tells you when something you saved drops in price or is back in stock.",
+           "mac": "The read-later app that works offline and keeps your highlights.\n\nSave articles, papers and PDFs from Safari or any app, and read them anywhere in a clean, ad-free Reader, in its own window or full screen. Highlight as you read; with Pro, your highlights also show on the page in Safari. With Pro, Laterwise also tells you when something you saved drops in price or is back in stock."},
     sections=[
         ("READ ANYWHERE, EVEN OFFLINE", [
             ("all", "Saved articles open in a clean Reader without ads, on a train or a plane, and saved PDFs open offline too"),
-            ("all", "Highlight as you read: your highlights show in the Reader and on the page in Safari"),
             ("all", "Made for papers: formulas, numbered equations and tables laid out cleanly at any text size, with the time left to read"),
             ("mac", "The Reader opens in its own window, to resize or make full screen"),
             ("all", "Choose the font, theme and line width; Offline Copies in Settings shows what each copy takes"),
             ("all", "With Pro: copies kept up to date as pages change, and kept in iCloud on all your devices"),
         ]),
-        ("SAVE FROM ANYWHERE", [
-            ("ios", "Share from Safari or any app, or copy a link and tap Paste in Later"),
-            ("mac", "Share from Safari or any app, use the Laterwise button in Safari, press ⌥⌘S for Quick Capture, or use Services in any app"),
-            ("mac", "PDFs from Finder, Preview or Safari, kept and opened again in a click"),
+        ("HIGHLIGHT ONCE, FIND IT AGAIN", [
+            ("all", "Highlight as you read in the Reader, and tap a highlight to jump back to it"),
             ("all", "Highlights: select text in Safari and save it. A page's highlights stay together in one item, and each opens right at its place on the page"),
             ("all", "With Pro: any number of highlights per page, in five colors, marked right on the page in Safari and shown there again when you come back (Free keeps 3 per page)"),
-            ("all", "Articles and papers: title, authors and abstract, even from a PDF, with math shown as real symbols"),
-            ("all", "Tickets and itineraries: flights, trains and shows become trips with their dates and destination"),
-            ("all", "Products: name, price and picture from online shops"),
-            ("ios", "Book pages: scan them and their text is kept and searchable; export it as a clean PDF or Markdown (several pages per scan with Pro)"),
-        ]),
-        ("COMES BACK WHEN IT MATTERS", [
-            ("all", "Reminders before your flight or show: a day before, a few hours before, you choose"),
-            ("all", "“Read it” reminders for what you saved to read"),
-            ("all", "Weekly Review: a few minutes a week to read, do or let go"),
-            ("all", "Next Actions keeps what you've decided to do in one place"),
         ]),
         ("SHOP SMARTER", [
             ("all", "Save the same product from several shops and see them side by side, cheapest first"),
@@ -59,6 +47,23 @@ L["en"] = dict(
             ("ios", "The Watching widget keeps today's prices on your Home Screen and Lock Screen (Pro)"),
             ("mac", "The Watching widget keeps today's prices on your desktop (Pro)"),
             ("ios", "Scan a price tag in a store to remember the price and the shop"),
+        ]),
+        ("BOOK PAGES, READY TO USE", [
+            ("ios", "Book pages: scan them and their text is kept and searchable; export it as a clean PDF or Markdown (several pages per scan with Pro)"),
+        ]),
+        ("SAVE FROM ANYWHERE", [
+            ("ios", "Share from Safari or any app, or copy a link and tap Paste in Later"),
+            ("mac", "Share from Safari or any app, use the Laterwise button in Safari, press ⌥⌘S for Quick Capture, or use Services in any app"),
+            ("mac", "PDFs from Finder, Preview or Safari, kept and opened again in a click"),
+            ("all", "Articles and papers: title, authors and abstract, even from a PDF, with math shown as real symbols"),
+            ("all", "Tickets and itineraries: flights, trains and shows become trips with their dates and destination"),
+            ("all", "Products: name, price and picture from online shops"),
+        ]),
+        ("COMES BACK WHEN IT MATTERS", [
+            ("all", "Reminders before your flight or show: a day before, a few hours before, you choose"),
+            ("all", "“Read it” reminders for what you saved to read"),
+            ("all", "Weekly Review: a few minutes a week to read, do or let go"),
+            ("all", "Next Actions keeps what you've decided to do in one place"),
         ]),
         ("ORGANIZED FOR YOU", [
             ("all", "Every save knows why you kept it: Read, Buy, Try, Go, Decide, Reference or For someone"),
@@ -80,38 +85,26 @@ L["en"] = dict(
 
 L["zh-Hans"] = dict(
     label="简体中文",
-    name="留一手：保存·整理·提醒",
-    subtitle="稍后阅读、离线阅读、降价提醒",
-    promo={"ios": "新功能：在干净的阅读器里离线阅读保存的文章，高亮一并保留。售罄商品补货时通知你，主屏幕小组件随时显示今日价格。",
-           "mac": "新功能：在干净的阅读器里离线阅读保存的文章，高亮一并保留。售罄商品补货时通知你，桌面小组件随时显示今日价格。"},
-    keywords={"ios": "收藏,书签,剪藏,网页,链接,高亮,划线,标注,摘录,读书笔记,论文,文章,购物,比价,价格追踪,心愿单,购物清单,机票,火车票,演出,行程,旅行,待办,备忘,截图,扫描,稍后读,阅读清单,PDF",
-              "mac": "收藏,书签,剪藏,网页,链接,高亮,划线,标注,摘录,读书笔记,论文,文章,购物,比价,价格追踪,心愿单,机票,火车票,演出,行程,旅行,待办,备忘,稍后读,阅读清单,PDF,Mac"},
-    intro="现在存下，到时再用。\n\n“留一手”是会在合适时机提醒你的稍后阅读 App。在 Safari 或任意 App 中分享网页、PDF、机票或商品，点一下保存的用意，剩下的交给“留一手”。",
+    name="留一手：稍后阅读·离线·高亮",
+    subtitle="降价提醒、补货通知、书页扫描",
+    promo={"ios": "新功能：在干净无广告的阅读器里离线阅读保存的文章，论文公式也排得清清楚楚；边读边高亮。书页扫描后可导出整洁的 PDF 或 Markdown。",
+           "mac": "新功能：在可全屏的干净阅读器里离线阅读保存的文章，论文公式也排得清清楚楚；边读边高亮。售罄商品补货时通知你（Pro）。"},
+    keywords={"ios": "收藏,书签,剪藏,网页,链接,划线,标注,摘录,读书笔记,论文,文章,PDF,Markdown,扫描书,比价,价格追踪,心愿单,购物清单,机票,行程,截图,阅读器,无广告",
+              "mac": "收藏,书签,剪藏,网页,链接,划线,标注,摘录,读书笔记,论文,文章,PDF,Markdown,比价,价格追踪,心愿单,机票,行程,阅读器,无广告,Mac,Safari"},
+    intro={"ios": "能离线读、还记得你高亮的稍后阅读 App。\n\n在 Safari 或任意 App 中保存文章、论文和 PDF，在干净无广告的阅读器里随时随地读，飞机上也行。边读边高亮；开通 Pro 后，高亮还会显示在 Safari 的网页上。“留一手”还能把书页变成整洁的 PDF 或 Markdown；开通 Pro 后，保存的商品降价或补货时会通知你。\n\n无需账号，没有服务器。你保存的内容只在你的设备和你自己的 iCloud 里。",
+           "mac": "能离线读、还记得你高亮的稍后阅读 App。\n\n在 Safari 或任意 App 中保存文章、论文和 PDF，在干净无广告的阅读器里随时随地读，可在独立窗口中打开或全屏。边读边高亮；开通 Pro 后，高亮还会显示在 Safari 的网页上。开通 Pro 后，保存的商品降价或补货时，“留一手”会通知你。\n\n无需账号，没有服务器。你保存的内容只在你的设备和你自己的 iCloud 里。"},
     sections=[
         ("随时随地读，离线也行", [
             ("all", "保存的文章在干净无广告的阅读器中打开，火车上、飞机上都能读；保存的 PDF 也能离线打开"),
-            ("all", "边读边高亮：高亮显示在阅读器里，也显示在 Safari 的网页上"),
             ("all", "为论文而设计：公式、带编号的方程和表格在任何字号下都排得清清楚楚，还能看到剩余阅读时间"),
             ("mac", "阅读器在独立窗口中打开，可调整大小或全屏"),
             ("all", "自选字体、主题和行宽；在“设置”的“离线副本”中查看每份副本占用的空间"),
             ("all", "Pro：网页更新时副本随之更新，并通过 iCloud 保存在你的所有设备上"),
         ]),
-        ("随处保存", [
-            ("ios", "在 Safari 或任意 App 中分享；也可以复制链接，在“稍后”中轻点“粘贴”"),
-            ("mac", "在 Safari 或任意 App 中分享，使用 Safari 中的“留一手”按钮、⌥⌘S 快速保存，或任意 App 的“服务”菜单"),
-            ("mac", "访达、预览或 Safari 中的 PDF：随手保存，一点即可重新打开"),
+        ("一次高亮，随时找回", [
+            ("all", "在阅读器里边读边高亮，轻点高亮即可跳回原处"),
             ("all", "高亮摘录：在 Safari 中选中文字即可保存。同一网页的高亮集中在一个项目里，每一处打开都直接回到网页上的位置"),
             ("all", "Pro：每页高亮不限数量，五种颜色，直接在 Safari 网页上标记，再次打开时仍会显示（免费版每页 3 处）"),
-            ("all", "文章与论文：自动识别标题、作者和摘要，PDF 也可以，数学公式显示为真正的符号"),
-            ("all", "机票与行程：机票、火车票和演出票自动变成行程，带上日期和目的地"),
-            ("all", "商品：从购物网站保存名称、价格和图片"),
-            ("ios", "书页：扫描后文字保留并可搜索，可导出为整洁的 PDF 或 Markdown（Pro 可一次扫描多页）"),
-        ]),
-        ("到点提醒", [
-            ("all", "航班或演出前提醒你：提前一天、提前几小时，由你决定"),
-            ("all", "为想读的内容设置“阅读”提醒"),
-            ("all", "每周回顾：每周花几分钟，读一读、做一做，或放下"),
-            ("all", "“下一步行动”把你决定要做的事集中在一处"),
         ]),
         ("聪明购物", [
             ("all", "同一件商品从几家店保存，自动并排比较，最便宜的排在最前"),
@@ -120,6 +113,23 @@ L["zh-Hans"] = dict(
             ("ios", "“追踪中”小组件在主屏幕和锁定屏幕上显示今日价格（Pro）"),
             ("mac", "“追踪中”小组件在桌面上显示今日价格（Pro）"),
             ("ios", "在实体店扫描价签，记下价格和店铺"),
+        ]),
+        ("书页变成能用的文字", [
+            ("ios", "书页：扫描后文字保留并可搜索，可导出为整洁的 PDF 或 Markdown（Pro 可一次扫描多页）"),
+        ]),
+        ("随处保存", [
+            ("ios", "在 Safari 或任意 App 中分享；也可以复制链接，在“稍后”中轻点“粘贴”"),
+            ("mac", "在 Safari 或任意 App 中分享，使用 Safari 中的“留一手”按钮、⌥⌘S 快速保存，或任意 App 的“服务”菜单"),
+            ("mac", "访达、预览或 Safari 中的 PDF：随手保存，一点即可重新打开"),
+            ("all", "文章与论文：自动识别标题、作者和摘要，PDF 也可以，数学公式显示为真正的符号"),
+            ("all", "机票与行程：机票、火车票和演出票自动变成行程，带上日期和目的地"),
+            ("all", "商品：从购物网站保存名称、价格和图片"),
+        ]),
+        ("到点提醒", [
+            ("all", "航班或演出前提醒你：提前一天、提前几小时，由你决定"),
+            ("all", "为想读的内容设置“阅读”提醒"),
+            ("all", "每周回顾：每周花几分钟，读一读、做一做，或放下"),
+            ("all", "“下一步行动”把你决定要做的事集中在一处"),
         ]),
         ("自动整理", [
             ("all", "每条保存都记得你的用意：阅读、购买、尝试、前往、决定、参考或给某人"),
@@ -141,38 +151,26 @@ L["zh-Hans"] = dict(
 
 L["zh-Hant"] = dict(
     label="繁體中文（台灣、香港）",
-    name="留一手：儲存·整理·提醒",
-    subtitle="稍後閱讀、離線閱讀、降價提醒",
-    promo={"ios": "新功能：在乾淨的閱讀器裡離線閱讀儲存的文章，重點標記一併保留。售完商品補貨時通知你，主畫面小工具隨時顯示今日價格。",
-           "mac": "新功能：在乾淨的閱讀器裡離線閱讀儲存的文章，重點標記一併保留。售完商品補貨時通知你，桌面小工具隨時顯示今日價格。"},
-    keywords={"ios": "收藏,書籤,剪報,網頁,連結,螢光筆,畫重點,劃線,摘錄,讀書筆記,論文,文章,購物,比價,價格追蹤,願望清單,機票,高鐵,火車票,演唱會,行程,旅行,待辦,備忘,截圖,掃描,閱讀清單,PDF",
-              "mac": "收藏,書籤,剪報,網頁,連結,螢光筆,畫重點,劃線,摘錄,讀書筆記,論文,文章,購物,比價,價格追蹤,願望清單,機票,高鐵,火車票,演唱會,行程,旅行,待辦,備忘,閱讀清單,PDF,Mac"},
-    intro="現在存下，到時再用。\n\n「留一手」是會在合適時機提醒你的稍後閱讀 App。在 Safari 或任意 App 中分享網頁、PDF、機票或商品，點一下儲存的用意，剩下的交給「留一手」。",
+    name="留一手：稍後閱讀·離線·重點標記",
+    subtitle="降價提醒、補貨通知、書頁掃描",
+    promo={"ios": "新功能：在乾淨無廣告的閱讀器裡離線閱讀儲存的文章，論文公式也排得清清楚楚；邊讀邊標記重點。書頁掃描後可匯出整潔的 PDF 或 Markdown。",
+           "mac": "新功能：在可全螢幕的乾淨閱讀器裡離線閱讀儲存的文章，論文公式也排得清清楚楚；邊讀邊標記重點。售完商品補貨時通知你（Pro）。"},
+    keywords={"ios": "收藏,書籤,剪報,網頁,連結,螢光筆,畫重點,劃線,摘錄,讀書筆記,論文,文章,PDF,Markdown,掃描書,比價,價格追蹤,願望清單,機票,行程,截圖,閱讀器,無廣告",
+              "mac": "收藏,書籤,剪報,網頁,連結,螢光筆,畫重點,劃線,摘錄,讀書筆記,論文,文章,PDF,Markdown,比價,價格追蹤,願望清單,機票,行程,閱讀器,無廣告,Mac,Safari"},
+    intro={"ios": "能離線讀、還記得你標記重點的稍後閱讀 App。\n\n在 Safari 或任意 App 中儲存文章、論文和 PDF，在乾淨無廣告的閱讀器裡隨時隨地讀，飛機上也行。邊讀邊標記重點；升級 Pro 後，重點標記也會顯示在 Safari 的網頁上。「留一手」還能把書頁變成整潔的 PDF 或 Markdown；升級 Pro 後，儲存的商品降價或補貨時會通知你。\n\n不需要帳號，沒有伺服器。你儲存的內容只在你的裝置和你自己的 iCloud 裡。",
+           "mac": "能離線讀、還記得你標記重點的稍後閱讀 App。\n\n在 Safari 或任意 App 中儲存文章、論文和 PDF，在乾淨無廣告的閱讀器裡隨時隨地讀，可在獨立視窗中開啟或全螢幕。邊讀邊標記重點；升級 Pro 後，重點標記也會顯示在 Safari 的網頁上。升級 Pro 後，儲存的商品降價或補貨時，「留一手」會通知你。\n\n不需要帳號，沒有伺服器。你儲存的內容只在你的裝置和你自己的 iCloud 裡。"},
     sections=[
         ("隨時隨地讀，離線也行", [
             ("all", "儲存的文章在乾淨無廣告的閱讀器中開啟，搭高鐵、搭飛機都能讀；儲存的 PDF 也能離線開啟"),
-            ("all", "邊讀邊畫重點：重點標記顯示在閱讀器裡，也顯示在 Safari 的網頁上"),
             ("all", "為論文而設計：公式、帶編號的方程式和表格在任何字級下都排得清清楚楚，還能看到剩餘閱讀時間"),
             ("mac", "閱讀器在獨立視窗中開啟，可調整大小或全螢幕"),
             ("all", "自選字體、主題和行寬；在「設定」的「離線副本」中查看每份副本佔用的空間"),
             ("all", "Pro：網頁更新時副本隨之更新，並透過 iCloud 儲存在你的所有裝置上"),
         ]),
-        ("隨處儲存", [
-            ("ios", "在 Safari 或任意 App 中分享；也可以複製連結，在「稍後」中輕點「貼上」"),
-            ("mac", "在 Safari 或任意 App 中分享，使用 Safari 中的「留一手」按鈕、⌥⌘S 快速儲存，或任意 App 的「服務」選單"),
-            ("mac", "Finder、預覽或 Safari 中的 PDF：隨手儲存，一點即可重新開啟"),
+        ("標記一次，隨時找回", [
+            ("all", "在閱讀器裡邊讀邊標記重點，輕點重點即可跳回原處"),
             ("all", "重點摘錄：在 Safari 中選中文字即可儲存。同一網頁的重點標記集中在一個項目裡，每一處開啟都直接回到網頁上的位置"),
             ("all", "Pro：每頁重點標記不限數量，五種顏色，直接在 Safari 網頁上標記，再次開啟時仍會顯示（免費版每頁 3 處）"),
-            ("all", "文章與論文：自動識別標題、作者和摘要，PDF 也可以，數學公式顯示為真正的符號"),
-            ("all", "機票與行程：機票、火車票和演出票自動變成行程，帶上日期和目的地"),
-            ("all", "商品：從購物網站儲存名稱、價格和圖片"),
-            ("ios", "書頁：掃描後文字保留並可搜尋，可輸出為整潔的 PDF 或 Markdown（Pro 可一次掃描多頁）"),
-        ]),
-        ("到點提醒", [
-            ("all", "航班或演出前提醒你：提前一天、提前幾小時，由你決定"),
-            ("all", "為想讀的內容設定「閱讀」提醒"),
-            ("all", "每週回顧：每週花幾分鐘，讀一讀、做一做，或放下"),
-            ("all", "「下一步行動」把你決定要做的事集中在一處"),
         ]),
         ("聰明購物", [
             ("all", "同一件商品從幾家店儲存，自動並排比較，最便宜的排在最前"),
@@ -181,6 +179,23 @@ L["zh-Hant"] = dict(
             ("ios", "「追蹤中」小工具在主畫面和鎖定畫面上顯示今日價格（Pro）"),
             ("mac", "「追蹤中」小工具在桌面上顯示今日價格（Pro）"),
             ("ios", "在實體店掃描價籤，記下價格和商店"),
+        ]),
+        ("書頁變成能用的文字", [
+            ("ios", "書頁：掃描後文字保留並可搜尋，可輸出為整潔的 PDF 或 Markdown（Pro 可一次掃描多頁）"),
+        ]),
+        ("隨處儲存", [
+            ("ios", "在 Safari 或任意 App 中分享；也可以複製連結，在「稍後」中輕點「貼上」"),
+            ("mac", "在 Safari 或任意 App 中分享，使用 Safari 中的「留一手」按鈕、⌥⌘S 快速儲存，或任意 App 的「服務」選單"),
+            ("mac", "Finder、預覽或 Safari 中的 PDF：隨手儲存，一點即可重新開啟"),
+            ("all", "文章與論文：自動識別標題、作者和摘要，PDF 也可以，數學公式顯示為真正的符號"),
+            ("all", "機票與行程：機票、火車票和演出票自動變成行程，帶上日期和目的地"),
+            ("all", "商品：從購物網站儲存名稱、價格和圖片"),
+        ]),
+        ("到點提醒", [
+            ("all", "航班或演出前提醒你：提前一天、提前幾小時，由你決定"),
+            ("all", "為想讀的內容設定「閱讀」提醒"),
+            ("all", "每週回顧：每週花幾分鐘，讀一讀、做一做，或放下"),
+            ("all", "「下一步行動」把你決定要做的事集中在一處"),
         ]),
         ("自動整理", [
             ("all", "每條儲存都記得你的用意：閱讀、購買、嘗試、前往、決定、參考或給某人"),
@@ -203,38 +218,26 @@ L["zh-Hant"] = dict(
 
 L["ja"] = dict(
     label="日本語",
-    name="あとで使う：保存・整理・通知",
-    subtitle="あとで読む・オフライン・値下がり通知",
-    promo={"ios": "新機能：保存した記事を、すっきりしたリーダーでオフラインでも。ハイライトもそのまま。売り切れ商品の再入荷をお知らせし、今日の価格はホーム画面のウィジェットで。",
-           "mac": "新機能：保存した記事を、すっきりしたリーダーでオフラインでも。ハイライトもそのまま。売り切れ商品の再入荷をお知らせし、今日の価格はデスクトップのウィジェットで。"},
-    keywords={"ios": "ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,マーカー,クリップ,価格,比較,再入荷,セール,ほしいもの,買い物,航空券,チケット,旅程,旅行,スキャン,スクショ,メモ",
-              "mac": "ブックマーク,保存,リンク,記事,論文,PDF,ハイライト,マーカー,クリップ,価格,比較,再入荷,セール,ほしいもの,買い物,航空券,チケット,旅程,旅行,リマインダー,Mac,メモ"},
-    intro="いま保存して、あとで使う。\n\n「あとで使う」は、保存したものをちょうどいい時に届けてくれる“あとで読む”アプリです。Safari やほかのアプリから Web ページ、PDF、航空券、商品を共有して、保存する理由をタップするだけ。あとはおまかせください。",
+    name="あとで使う：あとで読む・オフライン",
+    subtitle="ハイライト・値下がり・再入荷通知",
+    promo={"ios": "新機能：保存した記事を、広告のないすっきりしたリーダーでオフラインでも。論文の数式もきれいに表示。読みながらハイライト。本のページは PDF や Markdown に。",
+           "mac": "新機能：保存した記事を、全画面にもできるすっきりしたリーダーでオフラインでも。論文の数式もきれいに表示。読みながらハイライト。再入荷もお知らせ（Pro）。"},
+    keywords={"ios": "ブックマーク,保存,リンク,記事,論文,PDF,マーカー,クリップ,リーダー,広告なし,価格,比較,セール,ほしいもの,買い物,スキャン,本,Markdown,航空券,旅程,スクショ,メモ",
+              "mac": "ブックマーク,保存,リンク,記事,論文,PDF,マーカー,クリップ,リーダー,広告なし,価格,比較,セール,ほしいもの,買い物,Markdown,航空券,旅程,Safari,Mac,メモ"},
+    intro={"ios": "オフラインで読めて、ハイライトも残る“あとで読む”アプリ。\n\nSafari やほかのアプリから記事・論文・PDF を保存して、広告のないすっきりしたリーダーで、機内でもどこでも。読みながらハイライトでき、Pro ならハイライトが Safari のページにも表示されます。本のページはきれいな PDF や Markdown に。Pro なら、保存した商品の値下がりや再入荷もお知らせします。\n\nアカウント不要、サーバーなし。保存したものは、あなたのデバイスとあなたの iCloud だけに。",
+           "mac": "オフラインで読めて、ハイライトも残る“あとで読む”アプリ。\n\nSafari やほかのアプリから記事・論文・PDF を保存して、広告のないすっきりしたリーダーで、専用ウインドウでも全画面でも。読みながらハイライトでき、Pro ならハイライトが Safari のページにも表示されます。Pro なら、保存した商品の値下がりや再入荷もお知らせします。\n\nアカウント不要、サーバーなし。保存したものは、あなたのデバイスとあなたの iCloud だけに。"},
     sections=[
         ("どこでも読める、オフラインでも", [
             ("all", "保存した記事は広告のないすっきりしたリーダーで。電車でも飛行機でも読めて、保存した PDF もオフラインで開けます"),
-            ("all", "読みながらハイライト：リーダーにも Safari のページにも表示されます"),
             ("all", "論文にも：数式、番号付きの式、表をどの文字サイズでもきれいに表示。読み終わるまでの時間もわかります"),
             ("mac", "リーダーは専用のウインドウで開き、サイズ変更やフルスクリーンも自由"),
             ("all", "フォント、テーマ、行の幅を選べます。設定の「オフラインコピー」で各コピーの容量を確認"),
             ("all", "Pro なら：ページが更新されるとコピーも最新に。iCloud ですべてのデバイスに"),
         ]),
-        ("どこからでも保存", [
-            ("ios", "Safari やどのアプリからでも共有。リンクをコピーして「あとで」で「ペースト」をタップしても保存できます"),
-            ("mac", "Safari やどのアプリからでも共有。Safari の「あとで使う」ボタン、⌥⌘S のクイックキャプチャ、各アプリの「サービス」からも"),
-            ("mac", "Finder・プレビュー・Safari の PDF も保存。クリックひとつでまた開けます"),
+        ("一度のハイライトを、いつでも", [
+            ("all", "リーダーで読みながらハイライト。タップすればその場所へ戻れます"),
             ("all", "ハイライト：Safari でテキストを選んで保存。同じページのハイライトは1つの項目にまとまり、どれを開いてもページのその位置に戻ります"),
             ("all", "Pro なら：1ページのハイライトは無制限、5色から選べ、Safari のページ上で直接マーク。次に開いた時もページに表示されます（無料版は1ページ3件まで）"),
-            ("all", "記事と論文：タイトル、著者、概要を自動で。PDF でも OK、数式は正しい記号で表示"),
-            ("all", "チケットと旅程：航空券、列車、公演のチケットが、日付と行き先つきの予定に"),
-            ("all", "商品：ネットショップから商品名、価格、写真を保存"),
-            ("ios", "本のページ：スキャンした文字は保存されて検索可能。きれいな PDF や Markdown で書き出せます（複数ページの一括スキャンは Pro）"),
-        ]),
-        ("必要な時に戻ってくる", [
-            ("all", "フライトや公演の前にお知らせ：前日、数時間前など自由に設定"),
-            ("all", "読みたいものには「読む」リマインダーを"),
-            ("all", "週次レビュー：週に数分、読む・やる・手放すを決めるだけ"),
-            ("all", "「次のアクション」で、やると決めたことをひとまとめに"),
         ]),
         ("かしこく買い物", [
             ("all", "同じ商品を複数のショップから保存すると、安い順に並べて比較"),
@@ -243,6 +246,23 @@ L["ja"] = dict(
             ("ios", "「チェック中」ウィジェットで、今日の価格をホーム画面とロック画面に（Pro）"),
             ("mac", "「チェック中」ウィジェットで、今日の価格をデスクトップに（Pro）"),
             ("ios", "店頭の値札をスキャンして、価格とお店を記録"),
+        ]),
+        ("本のページを、使えるテキストに", [
+            ("ios", "本のページ：スキャンした文字は保存されて検索可能。きれいな PDF や Markdown で書き出せます（複数ページの一括スキャンは Pro）"),
+        ]),
+        ("どこからでも保存", [
+            ("ios", "Safari やどのアプリからでも共有。リンクをコピーして「あとで」で「ペースト」をタップしても保存できます"),
+            ("mac", "Safari やどのアプリからでも共有。Safari の「あとで使う」ボタン、⌥⌘S のクイックキャプチャ、各アプリの「サービス」からも"),
+            ("mac", "Finder・プレビュー・Safari の PDF も保存。クリックひとつでまた開けます"),
+            ("all", "記事と論文：タイトル、著者、概要を自動で。PDF でも OK、数式は正しい記号で表示"),
+            ("all", "チケットと旅程：航空券、列車、公演のチケットが、日付と行き先つきの予定に"),
+            ("all", "商品：ネットショップから商品名、価格、写真を保存"),
+        ]),
+        ("必要な時に戻ってくる", [
+            ("all", "フライトや公演の前にお知らせ：前日、数時間前など自由に設定"),
+            ("all", "読みたいものには「読む」リマインダーを"),
+            ("all", "週次レビュー：週に数分、読む・やる・手放すを決めるだけ"),
+            ("all", "「次のアクション」で、やると決めたことをひとまとめに"),
         ]),
         ("自動で整理", [
             ("all", "保存した理由を覚えています：読む・買う・試す・行く・決める・参考・誰かのために"),
@@ -265,36 +285,24 @@ L["ja"] = dict(
 L["de"] = dict(
     label="Deutsch",
     name="Laterwise: Später lesen",
-    subtitle="Offline lesen & Preisalarm",
-    promo={"ios": "Neu: Gesicherte Artikel offline in einem klaren Reader lesen, samt Markierungen. Erfahre, wenn Ausverkauftes zurück ist, und sieh die Preise von heute im Widget.",
-           "mac": "Neu: Gesicherte Artikel offline in einem klaren Reader lesen, samt Markierungen. Erfahre, wenn Ausverkauftes zurück ist, und sieh die Preise von heute im Widget."},
-    keywords={"ios": "lesezeichen,merkliste,speichern,artikel,pdf,markierung,textmarker,preis,vergleich,wunschliste,reader",
-              "mac": "lesezeichen,merkliste,speichern,artikel,pdf,markierung,textmarker,preis,vergleich,wunschliste,safari"},
-    intro="Jetzt sichern, später erledigen.\n\nLaterwise ist die Später-lesen-App, die deine gesicherten Inhalte genau dann zurückbringt, wenn es zählt. Teile eine Seite, ein PDF, ein Ticket oder ein Produkt aus Safari oder einer anderen App, tippe an, warum du es sicherst, und Laterwise kümmert sich um den Rest.",
+    subtitle="Offline, Markieren, Preisalarm",
+    promo={"ios": "Neu: Gesicherte Artikel offline in einem klaren, werbefreien Reader lesen, auch Fachartikel mit Formeln. Beim Lesen markieren. Buchseiten als PDF oder Markdown.",
+           "mac": "Neu: Gesicherte Artikel offline in einem klaren Reader lesen, auch im Vollbild und mit Formeln. Beim Lesen markieren. Erfahre, wenn Ausverkauftes zurück ist (Pro)."},
+    keywords={"ios": "lesezeichen,merkliste,artikel,pdf,markierung,textmarker,reader,vergleich,wunschliste,scan,buch",
+              "mac": "lesezeichen,merkliste,artikel,pdf,markierung,textmarker,reader,vergleich,wunschliste,markdown,safari"},
+    intro={"ios": "Die Später-lesen-App, die offline funktioniert und deine Markierungen behält.\n\nSichere Artikel, Fachartikel und PDFs aus Safari oder jeder App und lies sie überall in einem klaren, werbefreien Reader, auch im Flugzeug. Dazu: Buchseiten als PDF oder Markdown und, mit Pro, Preis- und Verfügbarkeitsalarme. Kein Konto, keine Server.",
+           "mac": "Die Später-lesen-App, die offline funktioniert und deine Markierungen behält.\n\nSichere Artikel, Fachartikel und PDFs aus Safari oder jeder App und lies sie überall in einem klaren, werbefreien Reader, im eigenen Fenster oder im Vollbild. Dazu, mit Pro: Preis- und Verfügbarkeitsalarme. Kein Konto, keine Server."},
     sections=[
         ("ÜBERALL LESEN, AUCH OFFLINE", [
             ("all", "Gesicherte Artikel und PDFs öffnen sich offline in einem klaren Reader ohne Werbung, im Zug wie im Flugzeug"),
-            ("all", "Beim Lesen markieren: Deine Markierungen erscheinen im Reader und auf der Seite in Safari"),
             ("all", "Auch für Fachartikel: Formeln, Gleichungen und Tabellen sauber gesetzt, in jeder Textgröße, mit der Restlesezeit"),
             ("mac", "Der Reader öffnet sich in einem eigenen Fenster, in jeder Größe oder im Vollbild"),
             ("all", "Mit Pro: Kopien bleiben aktuell, wenn sich Seiten ändern, und liegen in iCloud auf all deinen Geräten"),
         ]),
-        ("VON ÜBERALL SICHERN", [
-            ("ios", "Teilen aus Safari oder jeder App, oder einen Link kopieren und in „Später“ auf „Einsetzen“ tippen"),
-            ("mac", "Teilen aus Safari oder jeder App, mit der Laterwise-Taste in Safari, mit ⌥⌘S für die Schnellerfassung oder über die Dienste jeder App"),
-            ("mac", "PDFs aus dem Finder, aus Vorschau oder Safari: gesichert und mit einem Klick wieder geöffnet"),
+        ("EINMAL MARKIERT, IMMER WIEDERGEFUNDEN", [
+            ("all", "Im Reader beim Lesen markieren und per Tipp zur Markierung zurückspringen"),
             ("all", "Markierungen: Text in Safari auswählen und sichern. Alle Markierungen einer Seite bleiben in einem Objekt, und jede öffnet sich genau an ihrer Stelle auf der Seite"),
             ("all", "Mit Pro: unbegrenzt Markierungen pro Seite, in fünf Farben, direkt in Safari gesetzt und beim nächsten Besuch wieder angezeigt (Free: 3 pro Seite)"),
-            ("all", "Artikel und Fachartikel: Titel, Autoren und Zusammenfassung, sogar aus PDFs, Formeln als echte Symbole"),
-            ("all", "Tickets und Reisepläne: Flüge, Züge und Veranstaltungen werden zu Reisen mit Datum und Ziel"),
-            ("all", "Produkte: Name, Preis und Bild aus Onlineshops"),
-            ("ios", "Buchseiten: scannen und ihren Text als PDF oder Markdown exportieren (mehrere Seiten pro Scan mit Pro)"),
-        ]),
-        ("KOMMT ZURÜCK, WENN ES ZÄHLT", [
-            ("all", "Erinnerungen vor deinem Flug oder Konzert: einen Tag vorher, ein paar Stunden vorher, ganz wie du willst"),
-            ("all", "„Lesen“-Erinnerungen für alles, was du lesen willst"),
-            ("all", "Wochenrückblick: ein paar Minuten pro Woche zum Lesen, Erledigen oder Loslassen"),
-            ("all", "„Nächste Schritte“ sammelt, was du dir vorgenommen hast"),
         ]),
         ("CLEVERER EINKAUFEN", [
             ("all", "Sichere dasselbe Produkt aus mehreren Shops und sieh sie nebeneinander, das günstigste zuerst"),
@@ -302,13 +310,28 @@ L["de"] = dict(
             ("all", "Wieder verfügbar: erfahre sofort, wenn ein ausverkauftes Produkt wieder zu haben ist (Pro)"),
             ("ios", "Das Widget „Beobachtet“ zeigt die Preise von heute auf dem Home-Bildschirm und dem Sperrbildschirm (Pro)"),
             ("mac", "Das Widget „Beobachtet“ zeigt die Preise von heute auf deinem Schreibtisch (Pro)"),
-            ("ios", "Scanne ein Preisschild im Laden, um Preis und Geschäft festzuhalten"),
+        ]),
+        ("BUCHSEITEN, BEREIT ZUM WEITERNUTZEN", [
+            ("ios", "Buchseiten: scannen und ihren Text als PDF oder Markdown exportieren (mehrere Seiten pro Scan mit Pro)"),
+        ]),
+        ("VON ÜBERALL SICHERN", [
+            ("ios", "Teilen aus Safari oder jeder App, oder einen Link kopieren und in „Später“ auf „Einsetzen“ tippen"),
+            ("mac", "Teilen aus Safari oder jeder App, mit der Laterwise-Taste in Safari, mit ⌥⌘S für die Schnellerfassung oder über die Dienste jeder App"),
+            ("mac", "PDFs aus dem Finder, aus Vorschau oder Safari: gesichert und mit einem Klick wieder geöffnet"),
+            ("all", "Artikel und Fachartikel: Titel, Autoren und Zusammenfassung, sogar aus PDFs, Formeln als echte Symbole"),
+            ("all", "Tickets und Reisepläne: Flüge, Züge und Veranstaltungen werden zu Reisen mit Datum und Ziel"),
+            ("all", "Produkte: Name, Preis und Bild aus Onlineshops"),
+        ]),
+        ("KOMMT ZURÜCK, WENN ES ZÄHLT", [
+            ("all", "Erinnerungen vor deinem Flug oder Konzert: einen Tag vorher, ein paar Stunden vorher, ganz wie du willst"),
+            ("all", "„Lesen“-Erinnerungen für alles, was du lesen willst"),
+            ("all", "Wochenrückblick: ein paar Minuten pro Woche zum Lesen, Erledigen oder Loslassen"),
+            ("all", "„Nächste Schritte“ sammelt, was du dir vorgenommen hast"),
         ]),
         ("ORGANISIERT SICH SELBST", [
             ("all", "Alles weiß, warum du es gesichert hast: Lesen, Kaufen, Ausprobieren, Hingehen, Entscheiden, Nachschlagen oder Für jemanden"),
             ("all", "Intelligente Gruppen bündeln Zusammengehöriges, Briefings fassen jede Gruppe mit nächsten Schritten zusammen (Pro)"),
             ("all", "Suche nach Wörtern oder nach Bedeutung: Titel, Notizen, Markierungen und Text in Fotos und Screenshots"),
-            ("ios", "Bildschirmfotos aufräumen: sortiert die Bildschirmfotos in Fotos nach Belegen, Tickets, Produkten und Notizen"),
         ]),
         ("PRIVAT VON ANFANG AN", "Laterwise hat keine Server und keine Accounts. Deine Inhalte bleiben auf deinen Geräten und werden nur über dein eigenes iCloud synchronisiert. Erkennen, Ordnen und Suchen passieren auf dem Gerät, mit Apple Intelligence, wo verfügbar. Es werden keine Daten erfasst."),
         ("LATERWISE PRO", "Kostenlos bleiben immer: unbegrenztes Sichern, Suche, Synchronisierung, Offline-Lesen und der Wochenrückblick. Pro bietet Preisbeobachtung, Wieder-verfügbar-Hinweise, das Widget „Beobachtet“, Preisvergleich, aktuelle Artikel in iCloud, farbige Markierungen ohne Limit, Momente, Briefings und mehr."),
@@ -325,36 +348,24 @@ L["de"] = dict(
 L["fr"] = dict(
     label="Français",
     name="Laterwise : À lire plus tard",
-    subtitle="Hors ligne et alerte prix",
-    promo={"ios": "Nouveau : lisez vos articles hors ligne dans un lecteur épuré, surlignages compris. Soyez prévenu du retour en stock et voyez les prix du jour dans un widget.",
-           "mac": "Nouveau : lisez vos articles hors ligne dans un lecteur épuré, surlignages compris. Soyez prévenu du retour en stock et voyez les prix du jour dans un widget."},
-    keywords={"ios": "favoris,signet,enregistrer,lien,article,pdf,surligner,comparateur,lecteur,envies,vol,billet,scan",
-              "mac": "favoris,signet,enregistrer,lien,article,pdf,surligner,comparateur,lecteur,envies,vol,billet,safari"},
-    intro="Enregistrez maintenant, agissez plus tard.\n\nLaterwise est l’app « à lire plus tard » qui vous ramène vos enregistrements au bon moment. Partagez une page, un PDF, un billet ou un produit depuis Safari ou n’importe quelle app, touchez la raison de l’enregistrement, et Laterwise s’occupe du reste.",
+    subtitle="Hors ligne, surlignage, prix",
+    promo={"ios": "Nouveau : lisez vos articles hors ligne dans un lecteur épuré et sans pub, formules comprises. Surlignez en lisant. Scannez des pages de livre en PDF ou Markdown.",
+           "mac": "Nouveau : lisez vos articles hors ligne dans un lecteur épuré, en plein écran, formules comprises. Surlignez en lisant. Soyez prévenu du retour en stock (Pro)."},
+    keywords={"ios": "favoris,signet,enregistrer,lien,article,pdf,surligner,lecteur,comparateur,envies,scan,livre,markdown",
+              "mac": "favoris,signet,enregistrer,lien,article,pdf,surligner,lecteur,comparateur,envies,markdown,safari"},
+    intro={"ios": "L’app « à lire plus tard » qui marche hors ligne et garde vos surlignages.\n\nEnregistrez articles, publications et PDF depuis Safari ou n’importe quelle app, et lisez-les partout dans un lecteur épuré et sans pub, même en avion. En plus : des pages de livre en PDF ou Markdown et, avec Pro, des alertes de prix et de retour en stock. Sans compte, sans serveur.",
+           "mac": "L’app « à lire plus tard » qui marche hors ligne et garde vos surlignages.\n\nEnregistrez articles, publications et PDF depuis Safari ou n’importe quelle app, et lisez-les partout dans un lecteur épuré et sans pub, dans sa propre fenêtre ou en plein écran. En plus, avec Pro : des alertes de prix et de retour en stock. Sans compte, sans serveur."},
     sections=[
         ("LISEZ PARTOUT, MÊME HORS LIGNE", [
             ("all", "Vos articles et PDF s’ouvrent hors ligne dans un lecteur épuré, sans publicité, dans le train comme en avion"),
-            ("all", "Surlignez en lisant, dans le lecteur comme sur la page dans Safari"),
             ("all", "Pour les publications aussi : formules, équations et tableaux bien mis en page à toute taille, avec le temps de lecture restant"),
             ("mac", "Le lecteur s’ouvre dans sa propre fenêtre, à redimensionner ou en plein écran"),
             ("all", "Avec Pro : des copies tenues à jour et gardées dans iCloud sur tous vos appareils"),
         ]),
-        ("ENREGISTREZ DE PARTOUT", [
-            ("ios", "Partagez depuis Safari ou n’importe quelle app, ou copiez un lien et touchez Coller dans Plus tard"),
-            ("mac", "Partagez depuis Safari ou n’importe quelle app, avec le bouton Laterwise dans Safari, ⌥⌘S pour la capture rapide ou les Services de chaque app"),
-            ("mac", "PDF du Finder, d’Aperçu ou de Safari : gardés et rouverts d’un clic"),
+        ("SURLIGNEZ UNE FOIS, RETROUVEZ TOUJOURS", [
+            ("all", "Surlignez en lisant dans le lecteur, et touchez un surlignage pour y revenir"),
             ("all", "Surlignages : sélectionnez du texte dans Safari et enregistrez-le. Ceux d’une page restent réunis, et chacun s’ouvre pile à sa place"),
             ("all", "Avec Pro : surlignages illimités par page, en cinq couleurs, posés sur la page dans Safari et affichés à votre retour (3 par page en version gratuite)"),
-            ("all", "Articles et publications : titre, auteurs et résumé, même depuis un PDF, avec les formules en vrais symboles"),
-            ("all", "Billets et itinéraires : vols, trains et spectacles deviennent des voyages avec leurs dates et leur destination"),
-            ("all", "Produits : nom, prix et photo depuis les boutiques en ligne"),
-            ("ios", "Pages de livres : scannez-les, puis exportez leur texte en PDF ou en Markdown (plusieurs pages par scan avec Pro)"),
-        ]),
-        ("REVIENT AU BON MOMENT", [
-            ("all", "Des rappels avant votre vol ou votre spectacle : la veille, quelques heures avant, à vous de choisir"),
-            ("all", "Des rappels « Le lire » pour ce que vous voulez lire"),
-            ("all", "Revue hebdomadaire : quelques minutes par semaine pour lire, faire ou laisser filer"),
-            ("all", "Prochaines actions réunit ce que vous avez décidé de faire"),
         ]),
         ("ACHETEZ MALIN", [
             ("all", "Enregistrez un produit dans plusieurs boutiques et comparez-les, le moins cher en premier"),
@@ -362,13 +373,28 @@ L["fr"] = dict(
             ("all", "Retour en stock : soyez prévenu dès qu’un produit épuisé revient (Pro)"),
             ("ios", "Le widget Suivi affiche les prix du jour sur l’écran d’accueil et l’écran verrouillé (Pro)"),
             ("mac", "Le widget Suivi affiche les prix du jour sur votre bureau (Pro)"),
-            ("ios", "Scannez une étiquette en magasin pour garder le prix et la boutique"),
+        ]),
+        ("DES PAGES DE LIVRE EXPLOITABLES", [
+            ("ios", "Pages de livres : scannez-les, puis exportez leur texte en PDF ou en Markdown (plusieurs pages par scan avec Pro)"),
+        ]),
+        ("ENREGISTREZ DE PARTOUT", [
+            ("ios", "Partagez depuis Safari ou n’importe quelle app, ou copiez un lien et touchez Coller dans Plus tard"),
+            ("mac", "Partagez depuis Safari ou n’importe quelle app, avec le bouton Laterwise dans Safari, ⌥⌘S pour la capture rapide ou les Services de chaque app"),
+            ("mac", "PDF du Finder, d’Aperçu ou de Safari : gardés et rouverts d’un clic"),
+            ("all", "Articles et publications : titre, auteurs et résumé, même depuis un PDF, avec les formules en vrais symboles"),
+            ("all", "Billets et itinéraires : vols, trains et spectacles deviennent des voyages avec leurs dates et leur destination"),
+            ("all", "Produits : nom, prix et photo depuis les boutiques en ligne"),
+        ]),
+        ("REVIENT AU BON MOMENT", [
+            ("all", "Des rappels avant votre vol ou votre spectacle : la veille, quelques heures avant, à vous de choisir"),
+            ("all", "Des rappels « Le lire » pour ce que vous voulez lire"),
+            ("all", "Revue hebdomadaire : quelques minutes par semaine pour lire, faire ou laisser filer"),
+            ("all", "Prochaines actions réunit ce que vous avez décidé de faire"),
         ]),
         ("S’ORGANISE TOUT SEUL", [
             ("all", "Chaque enregistrement sait pourquoi vous l’avez gardé : Lire, Acheter, Essayer, Y aller, Décider, Référence ou Pour quelqu’un"),
             ("all", "Les groupes intelligents rassemblent ce qui va ensemble, et les synthèses résument chaque groupe avec les prochaines étapes (Pro)"),
             ("all", "Recherchez par mots ou par sens : titres, notes, surlignages et texte des photos et captures d’écran"),
-            ("ios", "Tri des captures d’écran : range celles de Photos en reçus, billets, produits et notes"),
         ]),
         ("CONFIDENTIEL PAR NATURE", "Laterwise n’a ni serveur ni compte. Vos enregistrements restent sur vos appareils et se synchronisent uniquement via votre propre iCloud. L’analyse, le tri et la recherche se font sur l’appareil, avec Apple Intelligence quand elle est disponible. Aucune donnée n’est collectée."),
         ("LATERWISE PRO", "La version gratuite garde toujours l’enregistrement illimité, la recherche, la synchronisation, la lecture hors ligne et la revue hebdomadaire. Pro ajoute le suivi des prix, les alertes de retour en stock, le widget Suivi, la comparaison des prix, des articles à jour dans iCloud, les surlignages illimités en couleur, les Moments, les synthèses et plus encore."),
@@ -385,36 +411,24 @@ L["fr"] = dict(
 L["es"] = dict(
     label="Español (España y México)",
     name="Laterwise: Leer más tarde",
-    subtitle="Offline y alertas de precio",
-    promo={"ios": "Novedad: lee tus artículos guardados sin conexión en un lector limpio, con tus resaltados. Entérate cuando algo agotado vuelve y ten los precios de hoy en un widget.",
-           "mac": "Novedad: lee tus artículos guardados sin conexión en un lector limpio, con tus resaltados. Entérate cuando algo agotado vuelve y ten los precios de hoy en un widget."},
-    keywords={"ios": "marcadores,guardar,enlace,artículo,pdf,resaltar,lector,comparar,ofertas,vuelo,billete,boleto",
-              "mac": "marcadores,guardar,enlace,artículo,pdf,resaltar,lector,comparar,ofertas,vuelo,billete,safari"},
-    intro="Guárdalo ahora. Úsalo después.\n\nLaterwise es la app para leer más tarde que te devuelve lo que guardas justo cuando importa. Comparte una página, un PDF, un billete o un producto desde Safari o cualquier app, toca por qué lo guardas y Laterwise se encarga del resto.",
+    subtitle="Offline, resaltar y precios",
+    promo={"ios": "Novedad: lee tus artículos sin conexión en un lector limpio y sin anuncios, fórmulas incluidas. Resalta mientras lees. Escanea páginas de libros a PDF o Markdown.",
+           "mac": "Novedad: lee tus artículos sin conexión en un lector limpio, a pantalla completa, fórmulas incluidas. Resalta mientras lees. Entérate cuando algo vuelve (Pro)."},
+    keywords={"ios": "marcadores,guardar,enlace,artículo,pdf,lector,subrayar,comparar,ofertas,escanear,libro,markdown",
+              "mac": "marcadores,guardar,enlace,artículo,pdf,lector,subrayar,comparar,ofertas,markdown,safari"},
+    intro={"ios": "La app para leer más tarde que funciona sin conexión y conserva tus resaltados.\n\nGuarda artículos, papers y PDF desde Safari o cualquier app, y léelos donde sea en un lector limpio y sin anuncios, incluso en el avión. Además: páginas de libros a PDF o Markdown y, con Pro, alertas de precio y de reposición. Sin cuenta, sin servidores.",
+           "mac": "La app para leer más tarde que funciona sin conexión y conserva tus resaltados.\n\nGuarda artículos, papers y PDF desde Safari o cualquier app, y léelos donde sea en un lector limpio y sin anuncios, en su propia ventana o a pantalla completa. Además, con Pro: alertas de precio y de reposición. Sin cuenta, sin servidores."},
     sections=[
         ("LEE DONDE SEA, INCLUSO SIN CONEXIÓN", [
             ("all", "Tus artículos y PDF guardados se abren sin conexión en un lector limpio, sin anuncios, en el tren o en el avión"),
-            ("all", "Resalta mientras lees: tus resaltados aparecen en el lector y en la página en Safari"),
             ("all", "Pensado también para papers: fórmulas, ecuaciones numeradas y tablas bien maquetadas en cualquier tamaño de texto, con el tiempo de lectura restante"),
             ("mac", "El lector se abre en su propia ventana, para cambiar su tamaño o verla a pantalla completa"),
             ("all", "Con Pro: copias al día cuando cambian las páginas, y guardadas en iCloud en todos tus dispositivos"),
         ]),
-        ("GUARDA DESDE CUALQUIER LUGAR", [
-            ("ios", "Comparte desde Safari o cualquier app, o copia un enlace y toca Pegar en Más tarde"),
-            ("mac", "Comparte desde Safari o cualquier app, con el botón de Laterwise en Safari, ⌥⌘S para la captura rápida o los Servicios de cualquier app"),
-            ("mac", "PDF del Finder, Vista Previa o Safari: guardados y abiertos de nuevo con un clic"),
+        ("RESALTA UNA VEZ, ENCUÉNTRALO SIEMPRE", [
+            ("all", "Resalta mientras lees en el lector y toca un resaltado para volver a él"),
             ("all", "Resaltados: selecciona texto en Safari y guárdalo. Los resaltados de una página quedan juntos en un solo elemento, y cada uno se abre justo en su lugar de la página"),
             ("all", "Con Pro: resaltados ilimitados por página, en cinco colores, marcados directamente en la página en Safari y visibles de nuevo cuando vuelves (la versión gratuita mantiene 3 por página)"),
-            ("all", "Artículos y papers: título, autores y resumen, incluso desde un PDF, con las fórmulas como símbolos reales"),
-            ("all", "Billetes e itinerarios: vuelos, trenes y espectáculos se convierten en viajes con su fecha y destino"),
-            ("all", "Productos: nombre, precio y foto de tiendas online"),
-            ("ios", "Páginas de libros: escanéalas y su texto se guarda y se puede buscar; expórtalo como PDF o Markdown limpio (varias páginas por escaneo con Pro)"),
-        ]),
-        ("VUELVE CUANDO IMPORTA", [
-            ("all", "Recordatorios antes de tu vuelo o espectáculo: un día antes, unas horas antes, tú eliges"),
-            ("all", "Recordatorios «Leerlo» para lo que quieres leer"),
-            ("all", "Revisión semanal: unos minutos a la semana para leer, hacer o dejar ir"),
-            ("all", "Próximas acciones reúne lo que decidiste hacer"),
         ]),
         ("COMPRA CON CABEZA", [
             ("all", "Guarda el mismo producto de varias tiendas y compáralos lado a lado, el más barato primero"),
@@ -422,13 +436,28 @@ L["es"] = dict(
             ("all", "De nuevo disponible: entérate en cuanto un producto agotado se pueda volver a comprar (Pro)"),
             ("ios", "El widget En seguimiento muestra los precios de hoy en tu pantalla de inicio y de bloqueo (Pro)"),
             ("mac", "El widget En seguimiento muestra los precios de hoy en tu escritorio (Pro)"),
-            ("ios", "Escanea una etiqueta de precio en la tienda para recordar el precio y el lugar"),
+        ]),
+        ("PÁGINAS DE LIBROS LISTAS PARA USAR", [
+            ("ios", "Páginas de libros: escanéalas y su texto se guarda y se puede buscar; expórtalo como PDF o Markdown limpio (varias páginas por escaneo con Pro)"),
+        ]),
+        ("GUARDA DESDE CUALQUIER LUGAR", [
+            ("ios", "Comparte desde Safari o cualquier app, o copia un enlace y toca Pegar en Más tarde"),
+            ("mac", "Comparte desde Safari o cualquier app, con el botón de Laterwise en Safari, ⌥⌘S para la captura rápida o los Servicios de cualquier app"),
+            ("mac", "PDF del Finder, Vista Previa o Safari: guardados y abiertos de nuevo con un clic"),
+            ("all", "Artículos y papers: título, autores y resumen, incluso desde un PDF, con las fórmulas como símbolos reales"),
+            ("all", "Billetes e itinerarios: vuelos, trenes y espectáculos se convierten en viajes con su fecha y destino"),
+            ("all", "Productos: nombre, precio y foto de tiendas online"),
+        ]),
+        ("VUELVE CUANDO IMPORTA", [
+            ("all", "Recordatorios antes de tu vuelo o espectáculo: un día antes, unas horas antes, tú eliges"),
+            ("all", "Recordatorios «Leerlo» para lo que quieres leer"),
+            ("all", "Revisión semanal: unos minutos a la semana para leer, hacer o dejar ir"),
+            ("all", "Próximas acciones reúne lo que decidiste hacer"),
         ]),
         ("SE ORGANIZA SOLO", [
             ("all", "Todo recuerda por qué lo guardaste: Leer, Comprar, Probar, Ir, Decidir, Referencia o Para alguien"),
             ("all", "Los grupos inteligentes reúnen lo relacionado y los Resúmenes condensan cada grupo con los próximos pasos (Pro)"),
             ("all", "Busca por palabras o por significado: títulos, notas, resaltados y el texto de fotos y capturas"),
-            ("ios", "Ordena las capturas de pantalla de Fotos: recibos, billetes, productos y notas"),
         ]),
         ("PRIVADO POR DISEÑO", "Laterwise no tiene servidores ni cuentas. Lo que guardas se queda en tus dispositivos y se sincroniza solo a través de tu propio iCloud. El análisis, la organización y la búsqueda se hacen en el dispositivo, con Apple Intelligence cuando está disponible. No se recopila ningún dato."),
         ("LATERWISE PRO", "La versión gratuita mantiene siempre guardado ilimitado, búsqueda, sincronización, lectura sin conexión y la Revisión semanal. Pro añade seguimiento de precios, avisos de nuevo disponible, el widget En seguimiento, comparación de precios, artículos al día en iCloud, resaltados ilimitados en color, Momentos, Resúmenes y más."),
@@ -445,7 +474,8 @@ L["es"] = dict(
 
 def description(lang, platform):
     d = L[lang]
-    parts = [d["intro"]]
+    intro = d["intro"]
+    parts = [intro[platform] if isinstance(intro, dict) else intro]
     for heading, body in d["sections"]:
         if isinstance(body, str):
             text = body
@@ -454,7 +484,8 @@ def description(lang, platform):
             parts.append(f"{heading}\n{text}")
         else:
             lines = [f"• {t}" for p, t in body if p in ("all", platform)]
-            parts.append(heading + "\n" + "\n".join(lines))
+            if lines:  # A section with nothing on this platform (book pages on the Mac) is left out.
+                parts.append(heading + "\n" + "\n".join(lines))
     parts.append(d["footer"])
     return "\n\n".join(parts)
 

@@ -1,0 +1,319 @@
+# App Store pages for 1.1.0
+
+The plan for Laterwise's App Store presence with 1.1.0: what people see in search
+results, the default product page, the custom product pages (CPPs), the preview video,
+and what to fix in the captures before upload. The metadata itself (name, subtitle,
+keywords, promotional text, description, What's New) is in `scripts/app_store/meta.py`
+and `Docs/app_store_listing.md`; this file explains the choices and plans the visuals.
+
+Captures: `xgz2025/Laterwise_screenshots`, folders `v1_1_0` (iPhone, iPhone_Duo, iPad,
+Mac). Ads data: `Docs/marketing_status.md`.
+
+## 1. Who we're competing with, and how we win
+
+US store, December 2026.
+
+| App | Subtitle | Rating | What it leads with |
+|---|---|---|---|
+| Instapaper | (none) | 4.6 (3.5k) | the name; reading list, highlights, TTS |
+| GoodLinks | Save Links & Bookmark Manager | 4.7 (652) | paid up front ($9.99), a Mac-class reader |
+| Readwise Reader | All your reading in one place | 4.6 (606) | everything (RSS, PDFs, email), for power users, subscription only |
+| Matter | Save Articles, Text to Speech | 4.6 (1.3k) | listening |
+| Flyleaf | Save articles to read offline | 4.9 (95) | offline |
+| Readit | Save links in your Pocket | 4.7 (42) | a Pocket replacement |
+| Later | Save links for offline reading | 4.6 (174) | offline, highlights in five colours, Markdown export, "No account. No ads." |
+| vFlat Scan | Scan Books Flat — No Cutting | 4.8 (6.4k) | book scanning |
+| Keepa | Amazon price history & alerts | 4.8 (1.6k) | Amazon only |
+| idealo | The best deals in your pocket | 4.7 (578) | a price-comparison catalogue |
+| BuyVia | Best Deal, Promo Code, Compare | 4.6 (1.9k) | deals and coupons |
+| **Laterwise (1.0.2, live)** | Bookmarks, articles & prices | **no ratings** | price comparison (first screenshot) |
+
+**What isn't unique any more:** offline reading, "no account, no ads", five highlight
+colours and Markdown export are all on Later's and Flyleaf's pages. Leading with them
+alone makes Laterwise look like one more of the same, with no ratings.
+
+**What only Laterwise has** (the combination; check each claim before using it):
+1. **Highlights in two places:** make one in Safari or in the Reader, and it's in both,
+   on the live page and in the offline copy (on the page in Safari: Pro).
+2. **A Reader made for papers:** formulas, numbered equations, figures and tables at
+   any text size. No read-later competitor shows this.
+3. **Book pages into clean PDF or Markdown,** in the same app as your articles.
+4. **It tells you when it matters:** price drops and back-in-stock from any shop (not
+   only Amazon), reading reminders, a Weekly Review (alerts: Pro).
+5. **Private by design:** no account, no server; everything stays on the device and in
+   the user's own iCloud. **A lifetime purchase** as well as monthly and yearly.
+
+**Positioning line (all pages):** *The read-later app that works offline, and keeps
+your highlights.* Everything else is "and also", never the lead, except on the price
+and book-scan CPPs, where the visitor came for that.
+
+**Why reading leads the default page:** Apple Ads showed reading searches took 75% of
+spend and "read later" was the only exact term that installed; price terms have search
+popularity 1 of 5 in the US. The live default page leads with price comparison, so a
+reading searcher sees a shopping app. 1.1.0 fixes that mismatch.
+
+## 2. The metadata (summary)
+
+| | Name (30) | Subtitle (30) |
+|---|---|---|
+| English | Laterwise: Read Later Offline | Highlights & price drop alerts |
+| 简体中文 | 留一手：稍后阅读·离线·高亮 | 降价提醒、补货通知、书页扫描 |
+| 繁體中文 | 留一手：稍後閱讀·離線·重點標記 | 降價提醒、補貨通知、書頁掃描 |
+| 日本語 | あとで使う：あとで読む・オフライン | ハイライト・値下がり・再入荷通知 |
+| Deutsch | Laterwise: Später lesen | Offline, Markieren, Preisalarm |
+| Français | (unchanged) | Hors ligne, surlignage, prix |
+| Español | (unchanged) | Offline, resaltar y precios |
+
+- **Name and subtitle answer the search:** "read later" + "offline" in the name are the
+  words people type and the strongest single reason to choose; the subtitle adds the
+  two reasons nobody else in the category has together.
+- **Keywords never repeat a word from the name or subtitle,** and name no other
+  company (Guideline 2.3.7). They cover papers, PDF, scan, book, Markdown, restock,
+  compare, wishlist, bookmark.
+- **Promotional text** leads with "New:" and the three 1.1.0 headlines. It can change
+  any time without a review, so use it for seasonal pushes (exams: "scan textbook
+  pages into Markdown"; Black Friday: "know when it drops").
+- **Description:** the first two sentences (the only ones visible before "more") say
+  what it is and the three jobs. Every Pro feature is marked Pro, and Free's limit
+  (3 highlights per page) is stated.
+- Full text, per language and platform, with character counts:
+  `Docs/app_store_listing.md`.
+
+**Category:** Laterwise is in Utilities. Its reading competitors are in News
+(Instapaper), Productivity (GoodLinks, Readwise) and Books. I'd move the primary to
+**Productivity** and keep **Utilities** as secondary: Productivity is where people
+browse for read-later and scanning apps. It's more crowded, so the gain is relevance,
+not an easier chart. Your call; it changes with the 1.1.0 submission.
+
+**Seller name** "高亮 罗" shows on every store. It can only change by enrolling as an
+organization. Not urgent, but on English stores a Latin name reads more trustworthy.
+
+## 3. Search results: the first two seconds
+
+In search, people see the icon, name, subtitle, rating and the **first three portrait
+screenshots** (or the preview video, which then takes the first slot). They decide in
+one to two seconds, mostly without sound. So the first three images work as one strip:
+
+1. **What it is:** the offline Reader, the ✈ visible, a highlight on the page.
+2. **What's different:** the same highlight in Safari and in the Reader.
+3. **What else it does:** a price drop / back-in-stock notification and a book page
+   turned into PDF and Markdown, on one image.
+
+Rules for these three:
+- **One idea per image, five words or fewer** in the headline, readable at search-result
+  size (about a quarter of full size). Test by viewing the strip at 25%.
+- **The same caption band, colour and type on all three,** so they read as one story.
+- **Show the result, not the steps:** a finished highlight, a notification, a PDF. No
+  share sheets, no settings, no empty states.
+- **No rating or award badges** until there are real ones. Never invent them.
+- **Pro label** on any image whose feature is Pro.
+
+## 4. Default product page (iPhone, all languages)
+
+Up to 10 screenshots; the first three carry the decision, the rest answer follow-up
+questions in the order people ask them ("Can I read papers?", "What else?", "Is it
+private?").
+
+| # | Headline / subline (English) | Source (English iPhone) | Status |
+|---|---|---|---|
+| 1 | **Read later. Even offline.** / A clean, ad-free Reader. No account. | `reader_offline_en_clean.PNG` (Kyoto, sepia, ✈) | Ready. |
+| 2 | **Highlight once. Find it everywhere.** / In the Reader, and on the page in Safari (Pro). | `highlight_safari_en_clean.PNG` + a Reader highlight, side by side | Ready (no author shown). The item view (`highlight_with_math_formula_en`) shows the author: don't use it. |
+| 3 | **Also: price drops, restocks, book scans.** / Alerts with Pro. | composite: `price_drop_$300_en_clean.PNG` + `in_stock_notification_en.png` + `bookscan_pdf_en.PNG` | Recapture the book with *Walden*. |
+| 4 | **Made for papers.** / Formulas, equations and figures at any size. | `reader_math_formulas_and_figure_en_clean.PNG` | Ready (no author shown). |
+| 5 | **Book pages → clean PDF or Markdown.** / Searchable text, ready for your notes. | `bookscan_pdf_en.PNG`, `booscan_markdown en.PNG` | Recapture with *Walden*. |
+| 6 | **Know when it's cheaper. Or back.** / Price drop and back-in-stock alerts (Pro). | `price_chart_drop_$300_en_clean.PNG` + `in_stock_notification_en.png` | Ready. The chart's $849.99 full price matches the notification. |
+| 7 | **Same product, every shop.** / Cheapest first (Pro). | `price_comparing_en.PNG` | Ready. |
+| 8 | **Today's prices at a glance.** / The Watching widget (Pro). | `price_watch_widget_en_watching.png` composed on a plain background | Done. |
+| 9 | **It comes back when it matters.** / Reminders and a Weekly Review. | `week_review_en_clean.PNG` | Ready. |
+| 10 | **Yours alone.** / No account, no servers, iCloud sync. Also on iPad and Mac. | new: Later list + Mac window | New capture. |
+
+**iPad:** same order, from `ipad/*/v1_1_0`. `Reader_Offline_En.png` and the highlight
+shots are good; `Wathching_Widget_En.png` is mostly empty and blurred, so leave it out.
+**Mac:** 1 offline Reader (`macOS_reader_offline.png`), 2 highlight in Safari
+(`macOS_Safari_set_highlight.png`), 3 Reader with formula
+(`mac_highlight_math_formula.png`, crop the author line and email), 4 price comparison,
+5 price tracker. The Mac's own pitch: the Reader in its own window and full screen.
+
+### Captions in every language (default page, shots 1–10)
+
+Keep the English meaning; each is written for its language, not word for word. "Pro"
+stays "Pro" in all languages.
+
+| # | 简体中文 | 繁體中文 | 日本語 |
+|---|---|---|---|
+| 1 | 稍后阅读，离线也能读 / 干净无广告的阅读器，无需账号 | 稍後閱讀，離線也能讀 / 乾淨無廣告的閱讀器，無需帳號 | あとで読む。オフラインでも。/ 広告なしのリーダー。アカウント不要 |
+| 2 | 划一次重点，处处都在 / 阅读器里，也在 Safari 页面上（Pro） | 標記一次，處處都在 / 閱讀器裡，也在 Safari 頁面上（Pro） | 一度のハイライトを、どこでも / リーダーにも Safari のページにも（Pro） |
+| 3 | 还能：降价、补货、书页扫描 / 提醒需 Pro | 還能：降價、補貨、書頁掃描 / 提醒需 Pro | さらに：値下がり・再入荷・本のスキャン / 通知は Pro |
+| 4 | 论文也好读 / 公式、编号公式与图表，任意字号 | 論文也好讀 / 公式、編號公式與圖表，任意字級 | 論文も読みやすく / 数式・番号付きの式・図をどのサイズでも |
+| 5 | 书页变成干净的 PDF 或 Markdown / 文字可搜索，直接进笔记 | 書頁變成乾淨的 PDF 或 Markdown / 文字可搜尋，直接進筆記 | 本のページをきれいな PDF や Markdown に / 検索できるテキストをメモへ |
+| 6 | 降价或补货，第一时间知道 / 降价与到货提醒（Pro） | 降價或補貨，第一時間知道 / 降價與到貨提醒（Pro） | 値下がりも再入荷も、すぐわかる / 値下がり・再入荷通知（Pro） |
+| 7 | 同一商品，各家比价 / 最便宜的排在最前（Pro） | 同一商品，各家比價 / 最便宜的排最前（Pro） | 同じ商品を、ショップごとに比較 / いちばん安い順（Pro） |
+| 8 | 今天的价格，一眼看到 / “追踪中”小组件（Pro） | 今天的價格，一眼看到 / 「追蹤中」小工具（Pro） | 今日の価格がひと目で / 「チェック中」ウィジェット（Pro） |
+| 9 | 该用的时候，它会回来 / 提醒与每周回顾 | 該用的時候，它會回來 / 提醒與每週回顧 | 必要なときに、戻ってくる / リマインダーと週次レビュー |
+| 10 | 只属于你 / 无账号、无服务器，iCloud 同步。iPad 与 Mac 可用 | 只屬於你 / 無帳號、無伺服器，iCloud 同步。iPad 與 Mac 可用 | あなただけのもの / アカウントもサーバーもなし。iCloud で同期、iPad・Mac にも |
+
+| # | Deutsch | Français | Español |
+|---|---|---|---|
+| 1 | Später lesen. Auch offline. / Klarer Reader ohne Werbung. Ohne Konto. | Lire plus tard. Même hors ligne. / Un lecteur épuré, sans pub ni compte. | Leer después. Incluso sin conexión. / Lector limpio, sin anuncios ni cuenta. |
+| 2 | Einmal markieren. Überall finden. / Im Reader und auf der Seite in Safari (Pro). | Surlignez une fois, retrouvez partout. / Dans le lecteur et sur la page dans Safari (Pro). | Resalta una vez. Encuéntralo siempre. / En el lector y en la página en Safari (Pro). |
+| 3 | Dazu: Preise, Verfügbarkeit, Buchseiten. / Alarme mit Pro. | Et aussi : prix, retours en stock, livres. / Alertes avec Pro. | Y además: precios, reposiciones, libros. / Alertas con Pro. |
+| 4 | Gemacht für Papers. / Formeln, Gleichungen und Abbildungen in jeder Größe. | Fait pour les articles scientifiques. / Formules, équations et figures, à toute taille. | Hecho para papers. / Fórmulas, ecuaciones y figuras a cualquier tamaño. |
+| 5 | Buchseiten als PDF oder Markdown. / Durchsuchbarer Text für deine Notizen. | Pages de livre en PDF ou Markdown. / Un texte cherchable pour vos notes. | Páginas de libro en PDF o Markdown. / Texto buscable para tus notas. |
+| 6 | Wissen, wenn's günstiger wird. Oder wieder da ist. / Preis- und Verfügbarkeitsalarm (Pro). | Sachez quand le prix baisse. Ou quand ça revient. / Alertes prix et stock (Pro). | Sabrás cuándo baja. O cuándo vuelve. / Alertas de precio y stock (Pro). |
+| 7 | Ein Produkt, alle Shops. / Günstigster zuerst (Pro). | Un produit, toutes les boutiques. / Le moins cher en premier (Pro). | Un producto, todas las tiendas. / El más barato primero (Pro). |
+| 8 | Heutige Preise auf einen Blick. / Das Widget „Beobachtet“ (Pro). | Les prix du jour d'un coup d'œil. / Le widget Suivi (Pro). | Los precios de hoy de un vistazo. / El widget En seguimiento (Pro). |
+| 9 | Kommt wieder, wenn's zählt. / Erinnerungen und Wochenrückblick. | Revient au bon moment. / Rappels et revue hebdomadaire. | Vuelve cuando importa. / Recordatorios y revisión semanal. |
+| 10 | Nur deins. / Kein Konto, keine Server, Sync über iCloud. Auch für iPad und Mac. | Rien qu'à vous. / Ni compte ni serveur, synchro iCloud. Aussi sur iPad et Mac. | Solo tuyo. / Sin cuenta ni servidores, sincroniza con iCloud. También en iPad y Mac. |
+
+The widget's and Weekly Review's names above are the app's own strings in each
+language (`Localizable.xcstrings`), so captions and app match.
+
+## 5. Custom product pages
+
+Each CPP gets its own first three screenshots and promotional text, and is linked to
+the Apple Ads ad group whose keywords it answers. Keep shots 4+ from the default page
+so every page still shows the whole app (yes to your idea of two closing shots that
+show everything else; the first shots stay focused).
+
+| CPP | For searches like | Shots 1–3 | Then |
+|---|---|---|---|
+| **Read later** (`ppid 9c3d4a3e…`) | read later, save articles, offline reader | 1 offline Reader · 2 highlight in two places · 3 papers and formulas | book scan, reminders, privacy, "also: prices" |
+| **Price tracker** (`227a9309…`) | price tracker, price drop alert, back in stock | 1 notification "Back in stock" + "Price drop" (Pro) · 2 price chart · 3 Watching widget | compare, any shop, "also: read later offline" |
+| **Compare prices** (`8a33e062…`) | compare prices, price comparison | 1 comparison, cheapest first (Pro) · 2 save from any shop · 3 price drop alert | widget, read later |
+| **Book scan (new)** | book scanner, scan book to pdf, book to markdown | 1 a book page → clean PDF · 2 the same page as Markdown · 3 searchable text and highlights | read later offline, papers |
+| **Trips** (`05c5045e…`) | trip planner, itinerary | unchanged; lowest priority | — |
+
+**Promotional text per CPP (English):**
+- Read later: "Save any article, paper or PDF and read it offline in a clean Reader. Highlight in the Reader or in Safari, and find every highlight again."
+- Price tracker: "Save a product from any shop. Laterwise tells you when it drops in price or is back in stock (Pro), and the widget shows today's prices."
+- Compare prices: "Save the same product from several shops and see them side by side, cheapest first (Pro). Get an alert when one drops."
+- Book scan: "Scan book pages into a clean PDF or Markdown, with searchable text you can highlight and export to your notes (several pages per scan with Pro)."
+
+Each fits the 170-character limit; translate them with the captions above.
+
+**Book scan CPP's honest limit:** vFlat flattens curved pages and has 6.4k ratings. Don't
+claim better scanning; claim what vFlat doesn't do: your book pages, articles and papers
+in one library, with Markdown export.
+
+## 6. Preview video
+
+**Do people watch it?** In search results the preview plays muted, automatically, in
+the first slot, so its first two seconds behave like screenshot 1. On the product page
+most people swipe the screenshots and few watch to the end. So: make the first two
+seconds a still-readable payoff, and put the story after.
+
+**One preview per page, iPhone first** (the most views); iPad and Mac later if time allows.
+
+| Time | Shows | Burned-in caption |
+|---|---|---|
+| 0–2 s | Airplane Mode on → the Reader opens on the Kyoto article, a highlight visible | **Read later. Even offline.** |
+| 2–7 s | In Safari, select a passage → colour → it's saved | Highlight in Safari (Pro) |
+| 7–11 s | Open the item → Read → the same highlight in the Reader → Open Page | …and find it in the Reader |
+| 11–15 s | A paper in the Reader: a formula and a figure, text size up | Made for papers |
+| 15–20 s | Lock Screen: "Back in stock" and "Price drop" notifications → the chart | Know when it's cheaper (Pro) |
+| 20–26 s | Scan a book page → clean PDF → Markdown | Book pages → PDF or Markdown |
+| 26–30 s | End card: icon, name, "Read later. Even offline." | — |
+
+**Specs:** 15–30 s, 30 fps, H.264/ProRes; iPhone 6.9" portrait **886×1920**, iPad 13"
+**1200×1600**; Mac 1920×1080. The raw recordings (1206×2622, 2064×2752, 2852×2006) must
+be scaled and cut; most are 18–87 s.
+
+**Rules (Guideline 2.3.4):** only the app's own screens; Safari is fine as the place the
+extension works, but no other apps (Best Buy, Amazon, Control Center at the end of
+`book_scan_en.mov`). Captions on screen, because it plays muted. Pick a **poster frame**
+that works as a screenshot (the 0–2 s frame), since it's what shows when autoplay is off.
+
+**CPP previews:** Price tracker can open on the notification (0–2 s) and Book scan on the
+PDF result; reuse the same shots otherwise.
+
+## 7. Fix before upload (compliance and fact check)
+
+Status after review with you (December 16). Edited images are on the
+`claude/v1-1-0-store-edits` branch of the screenshots repo, next to the originals.
+
+**Decided:**
+1. **Book scans:** recapture with *Walden* (public domain) in place of *Liar's Poker*,
+   in the shots, the videos and the Mac sidebar group.
+2. **Other sites' articles** (the pizza blog, National Geographic): kept. They appear
+   only as titles and short summaries in the Later list, which is low risk.
+3. **Apple content** (Apple Newsroom, AirPods, Apple Watch): kept. 1.0 was approved with
+   Apple Watch in the comparison and tracker shots.
+4. **Prices:** consistent. $849.99 is the full price, $449.99 the earlier sale price and
+   $149.99 the current one. Captions that mention a drop should use the same pair as the
+   notification ($449.99 → $149.99).
+5. **Status bars:** done. 29 iPhone shots (`*_clean.PNG`): a charging battery is now a
+   full one, and the carrier name is gone from the lock screens.
+6. **The widget shot:** done. `price_watch_widget_en_watching.png` is the Watching widget
+   on its own (1126×570), for composing into the marketing screenshot. That size can't be
+   uploaded as a screenshot by itself.
+7. **Back in stock in every language:** done. `in_stock_notification_<lang>.png` in each
+   language's iPhone folder (Spanish in a new `iPhone/Spanish/v1_1_0`). Each is made from
+   the Traditional Chinese capture, with the app's own notification wording and that
+   language's lock-screen date, "Notification Center" and time.
+
+**Still open:**
+- **A real researcher's name** (the arXiv paper "Why Does Deep Learning Generalize?",
+  Takuo Hamaguchi) on the Mac offline shot shows their email and affiliation. Crop the
+  author block, or use a CC-BY paper.
+- **The Cheirosa price** differs between shots: the widget shows $39.00 (↑ $9.75), and
+  the back-in-stock notification shows $31.20. On the price-tracker page they'd sit side
+  by side, so use one of them for both, or show them on different pages.
+- **Pro labels** on every caption whose feature is Pro (Safari highlights, alerts, back
+  in stock, widget, compare, multi-page scans).
+- **Retailer names** (Amazon, Target, Best Buy, Fnac, Darty, Sephora) may appear in the
+  app's own screens, but never in captions, keywords or a page's headline.
+- **iPhone_Duo (2852×2006):** check App Store Connect has a display size for it before
+  preparing a set.
+
+**Missing captures:**
+- **Spanish:** only the back-in-stock image. Until there are more, Spanish stores show the
+  English set (App Store Connect falls back to the primary language). Don't put Spanish
+  captions over English screens.
+- **Traditional Chinese iPhone** is in `iPhone/Traditional_Chinese/v_1_1_0` (note the
+  folder name); iPad Chinese and German fall back to Simplified Chinese and English.
+
+## 8. Accessibility
+
+- **Caption contrast** of at least 4.5:1 against the band, and a type size readable at
+  25% scale. The pink caption style on the live page is lighter than that; check it.
+- **Never colour alone:** price changes carry ↓ / ↑ and the word, not only red/green
+  (the app does this; keep it in the captions too).
+- **Captions in the video** for everything that matters, since it plays muted.
+- **One dark-mode shot** (shot 9 or 10), for people who use Dark Mode for comfort.
+- **Accessibility Nutrition Labels** in App Store Connect: declare only what's tested on
+  device: VoiceOver (the Reader's bars were fixed for VoiceOver in 1.1.0), Larger Text,
+  Dark Interface, Sufficient Contrast, Reduced Motion. Leave out any you haven't tested.
+
+## 9. Experiments and what to measure
+
+**Product Page Optimization (default page):** one test at a time, first screenshot only,
+7–14 days or until App Store Connect shows 90% confidence.
+1. Shot 1 = offline Reader (A) vs. highlight in two places (B).
+2. Then: caption "Read later. Even offline." vs. "Your reading, offline. Your highlights, everywhere."
+3. Then: video first vs. screenshots only.
+
+**Apple Ads mapping:**
+
+| Ad group | Product page |
+|---|---|
+| Reading (read later, read later app, offline reader) | Read later CPP |
+| Price (Discovery broad, price tracker/back in stock) | Price tracker CPP |
+| Compare (compare prices) | Compare prices CPP |
+| Book scan (new: book scanner, scan book to pdf, book to markdown) | Book scan CPP |
+| Trips | paused |
+
+**Read the numbers per page:** tap-through rate (search → page) and conversion rate
+(page → install). Set a baseline from the first two weeks of 1.1.0. As a rough guide,
+category conversion on a well-matched CPP is 30–60% from Apple Ads taps; below 20% means
+the first shots don't match the search.
+
+## 10. Ratings
+
+No ratings is the largest single barrier: every competitor shows 4.6–4.9 with hundreds
+to thousands of reviews.
+- The in-app prompt asks at good moments (a highlight saved, a price drop opened,
+  a Weekly Review finished). Keep it; Apple limits it to three a year.
+- Ask TestFlight testers and friends to rate the App Store version after 1.1.0 is out.
+  Never offer anything in return (Guideline 5.6.1), and never show a rating in
+  screenshots before there is one.
+- Recheck Apple Ads after the first 10–20 ratings: auctions favour apps with ratings.
