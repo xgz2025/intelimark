@@ -116,15 +116,15 @@ private?").
 
 | # | Headline / subline (English) | Source (English iPhone) | Status |
 |---|---|---|---|
-| 1 | **Read later. Even offline.** / A clean, ad-free Reader. No account. | `reader_offline_en.PNG` (Kyoto, sepia, ✈) | Use. Clean the status bar (see §7). |
-| 2 | **Highlight once. Find it everywhere.** / In the Reader, and on the page in Safari (Pro). | `highlight_safari_en.PNG` + a Reader highlight, side by side | **Recapture** on your own article (now an arXiv paper with a real author). |
-| 3 | **Also: price drops, restocks, book scans.** / Alerts with Pro. | composite: `price_drop_$300_en.PNG` notification + `bookscan_pdf_en.PNG` | **Recapture** the book (copyrighted) and fix the prices (§7). |
-| 4 | **Made for papers.** / Formulas, equations and figures at any size. | `reader_math_formulas_and_figure_en.PNG` | Recapture on a CC-BY paper, no author names. |
-| 5 | **Book pages → clean PDF or Markdown.** / Searchable text, ready for your notes. | `bookscan_pdf_en.PNG`, `booscan_markdown en.PNG` | **Recapture** with a public-domain book. |
-| 6 | **Know when it's cheaper. Or back.** / Price drop and back-in-stock alerts (Pro). | `price_watch_chart_en.PNG` + notification | Fix prices (§7). |
-| 7 | **Same product, every shop.** / Cheapest first (Pro). | `price_comparing_en.PNG` | Recapture with a non-Apple product. |
-| 8 | **Today's prices at a glance.** / The Watching widget (Pro). | `price_watch_widget_en.PNG` | **Crop** Apple Music and Stocks widgets. |
-| 9 | **It comes back when it matters.** / Reminders and a Weekly Review. | `week_review_en.PNG` | Clean the status bar (carrier name). |
+| 1 | **Read later. Even offline.** / A clean, ad-free Reader. No account. | `reader_offline_en_clean.PNG` (Kyoto, sepia, ✈) | Ready. |
+| 2 | **Highlight once. Find it everywhere.** / In the Reader, and on the page in Safari (Pro). | `highlight_safari_en_clean.PNG` + a Reader highlight, side by side | Ready (no author shown). The item view (`highlight_with_math_formula_en`) shows the author: don't use it. |
+| 3 | **Also: price drops, restocks, book scans.** / Alerts with Pro. | composite: `price_drop_$300_en_clean.PNG` + `in_stock_notification_en.png` + `bookscan_pdf_en.PNG` | Recapture the book with *Walden*. |
+| 4 | **Made for papers.** / Formulas, equations and figures at any size. | `reader_math_formulas_and_figure_en_clean.PNG` | Ready (no author shown). |
+| 5 | **Book pages → clean PDF or Markdown.** / Searchable text, ready for your notes. | `bookscan_pdf_en.PNG`, `booscan_markdown en.PNG` | Recapture with *Walden*. |
+| 6 | **Know when it's cheaper. Or back.** / Price drop and back-in-stock alerts (Pro). | `price_chart_drop_$300_en_clean.PNG` + `in_stock_notification_en.png` | Ready. The chart's $849.99 full price matches the notification. |
+| 7 | **Same product, every shop.** / Cheapest first (Pro). | `price_comparing_en.PNG` | Ready. |
+| 8 | **Today's prices at a glance.** / The Watching widget (Pro). | `price_watch_widget_en_watching.png` composed on a plain background | Done. |
+| 9 | **It comes back when it matters.** / Reminders and a Weekly Review. | `week_review_en_clean.PNG` | Ready. |
 | 10 | **Yours alone.** / No account, no servers, iCloud sync. Also on iPad and Mac. | new: Later list + Mac window | New capture. |
 
 **iPad:** same order, from `ipad/*/v1_1_0`. `Reader_Offline_En.png` and the highlight
@@ -228,42 +228,49 @@ PDF result; reuse the same shots otherwise.
 
 ## 7. Fix before upload (compliance and fact check)
 
-**Must fix (risk of rejection, a takedown or a claim):**
-1. **The book *Liar's Poker*** (a copyrighted book) in the book-scan shots and videos,
-   and as a Mac sidebar group. Recapture with a public-domain book (e.g. *Walden*,
-   *Meditations*, *Pride and Prejudice*); this also follows the marketing rule against
-   personal groups.
-2. **Other people's articles:** the "Margherita Pizza" blog, a National Geographic
-   article, Apple Newsroom (FR). Use your own posts (the Kyoto and "how to read what you
-   save" articles on veloworkspaces.com; French and Spanish versions still to write).
-3. **A real researcher's name, email and affiliation** (the arXiv paper "Why Does Deep
-   Learning Generalize?", Takuo Hamaguchi), on the Mac offline shot and the highlight
-   shots. Use a CC-BY paper and crop the author block, or write a short demo paper.
-4. **Apple and other brands' products as the hero:** AirPods Pro 3 (the comparison
-   shot), Apple Watch in the widget. A competitor's or Apple's product as the main
-   subject can read as endorsement. Use an unbranded or generic product.
-5. **Prices that don't add up:** the notification says "$449.99 → $149.99" for a monitor
-   whose chart shows $849.99; AirPods at $149 while their US price is $249. Use one
-   product, with one price history, the same in every shot.
-6. **Third-party widgets and media** in `price_watch_widget_en.PNG` (Apple Music "City
-   of Stars – Ryan Gosling", Stocks). Crop to the Watching widget alone.
-7. **Pro labels** on every caption whose feature is Pro (Safari highlights, alerts,
-   back in stock, widget, compare, multi-page scans).
+Status after review with you (December 16). Edited images are on the
+`claude/v1-1-0-store-edits` branch of the screenshots repo, next to the originals.
 
-**Should fix (trust and polish):**
-8. **Status bars:** "中国联通" on English shots, charging icons, 11:31–22:47. Use a clean
-   status bar (9:41, full battery, no carrier) in every shot.
-9. **Retailer names** (Amazon, Target, Best Buy, Fnac, Darty, Sephora) may appear
-   incidentally in the app's UI, never in captions, keywords or a CPP's headline.
-10. **The highlight colour bar in Safari** is Pro; captions must say so (shot 2).
-11. **iPhone_Duo (2852×2006):** check App Store Connect has a display size for it
-    before preparing a set.
+**Decided:**
+1. **Book scans:** recapture with *Walden* (public domain) in place of *Liar's Poker*,
+   in the shots, the videos and the Mac sidebar group.
+2. **Other sites' articles** (the pizza blog, National Geographic): kept. They appear
+   only as titles and short summaries in the Later list, which is low risk.
+3. **Apple content** (Apple Newsroom, AirPods, Apple Watch): kept. 1.0 was approved with
+   Apple Watch in the comparison and tracker shots.
+4. **Prices:** consistent. $849.99 is the full price, $449.99 the earlier sale price and
+   $149.99 the current one. Captions that mention a drop should use the same pair as the
+   notification ($449.99 → $149.99).
+5. **Status bars:** done. 29 iPhone shots (`*_clean.PNG`): a charging battery is now a
+   full one, and the carrier name is gone from the lock screens.
+6. **The widget shot:** done. `price_watch_widget_en_watching.png` is the Watching widget
+   on its own (1126×570), for composing into the marketing screenshot. That size can't be
+   uploaded as a screenshot by itself.
+7. **Back in stock in every language:** done. `in_stock_notification_<lang>.png` in each
+   language's iPhone folder (Spanish in a new `iPhone/Spanish/v1_1_0`). Each is made from
+   the Traditional Chinese capture, with the app's own notification wording and that
+   language's lock-screen date, "Notification Center" and time.
+
+**Still open:**
+- **A real researcher's name** (the arXiv paper "Why Does Deep Learning Generalize?",
+  Takuo Hamaguchi) on the Mac offline shot shows their email and affiliation. Crop the
+  author block, or use a CC-BY paper.
+- **The Cheirosa price** differs between shots: the widget shows $39.00 (↑ $9.75), and
+  the back-in-stock notification shows $31.20. On the price-tracker page they'd sit side
+  by side, so use one of them for both, or show them on different pages.
+- **Pro labels** on every caption whose feature is Pro (Safari highlights, alerts, back
+  in stock, widget, compare, multi-page scans).
+- **Retailer names** (Amazon, Target, Best Buy, Fnac, Darty, Sephora) may appear in the
+  app's own screens, but never in captions, keywords or a page's headline.
+- **iPhone_Duo (2852×2006):** check App Store Connect has a display size for it before
+  preparing a set.
 
 **Missing captures:**
-- **Spanish:** none. Until there are, Spanish stores show the English set (App Store
-  Connect falls back to the primary language). Don't put Spanish captions over English UI.
-- **Traditional Chinese iPhone, iPad Chinese/German:** fall back to Simplified/English
-  for now.
+- **Spanish:** only the back-in-stock image. Until there are more, Spanish stores show the
+  English set (App Store Connect falls back to the primary language). Don't put Spanish
+  captions over English screens.
+- **Traditional Chinese iPhone** is in `iPhone/Traditional_Chinese/v_1_1_0` (note the
+  folder name); iPad Chinese and German fall back to Simplified Chinese and English.
 
 ## 8. Accessibility
 
