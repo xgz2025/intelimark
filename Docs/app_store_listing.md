@@ -131,25 +131,18 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1577/4000)
+**What's New in Version 1.1.0** (994/4000)
 
 ```text
-• New: read your saved articles offline, on a train or a plane, in a clean Reader. Highlight there, tap a highlight to jump to it, and see your highlights in Safari once you're online.
-• The Reader is made for papers too: formulas, numbered equations and tables laid out cleanly at any text size, and the time left to read.
-• Saved PDFs open offline too, and Settings › Offline Copies shows what each copy takes.
-• Pin what matters to the top of Later.
-• The Safari extension saves highlights and pages more reliably, and sharing always saves the page you're on.
-• Book scans read more accurately and keep every page searchable. New: export their text as a clean PDF or Markdown, or copy it.
-• Search finds Chinese and Japanese words in the middle of a sentence, and papers by author, journal and keyword.
-• Saved papers show their authors, journal, abstract and keywords from more publishers. Tap a keyword to find everything else saved on it.
-• A redesigned Screenshots search.
-• Price comparison reads better: each shop on its own row, with how much more it costs.
-• Variants chosen in shopping apps are saved with their own price, a product's style, size or shade is shown with it, and more shops show their pictures.
-• Next Actions shows each item and its time at a glance.
-• Quiet hours and the Weekly Review can start at any minute.
-• New in Pro: saved articles kept up to date, and kept in iCloud on all your devices.
-• New in Pro: know when a sold-out product is back in stock.
-• New in Pro: a Watching widget for your Home Screen and Lock Screen, with today's prices.
+• Read offline: saved articles and PDFs open in a clean, ad-free Reader, even on a plane.
+• Highlight as you read in the Reader, and tap a highlight to jump back to it. With Pro, your highlights also show on the page in Safari.
+• Made for papers: formulas, numbered equations, figures and tables at any text size, with the time left to read.
+• Book scans: export the text as a clean PDF or Markdown, or copy it.
+• Back in stock (Pro): know as soon as a sold-out product can be bought again.
+• Watching widget (Pro): today's prices on your Home Screen and Lock Screen.
+• Pro also keeps your offline copies up to date, and in iCloud on all your devices.
+• Also new: pin items to the top of Later, see how much space offline copies take, and find papers by author, journal or keyword.
+• Also improved: a clearer price comparison, variants chosen in shopping apps saved with their own price, a redesigned Screenshots search, better Chinese and Japanese search, and a more reliable Safari extension.
 ```
 
 ### 简体中文 (`zh-Hans`)
@@ -226,25 +219,18 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隐私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (614/4000)
+**What's New in Version 1.1.0** (401/4000)
 
 ```text
-• 新功能：在干净的阅读器里离线阅读保存的文章，火车上、飞机上都能读。可以在阅读器里高亮，轻点高亮直接跳到原处，联网后高亮也会显示在 Safari 中。
-• 阅读器也为论文而设计：公式、带编号的方程和表格在任何字号下都排得清清楚楚，还能看到剩余阅读时间。
-• 保存的 PDF 也能离线打开；在“设置”›“离线副本”中查看每份副本占用的空间。
-• 把重要的内容置顶在“稍后”最上方。
-• Safari 扩展保存高亮和网页更可靠，分享时总是保存你正在看的网页。
-• 书页扫描识别更准确，每一页都保留并可搜索。新功能：将文字导出为整洁的 PDF 或 Markdown，或直接拷贝。
-• 搜索能找到句子中间的中文和日文词语，也能按作者、期刊和关键词找到论文。
-• 保存的论文显示作者、期刊、摘要和关键词，支持更多出版平台。轻点关键词，即可找到所有相关的保存。
-• 全新设计的截屏搜索。
-• 价格比较更清楚：每家店一行，并显示贵了多少。
-• 在购物 App 中选择的款式会以自己的价格保存，并显示商品的款式、尺码或色号；更多店铺可显示商品图片。
-• “下一步行动”一眼就能看到每一项和它的时间。
-• 勿扰时段和每周回顾可以精确到分钟。
-• Pro 新增：保存的文章自动保持最新，并通过 iCloud 保存在你的所有设备上。
-• Pro 新增：售罄的商品补货时通知你。
-• Pro 新增：“追踪中”小组件，在主屏幕和锁定屏幕上显示今日价格。
+• 离线阅读：保存的文章和 PDF 在干净、无广告的阅读器中打开，飞机上也能读。
+• 边读边高亮，轻点高亮即可跳回原处。开通 Pro 后，高亮还会显示在 Safari 的网页上。
+• 为论文而设计：公式、带编号的方程、图和表格在任何字号下都清晰排版，还能看到剩余阅读时间。
+• 书页扫描：将文字导出为整洁的 PDF 或 Markdown，或直接拷贝。
+• 补货提醒（Pro）：售罄的商品一旦可以购买，立即通知你。
+• “追踪中”小组件（Pro）：在主屏幕和锁定屏幕上查看今天的价格。
+• Pro 还会让离线副本保持最新，并通过 iCloud 同步到你的所有设备。
+• 另外新增：把项目置顶在“稍后”最上方，查看离线副本占用的空间，按作者、期刊或关键词查找论文。
+• 其他改进：价格比较更清楚，在购物 App 中选的款式以自己的价格保存，截屏搜索全新设计，中文和日文搜索更准确，Safari 扩展更可靠。
 ```
 
 ### 繁體中文（台灣、香港） (`zh-Hant`)
@@ -321,25 +307,18 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隱私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (620/4000)
+**What's New in Version 1.1.0** (406/4000)
 
 ```text
-• 新功能：在乾淨的閱讀器裡離線閱讀儲存的文章，搭高鐵、搭飛機都能讀。可以在閱讀器裡畫重點，輕點重點標記直接跳到原處，連網後也會顯示在 Safari 中。
-• 閱讀器也為論文而設計：公式、帶編號的方程式和表格在任何字級下都排得清清楚楚，還能看到剩餘閱讀時間。
-• 儲存的 PDF 也能離線開啟；在「設定」›「離線副本」中查看每份副本佔用的空間。
-• 把重要的內容置頂在「稍後」最上方。
-• Safari 延伸功能儲存重點標記和網頁更可靠，分享時總是儲存你正在看的網頁。
-• 書頁掃描辨識更準確，每一頁都保留並可搜尋。新功能：將文字輸出為整潔的 PDF 或 Markdown，或直接拷貝。
-• 搜尋能找到句子中間的中文和日文詞語，也能依作者、期刊和關鍵詞找到論文。
-• 儲存的論文顯示作者、期刊、摘要和關鍵詞，支援更多出版平台。輕點關鍵詞，即可找到所有相關的儲存。
-• 全新設計的截圖搜尋。
-• 價格比較更清楚：每家店一行，並顯示貴了多少。
-• 在購物 App 中選擇的款式會以自己的價格儲存，並顯示商品的款式、尺寸或色號；更多商店可顯示商品圖片。
-• 「下一步行動」一眼就能看到每一項和它的時間。
-• 勿擾時段和每週回顧可以精確到分鐘。
-• Pro 新增：儲存的文章自動保持最新，並透過 iCloud 儲存在你的所有裝置上。
-• Pro 新增：售完的商品補貨時通知你。
-• Pro 新增：「追蹤中」小工具，在主畫面和鎖定畫面上顯示今日價格。
+• 離線閱讀：儲存的文章和 PDF 在乾淨、無廣告的閱讀器中開啟，搭飛機也能讀。
+• 邊讀邊做重點標記，點一下標記即可跳回原處。開通 Pro 後，重點標記也會顯示在 Safari 的網頁上。
+• 為論文而設計：公式、編號方程式、圖和表格在任何字級下都清楚排版，還能看到剩餘閱讀時間。
+• 書頁掃描：將文字輸出為整潔的 PDF 或 Markdown，或直接拷貝。
+• 補貨通知（Pro）：售完的商品一可以購買，立即通知你。
+• 「追蹤中」小工具（Pro）：在主畫面和鎖定畫面上查看今天的價格。
+• Pro 也會讓離線副本保持最新，並透過 iCloud 同步到你的所有裝置。
+• 另外新增：把項目置頂在「稍後」最上方，查看離線副本佔用的空間，依作者、期刊或關鍵字尋找論文。
+• 其他改進：價格比較更清楚，在購物 App 選的款式以自己的價格儲存，截圖搜尋全新設計，中文和日文搜尋更準確，Safari 延伸功能更可靠。
 ```
 
 ### 日本語 (`ja`)
@@ -416,25 +395,18 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 プライバシーポリシー：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (801/4000)
+**What's New in Version 1.1.0** (524/4000)
 
 ```text
-• 新機能：保存した記事を、すっきりしたリーダーでオフラインでも。電車でも飛行機でも読めます。リーダーでハイライトし、タップでその場所へ。オンラインになると Safari にも表示されます。
-• リーダーは論文にも：数式、番号付きの式、表をどの文字サイズでもきれいに表示。読み終わるまでの時間もわかります。
-• 保存した PDF もオフラインで開けます。設定 ›「オフラインコピー」で各コピーの容量を確認できます。
-• 大事なものを「あとで」の一番上にピンで固定。
-• Safari 機能拡張でのハイライトとページの保存がより確実に。共有すると、いま見ているページを必ず保存します。
-• 本のスキャンがより正確に。すべてのページを保存して検索できます。新機能：テキストをきれいな PDF や Markdown で書き出し、コピーも。
-• 文の途中にある中国語や日本語の言葉も検索で見つかるように。論文は著者、ジャーナル、キーワードでも検索できます。
-• 保存した論文に著者、ジャーナル、概要、キーワードを表示。対応する出版社が増えました。キーワードをタップすると、関連する保存がすべて見つかります。
-• スクリーンショット検索を一新。
-• 価格比較が見やすく：ショップごとに1行で、いくら高いかも表示。
-• ショッピングアプリで選んだバリエーションは、それぞれの価格で保存。スタイル、サイズ、色も表示し、写真を表示できるショップも増えました。
-• 「次のアクション」で、各項目とその時間がひと目でわかります。
-• おやすみ時間と週次レビューを分単位で設定できます。
-• Pro に追加：保存した記事を自動で最新に保ち、iCloud ですべてのデバイスに。
-• Pro に追加：売り切れ商品の再入荷をお知らせ。
-• Pro に追加：今日の価格をホーム画面とロック画面に表示する「チェック中」ウィジェット。
+• オフラインで読める：保存した記事や PDF を、広告のないすっきりしたリーダーで。飛行機の中でも。
+• 読みながらハイライトし、タップすればその場所に戻れます。Pro なら、ハイライトが Safari のページにも表示されます。
+• 論文にも：数式、番号付きの式、図、表をどの文字サイズでもきれいに表示。読み終わるまでの時間もわかります。
+• 本のスキャン：テキストをきれいな PDF や Markdown に書き出したり、コピーしたりできます。
+• 再入荷通知（Pro）：売り切れの商品が買えるようになったら、すぐにお知らせします。
+• 「チェック中」ウィジェット（Pro）：今日の価格をホーム画面とロック画面に。
+• Pro なら、オフラインコピーを最新の状態に保ち、iCloud ですべてのデバイスに。
+• そのほかの新機能：「あとで」の一番上にピンで固定、オフラインコピーの容量を確認、論文を著者・ジャーナル・キーワードで検索。
+• さらに改善：わかりやすくなった価格比較、ショッピングアプリで選んだバリエーションを価格ごと保存、新しくなったスクリーンショット検索、中国語と日本語の検索精度の向上、より安定した Safari 機能拡張。
 ```
 
 ### Deutsch (`de`)
@@ -506,25 +478,18 @@ Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/st
 Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1820/4000)
+**What's New in Version 1.1.0** (1115/4000)
 
 ```text
-• Neu: Lies gesicherte Artikel offline, im Zug oder im Flugzeug, in einem klaren Reader. Markiere dort, tippe auf eine Markierung, um zu ihr zu springen, und sieh deine Markierungen in Safari, sobald du online bist.
-• Der Reader ist auch für Fachartikel gemacht: Formeln, nummerierte Gleichungen und Tabellen sauber gesetzt, in jeder Textgröße, mit der verbleibenden Lesezeit.
-• Gesicherte PDFs öffnen sich auch offline, und Einstellungen › Offline-Kopien zeigt, wie viel Platz jede Kopie belegt.
-• Hefte Wichtiges oben in „Später“ an.
-• Die Safari-Erweiterung sichert Markierungen und Seiten zuverlässiger, und Teilen sichert immer die Seite, auf der du bist.
-• Buchscans werden genauer erkannt, und jede Seite bleibt durchsuchbar. Neu: Exportiere ihren Text als sauberes PDF oder Markdown, oder kopiere ihn.
-• Die Suche findet chinesische und japanische Wörter mitten im Satz und Fachartikel nach Autor, Zeitschrift und Schlagwort.
-• Gesicherte Fachartikel zeigen Autoren, Zeitschrift, Zusammenfassung und Schlagwörter, von mehr Verlagen. Tippe auf ein Schlagwort, um alles andere dazu zu finden.
-• Eine neu gestaltete Suche in Bildschirmfotos.
-• Der Preisvergleich liest sich besser: jeder Shop in einer eigenen Zeile, mit dem Mehrpreis.
-• In Shopping-Apps gewählte Varianten werden mit ihrem eigenen Preis gesichert, Stil, Größe oder Farbton eines Produkts erscheinen dazu, und mehr Shops zeigen ihre Bilder.
-• „Nächste Schritte“ zeigt jedes Objekt und seine Zeit auf einen Blick.
-• Ruhezeiten und der Wochenrückblick können zu jeder Minute beginnen.
-• Neu in Pro: Gesicherte Artikel bleiben aktuell und liegen in iCloud auf all deinen Geräten.
-• Neu in Pro: Erfahre, wenn ein ausverkauftes Produkt wieder verfügbar ist.
-• Neu in Pro: das Widget „Beobachtet“ für Home- und Sperrbildschirm, mit den Preisen von heute.
+• Offline lesen: Gespeicherte Artikel und PDFs öffnen in einem klaren Reader ohne Werbung, auch im Flugzeug.
+• Beim Lesen markieren und per Tipp zur Markierung zurückspringen. Mit Pro erscheinen deine Markierungen auch auf der Seite in Safari.
+• Gemacht für Papers: Formeln, nummerierte Gleichungen, Abbildungen und Tabellen in jeder Textgröße, mit der restlichen Lesezeit.
+• Buchseiten-Scans: Text als sauberes PDF oder Markdown exportieren oder kopieren.
+• Wieder verfügbar (Pro): Erfahre sofort, wenn ein ausverkauftes Produkt wieder erhältlich ist.
+• Widget „Beobachtet“ (Pro): die heutigen Preise auf dem Home- und Sperrbildschirm.
+• Pro hält deine Offline-Kopien aktuell und per iCloud auf all deinen Geräten.
+• Außerdem neu: Einträge oben in „Später“ anheften, sehen, wie viel Speicher Offline-Kopien belegen, und Papers nach Autor, Zeitschrift oder Stichwort finden.
+• Außerdem besser: ein übersichtlicherer Preisvergleich, in Shopping-Apps gewählte Varianten mit eigenem Preis, eine neu gestaltete Bildschirmfoto-Suche, bessere Suche auf Chinesisch und Japanisch und eine zuverlässigere Safari-Erweiterung.
 ```
 
 ### Français (`fr`)
@@ -596,25 +561,18 @@ Conditions d’utilisation : https://www.apple.com/legal/internet-services/itune
 Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1912/4000)
+**What's New in Version 1.1.0** (1185/4000)
 
 ```text
-• Nouveau : lisez vos articles enregistrés hors ligne, dans le train ou en avion, dans un lecteur épuré. Surlignez-y, touchez un surlignage pour y aller, et retrouvez vos surlignages dans Safari une fois en ligne.
-• Le lecteur est pensé aussi pour les publications : formules, équations numérotées et tableaux bien mis en page à toute taille de texte, avec le temps de lecture restant.
-• Vos PDF enregistrés s’ouvrent aussi hors ligne, et Réglages › Copies hors ligne montre la place de chaque copie.
-• Épinglez l’essentiel en haut de Plus tard.
-• L’extension Safari enregistre surlignages et pages de façon plus fiable, et le partage enregistre toujours la page où vous êtes.
-• Les scans de livres sont mieux reconnus et chaque page reste consultable. Nouveau : exportez leur texte en PDF ou en Markdown propre, ou copiez-le.
-• La recherche trouve les mots chinois et japonais au milieu d’une phrase, et les publications par auteur, revue et mot-clé.
-• Les publications enregistrées affichent auteurs, revue, résumé et mots-clés, chez davantage d’éditeurs. Touchez un mot-clé pour retrouver tout ce qui s’y rapporte.
-• Une recherche dans les captures d’écran repensée.
-• La comparaison des prix se lit mieux : chaque boutique sur sa ligne, avec l’écart de prix.
-• Les variantes choisies dans les apps de shopping sont enregistrées avec leur propre prix, le style, la taille ou la teinte d’un produit s’affiche avec lui, et plus de boutiques montrent leurs photos.
-• Prochaines actions montre chaque élément et son heure d’un coup d’œil.
-• Les heures calmes et la revue hebdomadaire peuvent commencer à la minute près.
-• Nouveau dans Pro : des articles enregistrés tenus à jour et gardés dans iCloud sur tous vos appareils.
-• Nouveau dans Pro : soyez prévenu quand un produit épuisé est de retour en stock.
-• Nouveau dans Pro : le widget Suivi pour l’écran d’accueil et l’écran verrouillé, avec les prix du jour.
+• Lecture hors ligne : vos articles et PDF enregistrés s'ouvrent dans un lecteur épuré, sans pub, même en avion.
+• Surlignez en lisant et touchez un surlignage pour y revenir. Avec Pro, vos surlignages s'affichent aussi sur la page dans Safari.
+• Fait pour les articles scientifiques : formules, équations numérotées, figures et tableaux à toute taille de texte, avec le temps de lecture restant.
+• Pages de livre scannées : exportez le texte en PDF épuré ou en Markdown, ou copiez-le.
+• De retour en stock (Pro) : soyez averti dès qu'un produit épuisé est de nouveau disponible.
+• Widget Suivi (Pro) : les prix du jour sur l'écran d'accueil et l'écran verrouillé.
+• Pro garde aussi vos copies hors ligne à jour, et dans iCloud sur tous vos appareils.
+• Aussi nouveau : épinglez en haut de Plus tard, voyez l'espace pris par les copies hors ligne, et trouvez les articles scientifiques par auteur, revue ou mot-clé.
+• Également amélioré : une comparaison de prix plus claire, les variantes choisies dans les apps de shopping enregistrées avec leur prix, une recherche de captures d'écran repensée, une meilleure recherche en chinois et en japonais, et une extension Safari plus fiable.
 ```
 
 ### Español (España y México) (`es`)
@@ -686,25 +644,18 @@ Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/std
 Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1830/4000)
+**What's New in Version 1.1.0** (1157/4000)
 
 ```text
-• Novedad: lee tus artículos guardados sin conexión, en el tren o en el avión, en un lector limpio. Resalta ahí, toca un resaltado para ir a él y ve tus resaltados en Safari cuando vuelvas a estar en línea.
-• El lector está pensado también para papers: fórmulas, ecuaciones numeradas y tablas bien maquetadas en cualquier tamaño de texto, con el tiempo de lectura restante.
-• Tus PDF guardados también se abren sin conexión, y Ajustes › Copias sin conexión muestra cuánto ocupa cada copia.
-• Fija lo importante arriba en Más tarde.
-• La extensión de Safari guarda resaltados y páginas de forma más fiable, y compartir siempre guarda la página en la que estás.
-• Los escaneos de libros se reconocen mejor y cada página se puede buscar. Novedad: exporta su texto como PDF o Markdown limpio, o cópialo.
-• La búsqueda encuentra palabras en chino y japonés en mitad de una frase, y papers por autor, revista y palabra clave.
-• Los papers guardados muestran autores, revista, resumen y palabras clave, de más editoriales. Toca una palabra clave para encontrar todo lo demás guardado sobre ella.
-• Una búsqueda de capturas de pantalla rediseñada.
-• La comparación de precios se lee mejor: cada tienda en su fila, con cuánto más cuesta.
-• Las variantes elegidas en apps de compras se guardan con su propio precio, se muestra el estilo, la talla o el tono de un producto, y más tiendas muestran sus fotos.
-• Próximas acciones muestra cada elemento y su hora de un vistazo.
-• Las horas de silencio y la Revisión semanal pueden empezar en cualquier minuto.
-• Nuevo en Pro: artículos guardados siempre al día y guardados en iCloud en todos tus dispositivos.
-• Nuevo en Pro: entérate cuando un producto agotado vuelve a estar disponible.
-• Nuevo en Pro: el widget En seguimiento para tu pantalla de inicio y de bloqueo, con los precios de hoy.
+• Lectura sin conexión: tus artículos y PDF guardados se abren en un lector limpio y sin anuncios, incluso en el avión.
+• Resalta mientras lees y toca un resaltado para volver a él. Con Pro, tus resaltados también aparecen en la página en Safari.
+• Hecho para papers: fórmulas, ecuaciones numeradas, figuras y tablas a cualquier tamaño de texto, con el tiempo de lectura restante.
+• Páginas de libros escaneadas: exporta el texto como PDF limpio o Markdown, o cópialo.
+• De nuevo disponible (Pro): entérate en cuanto un producto agotado vuelva a estar a la venta.
+• Widget En seguimiento (Pro): los precios de hoy en la pantalla de inicio y en la pantalla bloqueada.
+• Pro también mantiene al día tus copias sin conexión, y en iCloud en todos tus dispositivos.
+• También nuevo: fija elementos arriba en Más tarde, mira cuánto espacio ocupan las copias sin conexión y busca papers por autor, revista o palabra clave.
+• También mejorado: una comparación de precios más clara, las variantes elegidas en apps de compras guardadas con su propio precio, una búsqueda de capturas rediseñada, mejor búsqueda en chino y japonés, y una extensión de Safari más fiable.
 ```
 
 ## macOS app
@@ -778,24 +729,18 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1462/4000)
+**What's New in Version 1.1.0** (938/4000)
 
 ```text
-• New: read your saved articles offline, on a train or a plane, in a clean Reader. Highlight there, tap a highlight to jump to it, and see your highlights in Safari once you're online.
-• The Reader is made for papers too: formulas, numbered equations and tables laid out cleanly at any text size, and the time left to read.
-• The Reader opens in its own window, to resize or make full screen.
-• Saved PDFs open offline too, and Settings › Offline Copies shows what each copy takes.
-• Pin what matters to the top of Later.
-• The Safari extension saves highlights and pages more reliably, and sharing always saves the page you're on.
-• Search finds Chinese and Japanese words in the middle of a sentence, and papers by author, journal and keyword.
-• Saved papers show their authors, journal, abstract and keywords from more publishers. Tap a keyword to find everything else saved on it.
-• Price comparison reads better: each shop on its own row, with how much more it costs.
-• Variants chosen in shopping apps are saved with their own price, a product's style, size or shade is shown with it, and more shops show their pictures.
-• Next Actions shows each item and its time at a glance.
-• Quiet hours and the Weekly Review can start at any minute.
-• New in Pro: saved articles kept up to date, and kept in iCloud on all your devices.
-• New in Pro: know when a sold-out product is back in stock.
-• New in Pro: a Watching widget for your desktop, with today's prices.
+• Read offline: saved articles and PDFs open in a clean, ad-free Reader, even on a plane.
+• Highlight as you read in the Reader, and tap a highlight to jump back to it. With Pro, your highlights also show on the page in Safari.
+• Made for papers: formulas, numbered equations, figures and tables at any text size, with the time left to read.
+• The Reader opens in its own window: resize it or go full screen.
+• Back in stock (Pro): know as soon as a sold-out product can be bought again.
+• Watching widget (Pro): today's prices on your desktop.
+• Pro also keeps your offline copies up to date, and in iCloud on all your devices.
+• Also new: pin items to the top of Later, see how much space offline copies take, and find papers by author, journal or keyword.
+• Also improved: a clearer price comparison, variants chosen in shopping apps saved with their own price, better Chinese and Japanese search, and a more reliable Safari extension.
 ```
 
 ### 简体中文 (`zh-Hans`)
@@ -869,24 +814,18 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隐私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (560/4000)
+**What's New in Version 1.1.0** (371/4000)
 
 ```text
-• 新功能：在干净的阅读器里离线阅读保存的文章，火车上、飞机上都能读。可以在阅读器里高亮，轻点高亮直接跳到原处，联网后高亮也会显示在 Safari 中。
-• 阅读器也为论文而设计：公式、带编号的方程和表格在任何字号下都排得清清楚楚，还能看到剩余阅读时间。
+• 离线阅读：保存的文章和 PDF 在干净、无广告的阅读器中打开，飞机上也能读。
+• 边读边高亮，轻点高亮即可跳回原处。开通 Pro 后，高亮还会显示在 Safari 的网页上。
+• 为论文而设计：公式、带编号的方程、图和表格在任何字号下都清晰排版，还能看到剩余阅读时间。
 • 阅读器在独立窗口中打开，可调整大小或全屏。
-• 保存的 PDF 也能离线打开；在“设置”›“离线副本”中查看每份副本占用的空间。
-• 把重要的内容置顶在“稍后”最上方。
-• Safari 扩展保存高亮和网页更可靠，分享时总是保存你正在看的网页。
-• 搜索能找到句子中间的中文和日文词语，也能按作者、期刊和关键词找到论文。
-• 保存的论文显示作者、期刊、摘要和关键词，支持更多出版平台。轻点关键词，即可找到所有相关的保存。
-• 价格比较更清楚：每家店一行，并显示贵了多少。
-• 在购物 App 中选择的款式会以自己的价格保存，并显示商品的款式、尺码或色号；更多店铺可显示商品图片。
-• “下一步行动”一眼就能看到每一项和它的时间。
-• 勿扰时段和每周回顾可以精确到分钟。
-• Pro 新增：保存的文章自动保持最新，并通过 iCloud 保存在你的所有设备上。
-• Pro 新增：售罄的商品补货时通知你。
-• Pro 新增：“追踪中”小组件，在桌面上显示今日价格。
+• 补货提醒（Pro）：售罄的商品一旦可以购买，立即通知你。
+• “追踪中”小组件（Pro）：在桌面上查看今天的价格。
+• Pro 还会让离线副本保持最新，并通过 iCloud 同步到你的所有设备。
+• 另外新增：把项目置顶在“稍后”最上方，查看离线副本占用的空间，按作者、期刊或关键词查找论文。
+• 其他改进：价格比较更清楚，在购物 App 中选的款式以自己的价格保存，中文和日文搜索更准确，Safari 扩展更可靠。
 ```
 
 ### 繁體中文（台灣、香港） (`zh-Hant`)
@@ -960,24 +899,18 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隱私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (567/4000)
+**What's New in Version 1.1.0** (377/4000)
 
 ```text
-• 新功能：在乾淨的閱讀器裡離線閱讀儲存的文章，搭高鐵、搭飛機都能讀。可以在閱讀器裡畫重點，輕點重點標記直接跳到原處，連網後也會顯示在 Safari 中。
-• 閱讀器也為論文而設計：公式、帶編號的方程式和表格在任何字級下都排得清清楚楚，還能看到剩餘閱讀時間。
+• 離線閱讀：儲存的文章和 PDF 在乾淨、無廣告的閱讀器中開啟，搭飛機也能讀。
+• 邊讀邊做重點標記，點一下標記即可跳回原處。開通 Pro 後，重點標記也會顯示在 Safari 的網頁上。
+• 為論文而設計：公式、編號方程式、圖和表格在任何字級下都清楚排版，還能看到剩餘閱讀時間。
 • 閱讀器在獨立視窗中開啟，可調整大小或全螢幕。
-• 儲存的 PDF 也能離線開啟；在「設定」›「離線副本」中查看每份副本佔用的空間。
-• 把重要的內容置頂在「稍後」最上方。
-• Safari 延伸功能儲存重點標記和網頁更可靠，分享時總是儲存你正在看的網頁。
-• 搜尋能找到句子中間的中文和日文詞語，也能依作者、期刊和關鍵詞找到論文。
-• 儲存的論文顯示作者、期刊、摘要和關鍵詞，支援更多出版平台。輕點關鍵詞，即可找到所有相關的儲存。
-• 價格比較更清楚：每家店一行，並顯示貴了多少。
-• 在購物 App 中選擇的款式會以自己的價格儲存，並顯示商品的款式、尺寸或色號；更多商店可顯示商品圖片。
-• 「下一步行動」一眼就能看到每一項和它的時間。
-• 勿擾時段和每週回顧可以精確到分鐘。
-• Pro 新增：儲存的文章自動保持最新，並透過 iCloud 儲存在你的所有裝置上。
-• Pro 新增：售完的商品補貨時通知你。
-• Pro 新增：「追蹤中」小工具，在桌面上顯示今日價格。
+• 補貨通知（Pro）：售完的商品一可以購買，立即通知你。
+• 「追蹤中」小工具（Pro）：在桌面上查看今天的價格。
+• Pro 也會讓離線副本保持最新，並透過 iCloud 同步到你的所有裝置。
+• 另外新增：把項目置頂在「稍後」最上方，查看離線副本佔用的空間，依作者、期刊或關鍵字尋找論文。
+• 其他改進：價格比較更清楚，在購物 App 選的款式以自己的價格儲存，中文和日文搜尋更準確，Safari 延伸功能更可靠。
 ```
 
 ### 日本語 (`ja`)
@@ -1051,24 +984,18 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 プライバシーポリシー：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (742/4000)
+**What's New in Version 1.1.0** (486/4000)
 
 ```text
-• 新機能：保存した記事を、すっきりしたリーダーでオフラインでも。電車でも飛行機でも読めます。リーダーでハイライトし、タップでその場所へ。オンラインになると Safari にも表示されます。
-• リーダーは論文にも：数式、番号付きの式、表をどの文字サイズでもきれいに表示。読み終わるまでの時間もわかります。
+• オフラインで読める：保存した記事や PDF を、広告のないすっきりしたリーダーで。飛行機の中でも。
+• 読みながらハイライトし、タップすればその場所に戻れます。Pro なら、ハイライトが Safari のページにも表示されます。
+• 論文にも：数式、番号付きの式、図、表をどの文字サイズでもきれいに表示。読み終わるまでの時間もわかります。
 • リーダーは専用のウインドウで開き、サイズ変更やフルスクリーンも自由です。
-• 保存した PDF もオフラインで開けます。設定 ›「オフラインコピー」で各コピーの容量を確認できます。
-• 大事なものを「あとで」の一番上にピンで固定。
-• Safari 機能拡張でのハイライトとページの保存がより確実に。共有すると、いま見ているページを必ず保存します。
-• 文の途中にある中国語や日本語の言葉も検索で見つかるように。論文は著者、ジャーナル、キーワードでも検索できます。
-• 保存した論文に著者、ジャーナル、概要、キーワードを表示。対応する出版社が増えました。キーワードをタップすると、関連する保存がすべて見つかります。
-• 価格比較が見やすく：ショップごとに1行で、いくら高いかも表示。
-• ショッピングアプリで選んだバリエーションは、それぞれの価格で保存。スタイル、サイズ、色も表示し、写真を表示できるショップも増えました。
-• 「次のアクション」で、各項目とその時間がひと目でわかります。
-• おやすみ時間と週次レビューを分単位で設定できます。
-• Pro に追加：保存した記事を自動で最新に保ち、iCloud ですべてのデバイスに。
-• Pro に追加：売り切れ商品の再入荷をお知らせ。
-• Pro に追加：今日の価格をデスクトップに表示する「チェック中」ウィジェット。
+• 再入荷通知（Pro）：売り切れの商品が買えるようになったら、すぐにお知らせします。
+• 「チェック中」ウィジェット（Pro）：今日の価格をデスクトップに。
+• Pro なら、オフラインコピーを最新の状態に保ち、iCloud ですべてのデバイスに。
+• そのほかの新機能：「あとで」の一番上にピンで固定、オフラインコピーの容量を確認、論文を著者・ジャーナル・キーワードで検索。
+• さらに改善：わかりやすくなった価格比較、ショッピングアプリで選んだバリエーションを価格ごと保存、中国語と日本語の検索精度の向上、より安定した Safari 機能拡張。
 ```
 
 ### Deutsch (`de`)
@@ -1139,24 +1066,18 @@ Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/st
 Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1701/4000)
+**What's New in Version 1.1.0** (1059/4000)
 
 ```text
-• Neu: Lies gesicherte Artikel offline, im Zug oder im Flugzeug, in einem klaren Reader. Markiere dort, tippe auf eine Markierung, um zu ihr zu springen, und sieh deine Markierungen in Safari, sobald du online bist.
-• Der Reader ist auch für Fachartikel gemacht: Formeln, nummerierte Gleichungen und Tabellen sauber gesetzt, in jeder Textgröße, mit der verbleibenden Lesezeit.
-• Der Reader öffnet sich in einem eigenen Fenster, in jeder Größe oder im Vollbild.
-• Gesicherte PDFs öffnen sich auch offline, und Einstellungen › Offline-Kopien zeigt, wie viel Platz jede Kopie belegt.
-• Hefte Wichtiges oben in „Später“ an.
-• Die Safari-Erweiterung sichert Markierungen und Seiten zuverlässiger, und Teilen sichert immer die Seite, auf der du bist.
-• Die Suche findet chinesische und japanische Wörter mitten im Satz und Fachartikel nach Autor, Zeitschrift und Schlagwort.
-• Gesicherte Fachartikel zeigen Autoren, Zeitschrift, Zusammenfassung und Schlagwörter, von mehr Verlagen. Tippe auf ein Schlagwort, um alles andere dazu zu finden.
-• Der Preisvergleich liest sich besser: jeder Shop in einer eigenen Zeile, mit dem Mehrpreis.
-• In Shopping-Apps gewählte Varianten werden mit ihrem eigenen Preis gesichert, Stil, Größe oder Farbton eines Produkts erscheinen dazu, und mehr Shops zeigen ihre Bilder.
-• „Nächste Schritte“ zeigt jedes Objekt und seine Zeit auf einen Blick.
-• Ruhezeiten und der Wochenrückblick können zu jeder Minute beginnen.
-• Neu in Pro: Gesicherte Artikel bleiben aktuell und liegen in iCloud auf all deinen Geräten.
-• Neu in Pro: Erfahre, wenn ein ausverkauftes Produkt wieder verfügbar ist.
-• Neu in Pro: das Widget „Beobachtet“ für deinen Schreibtisch, mit den Preisen von heute.
+• Offline lesen: Gespeicherte Artikel und PDFs öffnen in einem klaren Reader ohne Werbung, auch im Flugzeug.
+• Beim Lesen markieren und per Tipp zur Markierung zurückspringen. Mit Pro erscheinen deine Markierungen auch auf der Seite in Safari.
+• Gemacht für Papers: Formeln, nummerierte Gleichungen, Abbildungen und Tabellen in jeder Textgröße, mit der restlichen Lesezeit.
+• Der Reader öffnet sich in einem eigenen Fenster: Größe ändern oder Vollbild.
+• Wieder verfügbar (Pro): Erfahre sofort, wenn ein ausverkauftes Produkt wieder erhältlich ist.
+• Widget „Beobachtet“ (Pro): die heutigen Preise auf deinem Schreibtisch.
+• Pro hält deine Offline-Kopien aktuell und per iCloud auf all deinen Geräten.
+• Außerdem neu: Einträge oben in „Später“ anheften, sehen, wie viel Speicher Offline-Kopien belegen, und Papers nach Autor, Zeitschrift oder Stichwort finden.
+• Außerdem besser: ein übersichtlicherer Preisvergleich, in Shopping-Apps gewählte Varianten mit eigenem Preis, bessere Suche auf Chinesisch und Japanisch und eine zuverlässigere Safari-Erweiterung.
 ```
 
 ### Français (`fr`)
@@ -1227,24 +1148,18 @@ Conditions d’utilisation : https://www.apple.com/legal/internet-services/itune
 Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1764/4000)
+**What's New in Version 1.1.0** (1115/4000)
 
 ```text
-• Nouveau : lisez vos articles enregistrés hors ligne, dans le train ou en avion, dans un lecteur épuré. Surlignez-y, touchez un surlignage pour y aller, et retrouvez vos surlignages dans Safari une fois en ligne.
-• Le lecteur est pensé aussi pour les publications : formules, équations numérotées et tableaux bien mis en page à toute taille de texte, avec le temps de lecture restant.
-• Le lecteur s’ouvre dans sa propre fenêtre, à redimensionner ou en plein écran.
-• Vos PDF enregistrés s’ouvrent aussi hors ligne, et Réglages › Copies hors ligne montre la place de chaque copie.
-• Épinglez l’essentiel en haut de Plus tard.
-• L’extension Safari enregistre surlignages et pages de façon plus fiable, et le partage enregistre toujours la page où vous êtes.
-• La recherche trouve les mots chinois et japonais au milieu d’une phrase, et les publications par auteur, revue et mot-clé.
-• Les publications enregistrées affichent auteurs, revue, résumé et mots-clés, chez davantage d’éditeurs. Touchez un mot-clé pour retrouver tout ce qui s’y rapporte.
-• La comparaison des prix se lit mieux : chaque boutique sur sa ligne, avec l’écart de prix.
-• Les variantes choisies dans les apps de shopping sont enregistrées avec leur propre prix, le style, la taille ou la teinte d’un produit s’affiche avec lui, et plus de boutiques montrent leurs photos.
-• Prochaines actions montre chaque élément et son heure d’un coup d’œil.
-• Les heures calmes et la revue hebdomadaire peuvent commencer à la minute près.
-• Nouveau dans Pro : des articles enregistrés tenus à jour et gardés dans iCloud sur tous vos appareils.
-• Nouveau dans Pro : soyez prévenu quand un produit épuisé est de retour en stock.
-• Nouveau dans Pro : le widget Suivi pour votre bureau, avec les prix du jour.
+• Lecture hors ligne : vos articles et PDF enregistrés s'ouvrent dans un lecteur épuré, sans pub, même en avion.
+• Surlignez en lisant et touchez un surlignage pour y revenir. Avec Pro, vos surlignages s'affichent aussi sur la page dans Safari.
+• Fait pour les articles scientifiques : formules, équations numérotées, figures et tableaux à toute taille de texte, avec le temps de lecture restant.
+• Le lecteur s'ouvre dans sa propre fenêtre : redimensionnez-la ou passez en plein écran.
+• De retour en stock (Pro) : soyez averti dès qu'un produit épuisé est de nouveau disponible.
+• Widget Suivi (Pro) : les prix du jour sur votre bureau.
+• Pro garde aussi vos copies hors ligne à jour, et dans iCloud sur tous vos appareils.
+• Aussi nouveau : épinglez en haut de Plus tard, voyez l'espace pris par les copies hors ligne, et trouvez les articles scientifiques par auteur, revue ou mot-clé.
+• Également amélioré : une comparaison de prix plus claire, les variantes choisies dans les apps de shopping enregistrées avec leur prix, une meilleure recherche en chinois et en japonais, et une extension Safari plus fiable.
 ```
 
 ### Español (España y México) (`es`)
@@ -1315,24 +1230,245 @@ Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/std
 Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1712/4000)
+**What's New in Version 1.1.0** (1087/4000)
 
 ```text
-• Novedad: lee tus artículos guardados sin conexión, en el tren o en el avión, en un lector limpio. Resalta ahí, toca un resaltado para ir a él y ve tus resaltados en Safari cuando vuelvas a estar en línea.
-• El lector está pensado también para papers: fórmulas, ecuaciones numeradas y tablas bien maquetadas en cualquier tamaño de texto, con el tiempo de lectura restante.
-• El lector se abre en su propia ventana, para cambiar su tamaño o verla a pantalla completa.
-• Tus PDF guardados también se abren sin conexión, y Ajustes › Copias sin conexión muestra cuánto ocupa cada copia.
-• Fija lo importante arriba en Más tarde.
-• La extensión de Safari guarda resaltados y páginas de forma más fiable, y compartir siempre guarda la página en la que estás.
-• La búsqueda encuentra palabras en chino y japonés en mitad de una frase, y papers por autor, revista y palabra clave.
-• Los papers guardados muestran autores, revista, resumen y palabras clave, de más editoriales. Toca una palabra clave para encontrar todo lo demás guardado sobre ella.
-• La comparación de precios se lee mejor: cada tienda en su fila, con cuánto más cuesta.
-• Las variantes elegidas en apps de compras se guardan con su propio precio, se muestra el estilo, la talla o el tono de un producto, y más tiendas muestran sus fotos.
-• Próximas acciones muestra cada elemento y su hora de un vistazo.
-• Las horas de silencio y la Revisión semanal pueden empezar en cualquier minuto.
-• Nuevo en Pro: artículos guardados siempre al día y guardados en iCloud en todos tus dispositivos.
-• Nuevo en Pro: entérate cuando un producto agotado vuelve a estar disponible.
-• Nuevo en Pro: el widget En seguimiento para tu escritorio, con los precios de hoy.
+• Lectura sin conexión: tus artículos y PDF guardados se abren en un lector limpio y sin anuncios, incluso en el avión.
+• Resalta mientras lees y toca un resaltado para volver a él. Con Pro, tus resaltados también aparecen en la página en Safari.
+• Hecho para papers: fórmulas, ecuaciones numeradas, figuras y tablas a cualquier tamaño de texto, con el tiempo de lectura restante.
+• El lector se abre en su propia ventana: cámbiala de tamaño o ponla a pantalla completa.
+• De nuevo disponible (Pro): entérate en cuanto un producto agotado vuelva a estar a la venta.
+• Widget En seguimiento (Pro): los precios de hoy en tu escritorio.
+• Pro también mantiene al día tus copias sin conexión, y en iCloud en todos tus dispositivos.
+• También nuevo: fija elementos arriba en Más tarde, mira cuánto espacio ocupan las copias sin conexión y busca papers por autor, revista o palabra clave.
+• También mejorado: una comparación de precios más clara, las variantes elegidas en apps de compras guardadas con su propio precio, mejor búsqueda en chino y japonés, y una extensión de Safari más fiable.
+```
+
+## Custom product pages
+
+Each custom product page has its own promotional text in every language (App Store
+Connect › your app › Custom Product Pages › the page › its localization); name, subtitle,
+description and keywords are the app's. Screenshots, in upload order, come from
+`scripts/app_store/compose_1_1.py` (see `Docs/app_store_pages_1.1.0.md`).
+
+### Read later (`9c3d4a3e-5dcc-4649-8387-bca67e253e48`)
+
+**en** (151/170)
+
+```text
+Read later, even offline: save any article, paper or PDF and read it in a clean, ad-free Reader. Highlight as you read, and find every highlight again.
+```
+
+**zh-Hans** (57/170)
+
+```text
+稍后阅读，离线也能读：保存任何文章、论文或 PDF，在干净无广告的阅读器中阅读。边读边高亮，每条高亮都能随时找回。
+```
+
+**zh-Hant** (59/170)
+
+```text
+稍後閱讀，離線也能讀：儲存任何文章、論文或 PDF，在乾淨無廣告的閱讀器中閱讀。邊讀邊做重點標記，每一則都能隨時找回。
+```
+
+**ja** (74/170)
+
+```text
+オフラインでも読める“あとで読む”：記事・論文・PDF を保存して、広告のないすっきりしたリーダーで。読みながらハイライトして、いつでも見返せます。
+```
+
+**de** (156/170)
+
+```text
+Später lesen, auch offline: Speichere Artikel, Papers und PDFs und lies sie in einem klaren Reader ohne Werbung. Markiere beim Lesen und finde alles wieder.
+```
+
+**fr** (148/170)
+
+```text
+Lisez plus tard, même hors ligne : enregistrez articles, publications et PDF, lisez-les dans un lecteur épuré sans pub. Surlignez et retrouvez tout.
+```
+
+**es** (152/170)
+
+```text
+Lee después, incluso sin conexión: guarda artículos, papers y PDF y léelos en un lector limpio y sin anuncios. Resalta mientras lees y encuéntralo todo.
+```
+
+### Price tracker (`227a9309-93bd-4f50-8ed7-baaa12017096`)
+
+**en** (145/170)
+
+```text
+Save a product from any shop. Laterwise tells you when its price drops or it's back in stock (Pro), and the Watching widget shows today's prices.
+```
+
+**zh-Hans** (48/170)
+
+```text
+从任何店铺保存商品。降价或补货时，留一手会通知你（Pro），“追踪中”小组件还能显示今天的价格。
+```
+
+**zh-Hant** (48/170)
+
+```text
+從任何商店儲存商品。降價或補貨時，留一手會通知你（Pro），「追蹤中」小工具還能顯示今天的價格。
+```
+
+**ja** (62/170)
+
+```text
+どのショップの商品も保存できます。値下がりや再入荷をお知らせし（Pro）、「チェック中」ウィジェットで今日の価格をひと目で。
+```
+
+**de** (157/170)
+
+```text
+Speichere Produkte aus jedem Shop. Laterwise meldet sich, wenn der Preis fällt oder es wieder verfügbar ist (Pro), und das Widget zeigt die Preise von heute.
+```
+
+**fr** (156/170)
+
+```text
+Enregistrez un produit de n'importe quelle boutique. Laterwise vous prévient si le prix baisse ou s'il revient en stock (Pro), et le widget montre les prix.
+```
+
+**es** (155/170)
+
+```text
+Guarda un producto de cualquier tienda. Laterwise te avisa cuando baja de precio o vuelve a estar disponible (Pro), y el widget muestra los precios de hoy.
+```
+
+### Compare prices (`8a33e062-deba-4401-b107-621d39eaf5f3`)
+
+**en** (150/170)
+
+```text
+Save the same product from several shops and see them side by side, cheapest first (Pro). Get an alert when a price drops, or when it's back in stock.
+```
+
+**zh-Hans** (47/170)
+
+```text
+从多家店铺保存同一件商品，并排比较，最便宜的排在最前（Pro）。降价或补货时第一时间收到提醒。
+```
+
+**zh-Hant** (46/170)
+
+```text
+從多家商店儲存同一件商品，並排比較，最便宜的排最前（Pro）。降價或補貨時第一時間收到通知。
+```
+
+**ja** (57/170)
+
+```text
+同じ商品を複数のショップから保存して並べて比較。いちばん安い順に表示します（Pro）。値下がりや再入荷もお知らせ。
+```
+
+**de** (148/170)
+
+```text
+Speichere dasselbe Produkt aus mehreren Shops und vergleiche nebeneinander, günstigstes zuerst (Pro). Mit Alarm bei Preissenkung oder Verfügbarkeit.
+```
+
+**fr** (153/170)
+
+```text
+Enregistrez le même produit depuis plusieurs boutiques et comparez côte à côte, le moins cher en premier (Pro). Alerte si le prix baisse ou s'il revient.
+```
+
+**es** (151/170)
+
+```text
+Guarda el mismo producto de varias tiendas y compáralas una al lado de otra, el más barato primero (Pro). Con aviso si baja de precio o vuelve a haber.
+```
+
+### Book scan (`(create in App Store Connect)`)
+
+**en** (140/170)
+
+```text
+Scan book pages into a clean PDF or Markdown, with text you can search, highlight and copy into your notes. Several pages per scan with Pro.
+```
+
+**zh-Hans** (61/170)
+
+```text
+把书页扫描成整洁的 PDF 或 Markdown，文字可以搜索、高亮，也能拷贝到你的笔记里。开通 Pro 可一次扫描多页。
+```
+
+**zh-Hant** (64/170)
+
+```text
+把書頁掃描成整潔的 PDF 或 Markdown，文字可以搜尋、做重點標記，也能拷貝到你的筆記裡。開通 Pro 可一次掃描多頁。
+```
+
+**ja** (77/170)
+
+```text
+本のページをスキャンして、きれいな PDF や Markdown に。テキストは検索・ハイライトでき、メモにコピーできます。Pro なら一度に複数ページ。
+```
+
+**de** (149/170)
+
+```text
+Scanne Buchseiten als sauberes PDF oder Markdown, mit Text zum Durchsuchen, Markieren und Kopieren in deine Notizen. Mehrere Seiten pro Scan mit Pro.
+```
+
+**fr** (152/170)
+
+```text
+Scannez des pages de livre en PDF épuré ou en Markdown, avec un texte à chercher, surligner et copier dans vos notes. Plusieurs pages par scan avec Pro.
+```
+
+**es** (150/170)
+
+```text
+Escanea páginas de libros como PDF limpio o Markdown, con texto que puedes buscar, resaltar y copiar en tus notas. Varias páginas por escaneo con Pro.
+```
+
+### Trips (`05c5045e-1db0-407a-80db-bd37aee07452`)
+
+**en** (134/170)
+
+```text
+Save tickets and itineraries from any app. Laterwise turns them into trips with dates and destinations, and reminds you before you go.
+```
+
+**zh-Hans** (49/170)
+
+```text
+从任何 App 保存车票、机票和行程。留一手会把它们整理成带日期和目的地的旅程，并在出发前提醒你。
+```
+
+**zh-Hant** (49/170)
+
+```text
+從任何 App 儲存車票、機票和行程。留一手會把它們整理成有日期和目的地的旅程，並在出發前提醒你。
+```
+
+**ja** (47/170)
+
+```text
+どのアプリからでもチケットや旅程を保存。日付と行き先のある旅にまとめ、出発前にお知らせします。
+```
+
+**de** (131/170)
+
+```text
+Speichere Tickets und Reisepläne aus jeder App. Laterwise macht daraus Reisen mit Datum und Ziel und erinnert dich vor der Abfahrt.
+```
+
+**fr** (158/170)
+
+```text
+Enregistrez billets et itinéraires depuis n'importe quelle app. Laterwise en fait des voyages avec dates et destinations, et vous le rappelle avant le départ.
+```
+
+**es** (140/170)
+
+```text
+Guarda billetes e itinerarios desde cualquier app. Laterwise los convierte en viajes con fechas y destinos, y te lo recuerda antes de salir.
 ```
 
 ## App Review Information
