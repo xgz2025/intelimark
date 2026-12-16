@@ -98,10 +98,22 @@ def check_preview(path, problems):
         num, den = video[0]["r_frame_rate"].split("/")
         if int(num) / int(den) > 30:
             problems.append(f"{path}: over 30 fps")
+        # Apple: progressive H.264 up to High Profile Level 4.0, a 10-12 Mbps target.
+        if video[0].get("profile") not in ("Baseline", "Constrained Baseline", "Main", "High") or int(video[0].get("level", 99)) > 40:
+            problems.append(f"{path}: H.264 {video[0].get('profile')} level {video[0].get('level')}; up to High 4.0 allowed")
+        if video[0].get("field_order", "progressive") not in ("progressive", "unknown"):
+            problems.append(f"{path}: interlaced; previews must be progressive")
+        mbps = int(video[0].get("bit_rate", 0)) / 1e6
+        if not 9.5 <= mbps <= 12.5:
+            problems.append(f"{path}: video {mbps:.1f} Mbps; Apple's target is 10-12 Mbps")
     if not 15 <= duration <= 30:
         problems.append(f"{path}: {duration:.1f} s (15-30 s allowed)")
     if not audio or audio[0].get("channels") != 2:
         problems.append(f"{path}: needs a stereo audio track")
+    elif audio[0]["codec_name"] != "aac" or audio[0].get("sample_rate") not in ("44100", "48000"):
+        problems.append(f"{path}: audio {audio[0]['codec_name']} {audio[0].get('sample_rate')} Hz; AAC at 44.1 or 48 kHz needed")
+    # The 256 kbps AAC audio Apple asks for: a silent track can't use that many bits, so the
+    # encoder's request (256k) is what counts here, not the measured rate.
     if os.path.getsize(path) >= 500 * 1024 * 1024:
         problems.append(f"{path}: 500 MB or more")
     return f"{os.path.basename(path)}: {video[0]['width']}x{video[0]['height']}, {duration:.1f} s"
@@ -130,6 +142,16 @@ if __name__ == "__main__":
                 continue
             n = check_set(dirpath, SIZES[top], problems)
             report.append(f"{os.path.relpath(dirpath, root)}: {n}")
+    # Every language needs the required sets: iPhone medium display, iPad 13", Mac.
+    langs = sorted(os.listdir(os.path.join(root, "default")))
+    for need in ("medium/default", "ipad", "mac"):
+        for lang in langs:
+            if not os.path.isdir(os.path.join(root, need, lang)):
+                problems.append(f"{need}/{lang}: missing; this set is required")
+    for page in ("read_later", "price_tracker", "compare_prices", "book_scan"):
+        for lang in langs:
+            if os.path.isdir(os.path.join(root, page, lang)) and not os.path.isdir(os.path.join(root, "medium", page, lang)):
+                problems.append(f"medium/{page}/{lang}: missing; a custom page needs the medium-display set")
     print("\n".join(report))
     print("\n" + ("\n".join(problems) if problems else "All screenshots, previews and creative assets meet App Store Connect's specs."))
     sys.exit(1 if problems else 0)

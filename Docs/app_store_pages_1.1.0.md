@@ -384,8 +384,20 @@ header, which shows its author's email.
 **Spec check.** `python3 scripts/app_store/check_assets.py <folder holding v1_1_0>` checks
 every set's size per display, JPEG or PNG without transparency, 1–10 per set, and each
 preview's size, 15–30 s, H.264, at most 30 fps and a stereo track. All of 1.1.0's assets
-pass. It also checks the creative assets: each header is a 3840×1646 PNG, each search
-art 3:2 between 1920×1280 and 3840×2560, none with transparency.
+pass. It also checks, against Apple's screenshot, app preview and creative-asset
+specifications:
+- **Previews:** progressive H.264 up to High Profile Level 4.0, near Apple's 10–12 Mbps
+  target (all five are encoded at a constant 11 Mbps), and AAC stereo audio at 44.1 kHz.
+  The audio is silent: it's encoded at Apple's 256 kbps setting, but silence never fills
+  that rate, so the file reports a few kbps. App Store Connect accepts silent tracks.
+- **Required sets:** every language has the iPhone medium-display, iPad 13" and Mac sets,
+  and every custom page in a language has its medium-display set too.
+- **Creative assets:** each header is a 3840×1646 PNG, each search art 3:2 between
+  1920×1280 and 3840×2560, none with transparency.
+
+Not checkable by script, so checked by eye: every screenshot shows the app in use (Guideline
+2.3.3), features that need Pro say "Pro" (2.3.2), and no other platform, real person's
+details, personal groups, prices in creative assets or rating badges appear.
 
 **Header and search art: Apple's creative-asset specs.** Per Apple's specification, the
 product page header must be a PNG at 3840×1646 (21:9), and search result art is 3:2,

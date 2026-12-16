@@ -121,7 +121,8 @@ if __name__ == "__main__":
     # App Store Connect wants a stereo audio track, even a silent one.
     run(["-f", "concat", "-safe", "0", "-i", listing, "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
          "-shortest", "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(FPS),
-         "-b:v", "10M", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", final])
+         "-level:v", "4.0", "-b:v", "11M", "-minrate", "11M", "-maxrate", "11M", "-bufsize", "11M",
+         "-x264-params", "nal-hrd=cbr", "-c:a", "aac", "-b:a", "256k", "-ar", "44100", "-movflags", "+faststart", final])
     poster = os.path.join(out, "preview_iphone_duo_en_poster.png")
     run(["-ss", "1.5", "-i", final, "-frames:v", "1", poster])
     print(final)
