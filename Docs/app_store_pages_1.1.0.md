@@ -347,16 +347,44 @@ the screenshots repo's v1_1_0 captures, and kept in that repo under
 
 | Folder | What | Upload to |
 |---|---|---|
-| `default/<lang>/01–10` | The default page's ten, iPhone 6.9" (1290×2796) | Version › iPhone 6.9" Display |
-| `read_later`, `price_tracker`, `compare_prices`, `book_scan` `/<lang>/` | Each custom page's set, its own first three then the rest of the app | Custom Product Pages › the page › iPhone 6.9" |
+| `default/<lang>/01–10` | The default page's ten, 1290×2796 | Version › iPhone with Dynamic Island (large display), optional |
+| `medium/default/<lang>/01–10` | The same ten at 1206×2622 | Version › **iPhone with Dynamic Island (medium display), required** |
+| `read_later`, `price_tracker`, `compare_prices`, `book_scan` `/<lang>/` | Each custom page's set, its own first three then the rest of the app, 1290×2796 | Custom Product Pages › the page › large display |
+| `medium/<page>/<lang>/` | Each custom page's set at 1206×2622 | Custom Product Pages › the page › **medium display** |
+| `iphone_duo_outer/<lang>/NN_*.jpg` (4 each) | iPhone Duo outer display (1398×2034): offline Reader, papers, compare, Later list | Version › iPhone Duo outer display |
+| `iphone_duo_inner/<lang>/NN_*.jpg` (5 each) | iPhone Duo inner display, landscape (2853×2007): offline Reader, papers, compare, price history, Later list | Version › iPhone Duo inner display |
+| `preview/preview_iphone_duo_en.mp4` (19 s, 1920×886, 30 fps, silent stereo) and its poster | The iPhone Duo preview, English, landscape | Version › iPhone Duo › App Preview |
+| `search_results/iphone_duo_outer_<lang>.jpg`, `iphone_duo_inner_<lang>.jpg` | How search shows the Duo sets | Nothing: for review |
+| `product_page_art/header_duo_<lang>.png`, `search_art_duo_<lang>.png` | The header and search art with Duo screens, same sizes | Only if App Store Connect offers Duo art of its own; otherwise use the iPhone art |
 | `search_results/<page>_<lang>.jpg` | How each page looks in search (icon, name, subtitle, first three) | Nothing: for review |
 | `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646) and search image (3:2, 3840×2560) | Product page art, where App Store Connect offers it |
 | `ipad/<lang>/NN_*.jpg` | iPad 13" (2064×2752): offline Reader, highlight, papers, compare, save from any shop, Later list, as captured in each language | Version › iPad 13" Display (also used by the custom pages, which take the iPad set from the default page unless you add one) |
 | `mac/<lang>/NN_*.jpg` (5 each) | Mac (2880×1800): offline Reader in its own window, highlight in Safari, papers, compare, price history | Version › macOS |
 | `preview/preview_iphone_en.mp4` (27 s, 886×1920, 30 fps, silent stereo) and its poster | The iPhone preview, English | Version › iPhone 6.9" › App Preview (first slot) |
 
-The 6.9" set is the one App Store Connect needs; it scales it for smaller iPhones. The
-Trips page keeps its current screenshots.
+**iPhone sizes.** App Store Connect requires the medium Dynamic Island display (1179×2556
+or 1206×2622); the large one (1260×2736, 1290×2796 or 1320×2868) is optional. The medium
+sets are the large ones scaled to 2622 high and trimmed by two points a side (only
+background), so both show the same screens and captions. Upload both: without the large
+set, App Store Connect scales the medium one up for the largest iPhones. The Trips page
+keeps its current screenshots; check it has a medium-display set too.
+
+**iPhone Duo.** Optional now; Apple says Duo screenshots become required for apps built with
+the iOS 27.1 SDK from April 2027, and providing them shows the app as made for iPhone Duo.
+The sets come from `iPhone_Duo/*/v1_1_0` (outer captures are portrait, inner ones
+landscape). A scene uses the language's own capture, else Simplified Chinese (for
+Traditional), else English. Lists and item views that show a paper's author, and Reader
+shots of arXiv's numbered lists (doubled numbers until 1.1.1), aren't used. The Duo
+preview (`preview_duo_1_1.py`) puts the caption in a panel on the left and the inner
+display's recording on the right: offline Reader → highlight in Safari (Pro) → save from
+Safari → a paper → compare (Pro) → end card; the arXiv part starts after the paper's
+header, which shows its author's email.
+
+**Spec check.** `python3 scripts/app_store/check_assets.py <folder holding v1_1_0>` checks
+every set's size per display, JPEG or PNG without transparency, 1–10 per set, and each
+preview's size, 15–30 s, H.264, at most 30 fps and a stereo track. All of 1.1.0's assets
+pass. App Store Connect publishes no size for the header and search art, so those aren't
+checked.
 
 **iPad and Mac sets.** Made by the same `compose_1_1.py` from `ipad/*/v1_1_0` and
 `Mac/v1_1_0`. A scene uses the language's own capture, else Simplified Chinese (for
@@ -382,4 +410,5 @@ cut the same way once each language's Safari and Reader recordings are chosen.
 
 Regenerate with `SCREENSHOTS_DIR` (the screenshots repo) and `CJK_DIR` (Noto Sans SC, TC
 and JP, Regular and Bold) set:
-`python3 scripts/app_store/compose_1_1.py [lang …]` and `python3 scripts/app_store/preview_1_1.py`.
+`python3 scripts/app_store/compose_1_1.py [lang …]`, `python3 scripts/app_store/preview_1_1.py` and
+`python3 scripts/app_store/preview_duo_1_1.py`.

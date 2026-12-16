@@ -403,30 +403,33 @@ PAGES = {
 ICON = os.path.join(HERE, "..", "..", "App", "Shared", "Assets.xcassets", "AppIcon.appiconset", "AppIcon-iOS.png")
 
 
-def search_result(lang, firsts):
+def search_result(lang, firsts, width=W, shots=3):
     """How a search result shows the page: icon, name, subtitle, Get, and its first
-    three screenshots, at the size a 6.9" iPhone draws them (in points x3)."""
+    screenshots (three portrait, or one landscape), at the size a 6.9" iPhone draws
+    them (in points x3), or at `width` for the iPhone Duo's displays."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("meta", os.path.join(HERE, "meta.py"))
     meta = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(meta)
     name, subtitle = meta.L[lang]["name"], meta.L[lang]["subtitle"]
-    shot_w = (W - 2 * 48 - 2 * 24) // 3
-    shot_h = round(H * shot_w / W)
-    img = Image.new("RGB", (W, 300 + shot_h + 60), "white")
+    firsts = firsts[:shots]
+    shot_w = (width - 2 * 48 - (shots - 1) * 24) // shots
+    shot_h = round(firsts[0].size[1] * shot_w / firsts[0].size[0])
+    img = Image.new("RGB", (width, 300 + shot_h + 60), "white")
+    right = width - 48
     draw = ImageDraw.Draw(img)
     icon = Image.open(ICON).convert("RGBA").resize((192, 192), Image.LANCZOS)
     mask = Image.new("L", icon.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, 191, 191), 44, fill=255)
     img.paste(icon, (48, 60), mask)
     ImageDraw.Draw(img).rounded_rectangle((48, 60, 239, 251), 44, outline=(0, 0, 0, 40), width=2)
-    title = fitted(lang, True, 52, [name], 760)
-    sub = fitted(lang, False, 42, [subtitle], 760)
+    title = fitted(lang, True, 52, [name], right - 228 - 276 - 24)
+    sub = fitted(lang, False, 42, [subtitle], right - 228 - 276 - 24)
     draw.text((276, 96), name, font=title, fill=INK)
     draw.text((276, 170), subtitle, font=sub, fill=GREY)
     get = font("en", True, 44)
-    draw.rounded_rectangle((1062, 120, 1242, 200), 40, fill=(238, 238, 242))
-    draw.text((1152, 160), "Get" if lang == "en" else {"zh-Hans": "获取", "zh-Hant": "取得", "ja": "入手",
+    draw.rounded_rectangle((right - 180, 120, right, 200), 40, fill=(238, 238, 242))
+    draw.text((right - 90, 160), "Get" if lang == "en" else {"zh-Hans": "获取", "zh-Hant": "取得", "ja": "入手",
               "de": "Laden", "fr": "Obtenir", "es": "Obtener"}[lang], font=font(lang, True, 40) if lang in CJK_FILE else get,
               fill=(0, 122, 255), anchor="mm")
     x, gap = 48, 24
@@ -501,6 +504,41 @@ def art(lang, kind):
     return img.convert("RGB")
 
 
+def gradient(w, h):
+    grad = Image.new("RGB", (1, h))
+    for y in range(h):
+        t = y / (h - 1)
+        grad.putpixel((0, y), tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)))
+    return grad.resize((w, h)).convert("RGBA")
+
+
+def duo_art(lang, kind):
+    """The header and search art with iPhone Duo screens: the opened Reader on the inner
+    display, the closed phone's outer display beside it."""
+    phrase, line = ART[lang]
+    inner = device_source(DUO_INNER_SRC, "offline", lang)
+    outer = device_source(DUO_OUTER_SRC, "compare", lang) or device_source(DUO_OUTER_SRC, "offline", lang)
+    if kind == "header":
+        w, h = 3840, 1646
+        img = gradient(w, h)
+        f = fitted(lang, True, 132, [phrase], 2400)
+        ImageDraw.Draw(img).text((w // 2, 80), phrase, font=f, fill=CORAL, anchor="ma")
+        place(img, screen(inner, 1900, 44), w / 2 - 230, 330)
+        place(img, screen(outer, 760, 40), w / 2 + 1010, 420)
+        return img.convert("RGB")
+    w, h = 3840, 2560
+    img = gradient(w, h)
+    draw = ImageDraw.Draw(img)
+    head = fitted(lang, True, 168, [phrase], 3300)
+    sub = fitted(lang, False, 96, [line], 3300)
+    draw.text((w // 2, 120), phrase, font=head, fill=INK, anchor="ma")
+    draw.text((w // 2, 120 + int(head.size * 1.3)), line, font=sub, fill=CORAL, anchor="ma")
+    top = 120 + int(head.size * 1.3) + int(sub.size * 1.6) + 80
+    place(img, screen(inner, 2500, 52), w / 2 - 330, top)
+    place(img, screen(outer, 1000, 46), w / 2 + 1290, top + 160)
+    return img.convert("RGB")
+
+
 # iPad 13" and Mac: the default page's set, from their own captures. A scene without a
 # capture in the language uses the English one (Traditional Chinese the Simplified
 # first); a scene with neither is left out of that language's set. Item views that show
@@ -541,11 +579,52 @@ MAC_SRC = {
                 "de": mac(MAC + "German/price_comparing_de.png", 650), "ja": mac(MAC + "Japanese/price_comparing_jp.png", 650)},
     "history": {"en": mac(MAC + "mac_price_tracker.png"), "ja": mac(MAC + "Japanese/mac_price_tracker_jp.png")},
 }
+# iPhone Duo: the outer display (portrait, 1398x2034) and the inner one (2853x2007, shown
+# landscape, as it was captured). Lists and item views that show a paper's author aren't
+# used, nor Reader shots of arXiv's numbered lists (their numbers show twice until 1.1.1).
+DUO = "iPhone_Duo/"
+DUO_EN, DUO_CN, DUO_TCN = DUO + "English/", DUO + "Chinese/v1_1_0/", DUO + "Traditional_Chinese/v1_1_0/"
+DUO_JA, DUO_DE, DUO_FR = DUO + "Japanese/v1_1_0/", DUO + "German/v1_1_0/", DUO + "French/v1_1_0/"
+DUO_OUTER_SRC = {
+    "offline": {"en": DUO_EN + "reader_outside_en.png", "zh-Hans": DUO_CN + "reader_out_cn.png",
+                "zh-Hant": DUO_TCN + "reader_out_tcn.png", "ja": DUO_JA + "reader_out_jp.png",
+                "de": DUO_DE + "Reader_out_de.png", "fr": DUO_FR + "Reader_out_fr.png"},
+    "papers": {"en": DUO_EN + "reader_math_formula_figure_out_en.png", "zh-Hant": DUO_TCN + "reader_math_formula_figure_out_tcn.png",
+               "ja": DUO_JA + "reader_math_formula_figure_out_jp.png", "de": DUO_DE + "reader_math_formula_figure_out_de.png",
+               "fr": DUO_FR + "Reader_math_formula_figure_out_fr.png"},
+    "compare": {"en": DUO_EN + "outside_price_comparing_en.png", "ja": DUO_JA + "price_comparing_out_jp.png",
+                "de": DUO_DE + "Price_comparing_out_de.png", "fr": DUO_FR + "price_comparing_out_fr.png"},
+    "later": {"en": DUO_EN + "Later_list_1_out_en.png", "de": DUO_DE + "Later_list_out_de.png"},
+}
+DUO_INNER_SRC = {
+    "offline": {"en": DUO_EN + "reader_en.png", "zh-Hans": DUO_CN + "reader_cn.png", "zh-Hant": DUO_TCN + "reader_tcn.png",
+                "ja": DUO_JA + "reader_jp.png", "de": DUO_DE + "Reader_de.png", "fr": DUO_FR + "Reader_fr.png"},
+    "papers": {"en": DUO_EN + "reader_math_formular_figure_en.png", "zh-Hant": DUO_TCN + "reader_math_formula_figure_tcn.png",
+               "ja": DUO_JA + "reader_math_formula_figure_jp.png", "de": DUO_DE + "reader_math_formula_figure_de.png",
+               "fr": DUO_FR + "Reader_math_formula_figure_fr.png"},
+    "compare": {"en": DUO_EN + "price_comparing_en.png", "ja": DUO_JA + "price_comparing_jp.png",
+                "de": DUO_DE + "Price_comparing_de.png", "fr": DUO_FR + "price_comparing_fr.png"},
+    "history": {"en": DUO_EN + "price_watching_en.png", "ja": DUO_JA + "price_watch_jp.png",
+                "de": DUO_DE + "Price_watch_de.png", "fr": DUO_FR + "price_watch_fr.png"},
+    "later": {"en": DUO_EN + "Later_list_1_en.png", "de": DUO_DE + "Later_list_de.png"},
+}
 DEVICES = {
     # canvas, headline and subline sizes, caption width, screen width, corner radius
     "ipad": ((2064, 2752), 124, 62, 1860, 1720, 48, IPAD_SRC, ["offline", "highlight", "papers", "compare", "anyshop", "later"]),
     "mac": ((2880, 1800), 96, 50, 2640, 2520, 26, MAC_SRC, ["offline", "highlight", "papers", "compare", "history"]),
+    "iphone_duo_outer": ((1398, 2034), 86, 44, 1270, 1180, 40, DUO_OUTER_SRC, ["offline", "papers", "compare", "later"]),
+    "iphone_duo_inner": ((2853, 2007), 100, 52, 2620, 2440, 34, DUO_INNER_SRC, ["offline", "papers", "compare", "history", "later"]),
 }
+# The iPhone sets at the required medium Dynamic Island size: the 6.9" set scaled
+# (2622/2796) and trimmed by two points a side, which is only background.
+MEDIUM = (1206, 2622)
+
+
+def medium(img):
+    w = round(img.size[0] * MEDIUM[1] / img.size[1])
+    small = img.resize((w, MEDIUM[1]), Image.LANCZOS)
+    left = (w - MEDIUM[0]) // 2
+    return small.crop((left, 0, left + MEDIUM[0], MEDIUM[1]))
 # The Mac's pitch is the Reader's own window.
 MAC_OFFLINE = {
     "en": "The Reader in its own window, or full screen.",
@@ -567,15 +646,16 @@ def device_source(table, scene, lang):
 
 
 def render_device(device, name, lang):
-    """One iPad or Mac screenshot, or None when the language has no capture for it."""
+    """One iPad, Mac or iPhone Duo screenshot, or None when the language has no capture for it."""
     (w, h), head_size, sub_size, cap_w, shot_w, radius, table, _ = DEVICES[device]
     path = device_source(table, name, lang)
     if path is None:
         return None
     headline, subline = IMAGES[name][2][lang]
-    if device == "mac":
+    if w > h:
+        # Landscape (the Mac, the Duo's inner display): the headline on one line.
         headline = headline.replace("\n", " ")
-        if name == "offline":
+        if device == "mac" and name == "offline":
             subline = MAC_OFFLINE[lang]
     grad = Image.new("RGB", (1, h))
     for y in range(h):
@@ -621,6 +701,10 @@ if __name__ == "__main__":
                     made[name] = (lang, render(name, lang))
                 made[name][1].save(path, quality=92, subsampling=0)
                 print(path)
+                path = os.path.join(OUT, "medium", page, lang, f"{n:02d}_{name}.jpg")
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                medium(made[name][1]).save(path, quality=92, subsampling=0)
+                print(path)
             firsts = [Image.open(os.path.join(folder, f"{n:02d}_{name}.jpg")) for n, name in enumerate(names[:3], 1)]
             path = os.path.join(OUT, "search_results", f"{page}_{lang}.jpg")
             os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -638,8 +722,17 @@ if __name__ == "__main__":
                 path = os.path.join(folder, f"{n:02d}_{name}.jpg")
                 img.save(path, quality=92, subsampling=0)
                 print(path)
+        for device, shots in (("iphone_duo_outer", 3), ("iphone_duo_inner", 1)):
+            folder = os.path.join(OUT, device, lang)
+            firsts = [Image.open(os.path.join(folder, f)) for f in sorted(os.listdir(folder))]
+            path = os.path.join(OUT, "search_results", f"{device}_{lang}.jpg")
+            search_result(lang, firsts, DEVICES[device][0][0], shots).save(path, quality=90)
+            print(path)
         for kind in ("header", "search_art"):
             path = os.path.join(OUT, "product_page_art", f"{kind}_{lang}.png")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             art(lang, "header" if kind == "header" else "search").save(path, optimize=True)
+            print(path)
+            path = os.path.join(OUT, "product_page_art", f"{kind}_duo_{lang}.png")
+            duo_art(lang, "header" if kind == "header" else "search").save(path, optimize=True)
             print(path)
