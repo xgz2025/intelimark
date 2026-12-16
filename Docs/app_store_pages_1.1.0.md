@@ -128,9 +128,9 @@ private?").
 |---|---|---|---|
 | 1 | **Read later. Even offline.** / A clean, ad-free Reader. No account. | `reader_offline_en_clean.PNG` (Kyoto, sepia, ✈) | Ready. |
 | 2 | **Highlight once. Find it everywhere.** / In the Reader, and on the page in Safari (Pro). | `highlight_safari_en_clean.PNG` + a Reader highlight, side by side | Ready (no author shown). The item view (`highlight_with_math_formula_en`) shows the author: don't use it. |
-| 3 | **Also: price drops, restocks, book scans.** / Alerts with Pro. | composite: `price_drop_$300_en_clean.PNG` + `in_stock_notification_en.png` + `bookscan_pdf_en.PNG` | Recapture the book with *Walden*. |
+| 3 | **Also: price drops, restocks, book scans.** / Alerts with Pro. | composite: `price_drop_$300_en_clean.PNG` + `in_stock_notification_en.png` + `bookscan_pdf_en.PNG` | Ready (*Walden*). |
 | 4 | **Made for papers.** / Formulas, equations and figures at any size. | `reader_math_formulas_and_figure_en_clean.PNG` | Ready (no author shown). |
-| 5 | **Book pages → clean PDF or Markdown.** / Searchable text, ready for your notes. | `bookscan_pdf_en.PNG`, `booscan_markdown en.PNG` | Recapture with *Walden*. |
+| 5 | **Book pages → clean PDF or Markdown.** / Searchable text, ready for your notes. | `bookscan_pdf_en.PNG`, `booscan_markdown en.PNG` | Ready (*Walden*). |
 | 6 | **Know when it's cheaper. Or back.** / Price drop and back-in-stock alerts (Pro). | `price_chart_drop_$300_en_clean.PNG` + `in_stock_notification_en.png` | Ready. The chart's $849.99 full price matches the notification. |
 | 7 | **Same product, every shop.** / Cheapest first (Pro). | `price_comparing_en.PNG` | Ready. |
 | 8 | **Today's prices at a glance.** / The Watching widget (Pro). | `price_watch_widget_en_watching.png` composed on a plain background | Done. |
@@ -141,7 +141,7 @@ private?").
 shots are good; `Wathching_Widget_En.png` is mostly empty and blurred, so leave it out.
 **Mac:** 1 offline Reader (`macOS_reader_offline.png`), 2 highlight in Safari
 (`macOS_Safari_set_highlight.png`), 3 Reader with formula
-(`mac_highlight_math_formula.png`, crop the author line and email), 4 price comparison,
+(`mac_highlight_math_formula_clean.png`, without the author), 4 price comparison,
 5 price tracker. The Mac's own pitch: the Reader in its own window and full screen.
 
 ### Captions in every language (default page, shots 1–10)
@@ -193,13 +193,20 @@ show everything else; the first shots stay focused).
 | **Book scan (new)** | book scanner, scan book to pdf, book to markdown | 1 a book page → clean PDF · 2 the same page as Markdown · 3 searchable text and highlights | read later offline, papers |
 | **Trips** (`05c5045e…`) | trip planner, itinerary | unchanged; lowest priority | — |
 
-**Promotional text per CPP (English):**
-- Read later: "Save any article, paper or PDF and read it offline in a clean Reader. Highlight in the Reader or in Safari, and find every highlight again."
-- Price tracker: "Save a product from any shop. Laterwise tells you when it drops in price or is back in stock (Pro), and the widget shows today's prices."
-- Compare prices: "Save the same product from several shops and see them side by side, cheapest first (Pro). Get an alert when one drops."
-- Book scan: "Scan book pages into a clean PDF or Markdown, with searchable text you can highlight and export to your notes (several pages per scan with Pro)."
+**Promotional text per CPP:** in all seven languages in `scripts/app_store/meta.py`
+(`CPP`), checked against the 170-character limit, and listed for pasting in
+`Docs/app_store_listing.md` › Custom product pages. English:
+- Read later: "Read later, even offline: save any article, paper or PDF and read it in a clean, ad-free Reader. Highlight as you read, and find every highlight again."
+- Price tracker: "Save a product from any shop. Laterwise tells you when its price drops or it's back in stock (Pro), and the Watching widget shows today's prices."
+- Compare prices: "Save the same product from several shops and see them side by side, cheapest first (Pro). Get an alert when a price drops, or when it's back in stock."
+- Book scan: "Scan book pages into a clean PDF or Markdown, with text you can search, highlight and copy into your notes. Several pages per scan with Pro."
+- Trips: "Save tickets and itineraries from any app. Laterwise turns them into trips with dates and destinations, and reminds you before you go."
 
-Each fits the 170-character limit; translate them with the captions above.
+**Add the Book scan page: yes.** "book scanner", "scan book to pdf" and "book to
+markdown" are searches none of the other pages answers, and its first shots (a page →
+PDF → Markdown → searchable text) would be buried at 5 of 10 on the default page. It costs
+one more page and ad group; App Store Connect allows up to 70.
+
 
 **Book scan CPP's honest limit:** vFlat flattens curved pages and has 6.4k ratings. Don't
 claim better scanning; claim what vFlat doesn't do: your book pages, articles and papers
@@ -242,8 +249,9 @@ Status after review with you (December 16). Edited images are on the
 `claude/v1-1-0-store-edits` branch of the screenshots repo, next to the originals.
 
 **Decided:**
-1. **Book scans:** recapture with *Walden* (public domain) in place of *Liar's Poker*,
-   in the shots, the videos and the Mac sidebar group.
+1. **Book scans:** done. Every language's shots and recordings now scan *Walden*
+   ("The Bean-Field", pp. 186–187), which is public domain; the Mac sidebar's group says
+   *Walden* in `saved_article_detail_clean.png`.
 2. **Other sites' articles** (the pizza blog, National Geographic): kept. They appear
    only as titles and short summaries in the Later list, which is low risk.
 3. **Apple content** (Apple Newsroom, AirPods, Apple Watch): kept. 1.0 was approved with
@@ -262,15 +270,14 @@ Status after review with you (December 16). Edited images are on the
    language's lock-screen date, "Notification Center" and time.
 
 **Still open:**
-- **The researcher's name on the Mac:** done for the offline shot.
-  `Mac/v1_1_0/macOS_reader_offline_clean.png` has the byline as the date alone and no
-  author, email or affiliation line; the abstract moves up in its place. Two other Mac
-  shots still show the name (no email): `mac_highlight_math_formula.png` and
-  `saved_article_detail.png`, in the byline and the Author row. `saved_article_detail.png`
-  also shows the *Liar's Poker* group in the sidebar.
-- **The Cheirosa price** differs between shots: the widget shows $39.00 (↑ $9.75), and
-  the back-in-stock notification shows $31.20. On the price-tracker page they'd sit side
-  by side, so use one of them for both, or show them on different pages.
+- **The researcher's name on the Mac:** done in all three Mac shots that showed it
+  (`*_clean.png`): no author in the byline, no Author row, no email or affiliation.
+  On iPhone, don't use the item views that show the Author row
+  (`highlight_with_math_formula_en`, `hightlight_add_nodes_en`, `article_detail_*`,
+  `highlight_jp`, `highlight_de`) or `reader_fr.PNG` (the paper's author and email).
+- **The Cheirosa price:** the widget shows $39.00 (↑ $9.75) and the back-in-stock
+  notification $31.20. The generated pages never put them side by side (price tracker:
+  shot 1 and shot 3), and read as one story: back at $31.20, up since.
 - **Pro labels** on every caption whose feature is Pro (Safari highlights, alerts, back
   in stock, widget, compare, multi-page scans).
 - **Retailer names** (Amazon, Target, Best Buy, Fnac, Darty, Sephora) may appear in the
@@ -279,9 +286,10 @@ Status after review with you (December 16). Edited images are on the
   preparing a set.
 
 **Missing captures:**
-- **Spanish:** only the back-in-stock image. Until there are more, Spanish stores show the
-  English set (App Store Connect falls back to the primary language). Don't put Spanish
-  captions over English screens.
+- **Spanish:** only the back-in-stock image and the widget. The generated Spanish set
+  puts Spanish captions over the English screens, as 1.0's did for German, French and
+  Spanish; that converts better than an all-English page. Spanish captures would be
+  better still.
 - **Traditional Chinese iPhone** is in `iPhone/Traditional_Chinese/v_1_1_0` (note the
   folder name); iPad Chinese and German fall back to Simplified Chinese and English.
 
@@ -330,3 +338,32 @@ to thousands of reviews.
   Never offer anything in return (Guideline 5.6.1), and never show a rating in
   screenshots before there is one.
 - Recheck Apple Ads after the first 10–20 ratings: auctions favour apps with ratings.
+
+## 11. Generated assets
+
+Made by `scripts/app_store/compose_1_1.py` and `scripts/app_store/preview_1_1.py` from
+the screenshots repo's v1_1_0 captures, and kept in that repo under
+`AppStore/v1_1_0/`:
+
+| Folder | What | Upload to |
+|---|---|---|
+| `default/<lang>/01–10` | The default page's ten, iPhone 6.9" (1290×2796) | Version › iPhone 6.9" Display |
+| `read_later`, `price_tracker`, `compare_prices`, `book_scan` `/<lang>/` | Each custom page's set, its own first three then the rest of the app | Custom Product Pages › the page › iPhone 6.9" |
+| `search_results/<page>_<lang>.jpg` | How each page looks in search (icon, name, subtitle, first three) | Nothing: for review |
+| `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646) and search image (3:2, 3840×2560) | Product page art, where App Store Connect offers it |
+| `preview/preview_iphone_en.mp4` (27 s, 886×1920, 30 fps, silent stereo) and its poster | The iPhone preview, English | Version › iPhone 6.9" › App Preview (first slot) |
+
+The 6.9" set is the one App Store Connect needs; it scales it for smaller iPhones. The
+Trips page keeps its current screenshots. iPad and Mac sets for 1.1.0 are still to make
+(from `ipad/*/v1_1_0` and `Mac/v1_1_0`).
+
+**Preview, in order:** offline Reader (0–3 s, the payoff first) → highlight in Safari
+(Pro) → the highlight in the Reader → a paper → price drop, back in stock, compare (Pro)
+→ a *Walden* page scanned → end card. Only Laterwise's own screens and its scanner; the
+status bar and recording indicator are under the caption band. The share sheets in the
+recordings (other apps, a contact's name) are left out. Other languages' previews can be
+cut the same way once each language's Safari and Reader recordings are chosen.
+
+Regenerate with `SCREENSHOTS_DIR` (the screenshots repo) and `CJK_DIR` (Noto Sans SC, TC
+and JP, Regular and Bold) set:
+`python3 scripts/app_store/compose_1_1.py [lang …]` and `python3 scripts/app_store/preview_1_1.py`.

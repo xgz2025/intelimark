@@ -1,0 +1,524 @@
+#!/usr/bin/env python3
+#
+#  Copyright © 2026 Gaoliang Luo. All rights reserved.
+#
+#  This software and associated documentation are proprietary
+#  and confidential. Unauthorized copying, modification,
+#  distribution, or use of this software is strictly prohibited.
+#
+#  Created by Gaoliang Luo.
+#
+# App Store screenshots for 1.1.0, iPhone 6.9" (1290x2796), in seven languages: the
+# default product page's ten and the custom product pages' first three, as planned in
+# Docs/app_store_pages_1.1.0.md. Each is a two-line headline (the second line coral),
+# a subline, and the app's own screens from the screenshots repo's v1_1_0 folders.
+#
+#   SCREENSHOTS_DIR  a clone of xgz2025/Laterwise_screenshots
+#   CJK_DIR          Noto Sans SC/TC/JP (Regular and Bold .otf)
+#   OUTPUT_DIR       where the images go (default: scripts/app_store/out)
+#
+# python3 scripts/app_store/compose_1_1.py [lang ...]
+import os
+import sys
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+ROOT = os.environ.get("SCREENSHOTS_DIR", os.path.expanduser("~/Laterwise_screenshots"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(os.environ.get("OUTPUT_DIR", os.path.join(HERE, "out")), "v1_1_0")
+INTER = os.environ.get("INTER_DIR", "/usr/share/fonts/opentype/inter/")
+CJK = os.environ.get("CJK_DIR", "/usr/share/fonts/opentype/noto/")
+CJK_FILE = {"zh-Hans": "SC", "zh-Hant": "TC", "ja": "JP"}
+LANGS = ("en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es")
+
+W, H = 1290, 2796
+CORAL = (232, 85, 63)
+INK = (28, 28, 32)
+GREY = (104, 104, 112)
+TOP, BOTTOM = (255, 236, 229), (255, 250, 247)
+
+
+def font(lang, bold, size):
+    if lang in CJK_FILE:
+        return ImageFont.truetype(os.path.join(CJK, f"NotoSans{CJK_FILE[lang]}-{'Bold' if bold else 'Regular'}.otf"), size)
+    return ImageFont.truetype(INTER + ("InterDisplay-Bold.otf" if bold else "Inter-Medium.otf"), size)
+
+
+def fitted(lang, bold, size, lines, width):
+    while size > 24:
+        f = font(lang, bold, size)
+        if all(f.getlength(line) <= width for line in lines):
+            return f
+        size -= 2
+    return font(lang, bold, size)
+
+
+def canvas():
+    grad = Image.new("RGB", (1, H))
+    for y in range(H):
+        t = y / (H - 1)
+        grad.putpixel((0, y), tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)))
+    return grad.resize((W, H)).convert("RGBA")
+
+
+def caption(img, lang, headline, subline):
+    """The headline's lines (the last in coral) and the subline, centred at the top.
+    Returns where the caption ends."""
+    draw = ImageDraw.Draw(img)
+    lines = headline.split("\n")
+    head = fitted(lang, True, 112, lines, 1170)
+    sub = fitted(lang, False, 54, [subline], 1170)
+    y = 140
+    step = int(head.size * 1.2)
+    for i, line in enumerate(lines):
+        last = i == len(lines) - 1 and len(lines) > 1
+        draw.text((W // 2, y), line, font=head, fill=CORAL if last else INK, anchor="ma")
+        y += step
+    y += int(sub.size * 0.5)
+    draw.text((W // 2, y), subline, font=sub, fill=GREY, anchor="ma")
+    return y + int(sub.size * 1.6)
+
+
+def screen(path, width, radius=None):
+    """A capture scaled to `width`, with rounded corners, a hairline and a soft shadow."""
+    box = None
+    if isinstance(path, tuple):
+        path, box = path
+    shot = Image.open(os.path.join(ROOT, path)).convert("RGB")
+    if box:
+        shot = shot.crop(box)
+    scale = width / shot.size[0]
+    shot = shot.resize((width, round(shot.size[1] * scale)), Image.LANCZOS)
+    r = radius if radius is not None else max(24, width // 17)
+    pad = 90
+    out = Image.new("RGBA", (shot.size[0] + 2 * pad, shot.size[1] + 2 * pad), (0, 0, 0, 0))
+    shadow = Image.new("RGBA", out.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle((pad, pad + 16, pad + shot.size[0], pad + 16 + shot.size[1]), r, fill=(120, 40, 20, 70))
+    out.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(34)))
+    mask = Image.new("L", shot.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, shot.size[0] - 1, shot.size[1] - 1), r, fill=255)
+    out.paste(shot, (pad, pad), mask)
+    ImageDraw.Draw(out).rounded_rectangle((pad, pad, pad + shot.size[0] - 1, pad + shot.size[1] - 1), r, outline=(0, 0, 0, 30), width=2)
+    return out, pad
+
+
+def place(img, item, x, y, angle=0):
+    tile, pad = item
+    if angle:
+        tile = tile.rotate(angle, resample=Image.BICUBIC, expand=True)
+    paste_clipped(img, tile, int(x - tile.size[0] / 2), int(y - pad))
+
+
+def paste_clipped(img, tile, x, y):
+    """Pastes `tile` at (x, y), cut to the canvas: screens run off its bottom edge."""
+    left, top = max(0, -x), max(0, -y)
+    right, bottom = min(tile.size[0], img.size[0] - x), min(tile.size[1], img.size[1] - y)
+    img.alpha_composite(tile.crop((left, top, right, bottom)), (x + left, y + top))
+
+
+def lay_out(img, kind, sources, top):
+    """The screens under the caption: one, two side by side, three fanned, a widget on
+    a Home Screen-like panel, or a Mac window with an iPhone in front."""
+    if kind == "single":
+        place(img, screen(sources[0], 1040), W / 2, top + 20)
+    elif kind == "pair":
+        # Overlapping, the second in front and lower, so both run off the bottom.
+        place(img, screen(sources[0], 720), W / 2 - 250, top + 40)
+        place(img, screen(sources[1], 720), W / 2 + 250, top + 520)
+    elif kind == "trio":
+        place(img, screen(sources[0], 620), W / 2 - 390, top + 300, 5)
+        place(img, screen(sources[2], 620), W / 2 + 390, top + 300, -5)
+        place(img, screen(sources[1], 700), W / 2, top + 40)
+    elif kind == "widget":
+        # A Home Screen-like panel from under the caption to past the bottom edge.
+        ph = H - top
+        panel = Image.new("RGBA", (1170, ph), (0, 0, 0, 0))
+        grad = Image.new("RGB", (1, ph))
+        for y in range(ph):
+            t = y / (ph - 1)
+            grad.putpixel((0, y), (int(24 + 60 * t), int(34 + 40 * t), int(64 + 50 * t)))
+        bg = grad.resize((1170, ph))
+        mask = Image.new("L", bg.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, 1169, ph + 100), 70, fill=255)
+        panel.paste(bg, (0, 0), mask)
+        img.alpha_composite(panel, ((W - 1170) // 2, top + 60))
+        widget = Image.open(os.path.join(ROOT, sources[0])).convert("RGB")
+        scale = 1060 / widget.size[0]
+        widget = widget.resize((1060, round(widget.size[1] * scale)), Image.LANCZOS)
+        wm = Image.new("L", widget.size, 0)
+        ImageDraw.Draw(wm).rounded_rectangle((0, 0, widget.size[0] - 1, widget.size[1] - 1), 56, fill=255)
+        y = top + 60 + (H - top - 60 - widget.size[1]) // 2 - 160
+        shadow = Image.new("RGBA", (widget.size[0] + 160, widget.size[1] + 160), (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).rounded_rectangle((80, 96, 80 + widget.size[0], 96 + widget.size[1]), 56, fill=(0, 0, 0, 110))
+        img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(30)), ((W - 1060) // 2 - 80, y - 80))
+        img.paste(widget, ((W - 1060) // 2, y), wm)
+    elif kind == "devices":
+        mac = Image.open(os.path.join(ROOT, sources[0])).convert("RGB")
+        mac = mac.crop((0, 66, mac.size[0], mac.size[1]))
+        width = 1180
+        mac = mac.resize((width, round(mac.size[1] * width / mac.size[0])), Image.LANCZOS)
+        frame = Image.new("RGBA", (width + 40, mac.size[1] + 40), (30, 30, 34, 255))
+        fm = Image.new("L", frame.size, 0)
+        ImageDraw.Draw(fm).rounded_rectangle((0, 0, frame.size[0] - 1, frame.size[1] - 1), 36, fill=255)
+        frame.paste(mac, (20, 20))
+        shadow = Image.new("RGBA", (frame.size[0] + 160, frame.size[1] + 160), (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).rounded_rectangle((80, 96, 80 + frame.size[0], 96 + frame.size[1]), 36, fill=(120, 40, 20, 70))
+        img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(34)), ((W - frame.size[0]) // 2 - 80, top + 40 - 80))
+        img.paste(frame, ((W - frame.size[0]) // 2, top + 40), fm)
+        # The iPhone in front, low enough that its cut-off bottom is off the canvas.
+        phone = screen(sources[1], 680)
+        place(img, phone, W / 2 + 230, max(top + frame.size[1] - 180, H + 40 - (phone[0].size[1] - 2 * phone[1])))
+
+
+# The captures, by scene and language. A language without its own capture of a scene
+# uses another's: Traditional Chinese the Simplified, then the English; every other
+# language the English.
+D = "iPhone/{}/v1_1_0/"
+EN, ZH, TW, JA, DE, FR, ES = (D.format("English"), D.format("Chinese"), "iPhone/Traditional_Chinese/v_1_1_0/",
+                              D.format("Japannese"), D.format("German"), D.format("French"), D.format("Spanish"))
+SRC = {
+    "reader": {"en": EN + "reader_offline_en_clean.PNG", "zh-Hans": ZH + "reader_offline_cn_clean.PNG",
+               "zh-Hant": TW + "reader_tcn.PNG", "ja": JA + "reader_offline_jp_clean.PNG",
+               "de": DE + "reader_offline_de_clean.PNG", "fr": FR + "reader_offline_fr_clean.PNG"},
+    "safari": {"en": EN + "highlight_safari_en_clean.PNG", "zh-Hans": ZH + "add_highlight_in_safari_cn_clean.PNG",
+               "zh-Hant": TW + "reader_highlight_tcn.PNG", "fr": FR + "highlight_in_safari_fr.PNG"},
+    "math": {"en": EN + "reader_math_formulas_and_figure_en_clean.PNG", "zh-Hans": ZH + "add_highlight_in_reader_cn_clean.PNG",
+             "fr": FR + "reader_math_formula_figure_fr.PNG"},
+    "pdf": {"en": EN + "bookscan_pdf_en.PNG", "zh-Hans": ZH + "bookscan_pdf_cn.PNG", "zh-Hant": TW + "bookscan_pdf_tcn.PNG",
+            "ja": JA + "bookscan_pdf_jp.PNG", "de": DE + "bookscan_pdf_de.PNG", "fr": FR + "bookscan_pdf_fr.PNG"},
+    "markdown": {"en": EN + "booscan_markdown en.PNG", "zh-Hans": ZH + "bookscan_markdown_cn.PNG",
+                 "zh-Hant": TW + "bookscan_markdown_tcn.PNG", "ja": JA + "booscan_markdown jp.PNG",
+                 "de": DE + "bookscan_markdown_de.PNG", "fr": FR + "booscan_markdown fr.PNG"},
+    "pagetext": {"en": EN + "bookscan_text_en.PNG", "zh-Hans": ZH + "bookscan_text_cn.PNG", "zh-Hant": TW + "bookscan_text_tcn.PNG",
+                 "ja": JA + "bookscan_text_jp.PNG", "de": DE + "bookscan_text_de.PNG", "fr": FR + "bookscan_text_fr.PNG"},
+    "drop": {"en": EN + "price_drop_$300_en_clean.PNG"},
+    "chart": {"en": EN + "price_chart_drop_$300_en_clean.PNG"},
+    "stock": {"en": EN + "in_stock_notification_en.png", "zh-Hans": ZH + "in_stock_notification_zh-Hans.png",
+              "zh-Hant": TW + "in_stock_notification_zh-Hant.png", "ja": JA + "in_stock_notification_ja.png",
+              "de": DE + "in_stock_notification_de.png", "fr": FR + "in_stock_notification_fr.png",
+              "es": ES + "in_stock_notification_es.png"},
+    "compare": {"en": EN + "price_comparing_en.PNG", "zh-Hans": "iPhone/Chinese/Price_Compare_Chinese.PNG",
+                "ja": JA + "price_comparing_jp_clean.PNG", "de": DE + "price_comparing_de_clean.PNG",
+                "fr": FR + "price_comparing_fr_clean.PNG"},
+    "watch": {"en": EN + "price_watch_setting_en.PNG", "ja": JA + "price_watch_setting_jp_clean.PNG",
+              "de": DE + "price_watch_de_clean.PNG", "fr": FR + "price_watch_enable_fr_clean.PNG"},
+    "widget": {"en": EN + "price_watch_widget_en_watching.png", "zh-Hans": ZH + "price_watch_widget_watching_zh-Hans.png",
+               "zh-Hant": TW + "price_watch_widget_watching_zh-Hant.png", "ja": JA + "price_watch_widget_watching_ja.png",
+               "de": DE + "price_watch_widget_watching_de.png", "fr": FR + "price_watch_widget_watching_fr.png",
+               "es": ES + "price_watch_widget_watching_es.png"},
+    "review": {"en": EN + "week_review_en_clean.PNG"},
+    # Cut above the last row, a personal book group's.
+    "later": {"en": ("iPhone/Later_List.PNG", (0, 0, 1206, 2540)), "zh-Hant": TW + "later_list_tcn.PNG"},
+    "mac": {"en": "Mac/v1_1_0/macOS_reader_offline_clean.png"},
+}
+
+
+def source(scene, lang):
+    options = SRC[scene]
+    for key in ((lang, "zh-Hans", "en") if lang == "zh-Hant" else (lang, "en")):
+        if key in options:
+            return options[key]
+    raise KeyError(scene)
+
+
+# Each image: its layout, its scenes, and its caption (headline lines, subline) by
+# language. Pro features say so.
+IMAGES = {
+    "offline": ("single", ["reader"], {
+        "en": ("Read later.\nEven offline.", "A clean, ad-free Reader. No account."),
+        "zh-Hans": ("稍后阅读\n离线也能读", "干净无广告的阅读器，无需账号"),
+        "zh-Hant": ("稍後閱讀\n離線也能讀", "乾淨無廣告的閱讀器，無需帳號"),
+        "ja": ("あとで読む。\nオフラインでも。", "広告なしのリーダー。アカウント不要"),
+        "de": ("Später lesen.\nAuch offline.", "Klarer Reader ohne Werbung. Ohne Konto."),
+        "fr": ("Lire plus tard.\nMême hors ligne.", "Un lecteur épuré, sans pub ni compte."),
+        "es": ("Leer después.\nIncluso sin conexión.", "Lector limpio, sin anuncios ni cuenta."),
+    }),
+    "highlight": ("single", ["safari"], {
+        "en": ("Highlight once.\nFind it everywhere.", "In the Reader, and on the page in Safari (Pro)."),
+        "zh-Hans": ("划一次重点\n处处都在", "阅读器里，也在 Safari 页面上（Pro）"),
+        "zh-Hant": ("標記一次\n處處都在", "閱讀器裡，也在 Safari 頁面上（Pro）"),
+        "ja": ("一度のハイライトを\nどこでも", "リーダーにも Safari のページにも（Pro）"),
+        "de": ("Einmal markieren.\nÜberall finden.", "Im Reader und auf der Seite in Safari (Pro)."),
+        "fr": ("Surlignez une fois,\nretrouvez partout.", "Dans le lecteur et dans Safari (Pro)."),
+        "es": ("Resalta una vez.\nEncuéntralo siempre.", "En el lector y en la página en Safari (Pro)."),
+    }),
+    "also": ("trio", ["drop", "stock", "pdf"], {
+        "en": ("Also: price drops,\nrestocks, book scans.", "Price and stock alerts with Pro."),
+        "zh-Hans": ("还能：降价、补货\n书页扫描", "降价与补货提醒需 Pro"),
+        "zh-Hant": ("還能：降價、補貨\n書頁掃描", "降價與補貨通知需 Pro"),
+        "ja": ("さらに：値下がり・再入荷\n本のスキャン", "価格と在庫の通知は Pro"),
+        "de": ("Dazu: Preise,\nVerfügbarkeit, Buchseiten.", "Preis- und Verfügbarkeitsalarm mit Pro."),
+        "fr": ("Et aussi : prix,\nretours en stock, livres.", "Alertes prix et stock avec Pro."),
+        "es": ("Y además: precios,\nreposiciones, libros.", "Alertas de precio y stock con Pro."),
+    }),
+    "papers": ("single", ["math"], {
+        "en": ("Made for papers.\nFormulas included.", "Equations, figures and tables at any size."),
+        "zh-Hans": ("论文也好读\n公式清清楚楚", "公式、编号公式与图表，任意字号"),
+        "zh-Hant": ("論文也好讀\n公式清清楚楚", "公式、編號公式與圖表，任意字級"),
+        "ja": ("論文も読みやすく\n数式もきれいに", "数式・番号付きの式・図をどのサイズでも"),
+        "de": ("Gemacht für Papers.\nMit Formeln.", "Gleichungen und Abbildungen in jeder Größe."),
+        "fr": ("Fait pour la science.\nFormules comprises.", "Équations et figures, à toute taille."),
+        "es": ("Hecho para papers.\nCon fórmulas.", "Ecuaciones y figuras a cualquier tamaño."),
+    }),
+    "book": ("pair", ["pdf", "markdown"], {
+        "en": ("Book pages →\nclean PDF or Markdown.", "Searchable text, ready for your notes."),
+        "zh-Hans": ("书页变成\n干净的 PDF 或 Markdown", "文字可搜索，直接进笔记"),
+        "zh-Hant": ("書頁變成\n乾淨的 PDF 或 Markdown", "文字可搜尋，直接進筆記"),
+        "ja": ("本のページを\nPDF や Markdown に", "検索できるテキストをメモへ"),
+        "de": ("Buchseiten als\nPDF oder Markdown.", "Durchsuchbarer Text für deine Notizen."),
+        "fr": ("Pages de livre\nen PDF ou Markdown.", "Un texte cherchable pour vos notes."),
+        "es": ("Páginas de libro\nen PDF o Markdown.", "Texto buscable para tus notas."),
+    }),
+    "cheaper": ("pair", ["chart", "stock"], {
+        "en": ("Know when it's cheaper.\nOr back.", "Price drop and back-in-stock alerts (Pro)."),
+        "zh-Hans": ("降价或补货\n第一时间知道", "降价与补货提醒（Pro）"),
+        "zh-Hant": ("降價或補貨\n第一時間知道", "降價與補貨通知（Pro）"),
+        "ja": ("値下がりも再入荷も\nすぐわかる", "値下がり・再入荷通知（Pro）"),
+        "de": ("Günstiger?\nOder wieder da? Du weißt es.", "Preis- und Verfügbarkeitsalarm (Pro)."),
+        "fr": ("Moins cher ?\nDe retour ? Vous le savez.", "Alertes prix et stock (Pro)."),
+        "es": ("Sabrás cuándo baja.\nO cuándo vuelve.", "Alertas de precio y stock (Pro)."),
+    }),
+    "compare": ("single", ["compare"], {
+        "en": ("Same product,\nevery shop.", "Cheapest first (Pro)."),
+        "zh-Hans": ("同一商品\n各家比价", "最便宜的排在最前（Pro）"),
+        "zh-Hant": ("同一商品\n各家比價", "最便宜的排最前（Pro）"),
+        "ja": ("同じ商品を\nショップごとに比較", "いちばん安い順（Pro）"),
+        "de": ("Ein Produkt,\nalle Shops.", "Günstigster zuerst (Pro)."),
+        "fr": ("Un produit,\ntoutes les boutiques.", "Le moins cher en premier (Pro)."),
+        "es": ("Un producto,\ntodas las tiendas.", "El más barato primero (Pro)."),
+    }),
+    "widget": ("widget", ["widget"], {
+        "en": ("Today's prices\nat a glance.", "The Watching widget (Pro)."),
+        "zh-Hans": ("今天的价格\n一眼看到", "“追踪中”小组件（Pro）"),
+        "zh-Hant": ("今天的價格\n一眼看到", "「追蹤中」小工具（Pro）"),
+        "ja": ("今日の価格が\nひと目で", "「チェック中」ウィジェット（Pro）"),
+        "de": ("Heutige Preise\nauf einen Blick.", "Das Widget „Beobachtet“ (Pro)."),
+        "fr": ("Les prix du jour\nd'un coup d'œil.", "Le widget Suivi (Pro)."),
+        "es": ("Los precios de hoy\nde un vistazo.", "El widget En seguimiento (Pro)."),
+    }),
+    "comeback": ("single", ["review"], {
+        "en": ("It comes back\nwhen it matters.", "Reminders and a Weekly Review."),
+        "zh-Hans": ("该用的时候\n它会回来", "提醒与每周回顾"),
+        "zh-Hant": ("該用的時候\n它會回來", "提醒與每週回顧"),
+        "ja": ("必要なときに\n戻ってくる", "リマインダーと週次レビュー"),
+        "de": ("Kommt wieder,\nwenn's zählt.", "Erinnerungen und Wochenrückblick."),
+        "fr": ("Revient\nau bon moment.", "Rappels et revue hebdomadaire."),
+        "es": ("Vuelve\ncuando importa.", "Recordatorios y revisión semanal."),
+    }),
+    "yours": ("devices", ["mac", "later"], {
+        "en": ("Yours alone.\nOn iPhone, iPad and Mac.", "No account, no servers. Synced with iCloud."),
+        "zh-Hans": ("只属于你\niPhone、iPad、Mac 通用", "无账号、无服务器，iCloud 同步"),
+        "zh-Hant": ("只屬於你\niPhone、iPad、Mac 通用", "無帳號、無伺服器，iCloud 同步"),
+        "ja": ("あなただけのもの\niPhone・iPad・Mac で", "アカウントもサーバーもなし。iCloud で同期"),
+        "de": ("Nur deins.\nAuf iPhone, iPad und Mac.", "Kein Konto, keine Server. Sync über iCloud."),
+        "fr": ("Rien qu'à vous.\nSur iPhone, iPad et Mac.", "Ni compte ni serveur. Synchro iCloud."),
+        "es": ("Solo tuyo.\nEn iPhone, iPad y Mac.", "Sin cuenta ni servidores. Con iCloud."),
+    }),
+    # The custom product pages' own openers.
+    "alerts": ("pair", ["drop", "stock"], {
+        "en": ("Cheaper or back in stock?\nYou'll know first.", "From any shop. Alerts with Pro."),
+        "zh-Hans": ("降价还是补货？\n你第一个知道", "任意店铺都行，提醒需 Pro"),
+        "zh-Hant": ("降價還是補貨？\n你第一個知道", "任何商店都行，通知需 Pro"),
+        "ja": ("値下がりも再入荷も\nいち早くお知らせ", "どのショップでも。通知は Pro"),
+        "de": ("Günstiger oder wieder da?\nDu erfährst es zuerst.", "Aus jedem Shop. Alarme mit Pro."),
+        "fr": ("Moins cher ou de retour ?\nVous le saurez d'abord.", "Toutes boutiques. Alertes avec Pro."),
+        "es": ("¿Más barato o de vuelta?\nSerás el primero.", "De cualquier tienda. Avisos con Pro."),
+    }),
+    "history": ("single", ["chart"], {
+        "en": ("Every price change.\nBuy at the right time.", "Your own price history, checked daily (Pro)."),
+        "zh-Hans": ("每次价格变化\n都看得见", "自己的价格历史，每天检查（Pro）"),
+        "zh-Hant": ("每次價格變化\n都看得見", "自己的價格紀錄，每天檢查（Pro）"),
+        "ja": ("価格の変化を記録\n買い時がわかる", "毎日チェックする価格履歴（Pro）"),
+        "de": ("Jede Preisänderung.\nZur rechten Zeit kaufen.", "Dein Preisverlauf, täglich geprüft (Pro)."),
+        "fr": ("Chaque prix suivi.\nAchetez au bon moment.", "Votre historique, vérifié chaque jour (Pro)."),
+        "es": ("Cada cambio de precio.\nCompra en el momento justo.", "Tu historial, revisado a diario (Pro)."),
+    }),
+    "anyshop": ("single", ["watch"], {
+        "en": ("Save it from any shop.\nWe watch the price.", "Daily or weekly checks (Pro)."),
+        "zh-Hans": ("任意店铺一键保存\n价格交给我们盯", "每天或每周检查（Pro）"),
+        "zh-Hant": ("任何商店一鍵儲存\n價格交給我們盯", "每天或每週檢查（Pro）"),
+        "ja": ("どのショップからでも保存\n価格はおまかせ", "毎日または毎週チェック（Pro）"),
+        "de": ("Aus jedem Shop sichern.\nWir prüfen den Preis.", "Täglich oder wöchentlich geprüft (Pro)."),
+        "fr": ("Enregistrez partout.\nOn surveille le prix.", "Vérifié chaque jour ou semaine (Pro)."),
+        "es": ("Desde cualquier tienda.\nVigilamos el precio.", "Revisión diaria o semanal (Pro)."),
+    }),
+    "dropalert": ("single", ["drop"], {
+        "en": ("Price dropped?\nYou'll know.", "Price drop alerts (Pro)."),
+        "zh-Hans": ("降价了？\n马上知道", "降价提醒（Pro）"),
+        "zh-Hant": ("降價了？\n馬上知道", "降價通知（Pro）"),
+        "ja": ("値下がりしたら\nすぐにわかる", "値下がり通知（Pro）"),
+        "de": ("Preis gefallen?\nDu erfährst es.", "Preisalarm (Pro)."),
+        "fr": ("Le prix a baissé ?\nVous le saurez.", "Alertes de baisse de prix (Pro)."),
+        "es": ("¿Bajó el precio?\nTe enterarás.", "Avisos de bajada de precio (Pro)."),
+    }),
+    "scanpdf": ("single", ["pdf"], {
+        "en": ("Scan a book page.\nGet a clean PDF.", "Straight lines, no shadows, real text."),
+        "zh-Hans": ("扫描书页\n得到干净的 PDF", "版面整洁，没有阴影，文字可选"),
+        "zh-Hant": ("掃描書頁\n得到乾淨的 PDF", "版面整潔，沒有陰影，文字可選"),
+        "ja": ("本のページをスキャン\nきれいな PDF に", "影のない整った紙面、選べるテキスト"),
+        "de": ("Buchseite scannen.\nSauberes PDF erhalten.", "Gerade Zeilen, keine Schatten, echter Text."),
+        "fr": ("Scannez une page.\nObtenez un PDF net.", "Lignes droites, sans ombres, vrai texte."),
+        "es": ("Escanea una página.\nObtén un PDF limpio.", "Líneas rectas, sin sombras, texto real."),
+    }),
+    "scanmd": ("single", ["markdown"], {
+        "en": ("Or Markdown,\nready for your notes.", "Headings and page numbers kept."),
+        "zh-Hans": ("也能导出 Markdown\n直接放进笔记", "保留标题和页码"),
+        "zh-Hant": ("也能輸出 Markdown\n直接放進筆記", "保留標題和頁碼"),
+        "ja": ("Markdown にも\nそのままメモへ", "見出しとページ番号つき"),
+        "de": ("Oder Markdown,\nbereit für deine Notizen.", "Mit Überschriften und Seitenzahlen."),
+        "fr": ("Ou en Markdown,\nprêt pour vos notes.", "Titres et numéros de page conservés."),
+        "es": ("O en Markdown,\nlisto para tus notas.", "Con títulos y números de página."),
+    }),
+    "scantext": ("single", ["pagetext"], {
+        "en": ("Every word\nsearchable.", "Find a line from any book you scanned."),
+        "zh-Hans": ("每个字\n都能搜索", "扫过的书，一句话就能找到"),
+        "zh-Hant": ("每個字\n都能搜尋", "掃過的書，一句話就能找到"),
+        "ja": ("すべての文字を\n検索できる", "スキャンした本の一文をすぐ見つける"),
+        "de": ("Jedes Wort\ndurchsuchbar.", "Finde jede Zeile aus gescannten Büchern."),
+        "fr": ("Chaque mot\ncherchable.", "Retrouvez une ligne de vos livres scannés."),
+        "es": ("Cada palabra,\nbuscable.", "Encuentra una frase de tus libros escaneados."),
+    }),
+}
+
+# The pages, in upload order. The default page leads with reading; each custom page
+# with what its searches ask for, then the rest of the app.
+PAGES = {
+    "default": ["offline", "highlight", "also", "papers", "book", "cheaper", "compare", "widget", "comeback", "yours"],
+    "read_later": ["offline", "highlight", "papers", "book", "comeback", "cheaper", "yours"],
+    "price_tracker": ["alerts", "history", "widget", "compare", "offline", "yours"],
+    "compare_prices": ["compare", "anyshop", "dropalert", "widget", "offline", "yours"],
+    "book_scan": ["scanpdf", "scanmd", "scantext", "offline", "highlight", "papers", "yours"],
+}
+
+
+ICON = os.path.join(HERE, "..", "..", "App", "Shared", "Assets.xcassets", "AppIcon.appiconset", "AppIcon-iOS.png")
+
+
+def search_result(lang, firsts):
+    """How a search result shows the page: icon, name, subtitle, Get, and its first
+    three screenshots, at the size a 6.9" iPhone draws them (in points x3)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("meta", os.path.join(HERE, "meta.py"))
+    meta = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(meta)
+    name, subtitle = meta.L[lang]["name"], meta.L[lang]["subtitle"]
+    shot_w = (W - 2 * 48 - 2 * 24) // 3
+    shot_h = round(H * shot_w / W)
+    img = Image.new("RGB", (W, 300 + shot_h + 60), "white")
+    draw = ImageDraw.Draw(img)
+    icon = Image.open(ICON).convert("RGBA").resize((192, 192), Image.LANCZOS)
+    mask = Image.new("L", icon.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, 191, 191), 44, fill=255)
+    img.paste(icon, (48, 60), mask)
+    ImageDraw.Draw(img).rounded_rectangle((48, 60, 239, 251), 44, outline=(0, 0, 0, 40), width=2)
+    title = fitted(lang, True, 52, [name], 760)
+    sub = fitted(lang, False, 42, [subtitle], 760)
+    draw.text((276, 96), name, font=title, fill=INK)
+    draw.text((276, 170), subtitle, font=sub, fill=GREY)
+    get = font("en", True, 44)
+    draw.rounded_rectangle((1062, 120, 1242, 200), 40, fill=(238, 238, 242))
+    draw.text((1152, 160), "Get" if lang == "en" else {"zh-Hans": "获取", "zh-Hant": "取得", "ja": "入手",
+              "de": "Laden", "fr": "Obtenir", "es": "Obtener"}[lang], font=font(lang, True, 40) if lang in CJK_FILE else get,
+              fill=(0, 122, 255), anchor="mm")
+    x, gap = 48, 24
+    for shot in firsts:
+        small = shot.resize((shot_w, shot_h), Image.LANCZOS)
+        m = Image.new("L", small.size, 0)
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, shot_w - 1, shot_h - 1), 36, fill=255)
+        img.paste(small, (x, 300), m)
+        x += shot_w + gap
+    return img
+
+
+# The iOS product page's own art: the header (21:9, 3840x1646) and the search results
+# image (3:2, 3840x2560), reading first, as the screenshots.
+ART = {
+    "en": ("Read later. Even offline.", "Highlights · Price alerts (Pro) · Book scans"),
+    "zh-Hans": ("稍后阅读，离线也能读", "高亮 · 降价提醒（Pro）· 书页扫描"),
+    "zh-Hant": ("稍後閱讀，離線也能讀", "重點標記 · 降價通知（Pro）· 書頁掃描"),
+    "ja": ("あとで読む。オフラインでも。", "ハイライト・値下がり通知（Pro）・本のスキャン"),
+    "de": ("Später lesen. Auch offline.", "Markieren · Preisalarm (Pro) · Buchseiten scannen"),
+    "fr": ("Lire plus tard. Même hors ligne.", "Surlignage · Alertes prix (Pro) · Livres scannés"),
+    "es": ("Leer después. Incluso sin conexión.", "Resaltados · Alertas de precio (Pro) · Libros"),
+}
+
+
+def art(lang, kind):
+    sys.path.insert(0, HERE)
+    import creative
+    shots = []
+    for scene in ("safari", "reader", "stock"):
+        path = source(scene, lang)
+        shots.append(Image.open(os.path.join(ROOT, path)).convert("RGB"))
+    phrase, line = ART[lang]
+    if kind == "header":
+        w, h = 3840, 1646
+        img = Image.new("RGB", (w, h))
+        img.paste(Image.new("RGB", (1, h)).resize((w, h)))
+        grad = Image.new("RGB", (1, h))
+        for y in range(h):
+            t = y / (h - 1)
+            grad.putpixel((0, y), tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)))
+        img = grad.resize((w, h)).convert("RGBA")
+        f = fitted(lang, True, 132, [phrase], 2400)
+        ImageDraw.Draw(img).text((w // 2, 80), phrase, font=f, fill=CORAL, anchor="ma")
+        side_h, mid_h = 1380, 1520
+        creative.place(img, creative.phone(shots[0], side_h), w / 2 - 700, 370 - side_h // 10, angle=7)
+        creative.place(img, creative.phone(shots[2], side_h), w / 2 + 700, 370 - side_h // 10, angle=-7)
+        creative.place(img, creative.phone(shots[1], mid_h), w / 2, 310 - mid_h // 10)
+        return img.convert("RGB")
+    w, h = 3840, 2560
+    grad = Image.new("RGB", (1, h))
+    for y in range(h):
+        t = y / (h - 1)
+        grad.putpixel((0, y), tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)))
+    img = grad.resize((w, h)).convert("RGBA")
+    draw = ImageDraw.Draw(img)
+    head = fitted(lang, True, 168, [phrase], 3300)
+    sub = fitted(lang, False, 96, [line], 3300)
+    draw.text((w // 2, 120), phrase, font=head, fill=INK, anchor="ma")
+    draw.text((w // 2, 120 + int(head.size * 1.3)), line, font=sub, fill=CORAL, anchor="ma")
+    ph = 1900
+    pad = ph // 10
+    phones = [creative.phone(s, ph) for s in (shots[1], shots[0], shots[2])]
+    gap = 140
+    total = sum(p.size[0] - 2 * pad for p in phones) + gap * 2
+    x = (w - total) / 2
+    top = 120 + int(head.size * 1.3) + int(sub.size * 1.6) + 60
+    for p in phones:
+        width = p.size[0] - 2 * pad
+        creative.place(img, p, x + width / 2, top - pad)
+        x += width + gap
+    return img.convert("RGB")
+
+
+def render(name, lang):
+    kind, scenes, words = IMAGES[name]
+    img = canvas()
+    top = caption(img, lang, *words[lang])
+    lay_out(img, kind, [source(s, lang) for s in scenes], top)
+    return img.convert("RGB")
+
+
+if __name__ == "__main__":
+    langs = sys.argv[1:] or LANGS
+    made = {}
+    for lang in langs:
+        for page, names in PAGES.items():
+            folder = os.path.join(OUT, page, lang)
+            os.makedirs(folder, exist_ok=True)
+            for n, name in enumerate(names, 1):
+                path = os.path.join(folder, f"{n:02d}_{name}.jpg")
+                if name not in made or made[name][0] != lang:
+                    made[name] = (lang, render(name, lang))
+                made[name][1].save(path, quality=92, subsampling=0)
+                print(path)
+            firsts = [Image.open(os.path.join(folder, f"{n:02d}_{name}.jpg")) for n, name in enumerate(names[:3], 1)]
+            path = os.path.join(OUT, "search_results", f"{page}_{lang}.jpg")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            search_result(lang, firsts).save(path, quality=90)
+            print(path)
+        for kind in ("header", "search_art"):
+            path = os.path.join(OUT, "product_page_art", f"{kind}_{lang}.png")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            art(lang, "header" if kind == "header" else "search").save(path, optimize=True)
+            print(path)

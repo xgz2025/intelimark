@@ -101,6 +101,18 @@ for platform, title in (("ios", "iOS app"), ("mac", "macOS app")):
         w(f"**What's New in Version {meta.VERSION}** ({len(news)}/4000)\n")
         w(block(news) + "\n")
 
+w("## Custom product pages\n")
+w("""Each custom product page has its own promotional text in every language (App Store
+Connect › your app › Custom Product Pages › the page › its localization); name, subtitle,
+description and keywords are the app's. Screenshots, in upload order, come from
+`scripts/app_store/compose_1_1.py` (see `Docs/app_store_pages_1.1.0.md`).
+""")
+for key, page in meta.CPP.items():
+    w(f"### {page['title']} (`{page['ppid']}`)\n")
+    for lang, text in page["promo"].items():
+        w(f"**{lang}** ({len(text)}/170)\n")
+        w(block(text) + "\n")
+
 w("## App Review Information\n")
 w("""No sign-in is required, so leave **Sign-in required** off. Attach the screen
 recordings of the test cases (App Review Information › Attachment takes one file:
