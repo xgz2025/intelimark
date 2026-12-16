@@ -714,6 +714,8 @@ DUO_OUTER_SRC = {
     "compare": {"en": DUO_EN + "outside_price_comparing_en.png", "ja": DUO_JA + "price_comparing_out_jp.png",
                 "de": DUO_DE + "Price_comparing_out_de.png", "fr": DUO_FR + "price_comparing_out_fr.png"},
     "later": {"en": DUO_EN + "Later_list_1_out_en.png", "de": DUO_DE + "Later_list_out_de.png"},
+    # Only the German capture shows the price chart; no other language falls back to it.
+    "history": {"de": DUO_DE + "Price_watch_out_de.png"},
 }
 DUO_INNER_SRC = {
     "offline": {"en": DUO_EN + "reader_en.png", "zh-Hans": DUO_CN + "reader_cn.png", "zh-Hant": DUO_TCN + "reader_tcn.png",
@@ -723,16 +725,45 @@ DUO_INNER_SRC = {
                "fr": DUO_FR + "Reader_math_formula_figure_fr.png"},
     "compare": {"en": DUO_EN + "price_comparing_en.png", "ja": DUO_JA + "price_comparing_jp.png",
                 "de": DUO_DE + "Price_comparing_de.png", "fr": DUO_FR + "price_comparing_fr.png"},
-    "history": {"en": DUO_EN + "price_watching_en.png", "ja": DUO_JA + "price_watch_jp.png",
-                "de": DUO_DE + "Price_watch_de.png", "fr": DUO_FR + "price_watch_fr.png"},
+    # The German capture shows the price chart; the others show the daily or weekly checks.
+    # A None stops the fallback to English, so no set shows both.
+    "history": {"de": DUO_DE + "Price_watch_de.png"},
+    "anyshop": {"en": DUO_EN + "price_watching_en.png", "ja": DUO_JA + "price_watch_jp.png",
+                "fr": DUO_FR + "price_watch_fr.png", "de": None},
     "later": {"en": DUO_EN + "Later_list_1_en.png", "de": DUO_DE + "Later_list_de.png"},
 }
 DEVICES = {
     # canvas, headline and subline sizes, caption width, screen width, corner radius
     "ipad": ((2064, 2752), 124, 62, 1860, 1720, 48, IPAD_SRC, ["offline", "highlight", "papers", "compare", "anyshop", "later"]),
     "mac": ((2880, 1800), 96, 50, 2640, 2520, 26, MAC_SRC, ["offline", "highlight", "papers", "compare", "history"]),
-    "iphone_duo_outer": ((1398, 2034), 86, 44, 1270, 1180, 40, DUO_OUTER_SRC, ["offline", "papers", "compare", "later"]),
-    "iphone_duo_inner": ((2853, 2007), 100, 52, 2620, 2440, 34, DUO_INNER_SRC, ["offline", "papers", "compare", "history", "later"]),
+    "iphone_duo_outer": ((1398, 2034), 86, 44, 1270, 1180, 40, DUO_OUTER_SRC, ["offline", "papers", "compare", "history", "later"]),
+    "iphone_duo_inner": ((2853, 2007), 100, 52, 2620, 2440, 34, DUO_INNER_SRC,
+                         ["offline", "papers", "compare", "history", "anyshop", "later"]),
+}
+# The custom pages' iPad and iPhone Duo sets: the page's own story first, as far as the
+# device has captures for it, then the rest of the app. (No device has a book-scan
+# capture yet, so the book-scan page's sets open on papers.)
+DEVICE_PAGES = {
+    "read_later": {
+        "ipad": ["offline", "highlight", "papers", "later", "compare", "anyshop"],
+        "iphone_duo_outer": ["offline", "papers", "later", "compare", "history"],
+        "iphone_duo_inner": ["offline", "papers", "later", "compare", "history", "anyshop"],
+    },
+    "price_tracker": {
+        "ipad": ["anyshop", "compare", "offline", "highlight", "papers", "later"],
+        "iphone_duo_outer": ["history", "compare", "offline", "papers", "later"],
+        "iphone_duo_inner": ["history", "anyshop", "compare", "offline", "papers", "later"],
+    },
+    "compare_prices": {
+        "ipad": ["compare", "anyshop", "offline", "highlight", "papers", "later"],
+        "iphone_duo_outer": ["compare", "history", "offline", "papers", "later"],
+        "iphone_duo_inner": ["compare", "history", "anyshop", "offline", "papers", "later"],
+    },
+    "book_scan": {
+        "ipad": ["papers", "offline", "highlight", "later", "compare", "anyshop"],
+        "iphone_duo_outer": ["papers", "offline", "later", "compare", "history"],
+        "iphone_duo_inner": ["papers", "offline", "later", "compare", "history", "anyshop"],
+    },
 }
 # The iPhone sets at the required medium Dynamic Island size: the 6.9" set scaled
 # (2622/2796) and trimmed by two points a side, which is only background.
@@ -829,12 +860,20 @@ if __name__ == "__main__":
             os.makedirs(os.path.dirname(path), exist_ok=True)
             search_result(lang, firsts).save(path, quality=90)
             print(path)
-        for device, spec in DEVICES.items():
-            folder = os.path.join(OUT, device, lang)
+        sets = [(device, os.path.join(OUT, device, lang), spec[-1]) for device, spec in DEVICES.items()]
+        sets += [(device, os.path.join(OUT, device, page, lang), names)
+                 for page, devices in DEVICE_PAGES.items() for device, names in devices.items()]
+        shots = {}
+        for device, folder, names in sets:
             os.makedirs(folder, exist_ok=True)
+            for old in os.listdir(folder):  # a renumbered set leaves no stale files
+                if old.endswith(".jpg"):
+                    os.remove(os.path.join(folder, old))
             n = 0
-            for name in spec[-1]:
-                img = render_device(device, name, lang)
+            for name in names:
+                if (device, name) not in shots:
+                    shots[device, name] = render_device(device, name, lang)
+                img = shots[device, name]
                 if img is None:
                     continue
                 n += 1
@@ -843,7 +882,7 @@ if __name__ == "__main__":
                 print(path)
         for device, shots in (("iphone_duo_outer", 3), ("iphone_duo_inner", 1)):
             folder = os.path.join(OUT, device, lang)
-            firsts = [Image.open(os.path.join(folder, f)) for f in sorted(os.listdir(folder))]
+            firsts = [Image.open(os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith(".jpg")]
             path = os.path.join(OUT, "search_results", f"{device}_{lang}.jpg")
             search_result(lang, firsts, DEVICES[device][0][0], shots).save(path, quality=90)
             print(path)
