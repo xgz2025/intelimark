@@ -365,7 +365,7 @@ the screenshots repo's v1_1_0 captures, and kept in that repo under
 | `search_results/<page>_<lang>.jpg` | How each page looks in search (icon, name, subtitle, first three) | Nothing: for review |
 | `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646 PNG) and search image (3:2, 3840×2560 PNG). The phrase and the Reader (with, in the search image, two more phones) are inside Apple's safe area; misted phones (Later list, book scan, paper, compare) fill the sides for atmosphere and may be cropped | Product page art, where App Store Connect offers it |
 | `ipad/<lang>/NN_*.jpg` | iPad 13" (2064×2752): offline Reader, highlight, papers, compare, save from any shop, Later list, as captured in each language | Version › iPad 13" Display |
-| `ipad/<page>/<lang>/`, `iphone_duo_outer/<page>/<lang>/`, `iphone_duo_inner/<page>/<lang>/` (`<page>`: `read_later`, `price_tracker`, `compare_prices`, `book_scan`) | Each custom page's iPad and iPhone Duo sets: the page's own story first, as far as the device has captures, then the rest of the app. Read later opens on the offline Reader; Price tracker on the price checks (German Duo: the price chart); Compare prices on the comparison. No iPad or Duo book-scan capture exists yet, so the Book scan page's sets open on papers: capture a *Walden* scan on iPad and iPhone Duo to lead with it | Custom Product Pages › the page › iPad 13" Display, iPhone Duo outer and inner displays |
+| `ipad/<page>/<lang>/`, `iphone_duo_outer/<page>/<lang>/`, `iphone_duo_inner/<page>/<lang>/` (`<page>`: `read_later`, `price_tracker`, `compare_prices`, `book_scan`; `<lang>`: en, fr, de, ja only) | Each custom page's iPad and iPhone Duo sets, 4–6 shots, each from that language's own captures (a scene a language has no capture of is left out, never borrowed). **Read later:** offline Reader, highlight or papers, book pages → PDF, Later list, compare. **Price tracker:** the price-drop and back-in-stock alerts with the Watching widget, price history (iPad: English; Duo: German), save from any shop, compare, offline, book. **Compare prices:** comparison, save from any shop, alerts, offline, book. **Book scan:** the *Walden* PDF, the Markdown in Files, offline, highlight, papers. The alerts on iPad and Duo are each language's iPhone notifications and Watching widget, enlarged: the new iPad and Duo widget and notification captures show a $34–39 Cheirosa price that contradicts the "back at $31.20" alert, other apps' widgets, and (French iPad) a Japanese notification | Custom Product Pages › the page › iPad 13" Display, iPhone Duo outer and inner displays (en, fr, de, ja) |
 | `mac/<lang>/NN_*.jpg` (5 each) | Mac (2880×1800): offline Reader in its own window, highlight in Safari, papers, compare, price history | Version › macOS |
 | `preview/preview_iphone_en.mp4` (27 s, 886×1920, 30 fps, silent stereo) and its poster | The iPhone preview, English | Version › iPhone 6.9" › App Preview (first slot) |
 
@@ -451,3 +451,19 @@ Regenerate with `SCREENSHOTS_DIR` (the screenshots repo) and `CJK_DIR` (Noto San
 and JP, Regular and Bold) set:
 `python3 scripts/app_store/compose_1_1.py [lang …]`, `python3 scripts/app_store/preview_1_1.py` and
 `python3 scripts/app_store/preview_duo_1_1.py`.
+
+### 11.1 Keywords for each custom page
+
+Each custom page can be assigned keywords from the version's own list (App Store
+Connect › Custom Product Pages › the page › Keywords), so that search can show that
+page for them. Assign, per language:
+
+| Page | en | fr | de | ja |
+|---|---|---|---|---|
+| Read later | article, reader, pdf, paper, bookmark, save | article, lecteur, pdf, favoris, signet, surligner | artikel, reader, pdf, lesezeichen, markierung, textmarker | 記事, リーダー, 論文, PDF, マーカー, 広告なし |
+| Price tracker | tracker, deal, restock, wishlist | envies, comparateur | wunschliste, vergleich | 価格, セール, ほしいもの, 買い物 |
+| Compare prices | compare, deal, wishlist | comparateur, envies | vergleich, wunschliste | 比較, 価格, 買い物 |
+| Book scan | scan, book, markdown, pdf | scan, livre, markdown, pdf | scan, buch, pdf | スキャン, 本, Markdown, PDF |
+
+The words in the name and subtitle (read later, offline, highlights, price drop alerts)
+already count for every page and need no assigning.

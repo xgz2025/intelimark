@@ -598,13 +598,13 @@ WHATS_NEW = {
 # language. Name, subtitle, description and keywords are the app's own.
 CPP = {
     "read_later": dict(title="Read later", ppid="9c3d4a3e-5dcc-4649-8387-bca67e253e48", promo={
-        "en": "Read later, even offline: save any article, paper or PDF and read it in a clean, ad-free Reader. Highlight as you read, and find every highlight again.",
-        "zh-Hans": "稍后阅读，离线也能读：保存任何文章、论文或 PDF，在干净无广告的阅读器中阅读。边读边高亮，每条高亮都能随时找回。",
-        "zh-Hant": "稍後閱讀，離線也能讀：儲存任何文章、論文或 PDF，在乾淨無廣告的閱讀器中閱讀。邊讀邊做重點標記，每一則都能隨時找回。",
-        "ja": "オフラインでも読める“あとで読む”：記事・論文・PDF を保存して、広告のないすっきりしたリーダーで。読みながらハイライトして、いつでも見返せます。",
-        "de": "Später lesen, auch offline: Speichere Artikel, Papers und PDFs und lies sie in einem klaren Reader ohne Werbung. Markiere beim Lesen und finde alles wieder.",
-        "fr": "Lisez plus tard, même hors ligne : enregistrez articles, publications et PDF, lisez-les dans un lecteur épuré sans pub. Surlignez et retrouvez tout.",
-        "es": "Lee después, incluso sin conexión: guarda artículos, papers y PDF y léelos en un lector limpio y sin anuncios. Resalta mientras lees y encuéntralo todo.",
+        "en": "Read later, even offline: save articles, papers and PDFs, or scan book pages into a clean PDF, and read them all in an ad-free Reader. Highlight as you read.",
+        "zh-Hans": "稍后阅读，离线也能读：保存文章、论文和 PDF，或把书页扫描成整洁的 PDF，都在干净无广告的阅读器中阅读，边读边高亮。",
+        "zh-Hant": "稍後閱讀，離線也能讀：儲存文章、論文和 PDF，或把書頁掃描成整潔的 PDF，都在乾淨無廣告的閱讀器中閱讀，邊讀邊做重點標記。",
+        "ja": "オフラインでも読める“あとで読む”：記事・論文・PDF を保存、本のページもスキャンしてきれいな PDF に。広告のないリーダーで、読みながらハイライト。",
+        "de": "Später lesen, auch offline: Speichere Artikel, Papers und PDFs oder scanne Buchseiten als sauberes PDF – und lies alles im Reader ohne Werbung. Markiere beim Lesen.",
+        "fr": "Lisez plus tard, même hors ligne : articles, publications, PDF et pages de livre scannées en PDF épuré, dans un lecteur sans pub. Surlignez en lisant.",
+        "es": "Lee después, incluso sin conexión: guarda artículos, papers y PDF, o escanea páginas de libros como PDF limpio, y léelo todo en un lector sin anuncios. Resalta al leer.",
     }),
     "price_tracker": dict(title="Price tracker", ppid="227a9309-93bd-4f50-8ed7-baaa12017096", promo={
         "en": "Save a product from any shop. With Pro, Laterwise tells you when its price drops or it's back in stock, and the Watching widget shows today's prices.",

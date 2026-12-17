@@ -675,7 +675,17 @@ IPAD_SRC = {
     "anyshop": {"en": IP_EN + "Price_track_enable_en.png", "fr": IP_FR + "Price_Tracker_Fr.png", "ja": IP_JA + "Price_Tracker_JP.png",
                 "de": IP_DE + "Price_Tracker_de.png"},
     "later": {"fr": IP_FR + "LaterList_Fr.png"},
+    "scanpdf": {"en": IP_EN + "ipad_bookscan_pdf_en.png", "fr": IP_FR + "ipad_bookscan_pdf_2_fr.png",
+                "de": IP_DE + "ipad_bookscan_pdf_de.png", "ja": IP_JA + "ipad_bookscan_pdf_jp.png"},
+    # Markdown in Files runs the full width in small type: its top-left quarter, zoomed, reads.
+    "scanmd": {lang: (path, (0, 0, 1032, 1376)) for lang, path in (
+        ("en", IP_EN + "ipad_bookscan_markdown_en.png"), ("fr", IP_FR + "ipad_bookscan_markdown_fr.png"),
+        ("de", IP_DE + "ipad_bookscan_markdown_de.png"), ("ja", IP_JA + "ipad_bookscan_markdown_jp.png"))},
+    # The item's price chart, captured in English only.
+    "history": {"en": IP_EN + "ipad_price_drop_en.png"},
 }
+IPAD_SRC["book"] = IPAD_SRC["scanpdf"]  # the Read later page's book shot: the clean PDF
+IPAD_SRC["highlight"]["de"] = IPAD_SRC["highlight"]["en"]  # Safari's page, no app text
 MAC_TOP = 66  # the menu bar
 
 
@@ -716,7 +726,12 @@ DUO_OUTER_SRC = {
     "later": {"en": DUO_EN + "Later_list_1_out_en.png", "de": DUO_DE + "Later_list_out_de.png"},
     # Only the German capture shows the price chart; no other language falls back to it.
     "history": {"de": DUO_DE + "Price_watch_out_de.png"},
+    "scanpdf": {"en": DUO_EN + "bookscan_pdf_out_en.png", "fr": DUO_FR + "bookscan_pdf_out_fr.png",
+                "de": DUO_DE + "bookscan_pdf_out.de.png", "ja": DUO_JA + "bookscan_pdf_out_jp.png"},
+    "scanmd": {"en": DUO_EN + "bookscan_markdown_out_en.png", "fr": DUO_FR + "bookscan_markdown_out_fr.png",
+               "de": DUO_DE + "bookscan_markdown_out.de.png", "ja": DUO_JA + "bookscan_markdown_out_jp.png"},
 }
+DUO_OUTER_SRC["book"] = DUO_OUTER_SRC["scanpdf"]
 DUO_INNER_SRC = {
     "offline": {"en": DUO_EN + "reader_en.png", "zh-Hans": DUO_CN + "reader_cn.png", "zh-Hant": DUO_TCN + "reader_tcn.png",
                 "ja": DUO_JA + "reader_jp.png", "de": DUO_DE + "Reader_de.png", "fr": DUO_FR + "Reader_fr.png"},
@@ -731,7 +746,14 @@ DUO_INNER_SRC = {
     "anyshop": {"en": DUO_EN + "price_watching_en.png", "ja": DUO_JA + "price_watch_jp.png",
                 "fr": DUO_FR + "price_watch_fr.png", "de": None},
     "later": {"en": DUO_EN + "Later_list_1_en.png", "de": DUO_DE + "Later_list_de.png"},
+    "scanpdf": {"en": DUO_EN + "bookscan_pdf_en.png", "fr": DUO_FR + "bookscan_pdf_fr.png",
+                "de": DUO_DE + "bookscan_pdf_de.png", "ja": DUO_JA + "bookscan_pdf_jp.png"},
+    "scanmd": {"en": DUO_EN + "bookscan_markdown_en.png", "fr": DUO_FR + "bookscan_markdown_fr.png",
+               "de": DUO_DE + "bookscan_markdown_de.png", "ja": DUO_JA + "bookscan_markdown_jp.png"},
+    # "Read it" reminders on the lock screen, captured in English only.
+    "comeback": {"en": DUO_EN + "reader_notification_en.png"},
 }
+DUO_INNER_SRC["book"] = DUO_INNER_SRC["scanpdf"]
 DEVICES = {
     # canvas, headline and subline sizes, caption width, screen width, corner radius
     "ipad": ((2064, 2752), 124, 62, 1860, 1720, 48, IPAD_SRC, ["offline", "highlight", "papers", "compare", "anyshop", "later"]),
@@ -740,31 +762,36 @@ DEVICES = {
     "iphone_duo_inner": ((2853, 2007), 100, 52, 2620, 2440, 34, DUO_INNER_SRC,
                          ["offline", "papers", "compare", "history", "anyshop", "later"]),
 }
-# The custom pages' iPad and iPhone Duo sets: the page's own story first, as far as the
-# device has captures for it, then the rest of the app. (No device has a book-scan
-# capture yet, so the book-scan page's sets open on papers.)
+# The custom pages' iPad and iPhone Duo sets, in the languages the custom pages are made
+# in: the page's own story first, then the rest of the app. A scene with no capture in
+# the language is left out, never borrowed from English (Safari's page, which has no app
+# text, is listed for every language). The alerts shots (alerts, dropalert) are the
+# enlarged notifications and Watching widget, from each language's iPhone captures.
+DEVICE_PAGE_LANGS = ("en", "fr", "de", "ja")
 DEVICE_PAGES = {
     "read_later": {
-        "ipad": ["offline", "highlight", "papers", "later", "compare", "anyshop"],
-        "iphone_duo_outer": ["offline", "papers", "later", "compare", "history"],
-        "iphone_duo_inner": ["offline", "papers", "later", "compare", "history", "anyshop"],
+        "ipad": ["offline", "highlight", "papers", "book", "later", "compare"],
+        "iphone_duo_outer": ["offline", "papers", "book", "later", "compare"],
+        "iphone_duo_inner": ["offline", "papers", "book", "comeback", "later", "compare"],
     },
     "price_tracker": {
-        "ipad": ["anyshop", "compare", "offline", "highlight", "papers", "later"],
-        "iphone_duo_outer": ["history", "compare", "offline", "papers", "later"],
-        "iphone_duo_inner": ["history", "anyshop", "compare", "offline", "papers", "later"],
+        "ipad": ["alerts", "history", "anyshop", "compare", "offline", "book"],
+        "iphone_duo_outer": ["alerts", "history", "compare", "offline", "book"],
+        "iphone_duo_inner": ["alerts", "history", "anyshop", "compare", "offline", "book"],
     },
     "compare_prices": {
-        "ipad": ["compare", "anyshop", "offline", "highlight", "papers", "later"],
-        "iphone_duo_outer": ["compare", "history", "offline", "papers", "later"],
-        "iphone_duo_inner": ["compare", "history", "anyshop", "offline", "papers", "later"],
+        "ipad": ["compare", "anyshop", "dropalert", "offline", "book"],
+        "iphone_duo_outer": ["compare", "dropalert", "offline", "book", "later"],
+        "iphone_duo_inner": ["compare", "anyshop", "history", "dropalert", "offline", "book"],
     },
     "book_scan": {
-        "ipad": ["papers", "offline", "highlight", "later", "compare", "anyshop"],
-        "iphone_duo_outer": ["papers", "offline", "later", "compare", "history"],
-        "iphone_duo_inner": ["papers", "offline", "later", "compare", "history", "anyshop"],
+        "ipad": ["scanpdf", "scanmd", "offline", "highlight", "papers"],
+        "iphone_duo_outer": ["scanpdf", "scanmd", "offline", "papers", "later"],
+        "iphone_duo_inner": ["scanpdf", "scanmd", "offline", "papers", "later"],
     },
 }
+
+
 # The iPhone sets at the required medium Dynamic Island size: the 6.9" set scaled
 # (2622/2796) and trimmed by two points a side, which is only background.
 MEDIUM = (1206, 2622)
@@ -775,6 +802,8 @@ def medium(img):
     small = img.resize((w, MEDIUM[1]), Image.LANCZOS)
     left = (w - MEDIUM[0]) // 2
     return small.crop((left, 0, left + MEDIUM[0], MEDIUM[1]))
+
+
 # The Mac's pitch is the Reader's own window.
 MAC_OFFLINE = {
     "en": "The Reader in its own window, or full screen.",
@@ -787,19 +816,50 @@ MAC_OFFLINE = {
 }
 
 
-def device_source(table, scene, lang):
+def device_source(table, scene, lang, strict=False):
     options = table.get(scene, {})
-    for key in ((lang, "zh-Hans", "en") if lang == "zh-Hant" else (lang, "en")):
+    keys = (lang, "zh-Hans", "en") if lang == "zh-Hant" else (lang, "en")
+    for key in (keys[:-1] if strict else keys):
         if key in options:
             return options[key]
     return None
 
 
-def render_device(device, name, lang):
-    """One iPad, Mac or iPhone Duo screenshot, or None when the language has no capture for it."""
+def device_notes(img, top, shot_w):
+    """The price-drop and back-in-stock notifications and the Watching widget, from the
+    language's iPhone captures, enlarged to read: stacked on a portrait display, side by
+    side on a landscape one."""
+    w, h = img.size
+    panel = alerts_panel(source("drop", LANG[0]), source("stock", LANG[0]))
+    widget = watching_without_first_row(source("widget", LANG[0]))
+    if w > h:
+        each = (shot_w - 120) // 2
+        items = [framed(panel, each, 56), framed(widget, each, 56)]
+        hs = [i[0].size[1] - 2 * i[1] for i in items]
+        for k, (item, ih) in enumerate(zip(items, hs)):
+            cx = w / 2 + (k - 0.5) * (each + 120)
+            place(img, item, cx, top + (h - 60 - top - ih) / 2)
+        return
+    width = shot_w
+    items = [framed(panel, width, 64), framed(widget, width, 64)]
+    hs = [i[0].size[1] - 2 * i[1] for i in items]
+    gap = round(h * 0.04)
+    y = top + max(30, (h - 80 - top - sum(hs) - gap) / 2)
+    for item, ih in zip(items, hs):
+        place(img, item, w / 2, y)
+        y += ih + gap
+
+
+LANG = ["en"]
+
+
+def render_device(device, name, lang, strict=False):
+    """One iPad, Mac or iPhone Duo screenshot, or None when the language has no capture for
+    it (with `strict`, a capture in the language itself)."""
     (w, h), head_size, sub_size, cap_w, shot_w, radius, table, _ = DEVICES[device]
-    path = device_source(table, name, lang)
-    if path is None:
+    notes = IMAGES[name][0] == "notes"
+    path = None if notes else device_source(table, name, lang, strict)
+    if path is None and not notes:
         return None
     headline, subline = IMAGES[name][2][lang]
     if w > h:
@@ -826,7 +886,11 @@ def render_device(device, name, lang):
     else:
         draw.text((w // 2, y + int(sub.size * 0.5)), subline, font=sub, fill=GREY, anchor="ma")
     top = y + int(sub.size * 2.1)
-    place(img, screen(path, shot_w, radius), w / 2, top)
+    if notes:
+        LANG[0] = lang
+        device_notes(img, top, shot_w)
+    else:
+        place(img, screen(path, shot_w, radius), w / 2, top)
     return img.convert("RGB")
 
 
@@ -860,20 +924,21 @@ if __name__ == "__main__":
             os.makedirs(os.path.dirname(path), exist_ok=True)
             search_result(lang, firsts).save(path, quality=90)
             print(path)
-        sets = [(device, os.path.join(OUT, device, lang), spec[-1]) for device, spec in DEVICES.items()]
-        sets += [(device, os.path.join(OUT, device, page, lang), names)
-                 for page, devices in DEVICE_PAGES.items() for device, names in devices.items()]
+        sets = [(device, os.path.join(OUT, device, lang), spec[-1], False) for device, spec in DEVICES.items()]
+        if lang in DEVICE_PAGE_LANGS:
+            sets += [(device, os.path.join(OUT, device, page, lang), names, True)
+                     for page, devices in DEVICE_PAGES.items() for device, names in devices.items()]
         shots = {}
-        for device, folder, names in sets:
+        for device, folder, names, strict in sets:
             os.makedirs(folder, exist_ok=True)
             for old in os.listdir(folder):  # a renumbered set leaves no stale files
                 if old.endswith(".jpg"):
                     os.remove(os.path.join(folder, old))
             n = 0
             for name in names:
-                if (device, name) not in shots:
-                    shots[device, name] = render_device(device, name, lang)
-                img = shots[device, name]
+                if (device, name, strict) not in shots:
+                    shots[device, name, strict] = render_device(device, name, lang, strict)
+                img = shots[device, name, strict]
                 if img is None:
                     continue
                 n += 1
