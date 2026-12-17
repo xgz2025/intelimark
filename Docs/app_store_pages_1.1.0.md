@@ -454,16 +454,29 @@ and JP, Regular and Bold) set:
 
 ### 11.1 Keywords for each custom page
 
-Each custom page can be assigned keywords from the version's own list (App Store
-Connect › Custom Product Pages › the page › Keywords), so that search can show that
-page for them. Assign, per language:
+Each custom page can be assigned keywords from the latest approved version's keyword
+list (App Store Connect › Custom Product Pages › the page › Keywords, per language).
+For those keywords search shows that page instead of the default page; for every other
+search the default page shows. Apple asks that keywords match the page's intent and
+that "each keyword combination is unique to a single product page", and says nothing
+about which page wins when two share one, so **no keyword is assigned to two pages.**
 
 | Page | en | fr | de | ja |
 |---|---|---|---|---|
-| Read later | article, reader, pdf, paper, bookmark, save | article, lecteur, pdf, favoris, signet, surligner | artikel, reader, pdf, lesezeichen, markierung, textmarker | 記事, リーダー, 論文, PDF, マーカー, 広告なし |
-| Price tracker | tracker, deal, restock, wishlist | envies, comparateur | wunschliste, vergleich | 価格, セール, ほしいもの, 買い物 |
-| Compare prices | compare, deal, wishlist | comparateur, envies | vergleich, wunschliste | 比較, 価格, 買い物 |
+| Read later | article, reader, paper, bookmark | article, lecteur, favoris, signet, surligner | artikel, reader, lesezeichen, markierung, textmarker | 記事, リーダー, 論文, ブックマーク, マーカー, クリップ, 広告なし |
+| Price tracker | tracker, restock, wishlist | envies | wunschliste | 価格, セール, ほしいもの |
+| Compare prices | compare, deal | comparateur | vergleich | 比較, 買い物 |
 | Book scan | scan, book, markdown, pdf | scan, livre, markdown, pdf | scan, buch, pdf | スキャン, 本, Markdown, PDF |
+| Trips | (none in the iOS list) | (none) | (none) | 航空券, 旅程 |
+| Left to the default page | save | enregistrer, lien | merkliste | 保存, リンク, スクショ, メモ |
 
-The words in the name and subtitle (read later, offline, highlights, price drop alerts)
-already count for every page and need no assigning.
+- **Left to the default page:** general words (save, link, notes) fit no single page,
+  and the default page shows the whole app.
+- **pdf** goes to Book scan, whose story is the PDF; Read later keeps paper and article.
+- **Name and subtitle words** (read later, offline, highlights, price drop alerts) are
+  not in the keyword list, so they can't be assigned: those searches show the default
+  page, which opens on the offline Reader.
+- **For 1.1.1:** French and German have only one price-tracker keyword each
+  (envies, wunschliste). Add tracker and restock words in those languages, e.g. fr
+  "suivi,alerte,stock,promo" and de "preisverlauf,angebot,verfügbar", within the
+  100-character limit.
