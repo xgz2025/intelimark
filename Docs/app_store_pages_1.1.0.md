@@ -463,12 +463,12 @@ about which page wins when two share one, so **no keyword is assigned to two pag
 
 | Page | en | fr | de | ja |
 |---|---|---|---|---|
-| Read later | article, reader, paper, bookmark | article, lecteur, favoris, signet, surligner | artikel, reader, lesezeichen, markierung, textmarker | 記事, リーダー, 論文, ブックマーク, マーカー, クリップ, 広告なし |
-| Price tracker | tracker, restock, wishlist | envies | wunschliste | 価格, セール, ほしいもの |
-| Compare prices | compare, deal | comparateur | vergleich | 比較, 買い物 |
-| Book scan | scan, book, markdown, pdf | scan, livre, markdown, pdf | scan, buch, pdf | スキャン, 本, Markdown, PDF |
+| Read later | article, reader, paper, bookmark | article, lecteur, favoris, surligner | artikel, reader, lesezeichen, textmarker | 記事, リーダー, 論文, ブックマーク, マーカー, クリップ, 広告なし |
+| Price tracker | tracker, restock, wishlist | envies, suivi, alerte, stock | wunschliste, preisverlauf | 価格, セール, ほしいもの |
+| Compare prices | compare, deal | comparateur, promo | vergleich, angebot | 比較, 買い物 |
+| Book scan | scan, book, markdown, pdf | scan, livre, pdf | scan, buch, pdf | スキャン, 本, Markdown, PDF |
 | Trips | (none in the iOS list) | (none) | (none) | 航空券, 旅程 |
-| Left to the default page | save | enregistrer, lien | merkliste | 保存, リンク, スクショ, メモ |
+| Left to the default page | save | — | — | 保存, リンク, スクショ, メモ |
 
 - **Left to the default page:** general words (save, link, notes) fit no single page,
   and the default page shows the whole app.
@@ -476,7 +476,10 @@ about which page wins when two share one, so **no keyword is assigned to two pag
 - **Name and subtitle words** (read later, offline, highlights, price drop alerts) are
   not in the keyword list, so they can't be assigned: those searches show the default
   page, which opens on the offline Reader.
-- **For 1.1.1:** French and German have only one price-tracker keyword each
-  (envies, wunschliste). Add tracker and restock words in those languages, e.g. fr
-  "suivi,alerte,stock,promo" and de "preisverlauf,angebot,verfügbar", within the
-  100-character limit.
+- **French and German, from 1.1.1:** the table uses the 1.1.1 keyword lists. With
+  1.1.0 live, French still has signet, enregistrer, lien and markdown, and German
+  merkliste and markierung, and neither has the new price words: until 1.1.1 is
+  approved, assign only the words both versions share. To make room, 1.1.1 drops
+  synonyms (signet beside favoris; markierung beside the subtitle's Markieren), general
+  words (enregistrer, lien, merkliste) and, on iOS, French markdown. German
+  verfügbar (back in stock) didn't fit; the subtitle's Preisalarm covers alerts.

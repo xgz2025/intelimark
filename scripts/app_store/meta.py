@@ -288,8 +288,8 @@ L["de"] = dict(
     subtitle="Offline, Markieren, Preisalarm",
     promo={"ios": "Neu: Gesicherte Artikel offline in einem klaren, werbefreien Reader lesen, auch Fachartikel mit Formeln. Beim Lesen markieren. Buchseiten als PDF oder Markdown.",
            "mac": "Neu: Gesicherte Artikel offline in einem klaren Reader lesen, auch im Vollbild und mit Formeln. Beim Lesen markieren. Erfahre, wenn Ausverkauftes zurück ist (Pro)."},
-    keywords={"ios": "lesezeichen,merkliste,artikel,pdf,markierung,textmarker,reader,vergleich,wunschliste,scan,buch",
-              "mac": "lesezeichen,merkliste,artikel,pdf,markierung,textmarker,reader,vergleich,wunschliste,markdown,safari"},
+    keywords={"ios": "lesezeichen,artikel,pdf,textmarker,reader,vergleich,wunschliste,scan,buch,preisverlauf,angebot",
+              "mac": "lesezeichen,artikel,pdf,textmarker,reader,vergleich,wunschliste,markdown,safari,preisverlauf,angebot"},
     intro={"ios": "Die Später-lesen-App, die offline funktioniert und deine Markierungen behält.\n\nSichere Artikel, Fachartikel und PDFs aus Safari oder jeder App und lies sie überall in einem klaren, werbefreien Reader, auch im Flugzeug. Dazu: Buchseiten als PDF oder Markdown und, mit Pro, Preis- und Verfügbarkeitsalarme. Kein Konto, keine Server.",
            "mac": "Die Später-lesen-App, die offline funktioniert und deine Markierungen behält.\n\nSichere Artikel, Fachartikel und PDFs aus Safari oder jeder App und lies sie überall in einem klaren, werbefreien Reader, im eigenen Fenster oder im Vollbild. Dazu, mit Pro: Preis- und Verfügbarkeitsalarme. Kein Konto, keine Server."},
     sections=[
@@ -351,8 +351,8 @@ L["fr"] = dict(
     subtitle="Hors ligne, surlignage, prix",
     promo={"ios": "Nouveau : lisez vos articles hors ligne dans un lecteur épuré et sans pub, formules comprises. Surlignez en lisant. Scannez des pages de livre en PDF ou Markdown.",
            "mac": "Nouveau : lisez vos articles hors ligne dans un lecteur épuré, en plein écran, formules comprises. Surlignez en lisant. Soyez prévenu du retour en stock (Pro)."},
-    keywords={"ios": "favoris,signet,enregistrer,lien,article,pdf,surligner,lecteur,comparateur,envies,scan,livre,markdown",
-              "mac": "favoris,signet,enregistrer,lien,article,pdf,surligner,lecteur,comparateur,envies,markdown,safari"},
+    keywords={"ios": "favoris,article,pdf,surligner,lecteur,comparateur,envies,scan,livre,suivi,alerte,stock,promo",
+              "mac": "favoris,article,pdf,surligner,lecteur,comparateur,envies,markdown,safari,suivi,alerte,stock,promo"},
     intro={"ios": "L’app « à lire plus tard » qui marche hors ligne et garde vos surlignages.\n\nEnregistrez articles, publications et PDF depuis Safari ou n’importe quelle app, et lisez-les partout dans un lecteur épuré et sans pub, même en avion. En plus : des pages de livre en PDF ou Markdown et, avec Pro, des alertes de prix et de retour en stock. Sans compte, sans serveur.",
            "mac": "L’app « à lire plus tard » qui marche hors ligne et garde vos surlignages.\n\nEnregistrez articles, publications et PDF depuis Safari ou n’importe quelle app, et lisez-les partout dans un lecteur épuré et sans pub, dans sa propre fenêtre ou en plein écran. En plus, avec Pro : des alertes de prix et de retour en stock. Sans compte, sans serveur."},
     sections=[

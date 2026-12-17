@@ -420,7 +420,7 @@ Neu: Gesicherte Artikel offline in einem klaren, werbefreien Reader lesen, auch 
 **Keywords** (94/100)
 
 ```text
-lesezeichen,merkliste,artikel,pdf,markierung,textmarker,reader,vergleich,wunschliste,scan,buch
+lesezeichen,artikel,pdf,textmarker,reader,vergleich,wunschliste,scan,buch,preisverlauf,angebot
 ```
 
 **Description** (3897/4000)
@@ -500,10 +500,10 @@ Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 Nouveau : lisez vos articles hors ligne dans un lecteur épuré et sans pub, formules comprises. Surlignez en lisant. Scannez des pages de livre en PDF ou Markdown.
 ```
 
-**Keywords** (100/100)
+**Keywords** (92/100)
 
 ```text
-favoris,signet,enregistrer,lien,article,pdf,surligner,lecteur,comparateur,envies,scan,livre,markdown
+favoris,article,pdf,surligner,lecteur,comparateur,envies,scan,livre,suivi,alerte,stock,promo
 ```
 
 **Description** (3985/4000)
@@ -1009,7 +1009,7 @@ Neu: Gesicherte Artikel offline in einem klaren Reader lesen, auch im Vollbild u
 **Keywords** (100/100)
 
 ```text
-lesezeichen,merkliste,artikel,pdf,markierung,textmarker,reader,vergleich,wunschliste,markdown,safari
+lesezeichen,artikel,pdf,textmarker,reader,vergleich,wunschliste,markdown,safari,preisverlauf,angebot
 ```
 
 **Description** (3926/4000)
@@ -1088,10 +1088,10 @@ Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 Nouveau : lisez vos articles hors ligne dans un lecteur épuré, en plein écran, formules comprises. Surlignez en lisant. Soyez prévenu du retour en stock (Pro).
 ```
 
-**Keywords** (96/100)
+**Keywords** (97/100)
 
 ```text
-favoris,signet,enregistrer,lien,article,pdf,surligner,lecteur,comparateur,envies,markdown,safari
+favoris,article,pdf,surligner,lecteur,comparateur,envies,markdown,safari,suivi,alerte,stock,promo
 ```
 
 **Description** (3988/4000)
