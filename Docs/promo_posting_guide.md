@@ -335,9 +335,12 @@ repo, each with an `_sfx-only` version.
 |---|---|---|
 | `Laterwise_1.1_offline_<lang>.mp4` | Airplane mode, and the whole article still reads | Where do you read with no signal? |
 | `Laterwise_1.1_restock_<lang>.mp4` | It sold out, then the back-in-stock alert popped up | What are you waiting to come back in stock? |
-| `Laterwise_1.1_scan_<lang>.mp4` | A book page becomes a clean PDF and Markdown | Paper books or e-books? |
+| `Laterwise_1.1_scan_<lang>.mp4` | A book page becomes a clean PDF and Markdown, both shown | Which book would you scan first? |
 
-The restock and scan cuts say on screen which parts are Pro. The Chinese restock cut has no
+The scan cut shows the result, not just the camera: the clean PDF, then the same pages as
+Markdown. It ends on "Which book would you scan first?", which asks about the feature itself
+and gets comments that name books; a question like "paper books or e-books?" starts a debate
+about formats instead. The restock and scan cuts say on screen which parts are Pro. The Chinese restock cut has no
 price chart or comparison (no Chinese captures of them), so it's shorter; it also shows no
 shop's page, so it can go on Douyin and RedNote.
 
@@ -388,10 +391,10 @@ Pinned comment: `It's Laterwise (free on the App Store). Where do you read offli
 Pinned comment: `What are you waiting to come back in stock? 👇 (app: Laterwise)`
 
 **scan**
-> Book page → clean PDF + Markdown in seconds 🤯 Straight lines, no shadows, searchable text, ready for your notes app.
+> Book page → clean PDF + Markdown in seconds 🤯 Straight lines, no shadows, searchable text, ready for your notes app. Which book would you scan first?
 > #studytok #booktok #notetaking #iphoneapps #studytips #notesapp
 
-Pinned comment: `Paper books or e-books? 👇 (app: Laterwise, free; whole-book scans are Pro)`
+Pinned comment: `Which book would you scan first? 👇 (app: Laterwise, free; whole-book scans are Pro)`
 
 ### Japanese
 
@@ -408,10 +411,10 @@ Pinned comment: `Paper books or e-books? 👇 (app: Laterwise, free; whole-book 
 固定コメント：`再入荷を待ってるものは？👇（アプリ：あとで使う）`
 
 **scan**
-> 本のページが数秒できれいなPDFとMarkdownに🤯 まっすぐ・影なし・文字検索OK。そのままメモアプリへ。
+> 本のページが数秒できれいなPDFとMarkdownに🤯 まっすぐ・影なし・文字検索OK。そのままメモアプリへ。最初にスキャンしたい本は？
 > #勉強垢 #読書記録 #ノート術 #iPhone便利機能 #神アプリ
 
-固定コメント：`紙の本派？電子書籍派？👇（アプリ：あとで使う・無料）`
+固定コメント：`最初にスキャンしたい本は？👇（アプリ：あとで使う・無料）`
 
 ### Chinese: Douyin and RedNote
 
@@ -435,6 +438,6 @@ Pinned comment: `Paper books or e-books? 👇 (app: Laterwise, free; whole-book 
 **Douyin captions**
 - offline: `飞行模式也能读完整篇文章✈️ 你在哪儿最没信号？👇 #iPhone技巧 #效率工具 #宝藏App`
 - restock: `之前卖断货的，补货提醒来了🔔（价格、补货提醒为 Pro 功能）你在等什么补货？👇 #省钱 #iPhone技巧 #宝藏App`
-- scan: `书页一拍秒变 PDF + Markdown🤯 纸质书党还是电子书党？👇 #读书笔记 #学习方法 #效率工具`
+- scan: `书页一拍秒变干净 PDF + Markdown🤯 你最想先扫哪本书？👇 #读书笔记 #学习方法 #效率工具`
 
 Cover for RedNote: a 3:4 crop (1080×1440) of the first frame, keeping the hook's words.
