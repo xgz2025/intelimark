@@ -59,8 +59,8 @@ features that then slip hurts more than a short one.
 > notes.
 >
 > Anyone can listen to the first two minutes of any article; whole articles, background play
-> and the export formats are part of Laterwise Pro. In launch week, Listen Week lets everyone
-> listen to whole articles.
+> and the export formats are part of Laterwise Pro. In launch week, Listen Week opens all
+> of Listen to everyone.
 >
 > Like the rest of Laterwise, it needs no account, collects no data, and runs on the device
 > with the system's speech voices, AVFoundation, Now Playing and App Intents, on iPhone,

@@ -45,6 +45,13 @@ EMOJI = os.environ.get("EMOJI_FONT", "/usr/share/fonts/truetype/noto/NotoColorEm
 # 9:16 film fills a taller iPhone screen (19.5:9) by its height, so up to 9% of each
 # side is cut off: the words keep clear of both edges (x from 0.095 to 0.795 of W).
 TEXT_CX, TEXT_TOP, TEXT_W = W * 0.445, H * 0.14, W * 0.70
+# TikTok, RedNote, Reels and Shorts fill a taller screen by cropping the video's sides (about
+# 5% each side on TikTok, up to 8% on RedNote's full-screen player), and lay their own
+# buttons and text over the right edge and the bottom. So a screen is drawn a little inset,
+# over a blurred copy of itself: what the app shows stays whole when the sides are cut.
+# Words keep to the middle (TEXT_W) and above SAFE_BOTTOM.
+INSET = 0.86
+SAFE_BOTTOM = H * 0.73
 
 
 # Words -------------------------------------------------------------------------------
@@ -171,6 +178,18 @@ def caption(film, start, end, text, size=74, top=TEXT_TOP, cx=TEXT_CX, instant=F
 
 # The screen, full-bleed -----------------------------------------------------------------
 
+_masks = {}
+
+
+def _inset_mask(w, h):
+    """Rounded corners for the inset screen, as a phone's own."""
+    if (w, h) not in _masks:
+        m = Image.new("L", (w * 2, h * 2), 0)
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, w * 2 - 1, h * 2 - 1), radius=w * 2 * 0.06, fill=255)
+        _masks[(w, h)] = m.resize((w, h), Image.LANCZOS)
+    return _masks[(w, h)]
+
+
 class Screen:
     """A recording filling the frame, as a screen recording does: (t, fx, fy, zoom)
     keyframes over it (zoom 1 fits its width), a quick punch-in at each cut. Boxes and
@@ -243,8 +262,17 @@ class Screen:
         cy = min(max(fy * rh, vh / 2), rh - vh / 2)
         x0, y0 = cx - vw / 2, cy - vh / 2
         view = frame.crop((round(x0), round(y0), round(x0 + vw), round(y0 + vh))).resize((W, H), Image.BILINEAR)
-        canvas.paste(view, (0, 0))
-        to_canvas = lambda nx, ny: ((nx * rw - x0) * f, (ny * rh - y0) * f)
+        if INSET >= 1:
+            canvas.paste(view, (0, 0))
+            to_canvas = lambda nx, ny: ((nx * rw - x0) * f, (ny * rh - y0) * f)
+        else:
+            iw, ih = round(W * INSET), round(H * INSET)
+            ox, oy = (W - iw) // 2, (H - ih) // 2
+            back = view.resize((W // 12, H // 12), Image.BILINEAR).filter(ImageFilter.GaussianBlur(3))
+            back = Image.blend(back.resize((W, H), Image.BILINEAR), Image.new("RGB", (W, H), (0, 0, 0)), 0.35)
+            canvas.paste(back, (0, 0))
+            canvas.paste(view.resize((iw, ih), Image.LANCZOS), (ox, oy), _inset_mask(iw, ih))
+            to_canvas = lambda nx, ny: (ox + (nx * rw - x0) * f * INSET, oy + (ny * rh - y0) * f * INSET)
         for ts, x, y in clip.taps:
             p = (local - (ts - clip.start) / clip.speed) / 0.5
             if 0 < p < 1:

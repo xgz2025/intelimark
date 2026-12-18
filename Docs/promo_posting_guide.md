@@ -344,6 +344,24 @@ about formats instead. The restock and scan cuts say on screen which parts are P
 price chart or comparison (no Chinese captures of them), so it's shorter; it also shows no
 shop's page, so it can go on Douyin and RedNote.
 
+### Fitting each platform's player
+
+TikTok, RedNote, Instagram Reels and YouTube Shorts fill a phone's taller screen by enlarging
+a 9:16 video and cutting its sides (about 5% each side on TikTok, up to 8% in RedNote's
+full-screen player), and they put their own buttons on the right and the caption and music
+at the bottom. So in these cuts:
+
+- **The app's screen is drawn slightly inset** (86% of the frame, rounded corners, over a
+  blurred copy of itself). When a platform cuts the sides, the screen fills the width but
+  nothing in it is lost.
+- **Words stay in the middle:** captions within the central 70% of the width, slightly left
+  of centre (clear of the right-hand buttons), and nothing below 73% of the height, where
+  the platforms' own text sits.
+- **Covers:** RedNote's feed crops covers to 3:4; keep the hook's words in the middle of the
+  first frame, as these do.
+
+All four platforms take the same 1080×1920 file; no per-platform version is needed.
+
 ### What the most-viewed app videos do, and how these follow it
 
 From published analyses of app videos with hundreds of thousands to millions of views on

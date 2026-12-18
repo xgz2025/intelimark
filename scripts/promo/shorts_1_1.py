@@ -107,7 +107,8 @@ SRC = {
 
 # Where each Lock Screen's notification sits (fraction of the screen's height).
 # A notification card is 93% of the screen's width, so zooming in much cuts it off; at 1.07
-# the card still fits (6 px to spare each side) and the Lock Screen clock is out of frame.
+# the card still fits and the Lock Screen clock is out of frame. Inset (tk.INSET), the card
+# keeps about 80 px from each side, clear of what the platforms crop.
 NOTE_ZOOM = 1.07
 
 COPY = {
@@ -176,10 +177,15 @@ def _hold(clip, seconds):
     return Clip(clip.source, clip.start, clip.start + seconds, 1.0, still=True, status_bar=False)
 
 
+# Under the captions (three lines at most end above it), and clear of the notification
+# cards lower down and of the platforms' text at the bottom.
+PRO_TOP = int(tk.H * 0.335)
+
+
 def _small(film, start, end, text):
-    """A quiet line at the foot, for what's Pro: small, so it doesn't compete."""
+    """A quiet line for what's Pro, under the captions: small, so it doesn't compete."""
     img = tk.text_block(film.lang, text, 44)
-    tk.caption(film, start, end, text, 44, top=tk.H - 260 - img.height, cue=False, image=img)
+    tk.caption(film, start, end, text, 44, top=PRO_TOP, cue=False, image=img)
 
 
 def offline(lang):
@@ -215,7 +221,7 @@ def restock(lang):
         tk.caption(f, t, sh.end, c["restock_chart"], 84)
         t = sh.end
     if "compare" in s:
-        sh = tk.Screen(f, t, [_hold(s["compare"], 2.2)], cams=[(0, 0.5, 0.5, 1.0), (2.2, 0.5, 0.55, 1.12)])
+        sh = tk.Screen(f, t, [_hold(s["compare"], 2.2)], cams=[(0, 0.5, 0.38, 1.0), (2.2, 0.5, 0.42, 1.06)])
         tk.caption(f, t, sh.end, c["restock_compare"], 84)
         t = sh.end
     _small(f, 2.4, t, c["pro"])
@@ -227,7 +233,7 @@ def restock(lang):
 
 # The PDF's title and the Markdown's "# Walden" are at the top of the page: their captions
 # go lower, over the body text, so the result itself shows.
-LOW = int(tk.H * 0.62)
+LOW = int(tk.H * 0.53)
 
 
 def scan(lang):

@@ -40,7 +40,7 @@ eye to do) or **Done**.
 | P2 | Strings in six languages, What's New, product page captions | §4 | S | Not started |
 | P3 | Tests and device checks | §5 | S | Not started |
 | **E** | **Launch event** (`in_app_event_1.2.md`) | | | |
-| E1 | Listen Week: whole articles for everyone between two dates fixed in the build | §6 there | XS | Not started |
+| E1 | Listen Week: all of Listen (not exports) for everyone between two dates fixed in the build | §6 there | XS | Not started |
 | E2 | Deep link `nextmark://listen` for the event | §6 there | XS | Not started |
 | E3 | Event media from a TestFlight build | §5 there | S | Not started |
 

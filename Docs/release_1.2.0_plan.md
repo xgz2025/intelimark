@@ -49,7 +49,7 @@ The nomination and What's New name only what's in the build.
 | Jan 12–25 | Device checks (`release_1.2.0_listen_export.md` §5), TestFlight feedback, P2 strings checked by native speakers, the Listen screenshot and preview, event media (E3). |
 | **Tue Jan 26** | **Submit 1.2** with the In-App Event, set to manual release. Event publish start: Jan 26 (14 days before its start). |
 | **Tue Feb 9** | **Release 1.2** in the morning; Listen Week starts. |
-| Feb 9–16 | Listen Week: whole articles free for everyone. |
+| Feb 9–16 | Listen Week: all of Listen for everyone (whole articles, background play, Listen to Later); exports stay Pro. |
 | Feb 16 onward | Review the event's numbers (App Store Connect › App Analytics › In-App Events) and Listen's paywall conversions; plan 1.3. |
 
 If the build slips, move the release and the event together before the event's publish

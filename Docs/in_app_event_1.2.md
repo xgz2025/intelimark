@@ -1,6 +1,6 @@
 # In-App Event: the 1.2 launch (Listen)
 
-Draft, Dec 16 2026, for the 1.2 release (Listen and Export with highlights; plan in
+Draft, Dec 16 2026, reviewed Dec 18, for the 1.2 release (Listen and Export with highlights; plan in
 `release_1.2.0_listen_export.md`). Field limits and rules are from Apple's In-App Events
 pages (developer.apple.com/app-store/in-app-events and the App Store Connect help on
 offering and submitting events), as read on Dec 16.
@@ -11,12 +11,14 @@ offering and submitting events), as read on Dec 16.
   awareness about your app" as not suitable: an event "can highlight added content or
   features that are permanent or ongoing", but "should focus on a related limited-time moment
   or experience". A permanent feature on its own, "Listen is here", is the weakest case.
-- **So the recommended event is "Listen Week":** for the first seven days of 1.2, everyone can
-  listen to whole articles, not just the first two minutes. It's a real limited-time
+- **So the recommended event is "Listen Week":** for the first seven days of 1.2, everyone
+  gets all of Listen: whole articles rather than the first two minutes, playing in the
+  background with Lock Screen and AirPods controls, Listen to Later and the sleep timer.
+  Exports stay Pro. It's a real limited-time
   experience, it lets people who don't pay feel the whole feature, and when it ends the
   paywall appears at the moment Listen has proven itself (as the 1.2 plan intends).
-- **It needs one small job in 1.2** (E1 in §6): the free two-minute limit lifted between two
-  dates fixed in the build. Without that job, use the fallback in §4 instead.
+- **It needs one small job in 1.2** (E1 in §6): Listen's Pro parts open to everyone between
+  two dates fixed in the build. Without that job, use the fallback in §4 instead.
 - **Badge: Major Update**, Apple's badge for "introducing significant new features, content, or
   experiences". The week itself is the time-bound part.
 
@@ -58,7 +60,10 @@ prices, and no claims such as "the best".
 | Français | Semaine de l'écoute | Vos articles enregistrés, lus en entier | Pendant une semaine, chaque article enregistré est lu en entier pour tous : écran verrouillé, AirPods, même hors ligne. |
 | Español | Semana de escucha | Tus artículos guardados, leídos enteros | Durante una semana, cada artículo guardado se lee entero para todos: pantalla bloqueada, AirPods, incluso sin conexión. |
 
-"Offline" holds because Listen uses the device's own voices on the saved copy. Each line
+Every claim matches what E1 opens for the week: whole articles, the Lock Screen and AirPods
+(background play), for everyone. "Offline" holds because Listen uses the device's own voices
+on the saved copy. If E1 ends up opening only whole articles, drop "from the Lock Screen, with
+AirPods" from the long descriptions. Each line
 should get the same native-speaker check as the rest of 1.2's text.
 
 ## 4. Fallback: without Listen Week
@@ -91,6 +96,6 @@ article (one of the Laterwise blog posts) on both keeps them consistent.
 
 | ID | Job | Size |
 |---|---|---|
-| E1 | Listen Week: the two-minute limit lifted between two dates fixed in the build (event start and end, in UTC with a day's margin either side, since regions start up to 48 hours apart); after the end, the normal paywall moment | XS |
+| E1 | Listen Week: all of Listen open to everyone (whole articles, background play, Lock Screen and AirPods controls, Listen to Later, sleep timer; not exports) between two dates fixed in the build (event start and end, in UTC with a day's margin either side, since regions start up to 48 hours apart); after the end, the normal paywall moment | XS |
 | E2 | Deep link `nextmark://listen`: opens Later and offers Listen to Later; ignored if Later is empty | XS |
 | E3 | Capture the event media from a TestFlight build | S |
