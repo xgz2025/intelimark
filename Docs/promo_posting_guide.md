@@ -322,3 +322,119 @@ That's $10 a day, so the credit lasts about 10 days, through both video waves. A
 - **App Store Connect:** product page views, conversion rate, downloads by source (App Store search, browse, web referrer, Apple Search Ads), per country.
 - **TikTok, Instagram, Douyin and RedNote:** views, 3-second hold, completion rate, profile visits, saves.
 - Whichever of the hero and money videos holds people better in its first 3 seconds should get more of your posting effort.
+
+---
+
+## 1.1 shorts: offline, back in stock, book scan
+
+Rendered by `scripts/promo/shorts_1_1.py` for 1.1.0's three new stories, in English,
+Japanese and Chinese. Files are in `Promo/v1_1_0/Shorts_1_1/<language>/` of the screenshots
+repo, each with an `_sfx-only` version.
+
+| File | Hook on the first frame | Comment prompt |
+|---|---|---|
+| `Laterwise_1.1_offline_<lang>.mp4` | Airplane mode, and the whole article still reads | Where do you read with no signal? |
+| `Laterwise_1.1_restock_<lang>.mp4` | It sold out, then the back-in-stock alert popped up | What are you waiting to come back in stock? |
+| `Laterwise_1.1_scan_<lang>.mp4` | A book page becomes a clean PDF and Markdown | Paper books or e-books? |
+
+The restock and scan cuts say on screen which parts are Pro. The Chinese restock cut has no
+price chart or comparison (no Chinese captures of them), so it's shorter; it also shows no
+shop's page, so it can go on Douyin and RedNote.
+
+### What the most-viewed app videos do, and how these follow it
+
+From published analyses of app videos with hundreds of thousands to millions of views on
+TikTok, X, YouTube Shorts and RedNote. The videos themselves and their view counts couldn't
+be checked from here, so treat this as the pattern the analyses agree on, not measured fact.
+
+- **The first frame is the hook.** The problem and its answer are on screen within 2–3
+  seconds, as a specific line over the payoff itself. All three cuts open on the result
+  (the article in airplane mode, the alert, the clean page) with the line already there.
+- **Plain screen recordings beat polished ads.** In one founder's count of 1,633 app videos
+  on X, a plain screen recording reached 9.8 million views and a 3D-rendered ad 15.7
+  thousand. These cuts are the phone's own screen, full-bleed, with no device frame.
+- **One idea per video,** shown, not described. Each cut tells one story in 8–12 seconds.
+- **A question people answer** brings comments, which the feeds reward. Each cut ends on
+  one, with the app's name beside it, not before.
+- **RedNote** notes that spread follow 痛点 → 解决方案 → 实操 → 效果 (the pain, the fix, how,
+  the result), with a short title that leads with the pain, a cover with large words, and a
+  list or tutorial in the text. Videos over 30 seconds with captions do better there, so on
+  RedNote post the three Chinese cuts as one note, or as a carousel with screenshots.
+
+Sources: David Attias on X (x.com/david_attisaas/status/2126692899689582804); Beto Moedano on
+X (x.com/betomoedano/status/2131803435733270741); TikTok Creative Center, Top Ads and Creative
+Patterns (ads.tiktok.com/business/creativecenter); admiral.media, leapwave.ai, snappai.co,
+reelflood.com, getreely.co, appinstitute.com and creatify.ai on short-form app ads;
+woshipm.com, zhihu.com, hailuoshe.com and redtask.cn on RedNote notes.
+
+### How to post them
+
+Same rules as the 1.0 short cuts above: the `_sfx-only` version with a sound added in the app,
+one cut a day, reply in the first hour, judge only after 500 views. Post after 1.1 is live on
+both iOS and Mac.
+
+### English
+
+**offline**
+> Airplane mode on, and I'm still reading the whole article ✈️ Saved it once: no ads, no signal needed, highlights included. Where do you read with no signal?
+> #iphoneapps #readinglist #traveltips #iphonetips #productivity #studytok
+
+Pinned comment: `It's Laterwise (free on the App Store). Where do you read offline? 👇`
+
+**restock**
+> It sold out. Then this popped up 🔔 And the monitor I wanted dropped $300. Price and restock alerts are Pro.
+> #shoppinghack #savemoney #restock #iphoneapps #iphonetips #dealsfinder
+
+Pinned comment: `What are you waiting to come back in stock? 👇 (app: Laterwise)`
+
+**scan**
+> Book page → clean PDF + Markdown in seconds 🤯 Straight lines, no shadows, searchable text, ready for your notes app.
+> #studytok #booktok #notetaking #iphoneapps #studytips #notesapp
+
+Pinned comment: `Paper books or e-books? 👇 (app: Laterwise, free; whole-book scans are Pro)`
+
+### Japanese
+
+**offline**
+> 機内モードでも記事を最後まで読める✈️ 一度保存すれば広告なし・電波なしでOK、ハイライトもそのまま。電波がない時どこで読む？
+> #iPhone便利機能 #神アプリ #読書記録 #旅行準備 #仕事効率化
+
+固定コメント：`アプリ名は「あとで使う」（無料）。電波がない時どこで読む？👇`
+
+**restock**
+> 売り切れてた商品、再入荷の通知が来た🔔 欲しかったモニターも値下がり。価格・在庫の通知はProです。
+> #節約術 #再入荷 #お買い物 #iPhone便利機能 #神アプリ
+
+固定コメント：`再入荷を待ってるものは？👇（アプリ：あとで使う）`
+
+**scan**
+> 本のページが数秒できれいなPDFとMarkdownに🤯 まっすぐ・影なし・文字検索OK。そのままメモアプリへ。
+> #勉強垢 #読書記録 #ノート術 #iPhone便利機能 #神アプリ
+
+固定コメント：`紙の本派？電子書籍派？👇（アプリ：あとで使う・無料）`
+
+### Chinese: Douyin and RedNote
+
+**RedNote, one note with all three cuts** (or three notes on three days)
+
+**标题：** 没信号也能读完整篇文章
+
+> 收藏了一堆文章，地铁上没信号就打不开？😅
+>
+> 用「留一手」，存一次就能离线读：
+> ✈️ 飞行模式也能读完整篇，没有广告
+> 🖍️ 在网页上划的重点，离线也都在
+> 🔔 等的东西补货了会提醒你（Pro）
+> 📖 书页一拍，变成干净的 PDF 和 Markdown
+>
+> 你一般在哪儿没信号还想看文章？评论区说说👇
+> App Store 搜「留一手」免费下载～
+>
+> #离线阅读 #效率工具 #iPhone技巧 #宝藏App #读书笔记
+
+**Douyin captions**
+- offline: `飞行模式也能读完整篇文章✈️ 你在哪儿最没信号？👇 #iPhone技巧 #效率工具 #宝藏App`
+- restock: `之前卖断货的，补货提醒来了🔔（价格、补货提醒为 Pro 功能）你在等什么补货？👇 #省钱 #iPhone技巧 #宝藏App`
+- scan: `书页一拍秒变 PDF + Markdown🤯 纸质书党还是电子书党？👇 #读书笔记 #学习方法 #效率工具`
+
+Cover for RedNote: a 3:4 crop (1080×1440) of the first frame, keeping the hook's words.
