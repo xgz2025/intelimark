@@ -74,8 +74,8 @@ SRC = {
         "compare": still(EN + "price_comparing_en.PNG"),
         # Not before 4 s or between 16 and 24 s: the Later list there shows a paper's author.
         "scan_cam": rec(EN + "book_scan_en.MP4", 4.0, 15.0, 2.6),
-        "scan_item": rec(EN + "book_scan_en.MP4", 25.0, 29.5, 1.5),
-        "scan_text": rec(EN + "book_scan_en.MP4", 30.0, 34.5, 1.8),
+        "scan_pdf": EN + "bookscan_pdf_en.PNG",
+        "scan_md": EN + "booscan_markdown en.PNG",
         "scan_end": rec(EN + "book_scan_en.MP4", 38.0, 38.0),
     },
     "ja": {
@@ -87,7 +87,8 @@ SRC = {
         "drop": JA + "price_drop_ja.png",
         "compare": rec("iPhone/Japannese/v1_1_0/price_comparing_jp.mov", 65.0, 65.0),
         "scan_cam": rec(JA + "bookscan_jp.MP4", 4.0, 15.0, 2.6),
-        "scan_text": rec(JA + "bookscan_jp.MP4", 36.0, 38.6, 1.0),
+        "scan_pdf": JA + "bookscan_pdf_jp.PNG",
+        "scan_md": JA + "booscan_markdown jp.PNG",
         "scan_end": rec(JA + "bookscan_jp.MP4", 38.6, 38.6),
     },
     "zh": {
@@ -98,13 +99,16 @@ SRC = {
         "stock": ZH + "in_stock_notification_zh-Hans.png",
         "drop": ZH + "price_drop_zh-Hans.png",
         "scan_cam": rec(ZH + "bookscan_cn.MP4", 3.0, 14.0, 2.6),
-        "scan_text": rec(ZH + "bookscan_cn.MP4", 32.0, 34.6, 1.0),
+        "scan_pdf": ZH + "bookscan_pdf_cn.PNG",
+        "scan_md": ZH + "bookscan_markdown_cn.PNG",
         "scan_end": rec(ZH + "bookscan_cn.MP4", 34.6, 34.6),
     },
 }
 
 # Where each Lock Screen's notification sits (fraction of the screen's height).
-NOTE_Y = {"stock": 0.745, "drop": 0.80}
+# A notification card is 93% of the screen's width, so zooming in much cuts it off; at 1.07
+# the card still fits (6 px to spare each side) and the Lock Screen clock is out of frame.
+NOTE_ZOOM = 1.07
 
 COPY = {
     "en": {
@@ -118,9 +122,9 @@ COPY = {
         "restock_compare": "and finds it *cheaper*\nat another shop",
         "restock_q": "what are you waiting\nto come *back in stock*? 👇",
         "scan_hook": "Book page →\n*clean PDF + Markdown*\nin seconds 🤯",
-        "scan_item": "straight lines, no shadows,\n*searchable text*",
-        "scan_text": "copy it into\n*your notes app* ✍️",
-        "scan_q": "paper books\nor e-books? 👇",
+        "scan_pdf": "a *clean PDF*:\nstraight lines, no shadows",
+        "scan_md": "and *Markdown*\nfor your notes ✍️",
+        "scan_q": "which book would you\n*scan first*? 👇",
         "pro": "Price alerts & compare: Pro",
         "pro_scan": "Whole-book scans: Pro",
         "name": "Laterwise · free on iPhone",
@@ -135,9 +139,9 @@ COPY = {
         "restock_compare": "他のショップの\n*最安値*も並べてくれる",
         "restock_q": "再入荷を\n待ってるものある？👇",
         "scan_hook": "本のページが\n*PDFとMarkdown*に\n数秒で🤯",
-        "scan_item": "まっすぐ、影なし、\n*検索できる文字*に",
-        "scan_text": "そのまま\n*メモアプリ*へ✍️",
-        "scan_q": "紙の本派？\n電子書籍派？👇",
+        "scan_pdf": "まっすぐ・影なしの\n*きれいなPDF*",
+        "scan_md": "*Markdown*で\nそのままメモアプリへ✍️",
+        "scan_q": "最初に*スキャン*\nしたい本は？👇",
         "pro": "値下がり通知・比較はPro",
         "pro_scan": "本まるごとのスキャンはPro",
         "name": "あとで使う（無料）",
@@ -151,9 +155,9 @@ COPY = {
         "restock_drop": "想买的显示器\n也*降了300刀*😭",
         "restock_q": "你在等什么\n*补货*？👇",
         "scan_hook": "书页一拍\n秒变*PDF + Markdown*🤯",
-        "scan_item": "拉直、去阴影，\n*文字可搜索*",
-        "scan_text": "直接复制进\n*你的笔记*✍️",
-        "scan_q": "纸质书党\n还是电子书党？👇",
+        "scan_pdf": "拉直、去阴影的\n*干净 PDF*",
+        "scan_md": "还有 *Markdown*\n直接放进笔记✍️",
+        "scan_q": "你最想先扫\n*哪本书*？👇",
         "pro": "降价、补货提醒为 Pro 功能",
         "pro_scan": "整本扫描为 Pro 功能",
         "name": "留一手（免费下载）",
@@ -200,12 +204,10 @@ def offline(lang):
 
 def restock(lang):
     f, s, c = _film("restock", lang), SRC[lang], COPY[lang]
-    y = NOTE_Y["stock"]
-    sh = tk.Screen(f, 0.0, [still(s["stock"], 2.4)], cams=[(0, 0.5, y, 1.28), (2.4, 0.5, y, 1.2)], punch=False)
+    sh = tk.Screen(f, 0.0, [still(s["stock"], 2.4)], cams=[(0, 0.5, 1.0, NOTE_ZOOM), (2.4, 0.5, 1.0, NOTE_ZOOM)], punch=False)
     tk.caption(f, 0.0, sh.end, c["restock_hook"], 96, instant=True)
     t = sh.end
-    y = NOTE_Y["drop"]
-    sh = tk.Screen(f, t, [still(s["drop"], 2.3)], cams=[(0, 0.5, 0.5, 1.0), (0.7, 0.5, y, 1.25), (2.3, 0.5, y, 1.3)])
+    sh = tk.Screen(f, t, [still(s["drop"], 2.3)], cams=[(0, 0.5, 1.0, NOTE_ZOOM), (2.3, 0.5, 1.0, NOTE_ZOOM)], punch=False)
     tk.caption(f, t, sh.end, c["restock_drop"], 84)
     t = sh.end
     if "chart" in s:
@@ -217,11 +219,15 @@ def restock(lang):
         tk.caption(f, t, sh.end, c["restock_compare"], 84)
         t = sh.end
     _small(f, 2.4, t, c["pro"])
-    y = NOTE_Y["stock"]
-    sh = tk.Screen(f, t, [still(s["stock"], 2.4)], cams=[(0, 0.5, y, 1.12), (2.4, 0.5, y, 1.28)], cut_cue=False)
+    sh = tk.Screen(f, t, [still(s["stock"], 2.4)], cams=[(0, 0.5, 1.0, NOTE_ZOOM), (2.4, 0.5, 1.0, NOTE_ZOOM)], punch=False, cut_cue=False)
     tk.ending(f, t, sh.end, c["restock_q"], c["name"])
     f.marks["outro"], f.marks["end"] = t, sh.end
     return f
+
+
+# The PDF's title and the Markdown's "# Walden" are at the top of the page: their captions
+# go lower, over the body text, so the result itself shows.
+LOW = int(tk.H * 0.62)
 
 
 def scan(lang):
@@ -230,14 +236,13 @@ def scan(lang):
     sh = tk.Screen(f, 0.0, [cam], cams=[(0, 0.5, 0.5, 1.0), (cam.length, 0.5, 0.5, 1.05)], punch=False)
     tk.caption(f, 0.0, sh.end, c["scan_hook"], 96, instant=True)
     t = sh.end
-    if "scan_item" in s:
-        it = s["scan_item"]
-        sh = tk.Screen(f, t, [it], cams=[(0, 0.5, 0.5, 1.0), (it.length, 0.5, 0.5, 1.04)])
-        tk.caption(f, t, sh.end, c["scan_item"], 84)
-        t = sh.end
-    tx = s["scan_text"]
-    sh = tk.Screen(f, t, [tx], cams=[(0, 0.5, 0.5, 1.0), (tx.length, 0.5, 0.5, 1.05)])
-    tk.caption(f, t, sh.end, c["scan_item"] if "scan_item" not in s else c["scan_text"], 84)
+    pdf = still(s["scan_pdf"], 2.4)
+    sh = tk.Screen(f, t, [pdf], cams=[(0, 0.5, 0.0, 1.0), (2.4, 0.5, 0.0, 1.04)])
+    tk.caption(f, t, sh.end, c["scan_pdf"], 84, top=LOW)
+    t = sh.end
+    md = still(s["scan_md"], 2.4)
+    sh = tk.Screen(f, t, [md], cams=[(0, 0.5, 0.0, 1.0), (2.4, 0.5, 0.0, 1.03)])
+    tk.caption(f, t, sh.end, c["scan_md"], 84, top=LOW)
     t = sh.end
     _small(f, 1.0, t, c["pro_scan"])
     sh = tk.Screen(f, t, [_hold(s["scan_end"], 2.3)], cams=[(0, 0.5, 0.5, 1.0), (2.3, 0.5, 0.5, 1.06)], cut_cue=False)

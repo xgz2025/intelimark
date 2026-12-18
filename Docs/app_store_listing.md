@@ -131,18 +131,11 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (994/4000)
+**What's New in Version 1.1.1** (160/4000)
 
 ```text
-• Read offline: saved articles and PDFs open in a clean, ad-free Reader, even on a plane.
-• Highlight as you read in the Reader, and tap a highlight to jump back to it. With Pro, your highlights also show on the page in Safari.
-• Made for papers: formulas, numbered equations, figures and tables at any text size, with the time left to read.
-• Book scans: export the text as a clean PDF or Markdown, or copy it.
-• Back in stock (Pro): know as soon as a sold-out product can be bought again.
-• Watching widget (Pro): today's prices on your Home Screen and Lock Screen.
-• Pro also keeps your offline copies up to date, and in iCloud on all your devices.
-• Also new: pin items to the top of Later, see how much space offline copies take, and find papers by author, journal or keyword.
-• Also improved: a clearer price comparison, variants chosen in shopping apps saved with their own price, a redesigned Screenshots search, better Chinese and Japanese search, and a more reliable Safari extension.
+• Numbered lists in papers now show each number once in the Reader, instead of twice.
+• Already saved one? Choose Refresh Copy on it to update its offline copy.
 ```
 
 ### 简体中文 (`zh-Hans`)
@@ -219,18 +212,11 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隐私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (401/4000)
+**What's New in Version 1.1.1** (52/4000)
 
 ```text
-• 离线阅读：保存的文章和 PDF 在干净、无广告的阅读器中打开，飞机上也能读。
-• 边读边高亮，轻点高亮即可跳回原处。开通 Pro 后，高亮还会显示在 Safari 的网页上。
-• 为论文而设计：公式、带编号的方程、图和表格在任何字号下都清晰排版，还能看到剩余阅读时间。
-• 书页扫描：将文字导出为整洁的 PDF 或 Markdown，或直接拷贝。
-• 补货提醒（Pro）：售罄的商品一旦可以购买，立即通知你。
-• “追踪中”小组件（Pro）：在主屏幕和锁定屏幕上查看今天的价格。
-• Pro 还会让离线副本保持最新，并通过 iCloud 同步到你的所有设备。
-• 另外新增：把项目置顶在“稍后”最上方，查看离线副本占用的空间，按作者、期刊或关键词查找论文。
-• 其他改进：价格比较更清楚，在购物 App 中选的款式以自己的价格保存，截屏搜索全新设计，中文和日文搜索更准确，Safari 扩展更可靠。
+• 论文中的编号列表在阅读器里不再重复显示编号。
+• 已经存过的文章，选择“刷新副本”即可更新离线副本。
 ```
 
 ### 繁體中文（台灣、香港） (`zh-Hant`)
@@ -307,18 +293,11 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隱私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (406/4000)
+**What's New in Version 1.1.1** (55/4000)
 
 ```text
-• 離線閱讀：儲存的文章和 PDF 在乾淨、無廣告的閱讀器中開啟，搭飛機也能讀。
-• 邊讀邊做重點標記，點一下標記即可跳回原處。開通 Pro 後，重點標記也會顯示在 Safari 的網頁上。
-• 為論文而設計：公式、編號方程式、圖和表格在任何字級下都清楚排版，還能看到剩餘閱讀時間。
-• 書頁掃描：將文字輸出為整潔的 PDF 或 Markdown，或直接拷貝。
-• 補貨通知（Pro）：售完的商品一可以購買，立即通知你。
-• 「追蹤中」小工具（Pro）：在主畫面和鎖定畫面上查看今天的價格。
-• Pro 也會讓離線副本保持最新，並透過 iCloud 同步到你的所有裝置。
-• 另外新增：把項目置頂在「稍後」最上方，查看離線副本佔用的空間，依作者、期刊或關鍵字尋找論文。
-• 其他改進：價格比較更清楚，在購物 App 選的款式以自己的價格儲存，截圖搜尋全新設計，中文和日文搜尋更準確，Safari 延伸功能更可靠。
+• 論文中的編號清單在閱讀器裡不再重複顯示編號。
+• 已經儲存過的文章，選擇「重新整理副本」即可更新離線副本。
 ```
 
 ### 日本語 (`ja`)
@@ -395,18 +374,11 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 プライバシーポリシー：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (524/4000)
+**What's New in Version 1.1.1** (77/4000)
 
 ```text
-• オフラインで読める：保存した記事や PDF を、広告のないすっきりしたリーダーで。飛行機の中でも。
-• 読みながらハイライトし、タップすればその場所に戻れます。Pro なら、ハイライトが Safari のページにも表示されます。
-• 論文にも：数式、番号付きの式、図、表をどの文字サイズでもきれいに表示。読み終わるまでの時間もわかります。
-• 本のスキャン：テキストをきれいな PDF や Markdown に書き出したり、コピーしたりできます。
-• 再入荷通知（Pro）：売り切れの商品が買えるようになったら、すぐにお知らせします。
-• 「チェック中」ウィジェット（Pro）：今日の価格をホーム画面とロック画面に。
-• Pro なら、オフラインコピーを最新の状態に保ち、iCloud ですべてのデバイスに。
-• そのほかの新機能：「あとで」の一番上にピンで固定、オフラインコピーの容量を確認、論文を著者・ジャーナル・キーワードで検索。
-• さらに改善：わかりやすくなった価格比較、ショッピングアプリで選んだバリエーションを価格ごと保存、新しくなったスクリーンショット検索、中国語と日本語の検索精度の向上、より安定した Safari 機能拡張。
+• 論文の番号付きリストで、リーダーに番号が二重に表示される問題を修正しました。
+• 保存済みの記事は「コピーを更新」でオフライン用コピーを更新できます。
 ```
 
 ### Deutsch (`de`)
@@ -478,18 +450,11 @@ Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/st
 Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1115/4000)
+**What's New in Version 1.1.1** (172/4000)
 
 ```text
-• Offline lesen: Gespeicherte Artikel und PDFs öffnen in einem klaren Reader ohne Werbung, auch im Flugzeug.
-• Beim Lesen markieren und per Tipp zur Markierung zurückspringen. Mit Pro erscheinen deine Markierungen auch auf der Seite in Safari.
-• Gemacht für Papers: Formeln, nummerierte Gleichungen, Abbildungen und Tabellen in jeder Textgröße, mit der restlichen Lesezeit.
-• Buchseiten-Scans: Text als sauberes PDF oder Markdown exportieren oder kopieren.
-• Wieder verfügbar (Pro): Erfahre sofort, wenn ein ausverkauftes Produkt wieder erhältlich ist.
-• Widget „Beobachtet“ (Pro): die heutigen Preise auf dem Home- und Sperrbildschirm.
-• Pro hält deine Offline-Kopien aktuell und per iCloud auf all deinen Geräten.
-• Außerdem neu: Einträge oben in „Später“ anheften, sehen, wie viel Speicher Offline-Kopien belegen, und Papers nach Autor, Zeitschrift oder Stichwort finden.
-• Außerdem besser: ein übersichtlicherer Preisvergleich, in Shopping-Apps gewählte Varianten mit eigenem Preis, eine neu gestaltete Bildschirmfoto-Suche, bessere Suche auf Chinesisch und Japanisch und eine zuverlässigere Safari-Erweiterung.
+• Nummerierte Listen in Fachartikeln zeigen jede Nummer im Reader jetzt nur noch einmal.
+• Schon gespeichert? Wähle „Kopie aktualisieren“, um die Offline-Kopie zu erneuern.
 ```
 
 ### Français (`fr`)
@@ -561,18 +526,11 @@ Conditions d’utilisation : https://www.apple.com/legal/internet-services/itune
 Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1185/4000)
+**What's New in Version 1.1.1** (209/4000)
 
 ```text
-• Lecture hors ligne : vos articles et PDF enregistrés s'ouvrent dans un lecteur épuré, sans pub, même en avion.
-• Surlignez en lisant et touchez un surlignage pour y revenir. Avec Pro, vos surlignages s'affichent aussi sur la page dans Safari.
-• Fait pour les articles scientifiques : formules, équations numérotées, figures et tableaux à toute taille de texte, avec le temps de lecture restant.
-• Pages de livre scannées : exportez le texte en PDF épuré ou en Markdown, ou copiez-le.
-• De retour en stock (Pro) : soyez averti dès qu'un produit épuisé est de nouveau disponible.
-• Widget Suivi (Pro) : les prix du jour sur l'écran d'accueil et l'écran verrouillé.
-• Pro garde aussi vos copies hors ligne à jour, et dans iCloud sur tous vos appareils.
-• Aussi nouveau : épinglez en haut de Plus tard, voyez l'espace pris par les copies hors ligne, et trouvez les articles scientifiques par auteur, revue ou mot-clé.
-• Également amélioré : une comparaison de prix plus claire, les variantes choisies dans les apps de shopping enregistrées avec leur prix, une recherche de captures d'écran repensée, une meilleure recherche en chinois et en japonais, et une extension Safari plus fiable.
+• Dans les articles scientifiques, les listes numérotées n'affichent plus chaque numéro deux fois dans le Lecteur.
+• Déjà enregistré ? Choisissez « Actualiser la copie » pour mettre à jour la copie hors ligne.
 ```
 
 ### Español (España y México) (`es`)
@@ -644,18 +602,11 @@ Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/std
 Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1157/4000)
+**What's New in Version 1.1.1** (183/4000)
 
 ```text
-• Lectura sin conexión: tus artículos y PDF guardados se abren en un lector limpio y sin anuncios, incluso en el avión.
-• Resalta mientras lees y toca un resaltado para volver a él. Con Pro, tus resaltados también aparecen en la página en Safari.
-• Hecho para papers: fórmulas, ecuaciones numeradas, figuras y tablas a cualquier tamaño de texto, con el tiempo de lectura restante.
-• Páginas de libros escaneadas: exporta el texto como PDF limpio o Markdown, o cópialo.
-• De nuevo disponible (Pro): entérate en cuanto un producto agotado vuelva a estar a la venta.
-• Widget En seguimiento (Pro): los precios de hoy en la pantalla de inicio y en la pantalla bloqueada.
-• Pro también mantiene al día tus copias sin conexión, y en iCloud en todos tus dispositivos.
-• También nuevo: fija elementos arriba en Más tarde, mira cuánto espacio ocupan las copias sin conexión y busca papers por autor, revista o palabra clave.
-• También mejorado: una comparación de precios más clara, las variantes elegidas en apps de compras guardadas con su propio precio, una búsqueda de capturas rediseñada, mejor búsqueda en chino y japonés, y una extensión de Safari más fiable.
+• Las listas numeradas de los artículos científicos ya no muestran cada número dos veces en el Lector.
+• ¿Ya lo guardaste? Elige «Actualizar copia» para renovar la copia sin conexión.
 ```
 
 ## macOS app
@@ -729,18 +680,11 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (938/4000)
+**What's New in Version 1.1.1** (160/4000)
 
 ```text
-• Read offline: saved articles and PDFs open in a clean, ad-free Reader, even on a plane.
-• Highlight as you read in the Reader, and tap a highlight to jump back to it. With Pro, your highlights also show on the page in Safari.
-• Made for papers: formulas, numbered equations, figures and tables at any text size, with the time left to read.
-• The Reader opens in its own window: resize it or go full screen.
-• Back in stock (Pro): know as soon as a sold-out product can be bought again.
-• Watching widget (Pro): today's prices on your desktop.
-• Pro also keeps your offline copies up to date, and in iCloud on all your devices.
-• Also new: pin items to the top of Later, see how much space offline copies take, and find papers by author, journal or keyword.
-• Also improved: a clearer price comparison, variants chosen in shopping apps saved with their own price, better Chinese and Japanese search, and a more reliable Safari extension.
+• Numbered lists in papers now show each number once in the Reader, instead of twice.
+• Already saved one? Choose Refresh Copy on it to update its offline copy.
 ```
 
 ### 简体中文 (`zh-Hans`)
@@ -814,18 +758,11 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隐私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (371/4000)
+**What's New in Version 1.1.1** (52/4000)
 
 ```text
-• 离线阅读：保存的文章和 PDF 在干净、无广告的阅读器中打开，飞机上也能读。
-• 边读边高亮，轻点高亮即可跳回原处。开通 Pro 后，高亮还会显示在 Safari 的网页上。
-• 为论文而设计：公式、带编号的方程、图和表格在任何字号下都清晰排版，还能看到剩余阅读时间。
-• 阅读器在独立窗口中打开，可调整大小或全屏。
-• 补货提醒（Pro）：售罄的商品一旦可以购买，立即通知你。
-• “追踪中”小组件（Pro）：在桌面上查看今天的价格。
-• Pro 还会让离线副本保持最新，并通过 iCloud 同步到你的所有设备。
-• 另外新增：把项目置顶在“稍后”最上方，查看离线副本占用的空间，按作者、期刊或关键词查找论文。
-• 其他改进：价格比较更清楚，在购物 App 中选的款式以自己的价格保存，中文和日文搜索更准确，Safari 扩展更可靠。
+• 论文中的编号列表在阅读器里不再重复显示编号。
+• 已经存过的文章，选择“刷新副本”即可更新离线副本。
 ```
 
 ### 繁體中文（台灣、香港） (`zh-Hant`)
@@ -899,18 +836,11 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隱私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (377/4000)
+**What's New in Version 1.1.1** (55/4000)
 
 ```text
-• 離線閱讀：儲存的文章和 PDF 在乾淨、無廣告的閱讀器中開啟，搭飛機也能讀。
-• 邊讀邊做重點標記，點一下標記即可跳回原處。開通 Pro 後，重點標記也會顯示在 Safari 的網頁上。
-• 為論文而設計：公式、編號方程式、圖和表格在任何字級下都清楚排版，還能看到剩餘閱讀時間。
-• 閱讀器在獨立視窗中開啟，可調整大小或全螢幕。
-• 補貨通知（Pro）：售完的商品一可以購買，立即通知你。
-• 「追蹤中」小工具（Pro）：在桌面上查看今天的價格。
-• Pro 也會讓離線副本保持最新，並透過 iCloud 同步到你的所有裝置。
-• 另外新增：把項目置頂在「稍後」最上方，查看離線副本佔用的空間，依作者、期刊或關鍵字尋找論文。
-• 其他改進：價格比較更清楚，在購物 App 選的款式以自己的價格儲存，中文和日文搜尋更準確，Safari 延伸功能更可靠。
+• 論文中的編號清單在閱讀器裡不再重複顯示編號。
+• 已經儲存過的文章，選擇「重新整理副本」即可更新離線副本。
 ```
 
 ### 日本語 (`ja`)
@@ -984,18 +914,11 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 プライバシーポリシー：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (486/4000)
+**What's New in Version 1.1.1** (77/4000)
 
 ```text
-• オフラインで読める：保存した記事や PDF を、広告のないすっきりしたリーダーで。飛行機の中でも。
-• 読みながらハイライトし、タップすればその場所に戻れます。Pro なら、ハイライトが Safari のページにも表示されます。
-• 論文にも：数式、番号付きの式、図、表をどの文字サイズでもきれいに表示。読み終わるまでの時間もわかります。
-• リーダーは専用のウインドウで開き、サイズ変更やフルスクリーンも自由です。
-• 再入荷通知（Pro）：売り切れの商品が買えるようになったら、すぐにお知らせします。
-• 「チェック中」ウィジェット（Pro）：今日の価格をデスクトップに。
-• Pro なら、オフラインコピーを最新の状態に保ち、iCloud ですべてのデバイスに。
-• そのほかの新機能：「あとで」の一番上にピンで固定、オフラインコピーの容量を確認、論文を著者・ジャーナル・キーワードで検索。
-• さらに改善：わかりやすくなった価格比較、ショッピングアプリで選んだバリエーションを価格ごと保存、中国語と日本語の検索精度の向上、より安定した Safari 機能拡張。
+• 論文の番号付きリストで、リーダーに番号が二重に表示される問題を修正しました。
+• 保存済みの記事は「コピーを更新」でオフライン用コピーを更新できます。
 ```
 
 ### Deutsch (`de`)
@@ -1066,18 +989,11 @@ Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/st
 Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1059/4000)
+**What's New in Version 1.1.1** (172/4000)
 
 ```text
-• Offline lesen: Gespeicherte Artikel und PDFs öffnen in einem klaren Reader ohne Werbung, auch im Flugzeug.
-• Beim Lesen markieren und per Tipp zur Markierung zurückspringen. Mit Pro erscheinen deine Markierungen auch auf der Seite in Safari.
-• Gemacht für Papers: Formeln, nummerierte Gleichungen, Abbildungen und Tabellen in jeder Textgröße, mit der restlichen Lesezeit.
-• Der Reader öffnet sich in einem eigenen Fenster: Größe ändern oder Vollbild.
-• Wieder verfügbar (Pro): Erfahre sofort, wenn ein ausverkauftes Produkt wieder erhältlich ist.
-• Widget „Beobachtet“ (Pro): die heutigen Preise auf deinem Schreibtisch.
-• Pro hält deine Offline-Kopien aktuell und per iCloud auf all deinen Geräten.
-• Außerdem neu: Einträge oben in „Später“ anheften, sehen, wie viel Speicher Offline-Kopien belegen, und Papers nach Autor, Zeitschrift oder Stichwort finden.
-• Außerdem besser: ein übersichtlicherer Preisvergleich, in Shopping-Apps gewählte Varianten mit eigenem Preis, bessere Suche auf Chinesisch und Japanisch und eine zuverlässigere Safari-Erweiterung.
+• Nummerierte Listen in Fachartikeln zeigen jede Nummer im Reader jetzt nur noch einmal.
+• Schon gespeichert? Wähle „Kopie aktualisieren“, um die Offline-Kopie zu erneuern.
 ```
 
 ### Français (`fr`)
@@ -1148,18 +1064,11 @@ Conditions d’utilisation : https://www.apple.com/legal/internet-services/itune
 Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1115/4000)
+**What's New in Version 1.1.1** (209/4000)
 
 ```text
-• Lecture hors ligne : vos articles et PDF enregistrés s'ouvrent dans un lecteur épuré, sans pub, même en avion.
-• Surlignez en lisant et touchez un surlignage pour y revenir. Avec Pro, vos surlignages s'affichent aussi sur la page dans Safari.
-• Fait pour les articles scientifiques : formules, équations numérotées, figures et tableaux à toute taille de texte, avec le temps de lecture restant.
-• Le lecteur s'ouvre dans sa propre fenêtre : redimensionnez-la ou passez en plein écran.
-• De retour en stock (Pro) : soyez averti dès qu'un produit épuisé est de nouveau disponible.
-• Widget Suivi (Pro) : les prix du jour sur votre bureau.
-• Pro garde aussi vos copies hors ligne à jour, et dans iCloud sur tous vos appareils.
-• Aussi nouveau : épinglez en haut de Plus tard, voyez l'espace pris par les copies hors ligne, et trouvez les articles scientifiques par auteur, revue ou mot-clé.
-• Également amélioré : une comparaison de prix plus claire, les variantes choisies dans les apps de shopping enregistrées avec leur prix, une meilleure recherche en chinois et en japonais, et une extension Safari plus fiable.
+• Dans les articles scientifiques, les listes numérotées n'affichent plus chaque numéro deux fois dans le Lecteur.
+• Déjà enregistré ? Choisissez « Actualiser la copie » pour mettre à jour la copie hors ligne.
 ```
 
 ### Español (España y México) (`es`)
@@ -1230,18 +1139,11 @@ Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/std
 Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.0** (1087/4000)
+**What's New in Version 1.1.1** (183/4000)
 
 ```text
-• Lectura sin conexión: tus artículos y PDF guardados se abren en un lector limpio y sin anuncios, incluso en el avión.
-• Resalta mientras lees y toca un resaltado para volver a él. Con Pro, tus resaltados también aparecen en la página en Safari.
-• Hecho para papers: fórmulas, ecuaciones numeradas, figuras y tablas a cualquier tamaño de texto, con el tiempo de lectura restante.
-• El lector se abre en su propia ventana: cámbiala de tamaño o ponla a pantalla completa.
-• De nuevo disponible (Pro): entérate en cuanto un producto agotado vuelva a estar a la venta.
-• Widget En seguimiento (Pro): los precios de hoy en tu escritorio.
-• Pro también mantiene al día tus copias sin conexión, y en iCloud en todos tus dispositivos.
-• También nuevo: fija elementos arriba en Más tarde, mira cuánto espacio ocupan las copias sin conexión y busca papers por autor, revista o palabra clave.
-• También mejorado: una comparación de precios más clara, las variantes elegidas en apps de compras guardadas con su propio precio, mejor búsqueda en chino y japonés, y una extensión de Safari más fiable.
+• Las listas numeradas de los artículos científicos ya no muestran cada número dos veces en el Lector.
+• ¿Ya lo guardaste? Elige «Actualizar copia» para renovar la copia sin conexión.
 ```
 
 ## Custom product pages
