@@ -188,8 +188,8 @@ show everything else; the first shots stay focused).
 | CPP | For searches like | Shots 1–3 | Then |
 |---|---|---|---|
 | **Read later** (`ppid 9c3d4a3e…`) | read later, save articles, offline reader | 1 offline Reader · 2 highlight in two places · 3 papers and formulas | book scan, reminders, privacy, "also: prices" |
-| **Price tracker** (`227a9309…`) | price tracker, price drop alert, back in stock | 1 notification "Back in stock" + "Price drop" (Pro) · 2 price chart · 3 Watching widget | compare, any shop, "also: read later offline" |
-| **Compare prices** (`8a33e062…`) | compare prices, price comparison | 1 comparison, cheapest first (Pro) · 2 save from any shop · 3 price drop alert | widget, read later |
+| **Price tracker** (`227a9309…`) | price tracker, price drop alert, back in stock | 1 "Back in stock" and "Price drop" notifications, large, with the Watching widget (Pro) · 2 price chart · 3 save from any shop | compare, any shop, "also: read later offline" |
+| **Compare prices** (`8a33e062…`) | compare prices, price comparison | 1 comparison, cheapest first (Pro) · 2 save from any shop · 3 price drop and back-in-stock notifications with the Watching widget | widget, read later |
 | **Book scan (new)** | book scanner, scan book to pdf, book to markdown | 1 a book page → clean PDF · 2 the same page as Markdown · 3 searchable text and highlights | read later offline, papers |
 | **Trips** (`05c5045e…`) | trip planner, itinerary | unchanged; lowest priority | — |
 
@@ -197,8 +197,8 @@ show everything else; the first shots stay focused).
 (`CPP`), checked against the 170-character limit, and listed for pasting in
 `Docs/app_store_listing.md` › Custom product pages. English:
 - Read later: "Read later, even offline: save any article, paper or PDF and read it in a clean, ad-free Reader. Highlight as you read, and find every highlight again."
-- Price tracker: "Save a product from any shop. Laterwise tells you when its price drops or it's back in stock (Pro), and the Watching widget shows today's prices."
-- Compare prices: "Save the same product from several shops and see them side by side, cheapest first (Pro). Get an alert when a price drops, or when it's back in stock."
+- Price tracker: "Save a product from any shop. With Pro, Laterwise tells you when its price drops or it's back in stock, and the Watching widget shows today's prices."
+- Compare prices: "Save the same product from several shops. With Pro, see them side by side, cheapest first, and get an alert when a price drops or it's back in stock."
 - Book scan: "Scan book pages into a clean PDF or Markdown, with text you can search, highlight and copy into your notes. Several pages per scan with Pro."
 - Trips: "Save tickets and itineraries from any app. Laterwise turns them into trips with dates and destinations, and reminds you before you go."
 
@@ -276,8 +276,12 @@ Status after review with you (December 16). Edited images are on the
   (`highlight_with_math_formula_en`, `hightlight_add_nodes_en`, `article_detail_*`,
   `highlight_jp`, `highlight_de`) or `reader_fr.PNG` (the paper's author and email).
 - **The Cheirosa price:** the widget shows $39.00 (↑ $9.75) and the back-in-stock
-  notification $31.20. The generated pages never put them side by side (price tracker:
-  shot 1 and shot 3), and read as one story: back at $31.20, up since.
+  notification $31.20. Where the two share a screenshot (the alerts shots), the widget
+  is shown without its Cheirosa row, so the prices never contradict each other.
+- **Notifications are legible:** the alerts shots (default 3, price tracker 1, compare
+  prices 3) show the price-drop and back-in-stock notifications enlarged from their lock
+  screens, in each language's own capture (`price_drop_<lang>.png`, localized from the
+  English one by `scripts/app_store/localize_price_drop.py`).
 - **Pro labels** on every caption whose feature is Pro (Safari highlights, alerts, back
   in stock, widget, compare, multi-page scans).
 - **Retailer names** (Amazon, Target, Best Buy, Fnac, Darty, Sephora) may appear in the
@@ -291,7 +295,8 @@ Status after review with you (December 16). Edited images are on the
   Spanish; that converts better than an all-English page. Spanish captures would be
   better still.
 - **Traditional Chinese iPhone** is in `iPhone/Traditional_Chinese/v_1_1_0` (note the
-  folder name); iPad Chinese and German fall back to Simplified Chinese and English.
+  folder name); iPad Chinese falls back to English. German iPad captures are in
+  `ipad/German` (no `v1_1_0` folder).
 
 ## 8. Accessibility
 
@@ -347,25 +352,80 @@ the screenshots repo's v1_1_0 captures, and kept in that repo under
 
 | Folder | What | Upload to |
 |---|---|---|
-| `default/<lang>/01–10` | The default page's ten, iPhone 6.9" (1290×2796) | Version › iPhone 6.9" Display |
-| `read_later`, `price_tracker`, `compare_prices`, `book_scan` `/<lang>/` | Each custom page's set, its own first three then the rest of the app | Custom Product Pages › the page › iPhone 6.9" |
+| `default/<lang>/01–10` | The default page's ten, 1290×2796 | Version › iPhone with Dynamic Island (large display), optional |
+| `medium/default/<lang>/01–10` | The same ten at 1206×2622 | Version › **iPhone with Dynamic Island (medium display), required** |
+| `read_later`, `price_tracker`, `compare_prices`, `book_scan` `/<lang>/` | Each custom page's set, its own first three then the rest of the app, 1290×2796 | Custom Product Pages › the page › large display |
+| `medium/<page>/<lang>/` | Each custom page's set at 1206×2622 | Custom Product Pages › the page › **medium display** |
+| `iphone_duo_outer/<lang>/NN_*.jpg` (4–5 each) | iPhone Duo outer display (1398×2034): offline Reader, papers, compare, price history (German only), Later list | Version › iPhone Duo outer display |
+| `iphone_duo_inner/<lang>/NN_*.jpg` (5 each) | iPhone Duo inner display, landscape (2853×2007): offline Reader, papers, compare, price checks (German: the price chart), Later list | Version › iPhone Duo inner display |
+| `preview/preview_iphone_ja.mp4` (22 s), `preview_iphone_zh-Hans.mp4` (23 s), `preview_iphone_zh-Hant.mp4` (22 s), 886×1920, and their posters | The iPhone preview in Japanese, Simplified and Traditional Chinese, from each language's own recordings | That language's version › iPhone › App Preview (first slot). Other languages use the English one |
+| `preview/preview_iphone_duo_en.mp4` (19 s, 1920×886, 30 fps, silent stereo) and its poster | The iPhone Duo preview, English, landscape | Version › iPhone Duo › App Preview |
+| `search_results/iphone_duo_outer_<lang>.jpg`, `iphone_duo_inner_<lang>.jpg` | How search shows the Duo sets | Nothing: for review |
+| `product_page_art/header_duo_<lang>.png`, `search_art_duo_<lang>.png` | The header and search art with Duo screens, same sizes | Only if App Store Connect offers Duo art of its own; otherwise use the iPhone art |
 | `search_results/<page>_<lang>.jpg` | How each page looks in search (icon, name, subtitle, first three) | Nothing: for review |
-| `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646) and search image (3:2, 3840×2560) | Product page art, where App Store Connect offers it |
-| `ipad/<lang>/NN_*.jpg` | iPad 13" (2064×2752): offline Reader, highlight, papers, compare, save from any shop, Later list, as captured in each language | Version › iPad 13" Display (also used by the custom pages, which take the iPad set from the default page unless you add one) |
+| `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646 PNG) and search image (3:2, 3840×2560 PNG). The phrase and the Reader (with, in the search image, two more phones) are inside Apple's safe area; misted phones (Later list, book scan, paper, compare) fill the sides for atmosphere and may be cropped | Product page art, where App Store Connect offers it |
+| `ipad/<lang>/NN_*.jpg` | iPad 13" (2064×2752): offline Reader, highlight, papers, compare, save from any shop, Later list, as captured in each language | Version › iPad 13" Display |
+| `ipad/<page>/<lang>/`, `iphone_duo_outer/<page>/<lang>/`, `iphone_duo_inner/<page>/<lang>/` (`<page>`: `read_later`, `price_tracker`, `compare_prices`, `book_scan`; `<lang>`: en, fr, de, ja only) | Each custom page's iPad and iPhone Duo sets, 4–6 shots, each from that language's own captures (a scene a language has no capture of is left out, never borrowed). **Read later:** offline Reader, highlight or papers, book pages → PDF, Later list, compare. **Price tracker:** the price-drop and back-in-stock alerts with the Watching widget, price history (iPad: English; Duo: German), save from any shop, compare, offline, book. **Compare prices:** comparison, save from any shop, alerts, offline, book. **Book scan:** the *Walden* PDF, the Markdown in Files, offline, highlight, papers. The alerts on iPad and Duo are each language's iPhone notifications and Watching widget, enlarged: the new iPad and Duo widget and notification captures show a $34–39 Cheirosa price that contradicts the "back at $31.20" alert, other apps' widgets, and (French iPad) a Japanese notification | Custom Product Pages › the page › iPad 13" Display, iPhone Duo outer and inner displays (en, fr, de, ja) |
 | `mac/<lang>/NN_*.jpg` (5 each) | Mac (2880×1800): offline Reader in its own window, highlight in Safari, papers, compare, price history | Version › macOS |
 | `preview/preview_iphone_en.mp4` (27 s, 886×1920, 30 fps, silent stereo) and its poster | The iPhone preview, English | Version › iPhone 6.9" › App Preview (first slot) |
 
-The 6.9" set is the one App Store Connect needs; it scales it for smaller iPhones. The
-Trips page keeps its current screenshots.
+**iPhone sizes.** App Store Connect requires the medium Dynamic Island display (1179×2556
+or 1206×2622); the large one (1260×2736, 1290×2796 or 1320×2868) is optional. The medium
+sets are the large ones scaled to 2622 high and trimmed by two points a side (only
+background), so both show the same screens and captions. Upload both: without the large
+set, App Store Connect scales the medium one up for the largest iPhones. The Trips page
+keeps its current screenshots; check it has a medium-display set too.
+
+**iPhone Duo.** Optional now; Apple says Duo screenshots become required for apps built with
+the iOS 27.1 SDK from April 2027, and providing them shows the app as made for iPhone Duo.
+The sets come from `iPhone_Duo/*/v1_1_0` (outer captures are portrait, inner ones
+landscape). A scene uses the language's own capture, else Simplified Chinese (for
+Traditional), else English. Lists and item views that show a paper's author, and Reader
+shots of arXiv's numbered lists (doubled numbers until 1.1.1), aren't used. The Duo
+preview (`preview_duo_1_1.py`) puts the caption in a panel on the left and the inner
+display's recording on the right: offline Reader → highlight in Safari (Pro) → save from
+Safari → a paper → compare (Pro) → end card; the arXiv part starts after the paper's
+header, which shows its author's email.
+
+**Spec check.** `python3 scripts/app_store/check_assets.py <folder holding v1_1_0>` checks
+every set's size per display, JPEG or PNG without transparency, 1–10 per set, and each
+preview's size, 15–30 s, H.264, at most 30 fps and a stereo track. All of 1.1.0's assets
+pass. It also checks, against Apple's screenshot, app preview and creative-asset
+specifications:
+- **Previews:** progressive H.264 up to High Profile Level 4.0, near Apple's 10–12 Mbps
+  target (all five are encoded at a constant 11 Mbps), and AAC stereo audio at 44.1 kHz.
+  The audio is silent: it's encoded at Apple's 256 kbps setting, but silence never fills
+  that rate, so the file reports a few kbps. App Store Connect accepts silent tracks.
+- **Required sets:** every language has the iPhone medium-display, iPad 13" and Mac sets,
+  and every custom page in a language has its medium-display set too.
+- **Creative assets:** each header is a 3840×1646 PNG, each search art 3:2 between
+  1920×1280 and 3840×2560, none with transparency.
+
+Not checkable by script, so checked by eye: every screenshot shows the app in use (Guideline
+2.3.3), features that need Pro say "Pro" (2.3.2), and no other platform, real person's
+details, personal groups, prices in creative assets or rating badges appear.
+
+**Header and search art: Apple's creative-asset specs.** Per Apple's specification, the
+product page header must be a PNG at 3840×1646 (21:9), and search result art is 3:2,
+1920×1280 to 3840×2560, JPEG or PNG; neither may have transparency. Only a centred safe
+area is sure to show on every device: 1646×661 at (1097, 493) on the header, 2168×1030 at
+(836, 765) on the search art. So the phrase and screens sit inside it, and the rest of the
+canvas is background only (a soft gradient and glow). The header carries one idea, the
+phrase beside the Reader; the search art adds the three features beside three phones. No
+prices, links or rating badges, as Apple's asset guidance asks. A single 16:9 "universal"
+asset (5244×2950 PNG) could replace both; it isn't made, since separate art fits each
+place better.
 
 **iPad and Mac sets.** Made by the same `compose_1_1.py` from `ipad/*/v1_1_0` and
-`Mac/v1_1_0`. A scene uses the language's own capture, else Simplified Chinese (for
+`Mac/v1_1_0` (German iPad: `ipad/German`). A scene uses the language's own capture, else Simplified Chinese (for
 Traditional), else English; a scene with no capture in any of those is left out.
 - **iPad, 4 shots** (offline, highlight, compare, save from any shop) in English, both
-  Chinese, German and Spanish; **5** in Japanese (adds papers) and French (adds the Later
-  list). Chinese, German and Spanish have no 1.1.0 iPad captures, so their iPad shots are
-  English screens under translated captions, as the Spanish iPhone set is. Recapture them
-  if you want their own language on screen.
+  Chinese and Spanish; **5** in Japanese and German (add papers) and French (adds the
+  Later list). German uses its own captures, except the highlight, which is Safari's page
+  and has no app text; its Later list and item view aren't used, since they show the
+  paper's author. Chinese and Spanish have no 1.1.0 iPad captures, so their iPad shots
+  are English screens under translated captions. Recapture them if you want their own
+  language on screen.
 - **Mac, 5 shots** in every language (offline Reader in its own window, highlight in
   Safari, papers, compare, price history). Chinese uses the English compare and price
   history; German, French and Spanish the English price history.
@@ -377,9 +437,49 @@ Traditional), else English; a scene with no capture in any of those is left out.
 (Pro) → the highlight in the Reader → a paper → price drop, back in stock, compare (Pro)
 → a *Walden* page scanned → end card. Only Laterwise's own screens and its scanner; the
 status bar and recording indicator are under the caption band. The share sheets in the
-recordings (other apps, a contact's name) are left out. Other languages' previews can be
-cut the same way once each language's Safari and Reader recordings are chosen.
+recordings (other apps, a contact's name) are left out. The Japanese and
+Chinese previews follow the same order with their own recordings and captions, and end
+on the app's name on the Home Screen (あとで使う, 留一手): offline Reader → highlight in
+Safari (Pro) → save from Safari (Chinese) → back in stock → compare (Pro; Traditional
+Chinese has no compare capture, so it goes without) → a *Walden* page scanned → end card.
+They have no highlight in the Reader and no paper: those recordings show arXiv's lists
+numbered twice, fixed in 1.1.1. Their arXiv parts start after the paper's header (its
+author's email), and their saves after the share sheet (other apps and devices). German,
+French and Spanish can be cut the same way from their recordings.
 
 Regenerate with `SCREENSHOTS_DIR` (the screenshots repo) and `CJK_DIR` (Noto Sans SC, TC
 and JP, Regular and Bold) set:
-`python3 scripts/app_store/compose_1_1.py [lang …]` and `python3 scripts/app_store/preview_1_1.py`.
+`python3 scripts/app_store/compose_1_1.py [lang …]`, `python3 scripts/app_store/preview_1_1.py` and
+`python3 scripts/app_store/preview_duo_1_1.py`.
+
+### 11.1 Keywords for each custom page
+
+Each custom page can be assigned keywords from the latest approved version's keyword
+list (App Store Connect › Custom Product Pages › the page › Keywords, per language).
+For those keywords search shows that page instead of the default page; for every other
+search the default page shows. Apple asks that keywords match the page's intent and
+that "each keyword combination is unique to a single product page", and says nothing
+about which page wins when two share one, so **no keyword is assigned to two pages.**
+
+| Page | en | fr | de | ja |
+|---|---|---|---|---|
+| Read later | article, reader, paper, bookmark | article, lecteur, favoris, surligner | artikel, reader, lesezeichen, textmarker | 記事, リーダー, 論文, ブックマーク, マーカー, クリップ, 広告なし |
+| Price tracker | tracker, restock, wishlist | envies, suivi, alerte, stock | wunschliste, preisverlauf | 価格, セール, ほしいもの |
+| Compare prices | compare, deal | comparateur, promo | vergleich, angebot | 比較, 買い物 |
+| Book scan | scan, book, markdown, pdf | scan, livre, pdf | scan, buch, pdf | スキャン, 本, Markdown, PDF |
+| Trips | (none in the iOS list) | (none) | (none) | 航空券, 旅程 |
+| Left to the default page | save | — | — | 保存, リンク, スクショ, メモ |
+
+- **Left to the default page:** general words (save, link, notes) fit no single page,
+  and the default page shows the whole app.
+- **pdf** goes to Book scan, whose story is the PDF; Read later keeps paper and article.
+- **Name and subtitle words** (read later, offline, highlights, price drop alerts) are
+  not in the keyword list, so they can't be assigned: those searches show the default
+  page, which opens on the offline Reader.
+- **French and German, from 1.1.1:** the table uses the 1.1.1 keyword lists. With
+  1.1.0 live, French still has signet, enregistrer, lien and markdown, and German
+  merkliste and markierung, and neither has the new price words: until 1.1.1 is
+  approved, assign only the words both versions share. To make room, 1.1.1 drops
+  synonyms (signet beside favoris; markierung beside the subtitle's Markieren), general
+  words (enregistrer, lien, merkliste) and, on iOS, French markdown. German
+  verfügbar (back in stock) didn't fit; the subtitle's Preisalarm covers alerts.

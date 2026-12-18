@@ -169,6 +169,17 @@ struct ReaderHTMLTests {
             """) == [chart])
     }
 
+    /// arXiv writes each item's own number and turns the list's off: the copy keeps that,
+    /// so "1." isn't shown twice. Other lists keep their numbers.
+    @Test func aListThatNumbersItsOwnItemsIsntNumberedTwice() throws {
+        let article = try #require(ReaderHTML.article(fromHTML: Self.article(with: """
+            <ol class="ltx_enumerate"><li class="ltx_item" style="list-style-type:none;">            <span class="ltx_tag ltx_tag_item">1.</span><div class="ltx_para"><p>No infinite-width limit.</p></div></li></ol>            <ol><li>A plain step.</li></ol>
+            """), baseURL: Self.base))
+        #expect(article.html.contains("<li class=\"lw-plain\">"))
+        #expect(article.html.contains("<li>A plain step."))
+        #expect(article.text.contains("1."))
+    }
+
     /// arXiv's margin notes from a journal's LaTeX template aren't the paper's; its
     /// footnotes are.
     @Test func aTemplatesNotesAreLeftOut() throws {

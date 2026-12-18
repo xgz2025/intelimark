@@ -79,14 +79,22 @@ def caption(img, lang, headline, subline):
     return y + int(sub.size * 1.6)
 
 
-def screen(path, width, radius=None):
-    """A capture scaled to `width`, with rounded corners, a hairline and a soft shadow."""
+def capture(path):
+    """A capture by its path, or by (path, crop box)."""
     box = None
     if isinstance(path, tuple):
         path, box = path
     shot = Image.open(os.path.join(ROOT, path)).convert("RGB")
-    if box:
-        shot = shot.crop(box)
+    return shot.crop(box) if box else shot
+
+
+def screen(path, width, radius=None):
+    """A capture scaled to `width`, with rounded corners, a hairline and a soft shadow."""
+    return framed(capture(path), width, radius)
+
+
+def framed(shot, width, radius=None):
+    """An image scaled to `width`, with rounded corners, a hairline and a soft shadow."""
     scale = width / shot.size[0]
     shot = shot.resize((width, round(shot.size[1] * scale)), Image.LANCZOS)
     r = radius if radius is not None else max(24, width // 17)
@@ -116,6 +124,32 @@ def paste_clipped(img, tile, x, y):
     img.alpha_composite(tile.crop((left, top, right, bottom)), (x + left, y + top))
 
 
+def watching_without_first_row(path):
+    """The Watching widget without its first product, whose price ($39.00, up since) would
+    sit beside the back-in-stock notification's $31.20 and read as a mismatch."""
+    widget = Image.open(os.path.join(ROOT, path)).convert("RGB")
+    w, h = widget.size
+    cut, keep = round(h * 0.245), round(h * 0.453)
+    out = Image.new("RGB", (w, h - (keep - cut)))
+    out.paste(widget.crop((0, 0, w, cut)), (0, 0))
+    out.paste(widget.crop((0, keep, w, h)), (0, cut))
+    return out
+
+
+def alerts_panel(drop, stock):
+    """The lower lock screen of the price-drop capture, its notification card, and the
+    back-in-stock card from its own capture stacked above it, as Notification Center does."""
+    lock = Image.open(os.path.join(ROOT, drop)).convert("RGB")
+    # The card's foot: the first row under it that's back to the black wallpaper (a two-line
+    # card is taller).
+    foot = next(y for y in range(2200, 2400) if max(lock.getpixel((600, y))) < 8)
+    top = 2040 - 225 - 18 - 70
+    lock = lock.crop((24, top, 1182, foot + 40))
+    card = Image.open(os.path.join(ROOT, stock)).convert("RGB").crop((24, 1876, 1182, 2101))
+    lock.paste(card, (0, 70))
+    return lock
+
+
 def lay_out(img, kind, sources, top):
     """The screens under the caption: one, two side by side, three fanned, a widget on
     a Home Screen-like panel, or a Mac window with an iPhone in front."""
@@ -129,6 +163,23 @@ def lay_out(img, kind, sources, top):
         place(img, screen(sources[0], 620), W / 2 - 390, top + 300, 5)
         place(img, screen(sources[2], 620), W / 2 + 390, top + 300, -5)
         place(img, screen(sources[1], 700), W / 2, top + 40)
+    elif kind == "notes":
+        # The price-drop and back-in-stock notifications, large enough to read, on the lock
+        # screen they came from; then a book scan or the Watching widget below them.
+        panel = alerts_panel(sources[0], sources[1])
+        item = framed(panel, 1180, 64)
+        if len(sources) > 2 and "widget" in os.path.basename(sources[2]):
+            # Both short: the pair is centred in the space under the caption.
+            widget = framed(watching_without_first_row(sources[2]), 1180, 64)
+            h1, h2 = (x[0].size[1] - 2 * x[1] for x in (item, widget))
+            first = top + max(40, (H - 120 - top - h1 - h2 - 110) / 2)
+            place(img, item, W / 2, first)
+            place(img, widget, W / 2, first + h1 + 110)
+            return
+        place(img, item, W / 2, top + 40)
+        below = top + 40 + item[0].size[1] - 2 * item[1] + 70
+        if len(sources) > 2:
+            place(img, screen(sources[2], 860), W / 2, below)
     elif kind == "widget":
         # A Home Screen-like panel from under the caption to past the bottom edge.
         ph = H - top
@@ -191,7 +242,11 @@ SRC = {
                  "de": DE + "bookscan_markdown_de.PNG", "fr": FR + "booscan_markdown fr.PNG"},
     "pagetext": {"en": EN + "bookscan_text_en.PNG", "zh-Hans": ZH + "bookscan_text_cn.PNG", "zh-Hant": TW + "bookscan_text_tcn.PNG",
                  "ja": JA + "bookscan_text_jp.PNG", "de": DE + "bookscan_text_de.PNG", "fr": FR + "bookscan_text_fr.PNG"},
-    "drop": {"en": EN + "price_drop_$300_en_clean.PNG"},
+    # Other languages: the English capture with the app's own localized notification text
+    # (scripts/app_store/localize_price_drop.py).
+    "drop": {"en": EN + "price_drop_$300_en_clean.PNG", "zh-Hans": ZH + "price_drop_zh-Hans.png",
+             "zh-Hant": TW + "price_drop_zh-Hant.png", "ja": JA + "price_drop_ja.png", "de": DE + "price_drop_de.png",
+             "fr": FR + "price_drop_fr.png", "es": ES + "price_drop_es.png"},
     "chart": {"en": EN + "price_chart_drop_$300_en_clean.PNG"},
     "stock": {"en": EN + "in_stock_notification_en.png", "zh-Hans": ZH + "in_stock_notification_zh-Hans.png",
               "zh-Hant": TW + "in_stock_notification_zh-Hant.png", "ja": JA + "in_stock_notification_ja.png",
@@ -242,7 +297,7 @@ IMAGES = {
         "fr": ("Surlignez une fois,\nretrouvez partout.", "Dans le lecteur et dans Safari (Pro)."),
         "es": ("Resalta una vez.\nEncuéntralo siempre.", "En el lector y en la página en Safari (Pro)."),
     }),
-    "also": ("trio", ["drop", "stock", "pdf"], {
+    "also": ("notes", ["drop", "stock", "pdf"], {
         "en": ("Also: price drops,\nrestocks, book scans.", "Price and stock alerts with Pro."),
         "zh-Hans": ("还能：降价、补货\n书页扫描", "降价与补货提醒需 Pro"),
         "zh-Hant": ("還能：降價、補貨\n書頁掃描", "降價與補貨通知需 Pro"),
@@ -324,7 +379,7 @@ IMAGES = {
         "es": ("Todo lo que guardas,\nen una sola lista.", "Comparte desde Safari o cualquier app."),
     }),
     # The custom product pages' own openers.
-    "alerts": ("pair", ["drop", "stock"], {
+    "alerts": ("notes", ["drop", "stock", "widget"], {
         "en": ("Cheaper or back in stock?\nYou'll know first.", "From any shop. Alerts with Pro."),
         "zh-Hans": ("降价还是补货？\n你第一个知道", "任意店铺都行，提醒需 Pro"),
         "zh-Hant": ("降價還是補貨？\n你第一個知道", "任何商店都行，通知需 Pro"),
@@ -351,14 +406,14 @@ IMAGES = {
         "fr": ("Enregistrez partout.\nOn surveille le prix.", "Vérifié chaque jour ou semaine (Pro)."),
         "es": ("Desde cualquier tienda.\nVigilamos el precio.", "Revisión diaria o semanal (Pro)."),
     }),
-    "dropalert": ("single", ["drop"], {
-        "en": ("Price dropped?\nYou'll know.", "Price drop alerts (Pro)."),
-        "zh-Hans": ("降价了？\n马上知道", "降价提醒（Pro）"),
-        "zh-Hant": ("降價了？\n馬上知道", "降價通知（Pro）"),
-        "ja": ("値下がりしたら\nすぐにわかる", "値下がり通知（Pro）"),
-        "de": ("Preis gefallen?\nDu erfährst es.", "Preisalarm (Pro)."),
-        "fr": ("Le prix a baissé ?\nVous le saurez.", "Alertes de baisse de prix (Pro)."),
-        "es": ("¿Bajó el precio?\nTe enterarás.", "Avisos de bajada de precio (Pro)."),
+    "dropalert": ("notes", ["drop", "stock", "widget"], {
+        "en": ("Price dropped?\nYou'll know.", "Price and back-in-stock alerts (Pro)."),
+        "zh-Hans": ("降价了？\n马上知道", "降价与补货提醒（Pro）"),
+        "zh-Hant": ("降價了？\n馬上知道", "降價與補貨通知（Pro）"),
+        "ja": ("値下がりしたら\nすぐにわかる", "値下がり・再入荷の通知（Pro）"),
+        "de": ("Preis gefallen?\nDu erfährst es.", "Preis- und Verfügbarkeitsalarm (Pro)."),
+        "fr": ("Le prix a baissé ?\nVous le saurez.", "Alertes prix et retour en stock (Pro)."),
+        "es": ("¿Bajó el precio?\nTe enterarás.", "Avisos de precio y reposición (Pro)."),
     }),
     "scanpdf": ("single", ["pdf"], {
         "en": ("Scan a book page.\nGet a clean PDF.", "Straight lines, no shadows, real text."),
@@ -394,7 +449,7 @@ IMAGES = {
 PAGES = {
     "default": ["offline", "highlight", "also", "papers", "book", "cheaper", "compare", "widget", "comeback", "yours"],
     "read_later": ["offline", "highlight", "papers", "book", "comeback", "cheaper", "yours"],
-    "price_tracker": ["alerts", "history", "widget", "compare", "offline", "yours"],
+    "price_tracker": ["alerts", "history", "anyshop", "compare", "offline", "yours"],
     "compare_prices": ["compare", "anyshop", "dropalert", "widget", "offline", "yours"],
     "book_scan": ["scanpdf", "scanmd", "scantext", "offline", "highlight", "papers", "yours"],
 }
@@ -403,30 +458,33 @@ PAGES = {
 ICON = os.path.join(HERE, "..", "..", "App", "Shared", "Assets.xcassets", "AppIcon.appiconset", "AppIcon-iOS.png")
 
 
-def search_result(lang, firsts):
+def search_result(lang, firsts, width=W, shots=3):
     """How a search result shows the page: icon, name, subtitle, Get, and its first
-    three screenshots, at the size a 6.9" iPhone draws them (in points x3)."""
+    screenshots (three portrait, or one landscape), at the size a 6.9" iPhone draws
+    them (in points x3), or at `width` for the iPhone Duo's displays."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("meta", os.path.join(HERE, "meta.py"))
     meta = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(meta)
     name, subtitle = meta.L[lang]["name"], meta.L[lang]["subtitle"]
-    shot_w = (W - 2 * 48 - 2 * 24) // 3
-    shot_h = round(H * shot_w / W)
-    img = Image.new("RGB", (W, 300 + shot_h + 60), "white")
+    firsts = firsts[:shots]
+    shot_w = (width - 2 * 48 - (shots - 1) * 24) // shots
+    shot_h = round(firsts[0].size[1] * shot_w / firsts[0].size[0])
+    img = Image.new("RGB", (width, 300 + shot_h + 60), "white")
+    right = width - 48
     draw = ImageDraw.Draw(img)
     icon = Image.open(ICON).convert("RGBA").resize((192, 192), Image.LANCZOS)
     mask = Image.new("L", icon.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, 191, 191), 44, fill=255)
     img.paste(icon, (48, 60), mask)
     ImageDraw.Draw(img).rounded_rectangle((48, 60, 239, 251), 44, outline=(0, 0, 0, 40), width=2)
-    title = fitted(lang, True, 52, [name], 760)
-    sub = fitted(lang, False, 42, [subtitle], 760)
+    title = fitted(lang, True, 52, [name], right - 228 - 276 - 24)
+    sub = fitted(lang, False, 42, [subtitle], right - 228 - 276 - 24)
     draw.text((276, 96), name, font=title, fill=INK)
     draw.text((276, 170), subtitle, font=sub, fill=GREY)
     get = font("en", True, 44)
-    draw.rounded_rectangle((1062, 120, 1242, 200), 40, fill=(238, 238, 242))
-    draw.text((1152, 160), "Get" if lang == "en" else {"zh-Hans": "获取", "zh-Hant": "取得", "ja": "入手",
+    draw.rounded_rectangle((right - 180, 120, right, 200), 40, fill=(238, 238, 242))
+    draw.text((right - 90, 160), "Get" if lang == "en" else {"zh-Hans": "获取", "zh-Hant": "取得", "ja": "入手",
               "de": "Laden", "fr": "Obtenir", "es": "Obtener"}[lang], font=font(lang, True, 40) if lang in CJK_FILE else get,
               fill=(0, 122, 255), anchor="mm")
     x, gap = 48, 24
@@ -452,52 +510,147 @@ ART = {
 }
 
 
+# Apple's creative-asset specs: the product page header is a 3840x1646 PNG and the search
+# result art 3:2 (3840x2560 here), neither with transparency. Only a centred safe area is
+# sure to show on every device, so the phrase and the screens sit inside it and the rest of
+# the canvas carries only the background. Boxes are (x, y, width, height).
+HEADER_SIZE, HEADER_SAFE = (3840, 1646), (1097, 493, 1646, 661)
+SEARCH_SIZE, SEARCH_SAFE = (3840, 2560), (836, 765, 2168, 1030)
+MARGIN = 24  # inside the safe area, so shadows and antialiasing stay in it too
+
+
+def phrase_lines(lang):
+    """The phrase in two lines, broken after its first sentence or comma."""
+    phrase = ART[lang][0]
+    for mark in (". ", "。", "，"):
+        i = phrase.find(mark)
+        if 0 < i < len(phrase) - len(mark):
+            return [phrase[:i + len(mark)].strip(), phrase[i + len(mark):].strip()]
+    return [phrase]
+
+
+def feature_lines(lang):
+    line = ART[lang][1]
+    return [part.strip() for part in line.replace("・", "·").split("·") if part.strip()]
+
+
+def backdrop(size, safe):
+    """A warm gradient with soft coral glows across the middle band."""
+    w, h = size
+    x, y, sw, sh = safe
+    img = gradient(w, h)
+    wash = Image.new("RGBA", size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(wash)
+    d.ellipse((-w * 0.25, y - sh * 0.9, w * 0.55, y + sh * 1.9), fill=CORAL + (40,))
+    d.ellipse((w * 0.5, y - sh * 0.6, w * 1.25, y + sh * 1.6), fill=(246, 150, 110, 46))
+    img.alpha_composite(wash.filter(ImageFilter.GaussianBlur(sh * 0.45)))
+    return img
+
+
+def decor(img, creative, lang, items):
+    """Phones outside the safe area, for atmosphere only: each (scene, centre x, centre y,
+    height, angle, opacity). Nothing in them is needed to understand the art."""
+    for scene, cx, cy, height, angle, alpha in items:
+        shot = capture(source(scene, lang))
+        if shot.size[0] > shot.size[1]:
+            continue
+        phone = creative.phone(shot, height)
+        if alpha < 1:  # misted towards the background, not see-through
+            a = phone.getchannel("A")
+            mist = Image.new("RGBA", phone.size, TOP + (255,))
+            phone = Image.blend(mist, phone, alpha)
+            phone.putalpha(a)
+        phone = phone.rotate(angle, resample=Image.BICUBIC, expand=True)
+        img.alpha_composite(phone, (round(cx - phone.size[0] / 2), round(cy - phone.size[1] / 2)))
+
+
+def text_block(img, lang, x, y, h, width, heads, extras=(), head_size=150, extra_size=66):
+    """Headline lines (ink, then coral) and smaller grey lines, as a block centred in
+    [y, y + h], within `width`."""
+    draw = ImageDraw.Draw(img)
+    head = fitted(lang, True, head_size, heads, width)
+    extra = fitted(lang, False, extra_size, list(extras), width) if extras else None
+    step = 1.28 if lang in CJK_FILE else 1.16
+    lines = [(t, head, INK if i == 0 and len(heads) > 1 else CORAL, int(head.size * step)) for i, t in enumerate(heads)]
+    if extras:
+        lines[-1] = lines[-1][:3] + (int(head.size * step) + int(extra.size * 0.7),)
+        lines += [(t, extra, GREY, int(extra.size * 1.45)) for t in extras]
+    total = sum(gap for *_, gap in lines) - (lines[-1][3] - lines[-1][1].size)
+    top = y + (h - total) / 2
+    for text, f, colour, gap in lines:
+        draw.text((x, top), text, font=f, fill=colour, anchor="la")
+        top += gap
+    assert top - gap + f.size <= y + h + 4, ("text runs out of the safe area", lang)
+
+
 def art(lang, kind):
+    """The header (3840x1646) and search art (3840x2560) for iPhone. The phrase and the
+    Reader phone (with, in the search art, two more phones) are inside Apple's safe area;
+    phones fading outwards fill the rest for atmosphere."""
     sys.path.insert(0, HERE)
     import creative
-    shots = []
-    for scene in ("safari", "reader", "stock"):
-        path = source(scene, lang)
-        shots.append(Image.open(os.path.join(ROOT, path)).convert("RGB"))
-    phrase, line = ART[lang]
+    shots = {scene: Image.open(os.path.join(ROOT, source(scene, lang))).convert("RGB") for scene in ("safari", "reader", "stock")}
     if kind == "header":
-        w, h = 3840, 1646
-        img = Image.new("RGB", (w, h))
-        img.paste(Image.new("RGB", (1, h)).resize((w, h)))
-        grad = Image.new("RGB", (1, h))
-        for y in range(h):
-            t = y / (h - 1)
-            grad.putpixel((0, y), tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)))
-        img = grad.resize((w, h)).convert("RGBA")
-        f = fitted(lang, True, 132, [phrase], 2400)
-        ImageDraw.Draw(img).text((w // 2, 80), phrase, font=f, fill=CORAL, anchor="ma")
-        side_h, mid_h = 1380, 1520
-        creative.place(img, creative.phone(shots[0], side_h), w / 2 - 700, 370 - side_h // 10, angle=7)
-        creative.place(img, creative.phone(shots[2], side_h), w / 2 + 700, 370 - side_h // 10, angle=-7)
-        creative.place(img, creative.phone(shots[1], mid_h), w / 2, 310 - mid_h // 10)
+        img = backdrop(HEADER_SIZE, HEADER_SAFE)
+        x, y, w, h = HEADER_SAFE
+        cy = y + h / 2
+        decor(img, creative, lang, [
+            ("later", 230, cy + 30, 540, 0, 0.55), ("pdf", 650, cy - 10, 600, 0, 0.8),
+            ("compare", 3610, cy + 30, 540, 0, 0.55), ("math", 3190, cy - 10, 600, 0, 0.8)])
+        ph = h - 2 * MARGIN
+        phone = creative.phone(shots["reader"], ph)
+        pw = phone.size[0] - 2 * (ph // 10)
+        creative.place(img, phone, x + w - MARGIN - pw / 2, y + MARGIN - ph // 10)
+        text_block(img, lang, x + MARGIN, y + MARGIN, ph, w - pw - 3 * MARGIN - 50, phrase_lines(lang), head_size=200)
         return img.convert("RGB")
-    w, h = 3840, 2560
+    img = backdrop(SEARCH_SIZE, SEARCH_SAFE)
+    x, y, w, h = SEARCH_SAFE
+    cy = y + h / 2
+    decor(img, creative, lang, [
+        ("later", 200, cy + 50, 840, 0, 0.55), ("pdf", 570, cy - 20, 920, 0, 0.8),
+        ("compare", 3640, cy + 50, 840, 0, 0.55), ("math", 3270, cy - 20, 920, 0, 0.8)])
+    mid_h, side_h, spread, area = 980, 860, 380, 1170
+    centre = x + w - MARGIN - area / 2
+    for scene, cx, ph in (("safari", centre - spread, side_h), ("stock", centre + spread, side_h), ("reader", centre, mid_h)):
+        creative.place(img, creative.phone(shots[scene], ph), cx, y + (h - ph) / 2 - ph // 10)
+    text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - area - 2 * MARGIN - 50, phrase_lines(lang),
+               feature_lines(lang), head_size=170, extra_size=72)
+    return img.convert("RGB")
+
+
+def gradient(w, h):
     grad = Image.new("RGB", (1, h))
     for y in range(h):
         t = y / (h - 1)
         grad.putpixel((0, y), tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)))
-    img = grad.resize((w, h)).convert("RGBA")
-    draw = ImageDraw.Draw(img)
-    head = fitted(lang, True, 168, [phrase], 3300)
-    sub = fitted(lang, False, 96, [line], 3300)
-    draw.text((w // 2, 120), phrase, font=head, fill=INK, anchor="ma")
-    draw.text((w // 2, 120 + int(head.size * 1.3)), line, font=sub, fill=CORAL, anchor="ma")
-    ph = 1900
-    pad = ph // 10
-    phones = [creative.phone(s, ph) for s in (shots[1], shots[0], shots[2])]
-    gap = 140
-    total = sum(p.size[0] - 2 * pad for p in phones) + gap * 2
-    x = (w - total) / 2
-    top = 120 + int(head.size * 1.3) + int(sub.size * 1.6) + 60
-    for p in phones:
-        width = p.size[0] - 2 * pad
-        creative.place(img, p, x + width / 2, top - pad)
-        x += width + gap
+    return grad.resize((w, h)).convert("RGBA")
+
+
+def duo_art(lang, kind):
+    """The header and search art with iPhone Duo: the phrase beside the opened Reader on
+    the inner display, inside Apple's safe area."""
+    inner = device_source(DUO_INNER_SRC, "offline", lang)
+    size, safe = (HEADER_SIZE, HEADER_SAFE) if kind == "header" else (SEARCH_SIZE, SEARCH_SAFE)
+    img = backdrop(size, safe)
+    x, y, w, h = safe
+    sys.path.insert(0, HERE)
+    import creative
+    cy, big = y + h / 2, kind != "header"
+    decor(img, creative, lang, [
+        ("later", 200 if big else 230, cy + 30, 840 if big else 540, 0, 0.55),
+        ("pdf", 570 if big else 650, cy - 10, 920 if big else 600, 0, 0.8),
+        ("compare", 3640 if big else 3610, cy + 30, 840 if big else 540, 0, 0.55),
+        ("math", 3270 if big else 3190, cy - 10, 920 if big else 600, 0, 0.8)])
+    shot = Image.open(os.path.join(ROOT, inner if isinstance(inner, str) else inner[0]))
+    ratio = shot.size[0] / shot.size[1]
+    sh = 540 if kind == "header" else 800  # leaves the phrase room beside the wide screen
+    sw = round(sh * ratio)
+    place(img, screen(inner, sw, 40 if kind == "header" else 52), x + w - MARGIN - sw / 2, y + (h - sh) / 2)
+    if kind == "header":
+        text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - sw - 3 * MARGIN - 40, phrase_lines(lang), head_size=170)
+    else:
+        text_block(img, lang, x + MARGIN, y + MARGIN, h - 2 * MARGIN, w - sw - 3 * MARGIN - 40, phrase_lines(lang),
+                   feature_lines(lang), head_size=150, extra_size=64)
     return img.convert("RGB")
 
 
@@ -508,17 +661,31 @@ def art(lang, kind):
 # Mac comparison is cut to its content pane.
 IP = "ipad/{}/v1_1_0/"
 IP_EN, IP_FR, IP_JA = IP.format("English"), IP.format("Franch"), IP.format("Japanese")
+IP_DE = "ipad/German/"  # uploaded without a v1_1_0 folder; its Later list and item view show a paper's author
 MAC = "Mac/v1_1_0/"
 IPAD_SRC = {
-    "offline": {"en": IP_EN + "Reader_Offline_En.png", "fr": IP_FR + "ipad_reader_fr.png", "ja": IP_JA + "Reader_Offline_JP.png"},
+    "offline": {"en": IP_EN + "Reader_Offline_En.png", "fr": IP_FR + "ipad_reader_fr.png", "ja": IP_JA + "Reader_Offline_JP.png",
+                "de": IP_DE + "Read_offline_de.png"},
     # Safari's own page: under the status bar there's no app text, so it serves English too.
     "highlight": {"en": (IP_JA + "Safari_Highlight_JP.png", (0, 70, 2064, 2752)), "fr": IP_FR + "highlight_reader.png",
                   "ja": (IP_JA + "Safari_Highlight_JP.png", (0, 70, 2064, 2752))},
-    "papers": {"ja": IP_JA + "Reader_New_highlight_jp.png"},
-    "compare": {"en": IP_EN + "Price_Comparing_En.png", "fr": IP_FR + "Price_Comparing_Fr.png", "ja": IP_JA + "Price_Comparing_JP.png"},
-    "anyshop": {"en": IP_EN + "Price_track_enable_en.png", "fr": IP_FR + "Price_Tracker_Fr.png", "ja": IP_JA + "Price_Tracker_JP.png"},
+    "papers": {"ja": IP_JA + "Reader_New_highlight_jp.png", "de": IP_DE + "Reader_highlight_de.png"},
+    "compare": {"en": IP_EN + "Price_Comparing_En.png", "fr": IP_FR + "Price_Comparing_Fr.png", "ja": IP_JA + "Price_Comparing_JP.png",
+                "de": IP_DE + "Price_Comparing_De.png"},
+    "anyshop": {"en": IP_EN + "Price_track_enable_en.png", "fr": IP_FR + "Price_Tracker_Fr.png", "ja": IP_JA + "Price_Tracker_JP.png",
+                "de": IP_DE + "Price_Tracker_de.png"},
     "later": {"fr": IP_FR + "LaterList_Fr.png"},
+    "scanpdf": {"en": IP_EN + "ipad_bookscan_pdf_en.png", "fr": IP_FR + "ipad_bookscan_pdf_2_fr.png",
+                "de": IP_DE + "ipad_bookscan_pdf_de.png", "ja": IP_JA + "ipad_bookscan_pdf_jp.png"},
+    # Markdown in Files runs the full width in small type: its top-left quarter, zoomed, reads.
+    "scanmd": {lang: (path, (0, 0, 1032, 1376)) for lang, path in (
+        ("en", IP_EN + "ipad_bookscan_markdown_en.png"), ("fr", IP_FR + "ipad_bookscan_markdown_fr.png"),
+        ("de", IP_DE + "ipad_bookscan_markdown_de.png"), ("ja", IP_JA + "ipad_bookscan_markdown_jp.png"))},
+    # The item's price chart, captured in English only.
+    "history": {"en": IP_EN + "ipad_price_drop_en.png"},
 }
+IPAD_SRC["book"] = IPAD_SRC["scanpdf"]  # the Read later page's book shot: the clean PDF
+IPAD_SRC["highlight"]["de"] = IPAD_SRC["highlight"]["en"]  # Safari's page, no app text
 MAC_TOP = 66  # the menu bar
 
 
@@ -541,11 +708,102 @@ MAC_SRC = {
                 "de": mac(MAC + "German/price_comparing_de.png", 650), "ja": mac(MAC + "Japanese/price_comparing_jp.png", 650)},
     "history": {"en": mac(MAC + "mac_price_tracker.png"), "ja": mac(MAC + "Japanese/mac_price_tracker_jp.png")},
 }
+# iPhone Duo: the outer display (portrait, 1398x2034) and the inner one (2853x2007, shown
+# landscape, as it was captured). Lists and item views that show a paper's author aren't
+# used, nor Reader shots of arXiv's numbered lists (their numbers show twice until 1.1.1).
+DUO = "iPhone_Duo/"
+DUO_EN, DUO_CN, DUO_TCN = DUO + "English/", DUO + "Chinese/v1_1_0/", DUO + "Traditional_Chinese/v1_1_0/"
+DUO_JA, DUO_DE, DUO_FR = DUO + "Japanese/v1_1_0/", DUO + "German/v1_1_0/", DUO + "French/v1_1_0/"
+DUO_OUTER_SRC = {
+    "offline": {"en": DUO_EN + "reader_outside_en.png", "zh-Hans": DUO_CN + "reader_out_cn.png",
+                "zh-Hant": DUO_TCN + "reader_out_tcn.png", "ja": DUO_JA + "reader_out_jp.png",
+                "de": DUO_DE + "Reader_out_de.png", "fr": DUO_FR + "Reader_out_fr.png"},
+    "papers": {"en": DUO_EN + "reader_math_formula_figure_out_en.png", "zh-Hant": DUO_TCN + "reader_math_formula_figure_out_tcn.png",
+               "ja": DUO_JA + "reader_math_formula_figure_out_jp.png", "de": DUO_DE + "reader_math_formula_figure_out_de.png",
+               "fr": DUO_FR + "Reader_math_formula_figure_out_fr.png"},
+    "compare": {"en": DUO_EN + "outside_price_comparing_en.png", "ja": DUO_JA + "price_comparing_out_jp.png",
+                "de": DUO_DE + "Price_comparing_out_de.png", "fr": DUO_FR + "price_comparing_out_fr.png"},
+    "later": {"en": DUO_EN + "Later_list_1_out_en.png", "de": DUO_DE + "Later_list_out_de.png"},
+    # Only the German capture shows the price chart; no other language falls back to it.
+    "history": {"de": DUO_DE + "Price_watch_out_de.png"},
+    "scanpdf": {"en": DUO_EN + "bookscan_pdf_out_en.png", "fr": DUO_FR + "bookscan_pdf_out_fr.png",
+                "de": DUO_DE + "bookscan_pdf_out.de.png", "ja": DUO_JA + "bookscan_pdf_out_jp.png"},
+    "scanmd": {"en": DUO_EN + "bookscan_markdown_out_en.png", "fr": DUO_FR + "bookscan_markdown_out_fr.png",
+               "de": DUO_DE + "bookscan_markdown_out.de.png", "ja": DUO_JA + "bookscan_markdown_out_jp.png"},
+}
+DUO_OUTER_SRC["book"] = DUO_OUTER_SRC["scanpdf"]
+DUO_INNER_SRC = {
+    "offline": {"en": DUO_EN + "reader_en.png", "zh-Hans": DUO_CN + "reader_cn.png", "zh-Hant": DUO_TCN + "reader_tcn.png",
+                "ja": DUO_JA + "reader_jp.png", "de": DUO_DE + "Reader_de.png", "fr": DUO_FR + "Reader_fr.png"},
+    "papers": {"en": DUO_EN + "reader_math_formular_figure_en.png", "zh-Hant": DUO_TCN + "reader_math_formula_figure_tcn.png",
+               "ja": DUO_JA + "reader_math_formula_figure_jp.png", "de": DUO_DE + "reader_math_formula_figure_de.png",
+               "fr": DUO_FR + "Reader_math_formula_figure_fr.png"},
+    "compare": {"en": DUO_EN + "price_comparing_en.png", "ja": DUO_JA + "price_comparing_jp.png",
+                "de": DUO_DE + "Price_comparing_de.png", "fr": DUO_FR + "price_comparing_fr.png"},
+    # The German capture shows the price chart; the others show the daily or weekly checks.
+    # A None stops the fallback to English, so no set shows both.
+    "history": {"de": DUO_DE + "Price_watch_de.png"},
+    "anyshop": {"en": DUO_EN + "price_watching_en.png", "ja": DUO_JA + "price_watch_jp.png",
+                "fr": DUO_FR + "price_watch_fr.png", "de": None},
+    "later": {"en": DUO_EN + "Later_list_1_en.png", "de": DUO_DE + "Later_list_de.png"},
+    "scanpdf": {"en": DUO_EN + "bookscan_pdf_en.png", "fr": DUO_FR + "bookscan_pdf_fr.png",
+                "de": DUO_DE + "bookscan_pdf_de.png", "ja": DUO_JA + "bookscan_pdf_jp.png"},
+    "scanmd": {"en": DUO_EN + "bookscan_markdown_en.png", "fr": DUO_FR + "bookscan_markdown_fr.png",
+               "de": DUO_DE + "bookscan_markdown_de.png", "ja": DUO_JA + "bookscan_markdown_jp.png"},
+    # "Read it" reminders on the lock screen, captured in English only.
+    "comeback": {"en": DUO_EN + "reader_notification_en.png"},
+}
+DUO_INNER_SRC["book"] = DUO_INNER_SRC["scanpdf"]
 DEVICES = {
     # canvas, headline and subline sizes, caption width, screen width, corner radius
     "ipad": ((2064, 2752), 124, 62, 1860, 1720, 48, IPAD_SRC, ["offline", "highlight", "papers", "compare", "anyshop", "later"]),
     "mac": ((2880, 1800), 96, 50, 2640, 2520, 26, MAC_SRC, ["offline", "highlight", "papers", "compare", "history"]),
+    "iphone_duo_outer": ((1398, 2034), 86, 44, 1270, 1180, 40, DUO_OUTER_SRC, ["offline", "papers", "compare", "history", "later"]),
+    "iphone_duo_inner": ((2853, 2007), 100, 52, 2620, 2440, 34, DUO_INNER_SRC,
+                         ["offline", "papers", "compare", "history", "anyshop", "later"]),
 }
+# The custom pages' iPad and iPhone Duo sets, in the languages the custom pages are made
+# in: the page's own story first, then the rest of the app. A scene with no capture in
+# the language is left out, never borrowed from English (Safari's page, which has no app
+# text, is listed for every language). The alerts shots (alerts, dropalert) are the
+# enlarged notifications and Watching widget, from each language's iPhone captures.
+DEVICE_PAGE_LANGS = ("en", "fr", "de", "ja")
+DEVICE_PAGES = {
+    "read_later": {
+        "ipad": ["offline", "highlight", "papers", "book", "later", "compare"],
+        "iphone_duo_outer": ["offline", "papers", "book", "later", "compare"],
+        "iphone_duo_inner": ["offline", "papers", "book", "comeback", "later", "compare"],
+    },
+    "price_tracker": {
+        "ipad": ["alerts", "history", "anyshop", "compare", "offline", "book"],
+        "iphone_duo_outer": ["alerts", "history", "compare", "offline", "book"],
+        "iphone_duo_inner": ["alerts", "history", "anyshop", "compare", "offline", "book"],
+    },
+    "compare_prices": {
+        "ipad": ["compare", "anyshop", "dropalert", "offline", "book"],
+        "iphone_duo_outer": ["compare", "dropalert", "offline", "book", "later"],
+        "iphone_duo_inner": ["compare", "anyshop", "history", "dropalert", "offline", "book"],
+    },
+    "book_scan": {
+        "ipad": ["scanpdf", "scanmd", "offline", "highlight", "papers"],
+        "iphone_duo_outer": ["scanpdf", "scanmd", "offline", "papers", "later"],
+        "iphone_duo_inner": ["scanpdf", "scanmd", "offline", "papers", "later"],
+    },
+}
+
+
+# The iPhone sets at the required medium Dynamic Island size: the 6.9" set scaled
+# (2622/2796) and trimmed by two points a side, which is only background.
+MEDIUM = (1206, 2622)
+
+
+def medium(img):
+    w = round(img.size[0] * MEDIUM[1] / img.size[1])
+    small = img.resize((w, MEDIUM[1]), Image.LANCZOS)
+    left = (w - MEDIUM[0]) // 2
+    return small.crop((left, 0, left + MEDIUM[0], MEDIUM[1]))
+
+
 # The Mac's pitch is the Reader's own window.
 MAC_OFFLINE = {
     "en": "The Reader in its own window, or full screen.",
@@ -558,24 +816,56 @@ MAC_OFFLINE = {
 }
 
 
-def device_source(table, scene, lang):
+def device_source(table, scene, lang, strict=False):
     options = table.get(scene, {})
-    for key in ((lang, "zh-Hans", "en") if lang == "zh-Hant" else (lang, "en")):
+    keys = (lang, "zh-Hans", "en") if lang == "zh-Hant" else (lang, "en")
+    for key in (keys[:-1] if strict else keys):
         if key in options:
             return options[key]
     return None
 
 
-def render_device(device, name, lang):
-    """One iPad or Mac screenshot, or None when the language has no capture for it."""
+def device_notes(img, top, shot_w):
+    """The price-drop and back-in-stock notifications and the Watching widget, from the
+    language's iPhone captures, enlarged to read: stacked on a portrait display, side by
+    side on a landscape one."""
+    w, h = img.size
+    panel = alerts_panel(source("drop", LANG[0]), source("stock", LANG[0]))
+    widget = watching_without_first_row(source("widget", LANG[0]))
+    if w > h:
+        each = (shot_w - 120) // 2
+        items = [framed(panel, each, 56), framed(widget, each, 56)]
+        hs = [i[0].size[1] - 2 * i[1] for i in items]
+        for k, (item, ih) in enumerate(zip(items, hs)):
+            cx = w / 2 + (k - 0.5) * (each + 120)
+            place(img, item, cx, top + (h - 60 - top - ih) / 2)
+        return
+    width = shot_w
+    items = [framed(panel, width, 64), framed(widget, width, 64)]
+    hs = [i[0].size[1] - 2 * i[1] for i in items]
+    gap = round(h * 0.04)
+    y = top + max(30, (h - 80 - top - sum(hs) - gap) / 2)
+    for item, ih in zip(items, hs):
+        place(img, item, w / 2, y)
+        y += ih + gap
+
+
+LANG = ["en"]
+
+
+def render_device(device, name, lang, strict=False):
+    """One iPad, Mac or iPhone Duo screenshot, or None when the language has no capture for
+    it (with `strict`, a capture in the language itself)."""
     (w, h), head_size, sub_size, cap_w, shot_w, radius, table, _ = DEVICES[device]
-    path = device_source(table, name, lang)
-    if path is None:
+    notes = IMAGES[name][0] == "notes"
+    path = None if notes else device_source(table, name, lang, strict)
+    if path is None and not notes:
         return None
     headline, subline = IMAGES[name][2][lang]
-    if device == "mac":
+    if w > h:
+        # Landscape (the Mac, the Duo's inner display): the headline on one line.
         headline = headline.replace("\n", " ")
-        if name == "offline":
+        if device == "mac" and name == "offline":
             subline = MAC_OFFLINE[lang]
     grad = Image.new("RGB", (1, h))
     for y in range(h):
@@ -596,7 +886,11 @@ def render_device(device, name, lang):
     else:
         draw.text((w // 2, y + int(sub.size * 0.5)), subline, font=sub, fill=GREY, anchor="ma")
     top = y + int(sub.size * 2.1)
-    place(img, screen(path, shot_w, radius), w / 2, top)
+    if notes:
+        LANG[0] = lang
+        device_notes(img, top, shot_w)
+    else:
+        place(img, screen(path, shot_w, radius), w / 2, top)
     return img.convert("RGB")
 
 
@@ -621,25 +915,47 @@ if __name__ == "__main__":
                     made[name] = (lang, render(name, lang))
                 made[name][1].save(path, quality=92, subsampling=0)
                 print(path)
+                path = os.path.join(OUT, "medium", page, lang, f"{n:02d}_{name}.jpg")
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                medium(made[name][1]).save(path, quality=92, subsampling=0)
+                print(path)
             firsts = [Image.open(os.path.join(folder, f"{n:02d}_{name}.jpg")) for n, name in enumerate(names[:3], 1)]
             path = os.path.join(OUT, "search_results", f"{page}_{lang}.jpg")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             search_result(lang, firsts).save(path, quality=90)
             print(path)
-        for device, spec in DEVICES.items():
-            folder = os.path.join(OUT, device, lang)
+        sets = [(device, os.path.join(OUT, device, lang), spec[-1], False) for device, spec in DEVICES.items()]
+        if lang in DEVICE_PAGE_LANGS:
+            sets += [(device, os.path.join(OUT, device, page, lang), names, True)
+                     for page, devices in DEVICE_PAGES.items() for device, names in devices.items()]
+        shots = {}
+        for device, folder, names, strict in sets:
             os.makedirs(folder, exist_ok=True)
+            for old in os.listdir(folder):  # a renumbered set leaves no stale files
+                if old.endswith(".jpg"):
+                    os.remove(os.path.join(folder, old))
             n = 0
-            for name in spec[-1]:
-                img = render_device(device, name, lang)
+            for name in names:
+                if (device, name, strict) not in shots:
+                    shots[device, name, strict] = render_device(device, name, lang, strict)
+                img = shots[device, name, strict]
                 if img is None:
                     continue
                 n += 1
                 path = os.path.join(folder, f"{n:02d}_{name}.jpg")
                 img.save(path, quality=92, subsampling=0)
                 print(path)
+        for device, shots in (("iphone_duo_outer", 3), ("iphone_duo_inner", 1)):
+            folder = os.path.join(OUT, device, lang)
+            firsts = [Image.open(os.path.join(folder, f)) for f in sorted(os.listdir(folder)) if f.endswith(".jpg")]
+            path = os.path.join(OUT, "search_results", f"{device}_{lang}.jpg")
+            search_result(lang, firsts, DEVICES[device][0][0], shots).save(path, quality=90)
+            print(path)
         for kind in ("header", "search_art"):
             path = os.path.join(OUT, "product_page_art", f"{kind}_{lang}.png")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             art(lang, "header" if kind == "header" else "search").save(path, optimize=True)
+            print(path)
+            path = os.path.join(OUT, "product_page_art", f"{kind}_duo_{lang}.png")
+            duo_art(lang, "header" if kind == "header" else "search").save(path, optimize=True)
             print(path)
