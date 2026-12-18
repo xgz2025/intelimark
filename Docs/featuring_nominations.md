@@ -1,87 +1,26 @@
-# Featuring nominations: 1.1.0 and 1.2.0
+# Featuring nomination: 1.2.0
 
-Drafts for App Store Connect › Featuring Nominations, written Dec 16, 2026. Each section
-follows the form's order: name, type, description, publish date, then the additional
-information. Apple sets no character limits on these fields; the descriptions are kept to
-what an editor can take in at one reading.
+Draft for App Store Connect › Featuring Nominations, written Dec 16, 2026 and reviewed
+Dec 18. Each field follows the form's order: name, type, description, publish date, then the
+additional information. Apple sets no character limits on these fields; the description is
+kept to what an editor can take in at one reading.
 
 Apple's guidance, from its help page: submit "as early as possible, with a minimum lead time
 of 3 weeks"; state the purpose and the priority of the nomination; describe the update and
 what the new features are for. Up to 5 supplemental links are allowed, TestFlight public
 links included. After submitting, the type and related apps can't be changed; a draft can.
 
+**1.1.0 is not nominated.** It was approved within hours of submission, before a nomination's
+3-week lead time could run; the effort goes into 1.2.0.
+
 Facts to confirm before submitting are in **[brackets]**.
 
-## 1. Laterwise 1.1.0
+## 1. Laterwise 1.2.0
 
-**Submit:** now, as soon as 1.1.0 has a release date. That's under Apple's 3 weeks, so it
-may come too late for launch week, but a nomination is still considered for later
-placements and costs nothing.
-
-| Field | Entry |
-|---|---|
-| Nomination name | Laterwise 1.1 — Read later, even offline |
-| Type | App Enhancements |
-| Publish date | [The day 1.1.0 is released; if unsure, a range of the first two weeks after approval] |
-| Related apps | Laterwise |
-| Platforms | iOS (iPhone, iPad), macOS |
-| Countries or regions | All where the app is available (pre-selected) |
-| Localizations | English, Simplified Chinese, Traditional Chinese, Japanese, German, French, Spanish (pre-selected) |
-
-**Description**
-
-> Laterwise 1.1 turns a read-later list into something people actually finish.
->
-> Save any article from Safari or the share sheet and Laterwise keeps a clean, ad-free copy
-> on the device. The new Reader opens it anywhere, in Airplane Mode or underground, with
-> adjustable type, themes and line width, and shows how much is left to read. Highlights
-> made on the page in Safari appear in the Reader and stay put when the article changes;
-> highlights made in the Reader appear back on the page in Safari. Scientific papers read
-> well too: formulas, numbered equations, figures and tables are laid out cleanly at any
-> text size.
->
-> The same "save it with a purpose" idea extends past reading. A saved product is watched
-> for price drops and for coming back in stock, compared across shops, and followed on a
-> new Watching widget. Book pages can be scanned into a clean, searchable PDF or Markdown
-> for notes apps.
->
-> Everything runs on the device. There is no account and no server: understanding uses
-> Apple Intelligence on the device where it's available, sync uses the person's own iCloud,
-> and the privacy label is Data Not Collected.
->
-> Built with Safari Web Extensions, Apple Intelligence (Foundation Models), WidgetKit,
-> App Intents, Vision text recognition, PDFKit, CloudKit and StoreKit, as one app for iPhone,
-> iPad, iPhone Duo and Mac, in seven languages (in China 留一手, in Japan あとで使う).
->
-> Priority: high. 1.1 is the release that makes Laterwise a reading app; it's the version we
-> want new people to meet.
-
-**Supplemental materials** (up to 5 URLs)
-
-1. The App Store page: https://apps.apple.com/app/laterwise-read-later-remind/id6822739724
-2. The Read Later product page: https://apps.apple.com/us/app/laterwise-read-later-remind/id6822739724?ppid=9c3d4a3e-5dcc-4649-8387-bca67e253e48
-3. The English preview video, at a public link [the screenshots repo is private: upload
-   `preview_iphone_en.mp4` to the website or a public file link first]
-4. The blog post that shows the Reader: https://www.veloworkspaces.com/laterwise/blog/
-5. Privacy policy: https://www.veloworkspaces.com/laterwise/privacy/
-
-**Helpful details**
-
-> Accessibility: the Reader works with VoiceOver and Switch Control (its bars stay visible
-> while either is on), and has its own text size, line width and light, sepia and dark
-> themes, with formulas that resize with the text.
->
-> Inclusivity: fully localized in seven languages, with names chosen for each market
-> rather than translated, and dates and prices written the local way.
->
-> About us: [independent developer, Veloworkspaces; one sentence on who builds it and why].
-
-## 2. Laterwise 1.2.0
-
-**Submit:** in the first week of January, once a TestFlight build has Listen working. With
-release planned 6–8 weeks out (late January to early February), that gives editors 3–5
-weeks, inside Apple's guidance. Save it as a draft now and fill in the date and the
-TestFlight link then.
+**Submit:** on Jan 12, 2027, with the public TestFlight link and a Listen recording, for a
+release on Feb 9 (four weeks, inside Apple's three-week minimum). Save the draft now; the
+plan and dates are in `release_1.2.0_plan.md`. If Listen isn't on TestFlight by Jan 12,
+submit anyway without the link rather than late: lead time matters more than the link.
 
 **Name only what will ship.** 1.2's plans hold more (the Work Recap, price protection after
 purchase, charts a page draws), and eight weeks won't fit all of it. The nomination leads
@@ -93,7 +32,7 @@ features that then slip hurts more than a short one.
 |---|---|
 | Nomination name | Laterwise 1.2 — Listen to what you saved |
 | Type | App Enhancements |
-| Publish date | [Planned release day, or a one-week range] |
+| Publish date | Feb 9, 2027 [the planned release day; move it if the release moves] |
 | Related apps | Laterwise |
 | Platforms | iOS (iPhone, iPad), macOS |
 | Countries or regions | All where the app is available |
@@ -106,7 +45,7 @@ features that then slip hurts more than a short one.
 >
 > Listen reads any saved article aloud in a natural voice of its language, entirely on the
 > device: no text leaves the iPhone, it works offline, and it keeps going on the Lock Screen,
-> with the screen off, and with AirPods and car controls. In the Reader, the sentence
+> with the screen off, and with AirPods and car controls [confirm CarPlay in device checks]. In the Reader, the sentence
 > being read is marked and followed; tap a paragraph to start there. When an article ends,
 > the next one in the reading list begins, so a commute or a walk works through the list
 > hands-free. Siri and Shortcuts can start and resume listening.
@@ -119,6 +58,10 @@ features that then slip hurts more than a short one.
 > highlight in the library at once as a folder of Markdown files, ready for Obsidian-style
 > notes.
 >
+> Anyone can listen to the first two minutes of any article; whole articles, background play
+> and the export formats are part of Laterwise Pro. In launch week, Listen Week lets everyone
+> listen to whole articles.
+>
 > Like the rest of Laterwise, it needs no account, collects no data, and runs on the device
 > with the system's speech voices, AVFoundation, Now Playing and App Intents, on iPhone,
 > iPad and Mac, in seven languages.
@@ -128,9 +71,11 @@ features that then slip hurts more than a short one.
 
 **Supplemental materials**
 
-1. TestFlight public link [create a public beta group for 1.2 first]
+1. TestFlight public link [create a public beta group for 1.2; external testing needs Beta
+   App Review, usually a day]
 2. A 30-second recording of Listen with the Lock Screen and the Reader following along,
-   at a public link [record from the TestFlight build]
+   at a public link [record from the TestFlight build; host it on veloworkspaces.com, since
+   the screenshots repo is private]
 3. The App Store page
 4. A blog post or short note on Listen [optional, on the website]
 5. Privacy policy
@@ -145,14 +90,17 @@ features that then slip hurts more than a short one.
 > Inclusivity: voices follow each article's language, so a Japanese article is read in
 > Japanese and an English one in English, in the same list.
 >
-> About us: [as for 1.1].
+> About us: [independent developer, Veloworkspaces; one sentence on who builds Laterwise and why].
 
-## 3. What raises the odds
+## 2. What raises the odds
 
 - **A working TestFlight build** linked in the nomination: editors can try it, which a
   description can't replace.
 - **Ratings:** none are required, but a page with a handful of good ratings reads as
-  trustworthy. 1.1.0's review prompt should have brought some by January.
+  trustworthy. Check the count in App Store Connect before submitting; 1.1.0's review prompt
+  should have brought some by January.
+- **Honest about Pro:** the description says what's free and what's Pro, so an editor
+  trying the build isn't surprised by the paywall.
 - **A public preview link** for each nomination, since the screenshots repo is private.
 - **Apple's latest technology, used for real:** iPhone Duo layouts, widgets, App Intents
   and on-device Apple Intelligence are all genuine in Laterwise; list only what's in the

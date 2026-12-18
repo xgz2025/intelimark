@@ -49,6 +49,11 @@ TEXT_CX, TEXT_TOP, TEXT_W = W * 0.445, H * 0.14, W * 0.70
 
 # Words -------------------------------------------------------------------------------
 
+# Emoji presentation selectors: drawn by nothing here (the emoji itself is a picture), and
+# some CJK fonts would draw them as a dotted circle.
+_SELECTORS = "\ufe0e\ufe0f"
+
+
 def _is_emoji(ch):
     o = ord(ch)
     return o >= 0x1F000 or 0x2600 <= o <= 0x27BF or o in (0x2B50, 0x2B55, 0x203C, 0x2049)
@@ -95,6 +100,8 @@ def plate_lines(lang, text, size, max_w):
             w = 0
             for s, _ in runs:
                 for ch in s:
+                    if ch in _SELECTORS:
+                        continue
                     w += size * 1.08 if _is_emoji(ch) else f.getlength(ch)
             return w
         widths = [width(r) for r in lines]
@@ -113,6 +120,8 @@ def plate_lines(lang, text, size, max_w):
         base = pad_y + ascent * (0.98 if cjk else 1.0)
         for s, key in runs:
             for ch in s:
+                if ch in _SELECTORS:
+                    continue
                 if _is_emoji(ch):
                     e = _emoji(ch, round(size * 0.98))
                     img.alpha_composite(e, (round(x + size * 0.05), round(base - ascent * 0.86)))
