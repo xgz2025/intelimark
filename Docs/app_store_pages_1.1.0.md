@@ -486,7 +486,7 @@ about which page wins when two share one, so **no keyword is assigned to two pag
 
 ## 12. 1.1.1: search leads
 
-From 1.1.1 (build 17, G59 in `Docs/release_1.1.0.md`) search reads the whole of each
+From 1.1.1 (build 16, G59–G60 in `Docs/release_1.1.0.md`) search reads the whole of each
 saved article, not only the start of the page Safari shared. That answers the
 commonest pain of saving links: the title and the link are forgotten, a phrase from
 the article isn't. It becomes the first screenshot and the preview's first seconds.
@@ -512,7 +512,7 @@ on the device.
 
 The offline Reader moves to shot 2; the rest keep their order.
 
-**Captures needed (on build 17, after its copies are read):**
+**Captures needed (on 1.1.1, build 16, after its copies are read):**
 1. iPhone, each language with its own demo article: the search field with one word
    that appears only far down the article (not in its title or first paragraphs),
    and the result list showing that article first. Keyboard down, so the result shows.

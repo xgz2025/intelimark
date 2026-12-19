@@ -188,9 +188,11 @@ public struct SyncStore: Sendable {
                 if let url = record.fileURL {
                     Self.placeFile(url, for: record, itemsDirectory: directory)
                     // An article's copy from another device: search reads its text again.
+                    // Not where the copy was deleted here: it isn't placed, and its text stays.
                     if record.key.recordType == "Attachment",
                        let destination = Self.fileLocation(record.fields, itemsDirectory: directory),
-                       destination.lastPathComponent == ReadingCopy.packName {
+                       destination.lastPathComponent == ReadingCopy.packName,
+                       !ReadingCopy.wasRemoved(inItemDirectory: destination.deletingLastPathComponent()) {
                         try CopyText.markStale(itemID: destination.deletingLastPathComponent().lastPathComponent, in: db)
                     }
                 }

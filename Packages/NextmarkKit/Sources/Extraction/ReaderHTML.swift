@@ -547,11 +547,10 @@ public enum ReaderHTML {
         "linethickness", "width", "height", "depth", "voffset", "notation", "columnalign", "rowalign", "columnspacing",
         "rowspacing", "columnlines", "rowlines", "frame", "open", "close", "separators", "align", "columnspan", "rowspan",
     ]
-    /// A table that only lays out a formula and its number (a paper's equation).
     /// A short mark (a bullet, "1.", "(a)", "iv.") ahead of the paragraph it marks, and
     /// that paragraph's opening tags.
     static let ownMarker = HTMLText.regex(#"^\s*([^<\s][^<\n]{0,7}?)\s*((?:<(?:p|div)\b[^>]*>\s*)+)"#)
-
+    /// A table that only lays out a formula and its number (a paper's equation).
     static let equationTable = HTMLText.regex(#"(^|\s)(ltx_equation|ltx_eqn_table|ltx_equationgroup)(\s|$)"#)
     /// Elements kept as another: a heading under the copy's title, sections as blocks.
     static let renamed: [String: String] = [

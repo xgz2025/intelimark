@@ -8,7 +8,8 @@ prompt to start the 1.2.0 work in a new session.
 ## 1. Where things stand
 
 - **1.1.0** (build 15) is approved and live on iOS; the Mac build was in review on Dec 18.
-- **1.1.1** (build 16) is on `main` (PR #36): the arXiv numbered-list fix ("1. 1.") and the
+- **1.1.1** (build 16): the arXiv list fixes ("1. 1.", and bullets on their own line),
+  search through the whole of each saved article (Later's search too), and the
   French and German price-tracking keywords. Submit it soon; it needs no new screenshots.
   Once it's approved, assign the new French and German keywords to the Price tracker and
   Compare prices custom pages (`app_store_pages_1.1.0.md` §11.1).
