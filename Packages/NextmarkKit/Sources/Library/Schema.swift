@@ -297,6 +297,14 @@ extension LibraryDatabase {
         migrator.registerMigration("v8-search-terms") { db in
             try LibraryDatabase.createSearchTerms(db)
         }
+
+        // An article's reading copy, whole, for search (1.1.1): what it says past the start
+        // of the page Safari shared, which is all the item keeps. On this device only (no
+        // sync trigger, nothing sent), derived from the copy, filled in the background
+        // (`copyTextsNeeded`): nothing to read through here at launch.
+        migrator.registerMigration("v9-copy-text") { db in
+            try LibraryDatabase.createCopyText(db)
+        }
         return migrator
     }
 
@@ -305,6 +313,22 @@ extension LibraryDatabase {
         "sourceTitle", "userTitle", "aiTitle", "summary", "note", "text", "ocrText", "imageDescription",
         "contentText", "siteName", "places", "typedFields", "keywords",
     ]
+
+    static func createCopyText(_ db: Database) throws {
+        try db.create(table: "copy_text") { t in
+            t.primaryKey("itemID", .text).references("item", onDelete: .cascade)
+            t.column("text", .text).notNull().defaults(to: "")
+            t.column("pairs", .text).notNull().defaults(to: "")
+            // Below `CopyText.version`: read from the copy again (or the copy arrived anew).
+            t.column("version", .integer).notNull().defaults(to: 0).indexed()
+        }
+        try db.create(virtualTable: "copy_text_fts", using: FTS5()) { t in
+            t.synchronize(withTable: "copy_text")
+            t.tokenizer = .unicode61()
+            t.column("text")
+            t.column("pairs")
+        }
+    }
 
     static func createSearchTerms(_ db: Database) throws {
         try db.create(table: "search_terms") { t in

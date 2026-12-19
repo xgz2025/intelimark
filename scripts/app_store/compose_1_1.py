@@ -20,6 +20,7 @@
 #
 # python3 scripts/app_store/compose_1_1.py [lang ...]
 import os
+import re
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -180,6 +181,9 @@ def lay_out(img, kind, sources, top):
         below = top + 40 + item[0].size[1] - 2 * item[1] + 70
         if len(sources) > 2:
             place(img, screen(sources[2], 860), W / 2, below)
+    elif kind == "stack":
+        # Laterwise's notifications on a lock screen, running off the bottom edge.
+        place(img, framed(sources[0], 1180, 70), W / 2, top + 40)
     elif kind == "widget":
         # A Home Screen-like panel from under the caption to past the bottom edge.
         ph = H - top
@@ -219,6 +223,135 @@ def lay_out(img, kind, sources, top):
         # The iPhone in front, low enough that its cut-off bottom is off the canvas.
         phone = screen(sources[1], 680)
         place(img, phone, W / 2 + 230, max(top + frame.size[1] - 180, H + 40 - (phone[0].size[1] - 2 * phone[1])))
+
+
+# The first shot (1.1.1): what sets Laterwise apart at a glance, as a lock screen of its
+# own notifications, each in the app's words for that language (Localizable.xcstrings):
+# a reading reminder, a price drop, a restock (both Pro), a flight and the weekly review.
+PAPER = "Why Does Deep Learning Generalize? Coherent Fitting"
+MONITOR = 'Samsung - 27" Odyssey OLED G6 Gaming Monitor'
+MIST = "Cheirosa 62 Bum Bum Hair & Body Mist"
+NOTICES = {
+    "en": [("Read it", PAPER, "now"),
+           (f"Price drop: {MONITOR}", "Now $149.99, was $449.99.", "2m ago"),
+           (f"Back in stock: {MIST}", "Available again, now $31.20.", "1h ago"),
+           ("Munich", "UA 8870 JFK → MUC · leaves Tuesday, Nov 17, 5:30 PM", "9:00 AM"),
+           ("Your weekly review is ready", "15 saves to sort: do, keep or toss.", "Sun")],
+    "zh-Hans": [("阅读", PAPER, "现在"),
+                (f"降价：{MONITOR}", "现价 US$149.99，原价 US$449.99。", "2分钟前"),
+                (f"已补货：{MIST}", "现已可购买，现价 US$31.20。", "1小时前"),
+                ("慕尼黑", "UA 8870 JFK → MUC · 11月17日 星期二 17:30出发", "9:00"),
+                ("你的每周回顾已就绪", "15 项保存待整理：去做、保留或丢弃。", "周日")],
+    "zh-Hant": [("閱讀", PAPER, "現在"),
+                (f"降價：{MONITOR}", "現價 US$149.99，原價 US$449.99。", "2分鐘前"),
+                (f"已補貨：{MIST}", "現已可購買，現價 US$31.20。", "1小時前"),
+                ("慕尼黑", "UA 8870 JFK → MUC · 11月17日 星期二 17:30出發", "9:00"),
+                ("你的每週回顧已就緒", "15 項儲存待整理：去做、保留或丟棄。", "週日")],
+    "ja": [("読む", PAPER, "今"),
+           (f"値下がり：{MONITOR}", "現在$149.99、以前は$449.99。", "2分前"),
+           (f"再入荷：{MIST}", "再び購入できます。現在 $31.20。", "1時間前"),
+           ("ミュンヘン", "UA 8870 JFK → MUC · 11月17日（火）17:30発", "9:00"),
+           ("週次レビューの準備ができました", "整理する項目が15件：やる、残す、捨てる。", "日曜日")],
+    "de": [("Lesen", PAPER, "jetzt"),
+           (f"Preissenkung: {MONITOR}", "Jetzt 149,99 $, vorher 449,99 $.", "vor 2 Min."),
+           (f"Wieder verfügbar: {MIST}", "Wieder erhältlich, jetzt 31,20 $.", "vor 1 Std."),
+           ("München", "UA 8870 JFK → MUC · ab Dienstag, 17. Nov., 17:30", "09:00"),
+           ("Dein Wochenrückblick ist bereit", "15 Einträge zum Sortieren: erledigen, behalten oder wegwerfen.", "So.")],
+    "fr": [("Le lire", PAPER, "maintenant"),
+           (f"Baisse de prix : {MONITOR}", "Maintenant 149,99 $US, auparavant 449,99 $US.", "il y a 2 min"),
+           (f"De nouveau en stock : {MIST}", "De nouveau disponible, maintenant à 31,20 $US.", "il y a 1 h"),
+           ("Munich", "UA 8870 JFK → MUC · part mardi 17 nov. à 17:30", "09:00"),
+           ("Votre revue hebdomadaire est prête", "15 éléments à trier : faire, garder ou jeter.", "dim.")],
+    "es": [("Leerlo", PAPER, "ahora"),
+           (f"Bajada de precio: {MONITOR}", "Ahora 149,99 US$, antes 449,99 US$.", "hace 2 min"),
+           (f"De nuevo disponible: {MIST}", "Disponible de nuevo, ahora a 31,20 US$.", "hace 1 h"),
+           ("Múnich", "UA 8870 JFK → MUC · sale martes, 17 nov, 17:30", "9:00"),
+           ("Tu Revisión semanal está lista", "15 guardados por ordenar: hacer, conservar o descartar.", "dom")],
+}
+
+
+def card_font(lang, weight, size):
+    """iOS-like notification type: Inter, or Noto for Chinese and Japanese."""
+    if lang in CJK_FILE:
+        name = {"semibold": "Medium", "regular": "Regular"}[weight]
+        return ImageFont.truetype(os.path.join(CJK, f"NotoSans{CJK_FILE[lang]}-{name}.otf"), size)
+    return ImageFont.truetype(INTER + {"semibold": "Inter-SemiBold.otf", "regular": "Inter-Regular.otf"}[weight], size)
+
+
+def clipped(text, f, width):
+    """`text` cut to `width` with an ellipsis, as a notification's title is."""
+    if f.getlength(text) <= width:
+        return text
+    while text and f.getlength(text.rstrip() + "…") > width:
+        text = text[:-1]
+    return text.rstrip() + "…"
+
+
+CLOSING, OPENING = set("。、，．：；！？）」』】)]}.,:;!?"), set("（「『【([{")
+
+
+def wrapped(text, f, width, lines=2):
+    """`text` in at most `lines` lines of `width`, the last cut with an ellipsis. Chinese and
+    Japanese break between characters; other words, numbers and times stay whole."""
+    tokens = []
+    for token in re.findall(r"[\u2E80-\uFFFF]|[^\s\u2E80-\uFFFF]+|\s+", text):
+        # Closing punctuation never starts a line, opening never ends one (kinsoku).
+        if tokens and token[0] in CLOSING:
+            tokens[-1] += token
+        elif tokens and tokens[-1][-1] in OPENING and not token.isspace():
+            tokens[-1] += token
+        else:
+            tokens.append(token)
+    out, line = [], ""
+    for n, token in enumerate(tokens):
+        trial = line + token
+        if f.getlength(trial.strip()) <= width or not line.strip():
+            line = trial
+            continue
+        out.append(line.strip())
+        if len(out) == lines - 1:
+            return out + [clipped("".join(tokens[n:]).strip(), f, width)]
+        line = token
+    return out + [line.strip()]
+
+
+def notification_stack(lang, width=1180):
+    """A lock screen's top: the time, then Laterwise's notifications, newest first."""
+    icon = Image.open(ICON).convert("RGBA").resize((120, 120), Image.LANCZOS)
+    im = Image.new("L", icon.size, 0)
+    ImageDraw.Draw(im).rounded_rectangle((0, 0, 119, 119), 28, fill=255)
+    title_f, body_f, time_f = card_font(lang, "semibold", 60), card_font(lang, "regular", 56), card_font(lang, "regular", 44)
+    cards = []
+    inner = width - 60
+    for title, body, when in NOTICES[lang]:
+        text_x = 36 + 120 + 32
+        tw = time_f.getlength(when)
+        lines = wrapped(body, body_f, inner - text_x - 36)
+        h = 46 + 76 + 70 * len(lines) + 44
+        card = Image.new("RGBA", (inner, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(card)
+        d.rounded_rectangle((0, 0, inner - 1, h - 1), 52, fill=(48, 46, 56, 236))
+        card.paste(icon, (36, (h - 120) // 2), im)
+        d.text((text_x, 46), clipped(title, title_f, inner - text_x - 36 - tw - 24), font=title_f, fill=(255, 255, 255), anchor="la")
+        d.text((inner - 36, 52), when, font=time_f, fill=(172, 170, 182), anchor="ra")
+        for i, line in enumerate(lines):
+            d.text((text_x, 46 + 76 + 70 * i), line, font=body_f, fill=(236, 234, 242), anchor="la")
+        cards.append(card)
+    gap = 26
+    clock_h = 300
+    ph = max(2600, clock_h + sum(c.size[1] for c in cards) + gap * len(cards) + 400)
+    panel = Image.new("RGB", (1, ph))
+    for y in range(ph):
+        t = y / (ph - 1)
+        panel.putpixel((0, y), (int(18 + 46 * t), int(22 + 22 * t), int(46 + 48 * t)))
+    panel = panel.resize((width, ph)).convert("RGBA")
+    d = ImageDraw.Draw(panel)
+    d.text((width // 2, 40), "9:41", font=ImageFont.truetype(INTER + "InterDisplay-Medium.otf", 210), fill=(240, 238, 248), anchor="ma")
+    y = clock_h
+    for card in cards:
+        panel.alpha_composite(card, (30, y))
+        y += card.size[1] + gap
+    return panel
 
 
 # The captures, by scene and language. A language without its own capture of a scene
@@ -279,14 +412,23 @@ def source(scene, lang):
 # Each image: its layout, its scenes, and its caption (headline lines, subline) by
 # language. Pro features say so.
 IMAGES = {
+    "anything": ("stack", [], {
+        "en": ("Save anything.\nBack when it matters.", "Articles, deals (Pro), trips, book pages. No account."),
+        "zh-Hans": ("什么都能存\n该用的时候，它会提醒你", "文章、降价提醒（Pro）、行程、书页，无需账号"),
+        "zh-Hant": ("什麼都能存\n該用的時候，它會提醒你", "文章、降價提醒（Pro）、行程、書頁，無需帳號"),
+        "ja": ("なんでも保存。\n必要なときに知らせます。", "記事、値下がり通知（Pro）、旅行、本。アカウント不要"),
+        "de": ("Alles speichern.\nZurück, wenn es zählt.", "Artikel, Preisalarme (Pro), Reisen, Bücher. Ohne Konto."),
+        "fr": ("Gardez tout.\nIl revient au bon moment.", "Articles, alertes prix (Pro), voyages, livres. Sans compte."),
+        "es": ("Guárdalo todo.\nVuelve cuando importa.", "Artículos, alertas de precio (Pro), viajes, libros. Sin cuenta."),
+    }),
     "offline": ("single", ["reader"], {
-        "en": ("Read later.\nEven offline.", "A clean, ad-free Reader. No account."),
-        "zh-Hans": ("稍后阅读\n离线也能读", "干净无广告的阅读器，无需账号"),
-        "zh-Hant": ("稍後閱讀\n離線也能讀", "乾淨無廣告的閱讀器，無需帳號"),
-        "ja": ("あとで読む。\nオフラインでも。", "広告なしのリーダー。アカウント不要"),
-        "de": ("Später lesen.\nAuch offline.", "Klarer Reader ohne Werbung. Ohne Konto."),
-        "fr": ("Lire plus tard.\nMême hors ligne.", "Un lecteur épuré, sans pub ni compte."),
-        "es": ("Leer después.\nIncluso sin conexión.", "Lector limpio, sin anuncios ni cuenta."),
+        "en": ("No signal?\nStill reading.", "Saved articles open offline, ad-free."),
+        "zh-Hans": ("没信号？\n照样读", "保存的文章离线打开，无广告"),
+        "zh-Hant": ("沒訊號？\n照樣讀", "儲存的文章離線打開，無廣告"),
+        "ja": ("電波がなくても、\n読める。", "保存した記事はオフラインで、広告なし"),
+        "de": ("Kein Netz?\nTrotzdem lesen.", "Gesicherte Artikel offline, ohne Werbung."),
+        "fr": ("Pas de réseau ?\nOn lit quand même.", "Vos articles hors ligne, sans pub."),
+        "es": ("¿Sin cobertura?\nSigue leyendo.", "Tus artículos sin conexión, sin anuncios."),
     }),
     "highlight": ("single", ["safari"], {
         "en": ("Highlight once.\nFind it everywhere.", "In the Reader, and on the page in Safari (Pro)."),
@@ -447,7 +589,10 @@ IMAGES = {
 # The pages, in upload order. The default page leads with reading; each custom page
 # with what its searches ask for, then the rest of the app.
 PAGES = {
-    "default": ["offline", "highlight", "also", "papers", "book", "cheaper", "compare", "widget", "comeback", "yours"],
+    # The first shot shows what no single competitor covers: everything Laterwise brings
+    # back, as its own notifications. With a preview (the offline Reader), a search result
+    # shows the preview and shots 1-2, so the Reader shot comes third, not twice in a row.
+    "default": ["anything", "highlight", "offline", "papers", "book", "cheaper", "compare", "widget", "yours"],
     "read_later": ["offline", "highlight", "papers", "book", "comeback", "cheaper", "yours"],
     "price_tracker": ["alerts", "history", "anyshop", "compare", "offline", "yours"],
     "compare_prices": ["compare", "anyshop", "dropalert", "widget", "offline", "yours"],
@@ -756,11 +901,11 @@ DUO_INNER_SRC = {
 DUO_INNER_SRC["book"] = DUO_INNER_SRC["scanpdf"]
 DEVICES = {
     # canvas, headline and subline sizes, caption width, screen width, corner radius
-    "ipad": ((2064, 2752), 124, 62, 1860, 1720, 48, IPAD_SRC, ["offline", "highlight", "papers", "compare", "anyshop", "later"]),
+    "ipad": ((2064, 2752), 124, 62, 1860, 1720, 48, IPAD_SRC, ["offline", "highlight", "papers", "book", "compare", "anyshop", "later"]),
     "mac": ((2880, 1800), 96, 50, 2640, 2520, 26, MAC_SRC, ["offline", "highlight", "papers", "compare", "history"]),
-    "iphone_duo_outer": ((1398, 2034), 86, 44, 1270, 1180, 40, DUO_OUTER_SRC, ["offline", "papers", "compare", "history", "later"]),
+    "iphone_duo_outer": ((1398, 2034), 86, 44, 1270, 1180, 40, DUO_OUTER_SRC, ["offline", "papers", "book", "compare", "history", "later"]),
     "iphone_duo_inner": ((2853, 2007), 100, 52, 2620, 2440, 34, DUO_INNER_SRC,
-                         ["offline", "papers", "compare", "history", "anyshop", "later"]),
+                         ["offline", "papers", "book", "compare", "history", "anyshop", "later"]),
 }
 # The custom pages' iPad and iPhone Duo sets, in the languages the custom pages are made
 # in: the page's own story first, then the rest of the app. A scene with no capture in
@@ -898,6 +1043,9 @@ def render(name, lang):
     kind, scenes, words = IMAGES[name]
     img = canvas()
     top = caption(img, lang, *words[lang])
+    if kind == "stack":
+        lay_out(img, kind, [notification_stack(lang)], top)
+        return img.convert("RGB")
     lay_out(img, kind, [source(s, lang) for s in scenes], top)
     return img.convert("RGB")
 

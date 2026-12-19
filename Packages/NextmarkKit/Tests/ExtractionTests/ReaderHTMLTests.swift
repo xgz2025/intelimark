@@ -178,6 +178,18 @@ struct ReaderHTMLTests {
         #expect(article.html.contains("<li class=\"lw-plain\">"))
         #expect(article.html.contains("<li>A plain step."))
         #expect(article.text.contains("1."))
+        // On the paragraph's first line, as Safari shows it: not on a line of its own.
+        #expect(article.html.contains("<p>1. No infinite-width limit.</p>"))
+    }
+
+    /// A bullet arXiv writes ahead of a paragraph stays beside the item's words.
+    @Test func anItemsOwnBulletStaysOnItsFirstLine() throws {
+        let article = try #require(ReaderHTML.article(fromHTML: Self.article(with: """
+            <ul class="ltx_itemize"><li class="ltx_item" style="list-style-type:none;">            <span class="ltx_tag ltx_tag_item">•</span><div class="ltx_para"><p><span class="ltx_text ltx_font_bold">One stage:</span>             the fit and the test error fall together.</p><p>A second paragraph.</p></div></li></ul>
+            """), baseURL: Self.base))
+        #expect(article.html.contains("<p>• "))
+        #expect(!article.html.contains("•<div") && !article.html.contains("•<p") && !article.html.contains("•\n"))
+        #expect(article.html.contains("A second paragraph."))
     }
 
     /// arXiv's margin notes from a journal's LaTeX template aren't the paper's; its

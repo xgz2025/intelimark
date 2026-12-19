@@ -547,6 +547,9 @@ public enum ReaderHTML {
         "linethickness", "width", "height", "depth", "voffset", "notation", "columnalign", "rowalign", "columnspacing",
         "rowspacing", "columnlines", "rowlines", "frame", "open", "close", "separators", "align", "columnspan", "rowspan",
     ]
+    /// A short mark (a bullet, "1.", "(a)", "iv.") ahead of the paragraph it marks, and
+    /// that paragraph's opening tags.
+    static let ownMarker = HTMLText.regex(#"^\s*([^<\s][^<\n]{0,7}?)\s*((?:<(?:p|div)\b[^>]*>\s*)+)"#)
     /// A table that only lays out a formula and its number (a paper's equation).
     static let equationTable = HTMLText.regex(#"(^|\s)(ltx_equation|ltx_eqn_table|ltx_equationgroup)(\s|$)"#)
     /// Elements kept as another: a heading under the copy's title, sections as blocks.
@@ -613,9 +616,13 @@ public enum ReaderHTML {
             let isEmpty = inner.html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             // A formula's empty parts hold its places (a space, a missing script).
             if isEmpty, !ReaderHTML.void.contains(name), !["td", "th"].contains(name), !ReaderHTML.math.contains(name) { return }
-            html += "<\(name)\(attributes(of: node, as: name))>"
+            let kept = attributes(of: node, as: name)
+            html += "<\(name)\(kept)>"
             if !ReaderHTML.void.contains(name) {
-                html += inner.html + "</\(name)>"
+                // A list item writing its own bullet or number ahead of its paragraph (arXiv's
+                // "•", "1."): that mark goes into the paragraph, on its first line, as Safari shows it.
+                let body = kept.contains("lw-plain") ? HTMLText.replacing(ReaderHTML.ownMarker, in: inner.html, with: "$2$1 ") : inner.html
+                html += body + "</\(name)>"
             }
             if ["p", "div", "li", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "tr", "dt", "dd", "figcaption", "br"].contains(name) {
                 text += inner.text + "\n"

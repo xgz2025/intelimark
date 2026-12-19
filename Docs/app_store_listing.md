@@ -61,10 +61,10 @@ version, so each has its own below (What's New for the version being submitted).
 
 ### English (U.S.) (`en`)
 
-**Promotional Text** (157/170)
+**Promotional Text** (165/170)
 
 ```text
-New: read saved articles offline in a clean, ad-free Reader, papers and formulas included. Highlight as you read. Scan book pages into clean PDF or Markdown.
+Lost a link? Find any saved article by a word inside it. Read offline, ad-free, and highlight. Get alerts when a price drops or it's back in stock (Pro). No account.
 ```
 
 **Keywords** (95/100)
@@ -73,7 +73,7 @@ New: read saved articles offline in a clean, ad-free Reader, papers and formulas
 bookmark,article,save,reader,pdf,paper,scan,book,markdown,tracker,compare,deal,restock,wishlist
 ```
 
-**Description** (3930/4000)
+**Description** (3961/4000)
 
 ```text
 The read-later app that works offline and keeps your highlights.
@@ -116,7 +116,7 @@ COMES BACK WHEN IT MATTERS
 ORGANIZED FOR YOU
 • Every save knows why you kept it: Read, Buy, Try, Go, Decide, Reference or For someone
 • Smart groups gather related saves, and Briefs sum each group up with next steps (Pro)
-• Search by words or by meaning: titles, notes, highlights and the text in photos and screenshots
+• Search by words or by meaning: every word of saved articles, your notes and highlights, and the text in photos and screenshots
 • Screenshot Rescue sorts the screenshots in Photos: receipts, tickets, products and notes
 
 PRIVATE BY DESIGN
@@ -131,19 +131,20 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (160/4000)
+**What's New in Version 1.1.1** (292/4000)
 
 ```text
+• Search now looks through the whole of each saved article, not only its first paragraphs. Articles you saved earlier are included.
 • Numbered lists in papers now show each number once in the Reader, instead of twice.
 • Already saved one? Choose Refresh Copy on it to update its offline copy.
 ```
 
 ### 简体中文 (`zh-Hans`)
 
-**Promotional Text** (70/170)
+**Promotional Text** (57/170)
 
 ```text
-新功能：在干净无广告的阅读器里离线阅读保存的文章，论文公式也排得清清楚楚；边读边高亮。书页扫描后可导出整洁的 PDF 或 Markdown。
+忘了存在哪儿？用文章里的任意一个词就能找回。离线、无广告阅读，边读边高亮；降价或补货时提醒你（Pro）。无需账号。
 ```
 
 **Keywords** (85/100)
@@ -152,7 +153,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,书签,剪藏,网页,链接,划线,标注,摘录,读书笔记,论文,文章,PDF,Markdown,扫描书,比价,价格追踪,心愿单,购物清单,机票,行程,截图,阅读器,无广告
 ```
 
-**Description** (1645/4000)
+**Description** (1650/4000)
 
 ```text
 能离线读、还记得你高亮的稍后阅读 App。
@@ -197,7 +198,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 自动整理
 • 每条保存都记得你的用意：阅读、购买、尝试、前往、决定、参考或给某人
 • 智能分组归拢相关内容，简报为每组总结要点和下一步（Pro）
-• 按关键词或按意思搜索：标题、笔记、高亮，以及照片和截图里的文字
+• 按关键词或按意思搜索：已存文章的全文、笔记、高亮，以及照片和截图里的文字
 • 截屏整理：把“照片”中的截屏分门别类：收据、票据、商品和笔记
 
 隐私至上
@@ -212,19 +213,20 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隐私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (52/4000)
+**What's New in Version 1.1.1** (92/4000)
 
 ```text
+• 搜索现在会查找已存文章的全文，而不只是开头几段；之前存过的文章也包括在内。
 • 论文中的编号列表在阅读器里不再重复显示编号。
 • 已经存过的文章，选择“刷新副本”即可更新离线副本。
 ```
 
 ### 繁體中文（台灣、香港） (`zh-Hant`)
 
-**Promotional Text** (72/170)
+**Promotional Text** (59/170)
 
 ```text
-新功能：在乾淨無廣告的閱讀器裡離線閱讀儲存的文章，論文公式也排得清清楚楚；邊讀邊標記重點。書頁掃描後可匯出整潔的 PDF 或 Markdown。
+忘了存在哪裡？用文章裡的任何一個詞就能找回。離線、無廣告閱讀，邊讀邊標記重點；降價或補貨時通知你（Pro）。無需帳號。
 ```
 
 **Keywords** (86/100)
@@ -233,7 +235,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,書籤,剪報,網頁,連結,螢光筆,畫重點,劃線,摘錄,讀書筆記,論文,文章,PDF,Markdown,掃描書,比價,價格追蹤,願望清單,機票,行程,截圖,閱讀器,無廣告
 ```
 
-**Description** (1646/4000)
+**Description** (1652/4000)
 
 ```text
 能離線讀、還記得你標記重點的稍後閱讀 App。
@@ -278,7 +280,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 自動整理
 • 每條儲存都記得你的用意：閱讀、購買、嘗試、前往、決定、參考或給某人
 • 智慧分組歸攏相關內容，簡報為每組總結要點和下一步（Pro）
-• 按關鍵詞或按意思搜尋：標題、筆記、重點標記，以及照片和截圖裡的文字
+• 按關鍵詞或按意思搜尋：已儲存文章的全文、筆記、重點標記，以及照片和截圖裡的文字
 • 截圖整理：把「照片」中的截圖分門別類：收據、票據、商品和筆記
 
 隱私至上
@@ -293,19 +295,20 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隱私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (55/4000)
+**What's New in Version 1.1.1** (96/4000)
 
 ```text
+• 搜尋現在會查找已儲存文章的全文，而不只是開頭幾段；先前儲存的文章也包括在內。
 • 論文中的編號清單在閱讀器裡不再重複顯示編號。
 • 已經儲存過的文章，選擇「重新整理副本」即可更新離線副本。
 ```
 
 ### 日本語 (`ja`)
 
-**Promotional Text** (84/170)
+**Promotional Text** (77/170)
 
 ```text
-新機能：保存した記事を、広告のないすっきりしたリーダーでオフラインでも。論文の数式もきれいに表示。読みながらハイライト。本のページは PDF や Markdown に。
+どこに保存したか忘れても、本文のひと言で見つかります。広告なしでオフラインでも読めて、ハイライトも。値下がり・再入荷もお知らせ（Pro）。アカウント不要。
 ```
 
 **Keywords** (94/100)
@@ -314,7 +317,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ブックマーク,保存,リンク,記事,論文,PDF,マーカー,クリップ,リーダー,広告なし,価格,比較,セール,ほしいもの,買い物,スキャン,本,Markdown,航空券,旅程,スクショ,メモ
 ```
 
-**Description** (2058/4000)
+**Description** (2065/4000)
 
 ```text
 オフラインで読めて、ハイライトも残る“あとで読む”アプリ。
@@ -359,7 +362,7 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 自動で整理
 • 保存した理由を覚えています：読む・買う・試す・行く・決める・参考・誰かのために
 • スマートグループが関連する保存をまとめ、ブリーフが要点と次の一手を整理（Pro）
-• キーワードでも意味でも検索：タイトル、メモ、ハイライト、写真やスクショ内の文字まで
+• キーワードでも意味でも検索：保存した記事の本文全体、メモ、ハイライト、写真やスクショ内の文字まで
 • スクリーンショット整理：写真アプリのスクショを、レシート・チケット・商品・メモに分類
 
 プライバシー重視
@@ -374,19 +377,20 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 プライバシーポリシー：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (77/4000)
+**What's New in Version 1.1.1** (132/4000)
 
 ```text
+• 検索が、保存した記事の冒頭だけでなく本文全体を対象にするようになりました。以前に保存した記事も対象です。
 • 論文の番号付きリストで、リーダーに番号が二重に表示される問題を修正しました。
 • 保存済みの記事は「コピーを更新」でオフライン用コピーを更新できます。
 ```
 
 ### Deutsch (`de`)
 
-**Promotional Text** (160/170)
+**Promotional Text** (166/170)
 
 ```text
-Neu: Gesicherte Artikel offline in einem klaren, werbefreien Reader lesen, auch Fachartikel mit Formeln. Beim Lesen markieren. Buchseiten als PDF oder Markdown.
+Link vergessen? Finde jeden gesicherten Artikel über ein Wort darin. Offline und werbefrei lesen und markieren. Alarm bei Preissenkung oder Wiederverfügbarkeit (Pro).
 ```
 
 **Keywords** (94/100)
@@ -395,7 +399,7 @@ Neu: Gesicherte Artikel offline in einem klaren, werbefreien Reader lesen, auch 
 lesezeichen,artikel,pdf,textmarker,reader,vergleich,wunschliste,scan,buch,preisverlauf,angebot
 ```
 
-**Description** (3897/4000)
+**Description** (3907/4000)
 
 ```text
 Die Später-lesen-App, die offline funktioniert und deine Markierungen behält.
@@ -436,7 +440,7 @@ KOMMT ZURÜCK, WENN ES ZÄHLT
 ORGANISIERT SICH SELBST
 • Alles weiß, warum du es gesichert hast: Lesen, Kaufen, Ausprobieren, Hingehen, Entscheiden, Nachschlagen oder Für jemanden
 • Intelligente Gruppen bündeln Zusammengehöriges, Briefings fassen jede Gruppe mit nächsten Schritten zusammen (Pro)
-• Suche nach Wörtern oder nach Bedeutung: Titel, Notizen, Markierungen und Text in Fotos und Screenshots
+• Suche nach Wörtern oder Bedeutung: der ganze Text gespeicherter Artikel, Notizen, Markierungen und Text in Fotos
 
 PRIVAT VON ANFANG AN
 Laterwise hat keine Server und keine Accounts. Deine Inhalte bleiben auf deinen Geräten und werden nur über dein eigenes iCloud synchronisiert. Erkennen, Ordnen und Suchen passieren auf dem Gerät, mit Apple Intelligence, wo verfügbar. Es werden keine Daten erfasst.
@@ -450,19 +454,20 @@ Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/st
 Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (172/4000)
+**What's New in Version 1.1.1** (297/4000)
 
 ```text
+• Die Suche durchsucht jetzt den ganzen Text gespeicherter Artikel, nicht nur die ersten Absätze – auch früher gespeicherte.
 • Nummerierte Listen in Fachartikeln zeigen jede Nummer im Reader jetzt nur noch einmal.
 • Schon gespeichert? Wähle „Kopie aktualisieren“, um die Offline-Kopie zu erneuern.
 ```
 
 ### Français (`fr`)
 
-**Promotional Text** (162/170)
+**Promotional Text** (164/170)
 
 ```text
-Nouveau : lisez vos articles hors ligne dans un lecteur épuré et sans pub, formules comprises. Surlignez en lisant. Scannez des pages de livre en PDF ou Markdown.
+Lien oublié ? Retrouvez un article par un mot qu'il contient. Lisez hors ligne, sans pub, et surlignez. Alerte si le prix baisse ou s'il revient (Pro). Sans compte.
 ```
 
 **Keywords** (92/100)
@@ -471,7 +476,7 @@ Nouveau : lisez vos articles hors ligne dans un lecteur épuré et sans pub, for
 favoris,article,pdf,surligner,lecteur,comparateur,envies,scan,livre,suivi,alerte,stock,promo
 ```
 
-**Description** (3985/4000)
+**Description** (3983/4000)
 
 ```text
 L’app « à lire plus tard » qui marche hors ligne et garde vos surlignages.
@@ -512,7 +517,7 @@ REVIENT AU BON MOMENT
 S’ORGANISE TOUT SEUL
 • Chaque enregistrement sait pourquoi vous l’avez gardé : Lire, Acheter, Essayer, Y aller, Décider, Référence ou Pour quelqu’un
 • Les groupes intelligents rassemblent ce qui va ensemble, et les synthèses résument chaque groupe avec les prochaines étapes (Pro)
-• Recherchez par mots ou par sens : titres, notes, surlignages et texte des photos et captures d’écran
+• Recherchez par mots ou par sens : tout le texte des articles, notes, surlignages, texte des photos
 
 CONFIDENTIEL PAR NATURE
 Laterwise n’a ni serveur ni compte. Vos enregistrements restent sur vos appareils et se synchronisent uniquement via votre propre iCloud. L’analyse, le tri et la recherche se font sur l’appareil, avec Apple Intelligence quand elle est disponible. Aucune donnée n’est collectée.
@@ -526,9 +531,10 @@ Conditions d’utilisation : https://www.apple.com/legal/internet-services/itune
 Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (209/4000)
+**What's New in Version 1.1.1** (357/4000)
 
 ```text
+• La recherche parcourt désormais tout le texte des articles enregistrés, pas seulement les premiers paragraphes, y compris ceux enregistrés avant.
 • Dans les articles scientifiques, les listes numérotées n'affichent plus chaque numéro deux fois dans le Lecteur.
 • Déjà enregistré ? Choisissez « Actualiser la copie » pour mettre à jour la copie hors ligne.
 ```
@@ -538,7 +544,7 @@ Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy
 **Promotional Text** (162/170)
 
 ```text
-Novedad: lee tus artículos sin conexión en un lector limpio y sin anuncios, fórmulas incluidas. Resalta mientras lees. Escanea páginas de libros a PDF o Markdown.
+¿Perdiste el enlace? Encuentra un artículo por una palabra de su texto. Lee sin conexión y sin anuncios, y resalta. Avisos de bajada de precio o reposición (Pro).
 ```
 
 **Keywords** (95/100)
@@ -547,7 +553,7 @@ Novedad: lee tus artículos sin conexión en un lector limpio y sin anuncios, f�
 marcadores,guardar,enlace,artículo,pdf,lector,subrayar,comparar,ofertas,escanear,libro,markdown
 ```
 
-**Description** (3950/4000)
+**Description** (3955/4000)
 
 ```text
 La app para leer más tarde que funciona sin conexión y conserva tus resaltados.
@@ -588,7 +594,7 @@ VUELVE CUANDO IMPORTA
 SE ORGANIZA SOLO
 • Todo recuerda por qué lo guardaste: Leer, Comprar, Probar, Ir, Decidir, Referencia o Para alguien
 • Los grupos inteligentes reúnen lo relacionado y los Resúmenes condensan cada grupo con los próximos pasos (Pro)
-• Busca por palabras o por significado: títulos, notas, resaltados y el texto de fotos y capturas
+• Busca por palabras o significado: todo el texto de los artículos, notas, resaltados y texto de fotos
 
 PRIVADO POR DISEÑO
 Laterwise no tiene servidores ni cuentas. Lo que guardas se queda en tus dispositivos y se sincroniza solo a través de tu propio iCloud. El análisis, la organización y la búsqueda se hacen en el dispositivo, con Apple Intelligence cuando está disponible. No se recopila ningún dato.
@@ -602,9 +608,10 @@ Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/std
 Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (183/4000)
+**What's New in Version 1.1.1** (317/4000)
 
 ```text
+• La búsqueda ahora recorre todo el texto de los artículos guardados, no solo los primeros párrafos, también los que guardaste antes.
 • Las listas numeradas de los artículos científicos ya no muestran cada número dos veces en el Lector.
 • ¿Ya lo guardaste? Elige «Actualizar copia» para renovar la copia sin conexión.
 ```
@@ -613,10 +620,10 @@ Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 
 ### English (U.S.) (`en`)
 
-**Promotional Text** (159/170)
+**Promotional Text** (165/170)
 
 ```text
-New: read saved articles offline in a clean Reader, full screen if you like, formulas included. Highlight as you read. Know when a sold-out item is back (Pro).
+Lost a link? Find any saved article by a word inside it. Read offline, ad-free, and highlight. Get alerts when a price drops or it's back in stock (Pro). No account.
 ```
 
 **Keywords** (97/100)
@@ -625,7 +632,7 @@ New: read saved articles offline in a clean Reader, full screen if you like, for
 bookmark,article,save,reader,pdf,paper,safari,markdown,tracker,compare,deal,restock,wishlist,trip
 ```
 
-**Description** (3757/4000)
+**Description** (3788/4000)
 
 ```text
 The read-later app that works offline and keeps your highlights.
@@ -666,7 +673,7 @@ COMES BACK WHEN IT MATTERS
 ORGANIZED FOR YOU
 • Every save knows why you kept it: Read, Buy, Try, Go, Decide, Reference or For someone
 • Smart groups gather related saves, and Briefs sum each group up with next steps (Pro)
-• Search by words or by meaning: titles, notes, highlights and the text in photos and screenshots
+• Search by words or by meaning: every word of saved articles, your notes and highlights, and the text in photos and screenshots
 
 PRIVATE BY DESIGN
 Laterwise has no servers and no accounts. Your saves stay on your devices and sync only through your own iCloud. Reading, sorting and search happen on your device, with Apple Intelligence where it's available. No data is collected.
@@ -680,19 +687,20 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (160/4000)
+**What's New in Version 1.1.1** (292/4000)
 
 ```text
+• Search now looks through the whole of each saved article, not only its first paragraphs. Articles you saved earlier are included.
 • Numbered lists in papers now show each number once in the Reader, instead of twice.
 • Already saved one? Choose Refresh Copy on it to update its offline copy.
 ```
 
 ### 简体中文 (`zh-Hans`)
 
-**Promotional Text** (59/170)
+**Promotional Text** (57/170)
 
 ```text
-新功能：在可全屏的干净阅读器里离线阅读保存的文章，论文公式也排得清清楚楚；边读边高亮。售罄商品补货时通知你（Pro）。
+忘了存在哪儿？用文章里的任意一个词就能找回。离线、无广告阅读，边读边高亮；降价或补货时提醒你（Pro）。无需账号。
 ```
 
 **Keywords** (84/100)
@@ -701,7 +709,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,书签,剪藏,网页,链接,划线,标注,摘录,读书笔记,论文,文章,PDF,Markdown,比价,价格追踪,心愿单,机票,行程,阅读器,无广告,Mac,Safari
 ```
 
-**Description** (1589/4000)
+**Description** (1594/4000)
 
 ```text
 能离线读、还记得你高亮的稍后阅读 App。
@@ -744,7 +752,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 自动整理
 • 每条保存都记得你的用意：阅读、购买、尝试、前往、决定、参考或给某人
 • 智能分组归拢相关内容，简报为每组总结要点和下一步（Pro）
-• 按关键词或按意思搜索：标题、笔记、高亮，以及照片和截图里的文字
+• 按关键词或按意思搜索：已存文章的全文、笔记、高亮，以及照片和截图里的文字
 
 隐私至上
 “留一手”没有自己的服务器，也无需注册账号。你保存的内容只留在你的设备上，并仅通过你自己的 iCloud 同步。识别、整理和搜索都在设备上完成（支持时使用 Apple 智能）。我们不收集任何数据。本 App 不提供互联网信息服务，无需 ICP 备案。
@@ -758,19 +766,20 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隐私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (52/4000)
+**What's New in Version 1.1.1** (92/4000)
 
 ```text
+• 搜索现在会查找已存文章的全文，而不只是开头几段；之前存过的文章也包括在内。
 • 论文中的编号列表在阅读器里不再重复显示编号。
 • 已经存过的文章，选择“刷新副本”即可更新离线副本。
 ```
 
 ### 繁體中文（台灣、香港） (`zh-Hant`)
 
-**Promotional Text** (62/170)
+**Promotional Text** (59/170)
 
 ```text
-新功能：在可全螢幕的乾淨閱讀器裡離線閱讀儲存的文章，論文公式也排得清清楚楚；邊讀邊標記重點。售完商品補貨時通知你（Pro）。
+忘了存在哪裡？用文章裡的任何一個詞就能找回。離線、無廣告閱讀，邊讀邊標記重點；降價或補貨時通知你（Pro）。無需帳號。
 ```
 
 **Keywords** (90/100)
@@ -779,7 +788,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 收藏,書籤,剪報,網頁,連結,螢光筆,畫重點,劃線,摘錄,讀書筆記,論文,文章,PDF,Markdown,比價,價格追蹤,願望清單,機票,行程,閱讀器,無廣告,Mac,Safari
 ```
 
-**Description** (1596/4000)
+**Description** (1602/4000)
 
 ```text
 能離線讀、還記得你標記重點的稍後閱讀 App。
@@ -822,7 +831,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 自動整理
 • 每條儲存都記得你的用意：閱讀、購買、嘗試、前往、決定、參考或給某人
 • 智慧分組歸攏相關內容，簡報為每組總結要點和下一步（Pro）
-• 按關鍵詞或按意思搜尋：標題、筆記、重點標記，以及照片和截圖裡的文字
+• 按關鍵詞或按意思搜尋：已儲存文章的全文、筆記、重點標記，以及照片和截圖裡的文字
 
 隱私至上
 「留一手」沒有自己的伺服器，也無需註冊帳號。你儲存的內容只留在你的裝置上，並僅透過你自己的 iCloud 同步。識別、整理和搜尋都在裝置上完成（支援時使用 Apple Intelligence）。我們不收集任何資料。
@@ -836,9 +845,10 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隱私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (55/4000)
+**What's New in Version 1.1.1** (96/4000)
 
 ```text
+• 搜尋現在會查找已儲存文章的全文，而不只是開頭幾段；先前儲存的文章也包括在內。
 • 論文中的編號清單在閱讀器裡不再重複顯示編號。
 • 已經儲存過的文章，選擇「重新整理副本」即可更新離線副本。
 ```
@@ -848,7 +858,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 **Promotional Text** (77/170)
 
 ```text
-新機能：保存した記事を、全画面にもできるすっきりしたリーダーでオフラインでも。論文の数式もきれいに表示。読みながらハイライト。再入荷もお知らせ（Pro）。
+どこに保存したか忘れても、本文のひと言で見つかります。広告なしでオフラインでも読めて、ハイライトも。値下がり・再入荷もお知らせ（Pro）。アカウント不要。
 ```
 
 **Keywords** (93/100)
@@ -857,7 +867,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ブックマーク,保存,リンク,記事,論文,PDF,マーカー,クリップ,リーダー,広告なし,価格,比較,セール,ほしいもの,買い物,Markdown,航空券,旅程,Safari,Mac,メモ
 ```
 
-**Description** (1968/4000)
+**Description** (1975/4000)
 
 ```text
 オフラインで読めて、ハイライトも残る“あとで読む”アプリ。
@@ -900,7 +910,7 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 自動で整理
 • 保存した理由を覚えています：読む・買う・試す・行く・決める・参考・誰かのために
 • スマートグループが関連する保存をまとめ、ブリーフが要点と次の一手を整理（Pro）
-• キーワードでも意味でも検索：タイトル、メモ、ハイライト、写真やスクショ内の文字まで
+• キーワードでも意味でも検索：保存した記事の本文全体、メモ、ハイライト、写真やスクショ内の文字まで
 
 プライバシー重視
 「あとで使う」には独自のサーバーもアカウントもありません。保存したものはお使いのデバイスに保管され、ご自身の iCloud を通じてのみ同期されます。読み取り・整理・検索はデバイス上で行われます（対応デバイスでは Apple Intelligence を使用）。データは一切収集しません。
@@ -914,19 +924,20 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 プライバシーポリシー：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (77/4000)
+**What's New in Version 1.1.1** (132/4000)
 
 ```text
+• 検索が、保存した記事の冒頭だけでなく本文全体を対象にするようになりました。以前に保存した記事も対象です。
 • 論文の番号付きリストで、リーダーに番号が二重に表示される問題を修正しました。
 • 保存済みの記事は「コピーを更新」でオフライン用コピーを更新できます。
 ```
 
 ### Deutsch (`de`)
 
-**Promotional Text** (163/170)
+**Promotional Text** (166/170)
 
 ```text
-Neu: Gesicherte Artikel offline in einem klaren Reader lesen, auch im Vollbild und mit Formeln. Beim Lesen markieren. Erfahre, wenn Ausverkauftes zurück ist (Pro).
+Link vergessen? Finde jeden gesicherten Artikel über ein Wort darin. Offline und werbefrei lesen und markieren. Alarm bei Preissenkung oder Wiederverfügbarkeit (Pro).
 ```
 
 **Keywords** (100/100)
@@ -935,7 +946,7 @@ Neu: Gesicherte Artikel offline in einem klaren Reader lesen, auch im Vollbild u
 lesezeichen,artikel,pdf,textmarker,reader,vergleich,wunschliste,markdown,safari,preisverlauf,angebot
 ```
 
-**Description** (3926/4000)
+**Description** (3936/4000)
 
 ```text
 Die Später-lesen-App, die offline funktioniert und deine Markierungen behält.
@@ -975,7 +986,7 @@ KOMMT ZURÜCK, WENN ES ZÄHLT
 ORGANISIERT SICH SELBST
 • Alles weiß, warum du es gesichert hast: Lesen, Kaufen, Ausprobieren, Hingehen, Entscheiden, Nachschlagen oder Für jemanden
 • Intelligente Gruppen bündeln Zusammengehöriges, Briefings fassen jede Gruppe mit nächsten Schritten zusammen (Pro)
-• Suche nach Wörtern oder nach Bedeutung: Titel, Notizen, Markierungen und Text in Fotos und Screenshots
+• Suche nach Wörtern oder Bedeutung: der ganze Text gespeicherter Artikel, Notizen, Markierungen und Text in Fotos
 
 PRIVAT VON ANFANG AN
 Laterwise hat keine Server und keine Accounts. Deine Inhalte bleiben auf deinen Geräten und werden nur über dein eigenes iCloud synchronisiert. Erkennen, Ordnen und Suchen passieren auf dem Gerät, mit Apple Intelligence, wo verfügbar. Es werden keine Daten erfasst.
@@ -989,19 +1000,20 @@ Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/st
 Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (172/4000)
+**What's New in Version 1.1.1** (297/4000)
 
 ```text
+• Die Suche durchsucht jetzt den ganzen Text gespeicherter Artikel, nicht nur die ersten Absätze – auch früher gespeicherte.
 • Nummerierte Listen in Fachartikeln zeigen jede Nummer im Reader jetzt nur noch einmal.
 • Schon gespeichert? Wähle „Kopie aktualisieren“, um die Offline-Kopie zu erneuern.
 ```
 
 ### Français (`fr`)
 
-**Promotional Text** (159/170)
+**Promotional Text** (164/170)
 
 ```text
-Nouveau : lisez vos articles hors ligne dans un lecteur épuré, en plein écran, formules comprises. Surlignez en lisant. Soyez prévenu du retour en stock (Pro).
+Lien oublié ? Retrouvez un article par un mot qu'il contient. Lisez hors ligne, sans pub, et surlignez. Alerte si le prix baisse ou s'il revient (Pro). Sans compte.
 ```
 
 **Keywords** (97/100)
@@ -1010,7 +1022,7 @@ Nouveau : lisez vos articles hors ligne dans un lecteur épuré, en plein écran
 favoris,article,pdf,surligner,lecteur,comparateur,envies,markdown,safari,suivi,alerte,stock,promo
 ```
 
-**Description** (3988/4000)
+**Description** (3986/4000)
 
 ```text
 L’app « à lire plus tard » qui marche hors ligne et garde vos surlignages.
@@ -1050,7 +1062,7 @@ REVIENT AU BON MOMENT
 S’ORGANISE TOUT SEUL
 • Chaque enregistrement sait pourquoi vous l’avez gardé : Lire, Acheter, Essayer, Y aller, Décider, Référence ou Pour quelqu’un
 • Les groupes intelligents rassemblent ce qui va ensemble, et les synthèses résument chaque groupe avec les prochaines étapes (Pro)
-• Recherchez par mots ou par sens : titres, notes, surlignages et texte des photos et captures d’écran
+• Recherchez par mots ou par sens : tout le texte des articles, notes, surlignages, texte des photos
 
 CONFIDENTIEL PAR NATURE
 Laterwise n’a ni serveur ni compte. Vos enregistrements restent sur vos appareils et se synchronisent uniquement via votre propre iCloud. L’analyse, le tri et la recherche se font sur l’appareil, avec Apple Intelligence quand elle est disponible. Aucune donnée n’est collectée.
@@ -1064,19 +1076,20 @@ Conditions d’utilisation : https://www.apple.com/legal/internet-services/itune
 Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (209/4000)
+**What's New in Version 1.1.1** (357/4000)
 
 ```text
+• La recherche parcourt désormais tout le texte des articles enregistrés, pas seulement les premiers paragraphes, y compris ceux enregistrés avant.
 • Dans les articles scientifiques, les listes numérotées n'affichent plus chaque numéro deux fois dans le Lecteur.
 • Déjà enregistré ? Choisissez « Actualiser la copie » pour mettre à jour la copie hors ligne.
 ```
 
 ### Español (España y México) (`es`)
 
-**Promotional Text** (159/170)
+**Promotional Text** (162/170)
 
 ```text
-Novedad: lee tus artículos sin conexión en un lector limpio, a pantalla completa, fórmulas incluidas. Resalta mientras lees. Entérate cuando algo vuelve (Pro).
+¿Perdiste el enlace? Encuentra un artículo por una palabra de su texto. Lee sin conexión y sin anuncios, y resalta. Avisos de bajada de precio o reposición (Pro).
 ```
 
 **Keywords** (87/100)
@@ -1085,7 +1098,7 @@ Novedad: lee tus artículos sin conexión en un lector limpio, a pantalla comple
 marcadores,guardar,enlace,artículo,pdf,lector,subrayar,comparar,ofertas,markdown,safari
 ```
 
-**Description** (3961/4000)
+**Description** (3966/4000)
 
 ```text
 La app para leer más tarde que funciona sin conexión y conserva tus resaltados.
@@ -1125,7 +1138,7 @@ VUELVE CUANDO IMPORTA
 SE ORGANIZA SOLO
 • Todo recuerda por qué lo guardaste: Leer, Comprar, Probar, Ir, Decidir, Referencia o Para alguien
 • Los grupos inteligentes reúnen lo relacionado y los Resúmenes condensan cada grupo con los próximos pasos (Pro)
-• Busca por palabras o por significado: títulos, notas, resaltados y el texto de fotos y capturas
+• Busca por palabras o significado: todo el texto de los artículos, notas, resaltados y texto de fotos
 
 PRIVADO POR DISEÑO
 Laterwise no tiene servidores ni cuentas. Lo que guardas se queda en tus dispositivos y se sincroniza solo a través de tu propio iCloud. El análisis, la organización y la búsqueda se hacen en el dispositivo, con Apple Intelligence cuando está disponible. No se recopila ningún dato.
@@ -1139,9 +1152,10 @@ Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/std
 Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (183/4000)
+**What's New in Version 1.1.1** (317/4000)
 
 ```text
+• La búsqueda ahora recorre todo el texto de los artículos guardados, no solo los primeros párrafos, también los que guardaste antes.
 • Las listas numeradas de los artículos científicos ya no muestran cada número dos veces en el Lector.
 • ¿Ya lo guardaste? Elige «Actualizar copia» para renovar la copia sin conexión.
 ```
@@ -1155,90 +1169,90 @@ description and keywords are the app's. Screenshots, in upload order, come from
 
 ### Read later (`9c3d4a3e-5dcc-4649-8387-bca67e253e48`)
 
-**en** (157/170)
+**en** (158/170)
 
 ```text
-Read later, even offline: save articles, papers and PDFs, or scan book pages into a clean PDF, and read them all in an ad-free Reader. Highlight as you read.
+Find any saved article by a word inside it. Read offline in an ad-free Reader, highlight as you read, and scan book pages into a clean PDF. No account needed.
 ```
 
-**zh-Hans** (60/170)
+**zh-Hans** (59/170)
 
 ```text
-稍后阅读，离线也能读：保存文章、论文和 PDF，或把书页扫描成整洁的 PDF，都在干净无广告的阅读器中阅读，边读边高亮。
+用文章里的任意一个词找回保存的文章。在无广告的阅读器里离线阅读、边读边高亮，还能把书页扫描成整洁的 PDF。无需账号。
 ```
 
-**zh-Hant** (63/170)
+**zh-Hant** (61/170)
 
 ```text
-稍後閱讀，離線也能讀：儲存文章、論文和 PDF，或把書頁掃描成整潔的 PDF，都在乾淨無廣告的閱讀器中閱讀，邊讀邊做重點標記。
+用文章裡的任何一個詞找回儲存的文章。在無廣告的閱讀器裡離線閱讀、邊讀邊標記重點，還能把書頁掃描成整潔的 PDF。無需帳號。
 ```
 
-**ja** (77/170)
+**ja** (78/170)
 
 ```text
-オフラインでも読める“あとで読む”：記事・論文・PDF を保存、本のページもスキャンしてきれいな PDF に。広告のないリーダーで、読みながらハイライト。
+保存した記事は本文のひと言で見つかります。広告のないリーダーでオフラインでも読めて、読みながらハイライト。本のページもきれいな PDF に。アカウント不要。
+```
+
+**de** (160/170)
+
+```text
+Finde jeden gesicherten Artikel über ein Wort darin. Lies offline im werbefreien Reader, markiere beim Lesen und scanne Buchseiten als sauberes PDF. Ohne Konto.
+```
+
+**fr** (153/170)
+
+```text
+Retrouvez un article enregistré par un mot qu'il contient. Lisez hors ligne sans pub, surlignez, et scannez des pages de livre en PDF épuré. Sans compte.
+```
+
+**es** (165/170)
+
+```text
+Encuentra un artículo guardado por una palabra de su texto. Lee sin conexión y sin anuncios, resalta al leer y escanea páginas de libros como PDF limpio. Sin cuenta.
+```
+
+### Price tracker (`227a9309-93bd-4f50-8ed7-baaa12017096`)
+
+**en** (161/170)
+
+```text
+Not just one store: save a product from any shop or app. With Pro, get an alert when its price drops or it's back in stock, and see today's prices in the widget.
+```
+
+**zh-Hans** (59/170)
+
+```text
+不限一家店：任何店铺、任何 App 的商品都能保存。开通 Pro 后，降价或补货时通知你，小组件里还能看到今天的价格。
+```
+
+**zh-Hant** (59/170)
+
+```text
+不限一家店：任何商店、任何 App 的商品都能儲存。開通 Pro 後，降價或補貨時通知你，小工具裡還能看到今天的價格。
+```
+
+**ja** (67/170)
+
+```text
+ひとつのショップに限りません。どのショップやアプリの商品も保存でき、Proなら値下がり・再入荷をお知らせ。ウィジェットで今日の価格も。
 ```
 
 **de** (164/170)
 
 ```text
-Später lesen, auch offline: Speichere Artikel, Papers und PDFs oder scanne Buchseiten als sauberes PDF – und lies alles im Reader ohne Werbung. Markiere beim Lesen.
+Nicht nur ein Shop: Speichere Produkte aus jedem Shop und jeder App. Mit Pro kommt ein Alarm bei Preissenkung oder Wiederverfügbarkeit; das Widget zeigt die Preise.
 ```
 
-**fr** (150/170)
+**fr** (169/170)
 
 ```text
-Lisez plus tard, même hors ligne : articles, publications, PDF et pages de livre scannées en PDF épuré, dans un lecteur sans pub. Surlignez en lisant.
+Pas qu'une boutique : enregistrez un produit de n'importe quelle boutique ou app. Avec Pro, alerte si le prix baisse ou s'il revient en stock, et prix du jour en widget.
 ```
 
-**es** (168/170)
+**es** (157/170)
 
 ```text
-Lee después, incluso sin conexión: guarda artículos, papers y PDF, o escanea páginas de libros como PDF limpio, y léelo todo en un lector sin anuncios. Resalta al leer.
-```
-
-### Price tracker (`227a9309-93bd-4f50-8ed7-baaa12017096`)
-
-**en** (149/170)
-
-```text
-Save a product from any shop. With Pro, Laterwise tells you when its price drops or it's back in stock, and the Watching widget shows today's prices.
-```
-
-**zh-Hans** (51/170)
-
-```text
-从任何店铺保存商品。开通 Pro 后，降价或补货时留一手会通知你，“追踪中”小组件还能显示今天的价格。
-```
-
-**zh-Hant** (51/170)
-
-```text
-從任何商店儲存商品。開通 Pro 後，降價或補貨時留一手會通知你，「追蹤中」小工具還能顯示今天的價格。
-```
-
-**ja** (62/170)
-
-```text
-どのショップの商品も保存できます。Proなら値下がりや再入荷をお知らせし、「チェック中」ウィジェットで今日の価格をひと目で。
-```
-
-**de** (159/170)
-
-```text
-Speichere Produkte aus jedem Shop. Mit Pro meldet sich Laterwise, wenn der Preis fällt oder es wieder verfügbar ist, und das Widget zeigt die Preise von heute.
-```
-
-**fr** (160/170)
-
-```text
-Enregistrez un produit de n'importe quelle boutique. Avec Pro, Laterwise vous prévient si le prix baisse ou s'il revient en stock, et le widget montre les prix.
-```
-
-**es** (158/170)
-
-```text
-Guarda un producto de cualquier tienda. Con Pro, Laterwise te avisa cuando baja de precio o vuelve a estar disponible, y el widget muestra los precios de hoy.
+No solo una tienda: guarda productos de cualquier tienda o app. Con Pro, te avisa si baja de precio o vuelve a haber, y el widget muestra los precios de hoy.
 ```
 
 ### Compare prices (`8a33e062-deba-4401-b107-621d39eaf5f3`)

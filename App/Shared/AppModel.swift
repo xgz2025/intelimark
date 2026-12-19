@@ -611,6 +611,9 @@ final class AppModel {
             // What search finds new and changed items by: their facets, and Chinese and
             // Japanese in pairs (§4). Each pass does a share; the rest at the next.
             if budget != .paused { await pipeline.refreshSearchTerms(batches: budget == .full ? 40 : 4) }
+            // What articles' copies say past their start, for search (1.1.1): copies made
+            // before, or from iCloud. Each pass reads a share of them.
+            if budget != .paused { await pipeline.refreshCopyTexts(batches: budget == .full ? 20 : 2) }
         } while needsAnotherPass
     }
 

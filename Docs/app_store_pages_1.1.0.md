@@ -104,10 +104,14 @@ In search, people see the icon, name, subtitle, rating and the **first three por
 screenshots** (or the preview video, which then takes the first slot). They decide in
 one to two seconds, mostly without sound. So the first three images work as one strip:
 
-1. **What it is:** the offline Reader, the ✈ visible, a highlight on the page.
-2. **What's different:** the same highlight in Safari and in the Reader.
-3. **What else it does:** a price drop / back-in-stock notification and a book page
-   turned into PDF and Markdown, on one image.
+1. **What's different:** everything Laterwise brings back, as its own notifications on
+   one Lock Screen: a paper to read, a price drop, a restock, a flight, the Weekly
+   Review. No single competitor covers more than one of these.
+2. **Highlight once, find it everywhere:** the same highlight in Safari and the Reader.
+3. **No signal? Still reading:** the offline Reader, ✈ visible.
+
+With a preview (the offline Reader in motion), search shows the preview and shots 1–2,
+so the Reader is never shown twice in a row. (Updated 19 Dec for 1.1.1, see §13.)
 
 Rules for these three:
 - **One idea per image, five words or fewer** in the headline, readable at search-result
@@ -126,16 +130,15 @@ private?").
 
 | # | Headline / subline (English) | Source (English iPhone) | Status |
 |---|---|---|---|
-| 1 | **Read later. Even offline.** / A clean, ad-free Reader. No account. | `reader_offline_en_clean.PNG` (Kyoto, sepia, ✈) | Ready. |
+| 1 | **Save anything. Back when it matters.** / Articles, deals (Pro), trips, book pages. No account. | drawn: five Laterwise notifications on a Lock Screen, in each language's own wording | Ready (1.1.1). |
 | 2 | **Highlight once. Find it everywhere.** / In the Reader, and on the page in Safari (Pro). | `highlight_safari_en_clean.PNG` + a Reader highlight, side by side | Ready (no author shown). The item view (`highlight_with_math_formula_en`) shows the author: don't use it. |
-| 3 | **Also: price drops, restocks, book scans.** / Alerts with Pro. | composite: `price_drop_$300_en_clean.PNG` + `in_stock_notification_en.png` + `bookscan_pdf_en.PNG` | Ready (*Walden*). |
+| 3 | **No signal? Still reading.** / Saved articles open offline, ad-free. | `reader_offline_en_clean.PNG` (Kyoto, sepia, ✈) | Ready. |
 | 4 | **Made for papers.** / Formulas, equations and figures at any size. | `reader_math_formulas_and_figure_en_clean.PNG` | Ready (no author shown). |
 | 5 | **Book pages → clean PDF or Markdown.** / Searchable text, ready for your notes. | `bookscan_pdf_en.PNG`, `booscan_markdown en.PNG` | Ready (*Walden*). |
 | 6 | **Know when it's cheaper. Or back.** / Price drop and back-in-stock alerts (Pro). | `price_chart_drop_$300_en_clean.PNG` + `in_stock_notification_en.png` | Ready. The chart's $849.99 full price matches the notification. |
 | 7 | **Same product, every shop.** / Cheapest first (Pro). | `price_comparing_en.PNG` | Ready. |
 | 8 | **Today's prices at a glance.** / The Watching widget (Pro). | `price_watch_widget_en_watching.png` composed on a plain background | Done. |
-| 9 | **It comes back when it matters.** / Reminders and a Weekly Review. | `week_review_en_clean.PNG` | Ready. |
-| 10 | **Yours alone.** / No account, no servers, iCloud sync. Also on iPad and Mac. | new: Later list + Mac window | New capture. |
+| 9 | **Yours alone.** / No account, no servers, iCloud sync. Also on iPad and Mac. | new: Later list + Mac window | New capture. |
 
 **iPad:** same order, from `ipad/*/v1_1_0`. `Reader_Offline_En.png` and the highlight
 shots are good; `Wathching_Widget_En.png` is mostly empty and blurred, so leave it out.
@@ -144,7 +147,7 @@ shots are good; `Wathching_Widget_En.png` is mostly empty and blurred, so leave 
 (`mac_highlight_math_formula_clean.png`, without the author), 4 price comparison,
 5 price tracker. The Mac's own pitch: the Reader in its own window and full screen.
 
-### Captions in every language (default page, shots 1–10)
+### Captions in every language (default page, shots 1–10, before 1.1.1)
 
 Keep the English meaning; each is written for its language, not word for word. "Pro"
 stays "Pro" in all languages.
@@ -356,15 +359,15 @@ the screenshots repo's v1_1_0 captures, and kept in that repo under
 | `medium/default/<lang>/01–10` | The same ten at 1206×2622 | Version › **iPhone with Dynamic Island (medium display), required** |
 | `read_later`, `price_tracker`, `compare_prices`, `book_scan` `/<lang>/` | Each custom page's set, its own first three then the rest of the app, 1290×2796 | Custom Product Pages › the page › large display |
 | `medium/<page>/<lang>/` | Each custom page's set at 1206×2622 | Custom Product Pages › the page › **medium display** |
-| `iphone_duo_outer/<lang>/NN_*.jpg` (4–5 each) | iPhone Duo outer display (1398×2034): offline Reader, papers, compare, price history (German only), Later list | Version › iPhone Duo outer display |
-| `iphone_duo_inner/<lang>/NN_*.jpg` (5 each) | iPhone Duo inner display, landscape (2853×2007): offline Reader, papers, compare, price checks (German: the price chart), Later list | Version › iPhone Duo inner display |
+| `iphone_duo_outer/<lang>/NN_*.jpg` (5–6 each) | iPhone Duo outer display (1398×2034): offline Reader, papers, book pages → clean PDF (from 1.1.1), compare, price history (German only), Later list | Version › iPhone Duo outer display |
+| `iphone_duo_inner/<lang>/NN_*.jpg` (6 each) | iPhone Duo inner display, landscape (2853×2007): offline Reader, papers, book pages → clean PDF (from 1.1.1), compare, price checks (German: the price chart), Later list | Version › iPhone Duo inner display |
 | `preview/preview_iphone_ja.mp4` (22 s), `preview_iphone_zh-Hans.mp4` (23 s), `preview_iphone_zh-Hant.mp4` (22 s), 886×1920, and their posters | The iPhone preview in Japanese, Simplified and Traditional Chinese, from each language's own recordings | That language's version › iPhone › App Preview (first slot). Other languages use the English one |
 | `preview/preview_iphone_duo_en.mp4` (19 s, 1920×886, 30 fps, silent stereo) and its poster | The iPhone Duo preview, English, landscape | Version › iPhone Duo › App Preview |
 | `search_results/iphone_duo_outer_<lang>.jpg`, `iphone_duo_inner_<lang>.jpg` | How search shows the Duo sets | Nothing: for review |
 | `product_page_art/header_duo_<lang>.png`, `search_art_duo_<lang>.png` | The header and search art with Duo screens, same sizes | Only if App Store Connect offers Duo art of its own; otherwise use the iPhone art |
 | `search_results/<page>_<lang>.jpg` | How each page looks in search (icon, name, subtitle, first three) | Nothing: for review |
 | `product_page_art/header_<lang>.png`, `search_art_<lang>.png` | iOS 27 header (21:9, 3840×1646 PNG) and search image (3:2, 3840×2560 PNG). The phrase and the Reader (with, in the search image, two more phones) are inside Apple's safe area; misted phones (Later list, book scan, paper, compare) fill the sides for atmosphere and may be cropped | Product page art, where App Store Connect offers it |
-| `ipad/<lang>/NN_*.jpg` | iPad 13" (2064×2752): offline Reader, highlight, papers, compare, save from any shop, Later list, as captured in each language | Version › iPad 13" Display |
+| `ipad/<lang>/NN_*.jpg` | iPad 13" (2064×2752): offline Reader, highlight, papers, book pages → clean PDF (from 1.1.1), compare, save from any shop, Later list, as captured in each language | Version › iPad 13" Display |
 | `ipad/<page>/<lang>/`, `iphone_duo_outer/<page>/<lang>/`, `iphone_duo_inner/<page>/<lang>/` (`<page>`: `read_later`, `price_tracker`, `compare_prices`, `book_scan`; `<lang>`: en, fr, de, ja only) | Each custom page's iPad and iPhone Duo sets, 4–6 shots, each from that language's own captures (a scene a language has no capture of is left out, never borrowed). **Read later:** offline Reader, highlight or papers, book pages → PDF, Later list, compare. **Price tracker:** the price-drop and back-in-stock alerts with the Watching widget, price history (iPad: English; Duo: German), save from any shop, compare, offline, book. **Compare prices:** comparison, save from any shop, alerts, offline, book. **Book scan:** the *Walden* PDF, the Markdown in Files, offline, highlight, papers. The alerts on iPad and Duo are each language's iPhone notifications and Watching widget, enlarged: the new iPad and Duo widget and notification captures show a $34–39 Cheirosa price that contradicts the "back at $31.20" alert, other apps' widgets, and (French iPad) a Japanese notification | Custom Product Pages › the page › iPad 13" Display, iPhone Duo outer and inner displays (en, fr, de, ja) |
 | `mac/<lang>/NN_*.jpg` (5 each) | Mac (2880×1800): offline Reader in its own window, highlight in Safari, papers, compare, price history | Version › macOS |
 | `preview/preview_iphone_en.mp4` (27 s, 886×1920, 30 fps, silent stereo) and its poster | The iPhone preview, English | Version › iPhone 6.9" › App Preview (first slot) |
@@ -483,3 +486,78 @@ about which page wins when two share one, so **no keyword is assigned to two pag
   synonyms (signet beside favoris; markierung beside the subtitle's Markieren), general
   words (enregistrer, lien, merkliste) and, on iOS, French markdown. German
   verfügbar (back in stock) didn't fit; the subtitle's Preisalarm covers alerts.
+
+## 12. 1.1.1: search leads
+
+From 1.1.1 (build 16, G59–G60 in `Docs/release_1.1.0.md`) search reads the whole of each
+saved article, not only the start of the page Safari shared. That answers the
+commonest pain of saving links: the title and the link are forgotten, a phrase from
+the article isn't. It becomes the first screenshot and the preview's first seconds.
+
+**What it may say.** True: any word of a saved article (its offline copy, up to 400,000
+characters, enough for a long paper), notes, highlights, and the text of PDFs,
+screenshots and book pages (PDF files and scans saved directly: their first 30,000
+characters, so don't say "every word" of them), on the device, free. Not said: that other read-later apps search only titles. Readwise Reader,
+GoodLinks and Instapaper (Premium) search article text too. The difference to show is
+the range (articles, PDFs, screenshots, book pages in one search) and that it's free and
+on the device.
+
+**Shot 1 (default page and Read later page), captions:**
+
+| Language | Headline | Accent | Subline |
+|---|---|---|---|
+| en | Forgot the title? | Search a word you remember. | Whole saved articles, plus PDFs, screenshots and book pages. |
+| zh-Hans | 忘了标题？ | 搜一个记得的词就行 | 已存文章全文、PDF、截图和书页都能搜 |
+| zh-Hant | 忘了標題？ | 搜一個記得的詞就行 | 已儲存文章全文、PDF、截圖和書頁都能搜尋 |
+| ja | タイトルを忘れても | 覚えている言葉で検索 | 保存した記事の本文、PDF、スクショ、本のページまで |
+| de | Titel vergessen? | Such ein Wort, das du noch weißt. | Ganze Artikel, PDFs, Screenshots und Buchseiten. |
+| fr | Titre oublié ? | Cherchez un mot dont vous vous souvenez. | Le texte entier des articles, et vos PDF, captures et livres. |
+| es | ¿Olvidaste el título? | Busca una palabra que recuerdes. | El texto entero de los artículos, y tus PDF, capturas y libros. |
+
+Once captured, it becomes shot 2 (after the notifications, §13) and the preview's
+opening; the offline Reader stays at 3 and highlight moves to 4.
+
+**Captures needed (on 1.1.1, build 16, after its copies are read):**
+1. iPhone, each language with its own demo article: the search field with one word
+   that appears only far down the article (not in its title or first paragraphs),
+   and the result list showing that article first. Keyboard down, so the result shows.
+2. iPhone, English, Japanese and Chinese: a 5–8 s screen recording: open search, type
+   the word, the article appears, tap it, the offline Reader opens. It replaces the
+   preview's first 2 s.
+3. Optional: the same search screenshot on iPad and iPhone Duo (en, fr, de, ja), to
+   lead those sets as well.
+
+## 13. 1.1.1 product page review (19 Dec)
+
+**What a page must do in the first seconds:** say what Laterwise does that the others
+don't. Offline reading, highlights and "no ads" are table stakes: Instapaper, GoodLinks,
+Matter and Readwise Reader all say them. What none of them does is bring back *every
+kind* of thing you saved at the moment it matters: the paper you meant to read, the
+price drop, the restock, the flight, the Weekly Review. So that leads.
+
+**Changes (all seven languages, iPhone large and medium; regenerated by
+`compose_1_1.py`):**
+
+| Where | Before | Now | Why |
+|---|---|---|---|
+| Default shot 1 | Read later. Even offline. | **Save anything. Back when it matters.** Five Laterwise notifications on one Lock Screen (read it, price drop, back in stock, a flight, the Weekly Review), each in that language's own app wording and price format | Shows the range in one glance, and that the app *acts*, not just stores. The app name already says "Read Later Offline", so the old caption repeated it. |
+| Default shot 3 (and Read later shot 1) | Read later. Even offline. | **No signal? Still reading.** / Saved articles open offline, ad-free. | A situation people recognise, not a category label. |
+| Default order | offline, highlight, also, papers, book, cheaper, compare, widget, comeback, yours | anything, highlight, offline, papers, book, cheaper, compare, widget, yours | "also" and "comeback" are inside the new shot 1. Nine shots, none repeated. |
+| Preview opening (en, ja, zh-Hans, zh-Hant) | Read later. / Even offline. | No signal? / Still reading. (電波がなくても読める, 没信号？照样读, 沒訊號？照樣讀) | Same reason. The end card now lists Trips too. |
+| Default promotional text | "New: read saved articles offline…" (a feature list) | "Lost a link? Find any saved article by a word inside it. Read offline, ad-free, and highlight. Get alerts when a price drops or it's back in stock (Pro). No account." | Opens on the pain (a lost link) and the 1.1.1 answer. |
+| Read later promotional text | Read later, even offline: … | Leads with finding an article by a word inside it | Same. |
+| Price tracker promotional text | Save a product from any shop… | "Not just one store: save a product from any shop or app…" | Single-store trackers are the alternative people know. |
+
+Compare prices, Book scan and Trips keep their text: each already opens on its own
+promise.
+
+**Feature coverage across the default page:** search (promo text; shot 2 once captured),
+the notifications (1), highlights in Safari and Reader (2), offline Reader (3), papers
+and formulas (4), book scans to PDF/Markdown (5), price and stock alerts (6), compare
+(7), Watching widget (8), privacy and every device (9); trips, reminders and the Weekly
+Review are in shot 1. Not shown: screenshot search, Groups, Briefs, Moments. The
+description covers them; a page that tries to show all of them shows none well.
+
+**When to change the promotional text:** it goes live as soon as you save it, without
+review. The new default and Read later texts promise search inside articles, which only
+1.1.1 does, so save them once 1.1.1 is approved. Until then keep the current ones.

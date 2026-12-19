@@ -618,8 +618,9 @@ Query flow: `QueryInterpreter` (optional, when the model is available) turns
 Then:
 
 1. **Lexical:** FTS5 `MATCH` with BM25 over title, summary, note, highlights,
-   OCR, description, keywords and domain. Uses the `unicode61`
-   tokenizer, plus character trigrams for CJK languages.
+   OCR, description, keywords and domain, and an article's reading copy, whole
+   (`copy_text`, on this device only; 1.1.1). Uses the `unicode61` tokenizer,
+   plus Chinese and Japanese in overlapping pairs (`search_terms`, `copy_text`).
 2. **Semantic:** embed the query and run a cosine scan over vectors from the
    same model that pass the structured filters. A vector counts as a match only
    above a floor (0.5) *and* within a band (0.12) of the best match: mean-pooled
