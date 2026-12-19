@@ -81,11 +81,53 @@ extension PipelineRunner {
     /// Records a copy made, packed for iCloud where copies are kept there (O7).
     private func record(_ copy: ReadingCopy, forItem itemID: String, in directory: URL) async throws {
         try await repository.saveReadingCopy(forItem: itemID, byteSize: copy.byteSize, isPDF: copy.isPDF == true)
+        // What it says, whole, for search: Safari's page gave the item only its start.
+        try? await repository.saveCopyText(Self.copyText(inItemDirectory: directory), forItem: itemID)
         // Deleted by hand before, made again now (Make Offline Copy): kept current again.
         try? FileManager.default.removeItem(at: directory.appending(path: ReadingCopy.removedMarkerName))
         if keepsCopiesInCloud, let size = try? ReadingCopyPack.pack(itemDirectory: directory) {
             try await repository.saveReadingCopyPack(forItem: itemID, byteSize: size)
         }
+    }
+
+    /// The text of the item's reading copy on this device, for search: its page, or the
+    /// PDF kept of a PDF's link (or of a publisher's reader). Nil where it has none.
+    static func copyText(inItemDirectory directory: URL) -> String? {
+        if let page = ReadingCopy.document(inItemDirectory: directory),
+           let data = try? Data(contentsOf: page, options: .mappedIfSafe), data.count <= copyPageLimit {
+            return ReadableText.copyText(fromReaderHTML: String(decoding: data, as: UTF8.self), maxCharacters: CopyText.maxCharacters)
+        }
+        #if canImport(PDFKit)
+        if let pdf = ReadingCopy.pdf(inItemDirectory: directory) {
+            return PDFText.extract(from: pdf, maxCharacters: CopyText.maxCharacters)
+        }
+        #endif
+        return nil
+    }
+
+    /// The largest copy page read for search; pictures are files beside it, so a page is
+    /// rarely more than a few hundred KB.
+    static let copyPageLimit = 8_000_000
+
+    /// Reads the text of reading copies search doesn't have yet: made before 1.1.1, or
+    /// arrived from iCloud. A batch at a time, with a pause between, at most `batches`.
+    /// Returns how many items were done.
+    @discardableResult
+    public func refreshCopyTexts(batches: Int = 20, batchSize: Int = 10) async -> Int {
+        var done = 0
+        for _ in 0..<batches {
+            guard !Task.isCancelled, let ids = try? await repository.copyTextsNeeded(limit: batchSize), !ids.isEmpty else { break }
+            for id in ids {
+                let directory = itemsDirectory.appending(path: id)
+                let text = await Task.detached(priority: .utility) { Self.copyText(inItemDirectory: directory) }.value
+                // Saved even without a copy here: it isn't looked for again until one is.
+                guard (try? await repository.saveCopyText(text, forItem: id)) != nil else { return done }
+                done += 1
+            }
+            // The database is shared with what the person is doing: a moment between batches.
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return done
     }
 
     /// Refresh Copy, by hand (O5): the copy made, or the site asked whether the article

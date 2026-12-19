@@ -131,9 +131,10 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (160/4000)
+**What's New in Version 1.1.1** (292/4000)
 
 ```text
+• Search now looks through the whole of each saved article, not only its first paragraphs. Articles you saved earlier are included.
 • Numbered lists in papers now show each number once in the Reader, instead of twice.
 • Already saved one? Choose Refresh Copy on it to update its offline copy.
 ```
@@ -212,9 +213,10 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隐私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (52/4000)
+**What's New in Version 1.1.1** (92/4000)
 
 ```text
+• 搜索现在会查找已存文章的全文，而不只是开头几段；之前存过的文章也包括在内。
 • 论文中的编号列表在阅读器里不再重复显示编号。
 • 已经存过的文章，选择“刷新副本”即可更新离线副本。
 ```
@@ -293,9 +295,10 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隱私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (55/4000)
+**What's New in Version 1.1.1** (96/4000)
 
 ```text
+• 搜尋現在會查找已儲存文章的全文，而不只是開頭幾段；先前儲存的文章也包括在內。
 • 論文中的編號清單在閱讀器裡不再重複顯示編號。
 • 已經儲存過的文章，選擇「重新整理副本」即可更新離線副本。
 ```
@@ -374,9 +377,10 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 プライバシーポリシー：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (77/4000)
+**What's New in Version 1.1.1** (132/4000)
 
 ```text
+• 検索が、保存した記事の冒頭だけでなく本文全体を対象にするようになりました。以前に保存した記事も対象です。
 • 論文の番号付きリストで、リーダーに番号が二重に表示される問題を修正しました。
 • 保存済みの記事は「コピーを更新」でオフライン用コピーを更新できます。
 ```
@@ -450,9 +454,10 @@ Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/st
 Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (172/4000)
+**What's New in Version 1.1.1** (297/4000)
 
 ```text
+• Die Suche durchsucht jetzt den ganzen Text gespeicherter Artikel, nicht nur die ersten Absätze – auch früher gespeicherte.
 • Nummerierte Listen in Fachartikeln zeigen jede Nummer im Reader jetzt nur noch einmal.
 • Schon gespeichert? Wähle „Kopie aktualisieren“, um die Offline-Kopie zu erneuern.
 ```
@@ -526,9 +531,10 @@ Conditions d’utilisation : https://www.apple.com/legal/internet-services/itune
 Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (209/4000)
+**What's New in Version 1.1.1** (357/4000)
 
 ```text
+• La recherche parcourt désormais tout le texte des articles enregistrés, pas seulement les premiers paragraphes, y compris ceux enregistrés avant.
 • Dans les articles scientifiques, les listes numérotées n'affichent plus chaque numéro deux fois dans le Lecteur.
 • Déjà enregistré ? Choisissez « Actualiser la copie » pour mettre à jour la copie hors ligne.
 ```
@@ -602,9 +608,10 @@ Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/std
 Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (183/4000)
+**What's New in Version 1.1.1** (317/4000)
 
 ```text
+• La búsqueda ahora recorre todo el texto de los artículos guardados, no solo los primeros párrafos, también los que guardaste antes.
 • Las listas numeradas de los artículos científicos ya no muestran cada número dos veces en el Lector.
 • ¿Ya lo guardaste? Elige «Actualizar copia» para renovar la copia sin conexión.
 ```
@@ -680,9 +687,10 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (160/4000)
+**What's New in Version 1.1.1** (292/4000)
 
 ```text
+• Search now looks through the whole of each saved article, not only its first paragraphs. Articles you saved earlier are included.
 • Numbered lists in papers now show each number once in the Reader, instead of twice.
 • Already saved one? Choose Refresh Copy on it to update its offline copy.
 ```
@@ -758,9 +766,10 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隐私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (52/4000)
+**What's New in Version 1.1.1** (92/4000)
 
 ```text
+• 搜索现在会查找已存文章的全文，而不只是开头几段；之前存过的文章也包括在内。
 • 论文中的编号列表在阅读器里不再重复显示编号。
 • 已经存过的文章，选择“刷新副本”即可更新离线副本。
 ```
@@ -836,9 +845,10 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 隱私政策：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (55/4000)
+**What's New in Version 1.1.1** (96/4000)
 
 ```text
+• 搜尋現在會查找已儲存文章的全文，而不只是開頭幾段；先前儲存的文章也包括在內。
 • 論文中的編號清單在閱讀器裡不再重複顯示編號。
 • 已經儲存過的文章，選擇「重新整理副本」即可更新離線副本。
 ```
@@ -914,9 +924,10 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 プライバシーポリシー：https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (77/4000)
+**What's New in Version 1.1.1** (132/4000)
 
 ```text
+• 検索が、保存した記事の冒頭だけでなく本文全体を対象にするようになりました。以前に保存した記事も対象です。
 • 論文の番号付きリストで、リーダーに番号が二重に表示される問題を修正しました。
 • 保存済みの記事は「コピーを更新」でオフライン用コピーを更新できます。
 ```
@@ -989,9 +1000,10 @@ Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/st
 Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (172/4000)
+**What's New in Version 1.1.1** (297/4000)
 
 ```text
+• Die Suche durchsucht jetzt den ganzen Text gespeicherter Artikel, nicht nur die ersten Absätze – auch früher gespeicherte.
 • Nummerierte Listen in Fachartikeln zeigen jede Nummer im Reader jetzt nur noch einmal.
 • Schon gespeichert? Wähle „Kopie aktualisieren“, um die Offline-Kopie zu erneuern.
 ```
@@ -1064,9 +1076,10 @@ Conditions d’utilisation : https://www.apple.com/legal/internet-services/itune
 Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (209/4000)
+**What's New in Version 1.1.1** (357/4000)
 
 ```text
+• La recherche parcourt désormais tout le texte des articles enregistrés, pas seulement les premiers paragraphes, y compris ceux enregistrés avant.
 • Dans les articles scientifiques, les listes numérotées n'affichent plus chaque numéro deux fois dans le Lecteur.
 • Déjà enregistré ? Choisissez « Actualiser la copie » pour mettre à jour la copie hors ligne.
 ```
@@ -1139,9 +1152,10 @@ Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/std
 Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 ```
 
-**What's New in Version 1.1.1** (183/4000)
+**What's New in Version 1.1.1** (317/4000)
 
 ```text
+• La búsqueda ahora recorre todo el texto de los artículos guardados, no solo los primeros párrafos, también los que guardaste antes.
 • Las listas numeradas de los artículos científicos ya no muestran cada número dos veces en el Lector.
 • ¿Ya lo guardaste? Elige «Actualizar copia» para renovar la copia sin conexión.
 ```

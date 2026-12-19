@@ -495,30 +495,37 @@ def description(lang, platform):
 VERSION = "1.1.1"
 WHATS_NEW = {
     "en": [
+        ("all", "Search now looks through the whole of each saved article, not only its first paragraphs. Articles you saved earlier are included."),
         ("all", "Numbered lists in papers now show each number once in the Reader, instead of twice."),
         ("all", "Already saved one? Choose Refresh Copy on it to update its offline copy."),
     ],
     "zh-Hans": [
+        ("all", "搜索现在会查找已存文章的全文，而不只是开头几段；之前存过的文章也包括在内。"),
         ("all", "论文中的编号列表在阅读器里不再重复显示编号。"),
         ("all", "已经存过的文章，选择“刷新副本”即可更新离线副本。"),
     ],
     "zh-Hant": [
+        ("all", "搜尋現在會查找已儲存文章的全文，而不只是開頭幾段；先前儲存的文章也包括在內。"),
         ("all", "論文中的編號清單在閱讀器裡不再重複顯示編號。"),
         ("all", "已經儲存過的文章，選擇「重新整理副本」即可更新離線副本。"),
     ],
     "ja": [
+        ("all", "検索が、保存した記事の冒頭だけでなく本文全体を対象にするようになりました。以前に保存した記事も対象です。"),
         ("all", "論文の番号付きリストで、リーダーに番号が二重に表示される問題を修正しました。"),
         ("all", "保存済みの記事は「コピーを更新」でオフライン用コピーを更新できます。"),
     ],
     "de": [
+        ("all", "Die Suche durchsucht jetzt den ganzen Text gespeicherter Artikel, nicht nur die ersten Absätze – auch früher gespeicherte."),
         ("all", "Nummerierte Listen in Fachartikeln zeigen jede Nummer im Reader jetzt nur noch einmal."),
         ("all", "Schon gespeichert? Wähle „Kopie aktualisieren“, um die Offline-Kopie zu erneuern."),
     ],
     "fr": [
+        ("all", "La recherche parcourt désormais tout le texte des articles enregistrés, pas seulement les premiers paragraphes, y compris ceux enregistrés avant."),
         ("all", "Dans les articles scientifiques, les listes numérotées n'affichent plus chaque numéro deux fois dans le Lecteur."),
         ("all", "Déjà enregistré ? Choisissez « Actualiser la copie » pour mettre à jour la copie hors ligne."),
     ],
     "es": [
+        ("all", "La búsqueda ahora recorre todo el texto de los artículos guardados, no solo los primeros párrafos, también los que guardaste antes."),
         ("all", "Las listas numeradas de los artículos científicos ya no muestran cada número dos veces en el Lector."),
         ("all", "¿Ya lo guardaste? Elige «Actualizar copia» para renovar la copia sin conexión."),
     ],

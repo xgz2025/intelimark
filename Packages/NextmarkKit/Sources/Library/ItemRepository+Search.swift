@@ -42,7 +42,8 @@ extension ItemRepository {
         }
     }
 
-    /// The item's own text, or any of its highlights (Docs/highlights.md): its best match.
+    /// The item's own text, any of its highlights (Docs/highlights.md), or its reading
+    /// copy's text (1.1.1): its best match.
     static func rankedMatches(
         _ db: Database, pattern: FTS5Pattern, filter: (sql: String, values: [DatabaseValue]), limit: Int
     ) throws -> [String] {
@@ -58,19 +59,26 @@ extension ItemRepository {
                     JOIN highlight ON highlight.rowid = highlight_fts.rowid
                     JOIN item ON item.id = highlight.itemID
                     WHERE highlight_fts MATCH ? AND \(filter.sql)
+                    UNION ALL
+                    SELECT item.id AS id, bm25(copy_text_fts) AS rank FROM copy_text_fts
+                    JOIN copy_text ON copy_text.rowid = copy_text_fts.rowid
+                    JOIN item ON item.id = copy_text.itemID
+                    WHERE copy_text_fts MATCH ? AND \(filter.sql)
                 )
                 GROUP BY id
                 ORDER BY MIN(rank)
                 LIMIT ?
                 """,
             arguments: StatementArguments(
-                [pattern.databaseValue] + filter.values + [pattern.databaseValue] + filter.values + [limit.databaseValue]
+                [pattern.databaseValue] + filter.values + [pattern.databaseValue] + filter.values
+                    + ["text : (\(pattern.rawPattern))".databaseValue] + filter.values + [limit.databaseValue]
             )
         )
     }
 
     /// Items with every word or run of the query somewhere search reads: their text, a
-    /// highlight, their facets, or (a run) their Chinese and Japanese in pairs.
+    /// highlight, their facets, their reading copy, or (a run) their Chinese and Japanese
+    /// in pairs, the copy's included.
     static func termMatches(
         _ db: Database, text: String, filter: (sql: String, values: [DatabaseValue]), limit: Int
     ) throws -> [String] {
@@ -85,21 +93,28 @@ extension ItemRepository {
             item.id IN (SELECT search_terms.itemID FROM search_terms_fts
                 JOIN search_terms ON search_terms.rowid = search_terms_fts.rowid WHERE search_terms_fts MATCH ?)
             """
+        let inCopy = """
+            item.id IN (SELECT copy_text.itemID FROM copy_text_fts
+                JOIN copy_text ON copy_text.rowid = copy_text_fts.rowid WHERE copy_text_fts MATCH ?)
+            """
         for term in SearchTerms.terms(in: text) {
             switch term {
             case .word(let word):
                 guard let pattern = FTS5Pattern(matchingAllPrefixesIn: word) else { continue }
-                conditions.append("(\(inText) OR \(inHighlight) OR \(inTerms))")
-                values += [pattern.databaseValue, pattern.databaseValue, "facets : (\(pattern.rawPattern))".databaseValue]
+                conditions.append("(\(inText) OR \(inHighlight) OR \(inTerms) OR \(inCopy))")
+                values += [
+                    pattern.databaseValue, pattern.databaseValue, "facets : (\(pattern.rawPattern))".databaseValue,
+                    "text : (\(pattern.rawPattern))".databaseValue,
+                ]
             case .run(let run):
                 guard let pairs = SearchTerms.pairsPattern(for: run) else { continue }
                 // A run at a word's start is found in the text itself, too.
                 if let pattern = FTS5Pattern(matchingAllPrefixesIn: run) {
-                    conditions.append("(\(inText) OR \(inHighlight) OR \(inTerms))")
-                    values += [pattern.databaseValue, pattern.databaseValue, pairs.databaseValue]
+                    conditions.append("(\(inText) OR \(inHighlight) OR \(inTerms) OR \(inCopy))")
+                    values += [pattern.databaseValue, pattern.databaseValue, pairs.databaseValue, pairs.databaseValue]
                 } else {
-                    conditions.append("(\(inTerms))")
-                    values.append(pairs.databaseValue)
+                    conditions.append("(\(inTerms) OR \(inCopy))")
+                    values += [pairs.databaseValue, pairs.databaseValue]
                 }
             }
         }
@@ -151,6 +166,45 @@ extension ItemRepository {
                 )
             }
             return ids.count
+        }
+    }
+
+    // MARK: Reading copies' text
+
+    /// Items whose reading copy's text search doesn't have yet (or has from an older way
+    /// of reading it): with a copy on this device, or one from iCloud. Newest first.
+    public func copyTextsNeeded(limit: Int = 25) async throws -> [String] {
+        try await database.writer.read { db in
+            try String.fetchAll(
+                db,
+                sql: """
+                    SELECT item.id FROM item
+                    LEFT JOIN copy_text ON copy_text.itemID = item.id
+                    WHERE (copy_text.itemID IS NULL OR copy_text.version < ?)
+                      AND EXISTS (SELECT 1 FROM attachment WHERE attachment.id IN (item.id || '-reader', item.id || '-readerpack'))
+                    ORDER BY item.createdAt DESC
+                    LIMIT ?
+                    """,
+                arguments: [CopyText.version, limit]
+            )
+        }
+    }
+
+    /// Keeps the text of the item's reading copy for search: nil where it has none on
+    /// this device, so it isn't looked for again until a copy is made or arrives.
+    public func saveCopyText(_ text: String?, forItem itemID: String) async throws {
+        let kept = text.map { String($0.prefix(CopyText.maxCharacters)) } ?? ""
+        let pairs = SearchTerms.pairs(of: kept)
+        try await database.writer.write { db in
+            guard try ItemRecord.exists(db, key: itemID) else { return }
+            try db.execute(
+                sql: """
+                    INSERT INTO copy_text (itemID, text, pairs, version) VALUES (?, ?, ?, ?)
+                    ON CONFLICT (itemID) DO UPDATE SET
+                        text = excluded.text, pairs = excluded.pairs, version = excluded.version
+                    """,
+                arguments: [itemID, kept, pairs, CopyText.version]
+            )
         }
     }
 
@@ -287,5 +341,18 @@ extension ItemRepository {
 
     static func placeholders(_ count: Int) -> String {
         Array(repeating: "?", count: count).joined(separator: ", ")
+    }
+}
+
+/// A reading copy's text, kept for search (1.1.1).
+public enum CopyText {
+    /// Raised when how a copy is read changes: every copy is read again.
+    public static let version = 1
+    /// The most kept of a copy: about a long article.
+    public static let maxCharacters = 30_000
+
+    /// Marks the item's copy text to be read again: a copy arrived from iCloud.
+    public static func markStale(itemID: String, in db: Database) throws {
+        try db.execute(sql: "UPDATE copy_text SET version = 0 WHERE itemID = ?", arguments: [itemID])
     }
 }

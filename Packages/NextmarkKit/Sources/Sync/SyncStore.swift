@@ -185,7 +185,15 @@ public struct SyncStore: Sendable {
             let sorted = records.sorted { order[$0.key.recordType, default: .max] < order[$1.key.recordType, default: .max] }
             for record in sorted {
                 // Files land first: an asset's temporary file is gone once this returns.
-                if let url = record.fileURL { Self.placeFile(url, for: record, itemsDirectory: directory) }
+                if let url = record.fileURL {
+                    Self.placeFile(url, for: record, itemsDirectory: directory)
+                    // An article's copy from another device: search reads its text again.
+                    if record.key.recordType == "Attachment",
+                       let destination = Self.fileLocation(record.fields, itemsDirectory: directory),
+                       destination.lastPathComponent == ReadingCopy.packName {
+                        try CopyText.markStale(itemID: destination.deletingLastPathComponent().lastPathComponent, in: db)
+                    }
+                }
                 try Self.apply(record, in: db, result: &result)
             }
             try Self.adoptOrphans(in: db, result: &result)
