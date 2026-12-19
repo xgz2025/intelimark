@@ -83,8 +83,10 @@ extension PipelineRunner {
         try await repository.saveReadingCopy(forItem: itemID, byteSize: copy.byteSize, isPDF: copy.isPDF == true)
         // What it says, whole, for search: Safari's page gave the item only its start.
         // Off the runner: a PDF's text can take a moment.
+        let started = ContinuousClock.now
         let text = await Task.detached(priority: .utility) { Self.copyText(inItemDirectory: directory) }.value
         try? await repository.saveCopyText(text, forItem: itemID)
+        DebugTiming.log("copy text", nil, since: started, "\(text?.count ?? 0) characters")
         // Deleted by hand before, made again now (Make Offline Copy): kept current again.
         try? FileManager.default.removeItem(at: directory.appending(path: ReadingCopy.removedMarkerName))
         if keepsCopiesInCloud, let size = try? ReadingCopyPack.pack(itemDirectory: directory) {
@@ -116,7 +118,9 @@ extension PipelineRunner {
     /// Returns how many items were done.
     @discardableResult
     public func refreshCopyTexts(batches: Int = 20, batchSize: Int = 10) async -> Int {
+        let started = ContinuousClock.now
         var done = 0
+        defer { if done > 0 { DebugTiming.log("copy texts", nil, since: started, "\(done) read") } }
         for _ in 0..<batches {
             guard !Task.isCancelled, let ids = try? await repository.copyTextsNeeded(limit: batchSize), !ids.isEmpty else { break }
             for id in ids {
