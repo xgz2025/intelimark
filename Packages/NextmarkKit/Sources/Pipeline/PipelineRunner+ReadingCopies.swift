@@ -82,7 +82,9 @@ extension PipelineRunner {
     private func record(_ copy: ReadingCopy, forItem itemID: String, in directory: URL) async throws {
         try await repository.saveReadingCopy(forItem: itemID, byteSize: copy.byteSize, isPDF: copy.isPDF == true)
         // What it says, whole, for search: Safari's page gave the item only its start.
-        try? await repository.saveCopyText(Self.copyText(inItemDirectory: directory), forItem: itemID)
+        // Off the runner: a PDF's text can take a moment.
+        let text = await Task.detached(priority: .utility) { Self.copyText(inItemDirectory: directory) }.value
+        try? await repository.saveCopyText(text, forItem: itemID)
         // Deleted by hand before, made again now (Make Offline Copy): kept current again.
         try? FileManager.default.removeItem(at: directory.appending(path: ReadingCopy.removedMarkerName))
         if keepsCopiesInCloud, let size = try? ReadingCopyPack.pack(itemDirectory: directory) {
