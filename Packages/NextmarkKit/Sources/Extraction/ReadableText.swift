@@ -29,8 +29,8 @@ public enum ReadableText {
     )
     static let anyTag = HTMLText.regex(#"<[^>]+>"#)
 
-    /// The most of a reading copy's text kept for search: about a long article.
-    public static let copyMaxCharacters = 30_000
+    /// The most of a reading copy's text kept for search: a long paper whole.
+    public static let copyMaxCharacters = 400_000
 
     /// What a reading copy (`ReaderHTML`'s page) says, for search: its body whole,
     /// captions and lists included, without its title and byline (the item has them) or

@@ -22,11 +22,14 @@ struct InboxView: View {
     @State private var items: [ItemRecord] = []
     @State private var errorMessage: String?
     @State private var query = ""
+    /// Items the search index finds for `query`: by any word of a saved article, PDF,
+    /// screenshot or book page, a highlight or a note, not only by what a row shows.
+    @State private var indexMatches: Set<String> = []
 
     private var captures: CaptureStatus { CaptureStatus.shared }
 
     var body: some View {
-        let shown = query.isEmpty ? items : items.filter { $0.matches(query) }
+        let shown = query.isEmpty ? items : items.filter { $0.matches(query) || indexMatches.contains($0.id) }
         ItemSelectionList(
             items: shown, services: services, date: \.createdAt, pinsFirst: true, trailingAction: AnyView(AddMenu(services: services))
         ) {
@@ -75,6 +78,10 @@ struct InboxView: View {
         .searchable(text: $query, prompt: Text("Search Later"))
         #endif
         .navigationTitle("Later")
+        .task(id: query) {
+            let found = await Self.indexMatches(for: query, in: services.items)
+            if !Task.isCancelled { indexMatches = found }
+        }
         .task {
             do {
                 for try await snapshot in services.items.inboxItems() {
@@ -84,6 +91,18 @@ struct InboxView: View {
                 errorMessage = error.localizedDescription
             }
         }
+    }
+
+    /// What the search index finds in Later for `text`, after a short pause in typing;
+    /// nothing for no text, or once the search has moved on.
+    static func indexMatches(for text: String, in repository: ItemRepository) async -> Set<String> {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return [] }
+        try? await Task.sleep(for: .milliseconds(250))
+        guard !Task.isCancelled else { return [] }
+        let query = SearchQuery(text: text, statuses: [.inbox, .active])
+        let found = (try? await repository.lexicalMatches(for: query, limit: 500)) ?? []
+        return Task.isCancelled ? [] : Set(found)
     }
 
     static var emptyHint: LocalizedStringKey {

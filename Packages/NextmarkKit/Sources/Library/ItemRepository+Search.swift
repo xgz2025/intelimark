@@ -194,7 +194,7 @@ extension ItemRepository {
     /// this device, so it isn't looked for again until a copy is made or arrives.
     public func saveCopyText(_ text: String?, forItem itemID: String) async throws {
         let kept = text.map { String($0.prefix(CopyText.maxCharacters)) } ?? ""
-        let pairs = SearchTerms.pairs(of: kept)
+        let pairs = SearchTerms.pairs(of: kept, limit: CopyText.maxPairedCharacters)
         try await database.writer.write { db in
             guard try ItemRecord.exists(db, key: itemID) else { return }
             try db.execute(
@@ -346,10 +346,14 @@ extension ItemRepository {
 
 /// A reading copy's text, kept for search (1.1.1).
 public enum CopyText {
-    /// Raised when how a copy is read changes: every copy is read again.
-    public static let version = 1
-    /// The most kept of a copy: about a long article.
-    public static let maxCharacters = 30_000
+    /// Raised when how a copy is read changes: every copy is read again. 2: whole
+    /// papers and books, not their first 30,000 characters.
+    public static let version = 2
+    /// The most kept of a copy: a long paper or a short book whole (a 74-page paper is
+    /// about 210,000), so a word from its end finds it.
+    public static let maxCharacters = 400_000
+    /// The most Chinese and Japanese kept in pairs: a long article or a short book.
+    public static let maxPairedCharacters = 120_000
 
     /// Marks the item's copy text to be read again: a copy arrived from iCloud.
     public static func markStale(itemID: String, in db: Database) throws {

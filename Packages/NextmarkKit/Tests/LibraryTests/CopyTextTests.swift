@@ -86,6 +86,41 @@ struct CopyTextTests {
         #expect(try await repository.copyTextsNeeded() == [old])
     }
 
+    @Test func aWordFarIntoALongPaperFindsIt() async throws {
+        // A 74-page paper is about 210,000 characters; its words past 30,000 count too.
+        let filler = String(repeating: "Deep networks generalize when their fits cohere. ", count: 3_000)
+        let paper = filler + "We then train PlainCNN, an open source baseline, on the same data. " + filler
+        #expect(paper.count > 250_000)
+        let id = try await insert(title: "Why does deep learning generalize?", withCopy: true)
+        try await insert(title: "Something else", contentText: "an open door")
+        try await repository.saveCopyText(paper, forItem: id)
+        #expect(try await search("PlainCNN") == [id])
+        #expect(try await search("open source") == [id])
+    }
+
+    @Test func laterSearchFindsItsItemsByTheirCopy() async throws {
+        let later = try await insert(title: "Saved for later", withCopy: true)
+        let done = try await insert(title: "Read already", withCopy: true)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE item SET status = ? WHERE id = ?", arguments: [ItemStatus.done.rawValue, done])
+        }
+        try await repository.saveCopyText("a chapter on sourdough starters", forItem: later)
+        try await repository.saveCopyText("another chapter on sourdough starters", forItem: done)
+        let query = SearchQuery(text: "sourdough", statuses: [.inbox, .active])
+        #expect(try await repository.lexicalMatches(for: query) == [later])
+    }
+
+    @Test func copiesReadBeforeWholePapersAreReadAgain() async throws {
+        let id = try await insert(title: "Cut at 30,000", withCopy: true)
+        try await database.writer.write { db in
+            try db.execute(
+                sql: "INSERT INTO copy_text (itemID, text, pairs, version) VALUES (?, 'first part', '', 1)",
+                arguments: [id]
+            )
+        }
+        #expect(try await repository.copyTextsNeeded() == [id])
+    }
+
     @Test func aCopyTextIsKeptToItsLimit() async throws {
         let id = try await insert(title: "Long", withCopy: true)
         try await repository.saveCopyText(String(repeating: "a", count: CopyText.maxCharacters + 500), forItem: id)
