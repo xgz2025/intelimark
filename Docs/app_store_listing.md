@@ -61,10 +61,10 @@ version, so each has its own below (What's New for the version being submitted).
 
 ### English (U.S.) (`en`)
 
-**Promotional Text** (157/170)
+**Promotional Text** (165/170)
 
 ```text
-New: read saved articles offline in a clean, ad-free Reader, papers and formulas included. Highlight as you read. Scan book pages into clean PDF or Markdown.
+Lost a link? Find any saved article by a word inside it. Read offline, ad-free, and highlight. Get alerts when a price drops or it's back in stock (Pro). No account.
 ```
 
 **Keywords** (95/100)
@@ -141,10 +141,10 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 
 ### 简体中文 (`zh-Hans`)
 
-**Promotional Text** (70/170)
+**Promotional Text** (57/170)
 
 ```text
-新功能：在干净无广告的阅读器里离线阅读保存的文章，论文公式也排得清清楚楚；边读边高亮。书页扫描后可导出整洁的 PDF 或 Markdown。
+忘了存在哪儿？用文章里的任意一个词就能找回。离线、无广告阅读，边读边高亮；降价或补货时提醒你（Pro）。无需账号。
 ```
 
 **Keywords** (85/100)
@@ -223,10 +223,10 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 
 ### 繁體中文（台灣、香港） (`zh-Hant`)
 
-**Promotional Text** (72/170)
+**Promotional Text** (59/170)
 
 ```text
-新功能：在乾淨無廣告的閱讀器裡離線閱讀儲存的文章，論文公式也排得清清楚楚；邊讀邊標記重點。書頁掃描後可匯出整潔的 PDF 或 Markdown。
+忘了存在哪裡？用文章裡的任何一個詞就能找回。離線、無廣告閱讀，邊讀邊標記重點；降價或補貨時通知你（Pro）。無需帳號。
 ```
 
 **Keywords** (86/100)
@@ -305,10 +305,10 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 
 ### 日本語 (`ja`)
 
-**Promotional Text** (84/170)
+**Promotional Text** (77/170)
 
 ```text
-新機能：保存した記事を、広告のないすっきりしたリーダーでオフラインでも。論文の数式もきれいに表示。読みながらハイライト。本のページは PDF や Markdown に。
+どこに保存したか忘れても、本文のひと言で見つかります。広告なしでオフラインでも読めて、ハイライトも。値下がり・再入荷もお知らせ（Pro）。アカウント不要。
 ```
 
 **Keywords** (94/100)
@@ -387,10 +387,10 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 
 ### Deutsch (`de`)
 
-**Promotional Text** (160/170)
+**Promotional Text** (166/170)
 
 ```text
-Neu: Gesicherte Artikel offline in einem klaren, werbefreien Reader lesen, auch Fachartikel mit Formeln. Beim Lesen markieren. Buchseiten als PDF oder Markdown.
+Link vergessen? Finde jeden gesicherten Artikel über ein Wort darin. Offline und werbefrei lesen und markieren. Alarm bei Preissenkung oder Wiederverfügbarkeit (Pro).
 ```
 
 **Keywords** (94/100)
@@ -464,10 +464,10 @@ Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 
 ### Français (`fr`)
 
-**Promotional Text** (162/170)
+**Promotional Text** (164/170)
 
 ```text
-Nouveau : lisez vos articles hors ligne dans un lecteur épuré et sans pub, formules comprises. Surlignez en lisant. Scannez des pages de livre en PDF ou Markdown.
+Lien oublié ? Retrouvez un article par un mot qu'il contient. Lisez hors ligne, sans pub, et surlignez. Alerte si le prix baisse ou s'il revient (Pro). Sans compte.
 ```
 
 **Keywords** (92/100)
@@ -544,7 +544,7 @@ Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy
 **Promotional Text** (162/170)
 
 ```text
-Novedad: lee tus artículos sin conexión en un lector limpio y sin anuncios, fórmulas incluidas. Resalta mientras lees. Escanea páginas de libros a PDF o Markdown.
+¿Perdiste el enlace? Encuentra un artículo por una palabra de su texto. Lee sin conexión y sin anuncios, y resalta. Avisos de bajada de precio o reposición (Pro).
 ```
 
 **Keywords** (95/100)
@@ -620,10 +620,10 @@ Política de privacidad: https://www.veloworkspaces.com/laterwise/privacy/
 
 ### English (U.S.) (`en`)
 
-**Promotional Text** (159/170)
+**Promotional Text** (165/170)
 
 ```text
-New: read saved articles offline in a clean Reader, full screen if you like, formulas included. Highlight as you read. Know when a sold-out item is back (Pro).
+Lost a link? Find any saved article by a word inside it. Read offline, ad-free, and highlight. Get alerts when a price drops or it's back in stock (Pro). No account.
 ```
 
 **Keywords** (97/100)
@@ -697,10 +697,10 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 
 ### 简体中文 (`zh-Hans`)
 
-**Promotional Text** (59/170)
+**Promotional Text** (57/170)
 
 ```text
-新功能：在可全屏的干净阅读器里离线阅读保存的文章，论文公式也排得清清楚楚；边读边高亮。售罄商品补货时通知你（Pro）。
+忘了存在哪儿？用文章里的任意一个词就能找回。离线、无广告阅读，边读边高亮；降价或补货时提醒你（Pro）。无需账号。
 ```
 
 **Keywords** (84/100)
@@ -776,10 +776,10 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 
 ### 繁體中文（台灣、香港） (`zh-Hant`)
 
-**Promotional Text** (62/170)
+**Promotional Text** (59/170)
 
 ```text
-新功能：在可全螢幕的乾淨閱讀器裡離線閱讀儲存的文章，論文公式也排得清清楚楚；邊讀邊標記重點。售完商品補貨時通知你（Pro）。
+忘了存在哪裡？用文章裡的任何一個詞就能找回。離線、無廣告閱讀，邊讀邊標記重點；降價或補貨時通知你（Pro）。無需帳號。
 ```
 
 **Keywords** (90/100)
@@ -858,7 +858,7 @@ Privacy Policy: https://www.veloworkspaces.com/laterwise/privacy/
 **Promotional Text** (77/170)
 
 ```text
-新機能：保存した記事を、全画面にもできるすっきりしたリーダーでオフラインでも。論文の数式もきれいに表示。読みながらハイライト。再入荷もお知らせ（Pro）。
+どこに保存したか忘れても、本文のひと言で見つかります。広告なしでオフラインでも読めて、ハイライトも。値下がり・再入荷もお知らせ（Pro）。アカウント不要。
 ```
 
 **Keywords** (93/100)
@@ -934,10 +934,10 @@ Safari やほかのアプリから記事・論文・PDF を保存して、広告
 
 ### Deutsch (`de`)
 
-**Promotional Text** (163/170)
+**Promotional Text** (166/170)
 
 ```text
-Neu: Gesicherte Artikel offline in einem klaren Reader lesen, auch im Vollbild und mit Formeln. Beim Lesen markieren. Erfahre, wenn Ausverkauftes zurück ist (Pro).
+Link vergessen? Finde jeden gesicherten Artikel über ein Wort darin. Offline und werbefrei lesen und markieren. Alarm bei Preissenkung oder Wiederverfügbarkeit (Pro).
 ```
 
 **Keywords** (100/100)
@@ -1010,10 +1010,10 @@ Datenschutzrichtlinie: https://www.veloworkspaces.com/laterwise/privacy/
 
 ### Français (`fr`)
 
-**Promotional Text** (159/170)
+**Promotional Text** (164/170)
 
 ```text
-Nouveau : lisez vos articles hors ligne dans un lecteur épuré, en plein écran, formules comprises. Surlignez en lisant. Soyez prévenu du retour en stock (Pro).
+Lien oublié ? Retrouvez un article par un mot qu'il contient. Lisez hors ligne, sans pub, et surlignez. Alerte si le prix baisse ou s'il revient (Pro). Sans compte.
 ```
 
 **Keywords** (97/100)
@@ -1086,10 +1086,10 @@ Politique de confidentialité : https://www.veloworkspaces.com/laterwise/privacy
 
 ### Español (España y México) (`es`)
 
-**Promotional Text** (159/170)
+**Promotional Text** (162/170)
 
 ```text
-Novedad: lee tus artículos sin conexión en un lector limpio, a pantalla completa, fórmulas incluidas. Resalta mientras lees. Entérate cuando algo vuelve (Pro).
+¿Perdiste el enlace? Encuentra un artículo por una palabra de su texto. Lee sin conexión y sin anuncios, y resalta. Avisos de bajada de precio o reposición (Pro).
 ```
 
 **Keywords** (87/100)
@@ -1169,90 +1169,90 @@ description and keywords are the app's. Screenshots, in upload order, come from
 
 ### Read later (`9c3d4a3e-5dcc-4649-8387-bca67e253e48`)
 
-**en** (157/170)
+**en** (158/170)
 
 ```text
-Read later, even offline: save articles, papers and PDFs, or scan book pages into a clean PDF, and read them all in an ad-free Reader. Highlight as you read.
+Find any saved article by a word inside it. Read offline in an ad-free Reader, highlight as you read, and scan book pages into a clean PDF. No account needed.
 ```
 
-**zh-Hans** (60/170)
+**zh-Hans** (59/170)
 
 ```text
-稍后阅读，离线也能读：保存文章、论文和 PDF，或把书页扫描成整洁的 PDF，都在干净无广告的阅读器中阅读，边读边高亮。
+用文章里的任意一个词找回保存的文章。在无广告的阅读器里离线阅读、边读边高亮，还能把书页扫描成整洁的 PDF。无需账号。
 ```
 
-**zh-Hant** (63/170)
+**zh-Hant** (61/170)
 
 ```text
-稍後閱讀，離線也能讀：儲存文章、論文和 PDF，或把書頁掃描成整潔的 PDF，都在乾淨無廣告的閱讀器中閱讀，邊讀邊做重點標記。
+用文章裡的任何一個詞找回儲存的文章。在無廣告的閱讀器裡離線閱讀、邊讀邊標記重點，還能把書頁掃描成整潔的 PDF。無需帳號。
 ```
 
-**ja** (77/170)
+**ja** (78/170)
 
 ```text
-オフラインでも読める“あとで読む”：記事・論文・PDF を保存、本のページもスキャンしてきれいな PDF に。広告のないリーダーで、読みながらハイライト。
+保存した記事は本文のひと言で見つかります。広告のないリーダーでオフラインでも読めて、読みながらハイライト。本のページもきれいな PDF に。アカウント不要。
+```
+
+**de** (160/170)
+
+```text
+Finde jeden gesicherten Artikel über ein Wort darin. Lies offline im werbefreien Reader, markiere beim Lesen und scanne Buchseiten als sauberes PDF. Ohne Konto.
+```
+
+**fr** (153/170)
+
+```text
+Retrouvez un article enregistré par un mot qu'il contient. Lisez hors ligne sans pub, surlignez, et scannez des pages de livre en PDF épuré. Sans compte.
+```
+
+**es** (165/170)
+
+```text
+Encuentra un artículo guardado por una palabra de su texto. Lee sin conexión y sin anuncios, resalta al leer y escanea páginas de libros como PDF limpio. Sin cuenta.
+```
+
+### Price tracker (`227a9309-93bd-4f50-8ed7-baaa12017096`)
+
+**en** (161/170)
+
+```text
+Not just one store: save a product from any shop or app. With Pro, get an alert when its price drops or it's back in stock, and see today's prices in the widget.
+```
+
+**zh-Hans** (59/170)
+
+```text
+不限一家店：任何店铺、任何 App 的商品都能保存。开通 Pro 后，降价或补货时通知你，小组件里还能看到今天的价格。
+```
+
+**zh-Hant** (59/170)
+
+```text
+不限一家店：任何商店、任何 App 的商品都能儲存。開通 Pro 後，降價或補貨時通知你，小工具裡還能看到今天的價格。
+```
+
+**ja** (67/170)
+
+```text
+ひとつのショップに限りません。どのショップやアプリの商品も保存でき、Proなら値下がり・再入荷をお知らせ。ウィジェットで今日の価格も。
 ```
 
 **de** (164/170)
 
 ```text
-Später lesen, auch offline: Speichere Artikel, Papers und PDFs oder scanne Buchseiten als sauberes PDF – und lies alles im Reader ohne Werbung. Markiere beim Lesen.
+Nicht nur ein Shop: Speichere Produkte aus jedem Shop und jeder App. Mit Pro kommt ein Alarm bei Preissenkung oder Wiederverfügbarkeit; das Widget zeigt die Preise.
 ```
 
-**fr** (150/170)
+**fr** (169/170)
 
 ```text
-Lisez plus tard, même hors ligne : articles, publications, PDF et pages de livre scannées en PDF épuré, dans un lecteur sans pub. Surlignez en lisant.
+Pas qu'une boutique : enregistrez un produit de n'importe quelle boutique ou app. Avec Pro, alerte si le prix baisse ou s'il revient en stock, et prix du jour en widget.
 ```
 
-**es** (168/170)
+**es** (157/170)
 
 ```text
-Lee después, incluso sin conexión: guarda artículos, papers y PDF, o escanea páginas de libros como PDF limpio, y léelo todo en un lector sin anuncios. Resalta al leer.
-```
-
-### Price tracker (`227a9309-93bd-4f50-8ed7-baaa12017096`)
-
-**en** (149/170)
-
-```text
-Save a product from any shop. With Pro, Laterwise tells you when its price drops or it's back in stock, and the Watching widget shows today's prices.
-```
-
-**zh-Hans** (51/170)
-
-```text
-从任何店铺保存商品。开通 Pro 后，降价或补货时留一手会通知你，“追踪中”小组件还能显示今天的价格。
-```
-
-**zh-Hant** (51/170)
-
-```text
-從任何商店儲存商品。開通 Pro 後，降價或補貨時留一手會通知你，「追蹤中」小工具還能顯示今天的價格。
-```
-
-**ja** (62/170)
-
-```text
-どのショップの商品も保存できます。Proなら値下がりや再入荷をお知らせし、「チェック中」ウィジェットで今日の価格をひと目で。
-```
-
-**de** (159/170)
-
-```text
-Speichere Produkte aus jedem Shop. Mit Pro meldet sich Laterwise, wenn der Preis fällt oder es wieder verfügbar ist, und das Widget zeigt die Preise von heute.
-```
-
-**fr** (160/170)
-
-```text
-Enregistrez un produit de n'importe quelle boutique. Avec Pro, Laterwise vous prévient si le prix baisse ou s'il revient en stock, et le widget montre les prix.
-```
-
-**es** (158/170)
-
-```text
-Guarda un producto de cualquier tienda. Con Pro, Laterwise te avisa cuando baja de precio o vuelve a estar disponible, y el widget muestra los precios de hoy.
+No solo una tienda: guarda productos de cualquier tienda o app. Con Pro, te avisa si baja de precio o vuelve a haber, y el widget muestra los precios de hoy.
 ```
 
 ### Compare prices (`8a33e062-deba-4401-b107-621d39eaf5f3`)

@@ -107,3 +107,60 @@ features that then slip hurts more than a short one.
   build.
 - **Nominate every release** with something worth telling, not just the big ones; a
   nomination is never held against later ones.
+
+## 3. How likely is 1.2.0 to be featured? (19 Dec)
+
+**There is no published success rate.** Apple doesn't say how many nominations lead to a
+feature, and I found no developer data on it; anyone quoting a percentage is guessing. What
+follows is a judgment from what Apple says it looks for and from where Laterwise stands.
+
+**What Apple says it weighs:** user experience, UI design, innovation, uniqueness,
+accessibility and localization, and it features indie apps as well as big names. If chosen,
+App Store Connect sends a notification. Lead time: at least 3 weeks (App Store Connect help;
+the "Getting featured" page says 2), and up to 3 months ahead "for wider consideration".
+
+**Where 1.2.0 stands:**
+
+| Factor | For | Against |
+|---|---|---|
+| Innovation, uniqueness | Listen reads saved articles aloud on the device, offline, with the sentence followed in the Reader; one app for articles, deals, trips and book pages | Reading aloud itself is not new: established read-later apps already offer it |
+| Accessibility | Listen helps people with low vision or dyslexia; Personal Voice; VoiceOver and Switch Control in the Reader | Needs a real VoiceOver pass on every new screen before submitting |
+| Localization | Seven languages, with local names (留一手, あとで使う) and local price and date formats | Chinese and Spanish iPad captures are English screens |
+| Apple technology | On-device speech and Apple Intelligence, Lock Screen and AirPods controls, App Intents and Siri, widgets, iPhone Duo, Mac | — |
+| Trust signals | No account, "Data Not Collected" | Few or no ratings yet; a new, single-developer app |
+| Timing | A release in February avoids the holiday freeze | Misses January's New Year themes, which editors plan well ahead |
+
+**Rough odds, my estimate:**
+- **A Today story or App of the Day:** unlikely, a few percent at best. These go to apps
+  with a story editors can tell in one line, and usually with a track record.
+- **A place in a collection** (for example new or updated apps, reading, productivity or
+  accessibility) **in some storefronts:** a realistic chance, though still well under even.
+  Smaller storefronts with strong localization (Japan, Taiwan, Germany, France) are likelier
+  than the US.
+- **The Listen Week In-App Event card:** the likeliest editorial placement. Events show on the
+  product page and in search whether or not editors pick them, so it pays off either way.
+
+**How to raise them (in order of effect):**
+1. **Submit earlier:** save the nomination now and submit by Jan 12, with the public
+   TestFlight link; six to eight weeks ahead beats the three-week minimum.
+2. **One sentence editors can reuse:** "Your reading list, read to you — offline, on your
+   device, in your own voice." Lead with the people it helps (commuters, people with low
+   vision or dyslexia), not the feature list.
+3. **Accessibility done visibly:** VoiceOver labels on every Listen control, Dynamic Type at
+   the largest sizes, and the Accessibility Nutrition Labels in App Store Connect filled in
+   honestly. Say so in the nomination.
+4. **Ratings before January:** 1.1.1's review prompt at good moments; ask early testers to
+   rate. Even 10–20 real ratings change how the page reads.
+5. **A polished preview link:** a 20–30 s Listen recording on veloworkspaces.com.
+6. **Nominate 1.1.1 too (optional):** search inside every saved article is a small,
+   concrete story; a nomination costs nothing and isn't held against later ones.
+7. **Don't promise what may slip:** name only Listen and Export with highlights, as §1 does.
+
+**Plan as if it isn't featured.** Apple Ads on the custom pages, the Listen Week event, the
+promo shorts and the blog carry the launch; a feature is a bonus on top.
+
+Sources: [Getting featured on the App Store](https://developer.apple.com/app-store/getting-featured/),
+[Nominate your app for featuring](https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring/),
+[Nominations template](https://developer.apple.com/help/app-store-connect/reference/nominations/nominations-template),
+[Enhancements to the App Store featuring process](https://developer.apple.com/news/?id=nx3eotat),
+[TechCrunch, Nov 2024](https://techcrunch.com/2024/11/13/apple-now-lets-app-developers-apply-to-be-featured-on-the-app-store).

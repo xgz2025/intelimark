@@ -42,7 +42,7 @@ TW = "iPhone/Traditional_Chinese/v_1_1_0/"
 # skip the share sheet, which shows other apps and devices.
 PARTS = {
     "en": [
-        ("clip", EN + "reader_offline_en.MP4", 3.0, 6.1, 1.0, "Read later.", "Even offline.", True),
+        ("clip", EN + "reader_offline_en.MP4", 3.0, 6.1, 1.0, "No signal?", "Still reading.", True),
         ("clip", EN + "highlight_en.mov", 16.0, 22.0, 1.5, "Highlight in Safari", "with Pro", False),
         ("clip", EN + "highlight_en.mov", 57.0, 59.4, 1.0, "Highlight in the Reader", "even offline", True),
         ("clip", EN + "highlight_en.mov", 68.0, 69.6, 1.0, "Highlight in the Reader", "even offline", True),
@@ -54,7 +54,7 @@ PARTS = {
         ("clip", EN + "book_scan_en.MP4", 36.6, 39.8, 1.2, "Scan book pages", "searchable, ready for notes", False),
     ],
     "ja": [
-        ("clip", JA + "reader_offline_jp.MP4", 5.0, 8.6, 1.0, "あとで読む。", "オフラインでも。", True),
+        ("clip", JA + "reader_offline_jp.MP4", 5.0, 8.6, 1.0, "電波がなくても読める", "保存した記事をオフラインで", True),
         ("clip", JA + "higlight_add_article_jp.MP4", 7.5, 13.5, 1.5, "Safariでハイライト", "Proで", False),
         ("still", JA + "in_stock_notification_ja.png", 0, 1.8, 1, "再入荷をすぐ通知", "Proで", False),
         ("clip", JA + "price_comparing_jp.mov", 65.0, 67.6, 1.0, "同じ商品をショップごとに比較", "いちばん安い順（Pro）", False),
@@ -62,7 +62,7 @@ PARTS = {
         ("clip", JA + "bookscan_jp.MP4", 36.0, 38.6, 1.0, "本のページをスキャン", "検索できる、メモに使える", False),
     ],
     "zh-Hans": [
-        ("clip", ZH + "open_article_in_reader_cn.MP4", 3.0, 6.6, 1.0, "稍后阅读", "离线也能读", True),
+        ("clip", ZH + "open_article_in_reader_cn.MP4", 3.0, 6.6, 1.0, "没信号？照样读", "保存的文章离线也能打开", True),
         ("clip", ZH + "highlight_add_article_cn.MP4", 5.5, 11.8, 1.5, "在 Safari 里高亮", "Pro 功能", False),
         ("clip", ZH + "add_article_cn.MP4", 6.0, 8.2, 1.0, "从 Safari 保存", "写下理由，设个提醒", False),
         ("still", ZH + "in_stock_notification_zh-Hans.png", 0, 1.8, 1, "到货立即提醒", "Pro 功能", False),
@@ -71,7 +71,7 @@ PARTS = {
         ("clip", ZH + "bookscan_cn.MP4", 32.0, 34.6, 1.0, "扫描书页", "文字可搜索，方便做笔记", False),
     ],
     "zh-Hant": [
-        ("clip", TW + "safari_save_article_open_reader_tcn.MP4", 24.4, 28.0, 1.0, "稍後閱讀", "離線也能讀", True),
+        ("clip", TW + "safari_save_article_open_reader_tcn.MP4", 24.4, 28.0, 1.0, "沒訊號？照樣讀", "儲存的文章離線也能打開", True),
         ("clip", TW + "highlight_save_article_tcn.MP4", 6.5, 12.8, 1.5, "在 Safari 裡標記重點", "Pro 功能", False),
         ("clip", TW + "safari_save_article_open_reader_tcn.MP4", 9.0, 12.6, 1.2, "從 Safari 儲存", "寫下理由，設個提醒", False),
         ("still", TW + "in_stock_notification_zh-Hant.png", 0, 1.8, 1, "到貨立即通知", "Pro 功能", False),
@@ -81,10 +81,10 @@ PARTS = {
 }
 # The end card: the app's name on the Home Screen, its promise and what else it does.
 END = {
-    "en": ("Laterwise", "Read later. Even offline.", "Highlights · Price alerts · Book scans"),
-    "ja": ("あとで使う", "あとで読む。オフラインでも。", "ハイライト・値下がり通知・本のスキャン"),
-    "zh-Hans": ("留一手", "稍后阅读，离线也能读", "高亮 · 降价提醒 · 书页扫描"),
-    "zh-Hant": ("留一手", "稍後閱讀，離線也能讀", "重點標記 · 降價通知 · 書頁掃描"),
+    "en": ("Laterwise", "Read later. Even offline.", "Highlights · Price alerts · Book scans · Trips"),
+    "ja": ("あとで使う", "あとで読む。オフラインでも。", "ハイライト・値下がり通知・本のスキャン・旅程"),
+    "zh-Hans": ("留一手", "稍后阅读，离线也能读", "高亮 · 降价提醒 · 书页扫描 · 行程"),
+    "zh-Hant": ("留一手", "稍後閱讀，離線也能讀", "重點標記 · 降價通知 · 書頁掃描 · 行程"),
 }
 BAND = 300  # the caption band at the top, over the status bar
 # Rows cut from the top of each 2622-row recording: the status bar and recording
