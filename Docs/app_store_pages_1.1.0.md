@@ -483,3 +483,41 @@ about which page wins when two share one, so **no keyword is assigned to two pag
   synonyms (signet beside favoris; markierung beside the subtitle's Markieren), general
   words (enregistrer, lien, merkliste) and, on iOS, French markdown. German
   verfügbar (back in stock) didn't fit; the subtitle's Preisalarm covers alerts.
+
+## 12. 1.1.1: search leads
+
+From 1.1.1 (build 17, G59 in `Docs/release_1.1.0.md`) search reads the whole of each
+saved article, not only the start of the page Safari shared. That answers the
+commonest pain of saving links: the title and the link are forgotten, a phrase from
+the article isn't. It becomes the first screenshot and the preview's first seconds.
+
+**What it may say.** True: any word of a saved article (up to about 4,500 words, its
+offline copy), notes, highlights, PDFs, the text in screenshots and book pages, on the
+device, free. Not said: that other read-later apps search only titles. Readwise Reader,
+GoodLinks and Instapaper (Premium) search article text too. The difference to show is
+the range (articles, PDFs, screenshots, book pages in one search) and that it's free and
+on the device.
+
+**Shot 1 (default page and Read later page), captions:**
+
+| Language | Headline | Accent | Subline |
+|---|---|---|---|
+| en | Forgot the title? | Search a word you remember. | Every word of saved articles, PDFs, screenshots and book pages. |
+| zh-Hans | 忘了标题？ | 搜一个记得的词就行 | 已存文章全文、PDF、截图和书页都能搜 |
+| zh-Hant | 忘了標題？ | 搜一個記得的詞就行 | 已儲存文章全文、PDF、截圖和書頁都能搜尋 |
+| ja | タイトルを忘れても | 覚えている言葉で検索 | 保存した記事の本文、PDF、スクショ、本のページまで |
+| de | Titel vergessen? | Such ein Wort, das du noch weißt. | Ganze Artikel, PDFs, Screenshots und Buchseiten. |
+| fr | Titre oublié ? | Cherchez un mot dont vous vous souvenez. | Tout le texte des articles, PDF, captures et pages de livres. |
+| es | ¿Olvidaste el título? | Busca una palabra que recuerdes. | Todo el texto de artículos, PDF, capturas y páginas de libros. |
+
+The offline Reader moves to shot 2; the rest keep their order.
+
+**Captures needed (on build 17, after its copies are read):**
+1. iPhone, each language with its own demo article: the search field with one word
+   that appears only far down the article (not in its title or first paragraphs),
+   and the result list showing that article first. Keyboard down, so the result shows.
+2. iPhone, English, Japanese and Chinese: a 5–8 s screen recording: open search, type
+   the word, the article appears, tap it, the offline Reader opens. It replaces the
+   preview's first 2 s.
+3. Optional: the same search screenshot on iPad and iPhone Duo (en, fr, de, ja), to
+   lead those sets as well.

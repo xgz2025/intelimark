@@ -68,7 +68,7 @@ L["en"] = dict(
         ("ORGANIZED FOR YOU", [
             ("all", "Every save knows why you kept it: Read, Buy, Try, Go, Decide, Reference or For someone"),
             ("all", "Smart groups gather related saves, and Briefs sum each group up with next steps (Pro)"),
-            ("all", "Search by words or by meaning: titles, notes, highlights and the text in photos and screenshots"),
+            ("all", "Search by words or by meaning: every word of saved articles, your notes and highlights, and the text in photos and screenshots"),
             ("ios", "Screenshot Rescue sorts the screenshots in Photos: receipts, tickets, products and notes"),
         ]),
         ("PRIVATE BY DESIGN", "Laterwise has no servers and no accounts. Your saves stay on your devices and sync only through your own iCloud. Reading, sorting and search happen on your device, with Apple Intelligence where it's available. No data is collected."),
@@ -134,7 +134,7 @@ L["zh-Hans"] = dict(
         ("自动整理", [
             ("all", "每条保存都记得你的用意：阅读、购买、尝试、前往、决定、参考或给某人"),
             ("all", "智能分组归拢相关内容，简报为每组总结要点和下一步（Pro）"),
-            ("all", "按关键词或按意思搜索：标题、笔记、高亮，以及照片和截图里的文字"),
+            ("all", "按关键词或按意思搜索：已存文章的全文、笔记、高亮，以及照片和截图里的文字"),
             ("ios", "截屏整理：把“照片”中的截屏分门别类：收据、票据、商品和笔记"),
         ]),
         ("隐私至上", "“留一手”没有自己的服务器，也无需注册账号。你保存的内容只留在你的设备上，并仅通过你自己的 iCloud 同步。识别、整理和搜索都在设备上完成（支持时使用 Apple 智能）。我们不收集任何数据。本 App 不提供互联网信息服务，无需 ICP 备案。"),
@@ -200,7 +200,7 @@ L["zh-Hant"] = dict(
         ("自動整理", [
             ("all", "每條儲存都記得你的用意：閱讀、購買、嘗試、前往、決定、參考或給某人"),
             ("all", "智慧分組歸攏相關內容，簡報為每組總結要點和下一步（Pro）"),
-            ("all", "按關鍵詞或按意思搜尋：標題、筆記、重點標記，以及照片和截圖裡的文字"),
+            ("all", "按關鍵詞或按意思搜尋：已儲存文章的全文、筆記、重點標記，以及照片和截圖裡的文字"),
             ("ios", "截圖整理：把「照片」中的截圖分門別類：收據、票據、商品和筆記"),
         ]),
         ("隱私至上", "「留一手」沒有自己的伺服器，也無需註冊帳號。你儲存的內容只留在你的裝置上，並僅透過你自己的 iCloud 同步。識別、整理和搜尋都在裝置上完成（支援時使用 Apple Intelligence）。我們不收集任何資料。"),
@@ -267,7 +267,7 @@ L["ja"] = dict(
         ("自動で整理", [
             ("all", "保存した理由を覚えています：読む・買う・試す・行く・決める・参考・誰かのために"),
             ("all", "スマートグループが関連する保存をまとめ、ブリーフが要点と次の一手を整理（Pro）"),
-            ("all", "キーワードでも意味でも検索：タイトル、メモ、ハイライト、写真やスクショ内の文字まで"),
+            ("all", "キーワードでも意味でも検索：保存した記事の本文全体、メモ、ハイライト、写真やスクショ内の文字まで"),
             ("ios", "スクリーンショット整理：写真アプリのスクショを、レシート・チケット・商品・メモに分類"),
         ]),
         ("プライバシー重視", "「あとで使う」には独自のサーバーもアカウントもありません。保存したものはお使いのデバイスに保管され、ご自身の iCloud を通じてのみ同期されます。読み取り・整理・検索はデバイス上で行われます（対応デバイスでは Apple Intelligence を使用）。データは一切収集しません。"),
@@ -331,7 +331,7 @@ L["de"] = dict(
         ("ORGANISIERT SICH SELBST", [
             ("all", "Alles weiß, warum du es gesichert hast: Lesen, Kaufen, Ausprobieren, Hingehen, Entscheiden, Nachschlagen oder Für jemanden"),
             ("all", "Intelligente Gruppen bündeln Zusammengehöriges, Briefings fassen jede Gruppe mit nächsten Schritten zusammen (Pro)"),
-            ("all", "Suche nach Wörtern oder nach Bedeutung: Titel, Notizen, Markierungen und Text in Fotos und Screenshots"),
+            ("all", "Suche nach Wörtern oder Bedeutung: der ganze Text gespeicherter Artikel, Notizen, Markierungen und Text in Fotos"),
         ]),
         ("PRIVAT VON ANFANG AN", "Laterwise hat keine Server und keine Accounts. Deine Inhalte bleiben auf deinen Geräten und werden nur über dein eigenes iCloud synchronisiert. Erkennen, Ordnen und Suchen passieren auf dem Gerät, mit Apple Intelligence, wo verfügbar. Es werden keine Daten erfasst."),
         ("LATERWISE PRO", "Kostenlos bleiben immer: unbegrenztes Sichern, Suche, Synchronisierung, Offline-Lesen und der Wochenrückblick. Pro bietet Preisbeobachtung, Wieder-verfügbar-Hinweise, das Widget „Beobachtet“, Preisvergleich, aktuelle Artikel in iCloud, farbige Markierungen ohne Limit, Momente, Briefings und mehr."),
@@ -394,7 +394,7 @@ L["fr"] = dict(
         ("S’ORGANISE TOUT SEUL", [
             ("all", "Chaque enregistrement sait pourquoi vous l’avez gardé : Lire, Acheter, Essayer, Y aller, Décider, Référence ou Pour quelqu’un"),
             ("all", "Les groupes intelligents rassemblent ce qui va ensemble, et les synthèses résument chaque groupe avec les prochaines étapes (Pro)"),
-            ("all", "Recherchez par mots ou par sens : titres, notes, surlignages et texte des photos et captures d’écran"),
+            ("all", "Recherchez par mots ou par sens : tout le texte des articles, notes, surlignages, texte des photos"),
         ]),
         ("CONFIDENTIEL PAR NATURE", "Laterwise n’a ni serveur ni compte. Vos enregistrements restent sur vos appareils et se synchronisent uniquement via votre propre iCloud. L’analyse, le tri et la recherche se font sur l’appareil, avec Apple Intelligence quand elle est disponible. Aucune donnée n’est collectée."),
         ("LATERWISE PRO", "La version gratuite garde toujours l’enregistrement illimité, la recherche, la synchronisation, la lecture hors ligne et la revue hebdomadaire. Pro ajoute le suivi des prix, les alertes de retour en stock, le widget Suivi, la comparaison des prix, des articles à jour dans iCloud, les surlignages illimités en couleur, les Moments, les synthèses et plus encore."),
@@ -457,7 +457,7 @@ L["es"] = dict(
         ("SE ORGANIZA SOLO", [
             ("all", "Todo recuerda por qué lo guardaste: Leer, Comprar, Probar, Ir, Decidir, Referencia o Para alguien"),
             ("all", "Los grupos inteligentes reúnen lo relacionado y los Resúmenes condensan cada grupo con los próximos pasos (Pro)"),
-            ("all", "Busca por palabras o por significado: títulos, notas, resaltados y el texto de fotos y capturas"),
+            ("all", "Busca por palabras o significado: todo el texto de los artículos, notas, resaltados y texto de fotos"),
         ]),
         ("PRIVADO POR DISEÑO", "Laterwise no tiene servidores ni cuentas. Lo que guardas se queda en tus dispositivos y se sincroniza solo a través de tu propio iCloud. El análisis, la organización y la búsqueda se hacen en el dispositivo, con Apple Intelligence cuando está disponible. No se recopila ningún dato."),
         ("LATERWISE PRO", "La versión gratuita mantiene siempre guardado ilimitado, búsqueda, sincronización, lectura sin conexión y la Revisión semanal. Pro añade seguimiento de precios, avisos de nuevo disponible, el widget En seguimiento, comparación de precios, artículos al día en iCloud, resaltados ilimitados en color, Momentos, Resúmenes y más."),
