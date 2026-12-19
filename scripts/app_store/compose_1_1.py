@@ -756,11 +756,11 @@ DUO_INNER_SRC = {
 DUO_INNER_SRC["book"] = DUO_INNER_SRC["scanpdf"]
 DEVICES = {
     # canvas, headline and subline sizes, caption width, screen width, corner radius
-    "ipad": ((2064, 2752), 124, 62, 1860, 1720, 48, IPAD_SRC, ["offline", "highlight", "papers", "compare", "anyshop", "later"]),
+    "ipad": ((2064, 2752), 124, 62, 1860, 1720, 48, IPAD_SRC, ["offline", "highlight", "papers", "book", "compare", "anyshop", "later"]),
     "mac": ((2880, 1800), 96, 50, 2640, 2520, 26, MAC_SRC, ["offline", "highlight", "papers", "compare", "history"]),
-    "iphone_duo_outer": ((1398, 2034), 86, 44, 1270, 1180, 40, DUO_OUTER_SRC, ["offline", "papers", "compare", "history", "later"]),
+    "iphone_duo_outer": ((1398, 2034), 86, 44, 1270, 1180, 40, DUO_OUTER_SRC, ["offline", "papers", "book", "compare", "history", "later"]),
     "iphone_duo_inner": ((2853, 2007), 100, 52, 2620, 2440, 34, DUO_INNER_SRC,
-                         ["offline", "papers", "compare", "history", "anyshop", "later"]),
+                         ["offline", "papers", "book", "compare", "history", "anyshop", "later"]),
 }
 # The custom pages' iPad and iPhone Duo sets, in the languages the custom pages are made
 # in: the page's own story first, then the rest of the app. A scene with no capture in
